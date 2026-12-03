@@ -143,7 +143,11 @@ async def refresh_external_subtitle(repo: Repository, media: MediaFile, library:
     await repo.update_media_file(media.id, has_external_subtitle=found)
 
 
-async def refresh_media_association(repo: Repository, media: MediaFile) -> bool:
+async def refresh_media_association(
+    repo: Repository,
+    media: MediaFile,
+    litepan_strm_path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
+) -> bool:
     """先按已解析番号限定 Metadata; STRM 只核对 115 ID, 普通视频只核对 OSHASH。"""
     if media.id is None or media.metadata_id is not None:
         return False
