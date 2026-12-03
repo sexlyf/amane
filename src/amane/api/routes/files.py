@@ -78,7 +78,8 @@ def _canonical_response_path(p: Path) -> str:
 @router.get("", summary="List files and directories at a server path")
 async def list_files(
     path: Annotated[
-        str, Query(description="Local server path to list. Relative paths resolve against `base` or the first safe dir.")
+        str,
+        Query(description="Local server path to list. Relative paths resolve against `base` or the first safe dir."),
     ],
     runtime: RuntimeDep,
     base: Annotated[
@@ -122,7 +123,9 @@ def _list_files_sync(path: str, base: str | None, show_hidden: bool, safe_dirs: 
         return FileListResponse(path="__roots__", items=items, total=len(items))
 
     if is_unc_path(path) or (base is not None and is_unc_path(base)):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径"
+        )
 
     p = Path(path)
     try:
@@ -140,7 +143,7 @@ def _list_files_sync(path: str, base: str | None, show_hidden: bool, safe_dirs: 
         # Preserve Windows drive-letter paths; keep the established resolved form on other platforms.
         if not (os.name == "nt" and len(target_path.drive) == 2 and target_path.drive[1] == ":"):
             target_path = target_path.resolve()
-    except (OSError, ValueError):
+    except OSError, ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="路径解析失败: 可能不存在, 或没有访问权限",
