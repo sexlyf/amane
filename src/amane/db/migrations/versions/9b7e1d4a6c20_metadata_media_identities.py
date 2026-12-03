@@ -36,7 +36,7 @@ def upgrade() -> None:
     )
 
     connection = op.get_bind()
-    metadata_rows = connection.execute(sa.text("SELECT id FROM metadata WHERE content_type = 'WESTERN')).all()
+    metadata_rows = connection.execute(sa.text("SELECT id FROM metadata WHERE content_type = 'WESTERN'")).all()
     for (metadata_id,) in metadata_rows:
         oshashes: list[str] = []
         file_115_ids: list[str] = []
