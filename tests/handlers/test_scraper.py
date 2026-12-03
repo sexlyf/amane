@@ -680,6 +680,58 @@ class TestScrapeHandler:
         assert official_identity is not None
         assert local_identity.id == official_identity.id
         assert saved_media is not None and saved_media.oshash == "local-video-oshash"
+        assert await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "local-video-oshash") is None
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_western_strm_scrape_saves_115_id_and_official_oshash_only(
+        self, repo: Repository, resource_store, monkeypatch: pytest.MonkeyPatch
+    ):
+        number = "Lancelotstylesevolution.26.10.16"
+        media = await repo.create_media_file(library_id=1, path=f"/media/{number}.strm")
+        assert media.id is not None
+
+        async def parsed_115_id(_path, _path_template=None) -> str:
+            return "115-strm-file-id"
+
+        monkeypatch.setattr("amane.handlers.scrape.read_litepan_115_file_id", parsed_115_id)
+
+        class OfficialHashCrawler(WesternMockCrawler):
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                return MediaMetadata.model_validate(
+                    {
+                        "number": query.number,
+                        "title": "Western STRM scene",
+                        "external_id": "scene-strm-identity-test",
+                        "oshashes": ["official-strm-oshash"],
+                    }
+                )
+
+        handler = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory({"theporndb": OfficialHashCrawler()}),
+            resource_store=resource_store,
+            pipeline_config=_config_with({ContentType.WESTERN: [SiteName.THEPORNDB]}),
+        )
+        result = await handler.handle(
+            ScrapePayload(
+                media_file_id=media.id,
+                number=number,
+                content_type=ContentType.WESTERN,
+            )
+        )
+
+        assert result.success is True
+        file_115_identity = await repo.get_metadata_by_identity(
+            MediaIdentityType.FILE_115_ID, "115-strm-file-id"
+        )
+        official_identity = await repo.get_metadata_by_identity(
+            MediaIdentityType.LOCAL_OSHASH, "official-strm-oshash"
+        )
+        assert file_115_identity is not None
+        assert official_identity is not None
+        assert file_115_identity.id == official_identity.id
+        saved_media = await repo.get_media_file(media.id)
+        assert saved_media is not None and saved_media.oshash is None
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_western_multiple_encodings_share_scene_metadata(self, repo: Repository, resource_store):
