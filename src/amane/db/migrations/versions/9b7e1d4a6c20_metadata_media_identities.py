@@ -81,11 +81,28 @@ def upgrade() -> None:
             },
         )
 
-    # 新代码只从 Metadata 字段读写身份；清空旧通用身份表，避免形成第二套事实来源。
-    connection.execute(sa.text("DELETE FROM media_identities"))
+    # 新代码只从 Metadata 字段读写身份；旧通用身份表不再保留。
+    op.drop_index("ix_media_identities_metadata_id", table_name="media_identities")
+    op.drop_index("ix_media_identities_type_value", table_name="media_identities")
+    op.drop_table("media_identities")
 
 
 def downgrade() -> None:
+    op.create_table(
+        "media_identities",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("metadata_id", sa.Integer(), sa.ForeignKey("metadata.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("identity_type", sa.String(), nullable=False),
+        sa.Column("identity_value", sa.String(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.create_index(
+        "ix_media_identities_type_value",
+        "media_identities",
+        ["identity_type", sa.text("lower(identity_value)")],
+    )
+    op.create_index("ix_media_identities_metadata_id", "media_identities", ["metadata_id"])
     connection = op.get_bind()
     metadata_rows = connection.execute(
         sa.text("SELECT id, oshashes, file_115_ids FROM metadata")

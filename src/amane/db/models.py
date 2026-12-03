@@ -418,27 +418,6 @@ class Metadata(SQLModel, table=True):
         return is_vr(self.tags or [])
 
 
-class MediaIdentity(SQLModel, table=True):
-    """独立于文件路径的 WESTERN 稳定身份索引。"""
-
-    __tablename__ = "media_identities"  # type: ignore[assignment]
-    __table_args__ = (
-        Index(
-            "ix_media_identities_type_value",
-            "identity_type",
-            text("lower(identity_value)"),
-        ),
-        Index("ix_media_identities_metadata_id", "metadata_id"),
-    )
-
-    id: int | None = Field(default=None, primary_key=True)
-    metadata_id: int = Field(foreign_key="metadata.id", ondelete="CASCADE", nullable=False)
-    identity_type: MediaIdentityType = Field(nullable=False, index=False)
-    identity_value: str = Field(nullable=False)
-    created_at: datetime = Field(default_factory=_utcnow)
-    updated_at: datetime = Field(default_factory=_utcnow)
-
-
 def metadata_vr_predicate() -> ColumnElement[bool]:
     """`Metadata.vr` 的 SQL 等价式: 标签整体命中 `parsing.VR_TAGS` (忽略大小写与首尾空白).
 
