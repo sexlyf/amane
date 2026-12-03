@@ -628,6 +628,60 @@ class TestScrapeHandler:
         assert metadata.original_poster_urls == second_urls
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_western_scrape_persists_local_oshash_without_hash_source_trait(
+        self, repo: Repository, resource_store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        number = "Lancelotstylesevolution.26.10.16"
+        video = tmp_path / f"{number}.mp4"
+        video.write_bytes(b"video-content")
+        media = await repo.create_media_file(library_id=1, path=str(video))
+        assert media.id is not None
+
+        async def existing_video(_path: Path) -> Path:
+            return video
+
+        async def current_hash(_path: Path) -> str:
+            return "local-video-oshash"
+
+        monkeypatch.setattr("amane.handlers.scrape.existing_disk_path", existing_video)
+        monkeypatch.setattr("amane.handlers.scrape.compute_oshash", current_hash)
+
+        class OfficialHashCrawler(WesternMockCrawler):
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                return MediaMetadata.model_validate(
+                    {
+                        "number": query.number,
+                        "title": "Western with official hash",
+                        "external_id": "scene-local-hash-test",
+                        "oshashes": ["official-oshash"],
+                    }
+                )
+
+        handler = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory({"theporndb": OfficialHashCrawler()}),
+            resource_store=resource_store,
+            pipeline_config=_config_with({ContentType.WESTERN: [SiteName.THEPORNDB]}),
+            source_catalog=[],
+        )
+        result = await handler.handle(
+            ScrapePayload(
+                media_file_id=media.id,
+                number=number,
+                content_type=ContentType.WESTERN,
+            )
+        )
+
+        assert result.success is True
+        local_identity = await repo.get_metadata_by_identity(MediaIdentityType.LOCAL_OSHASH, "local-video-oshash")
+        official_identity = await repo.get_metadata_by_identity(MediaIdentityType.LOCAL_OSHASH, "official-oshash")
+        saved_media = await repo.get_media_file(media.id)
+        assert local_identity is not None
+        assert official_identity is not None
+        assert local_identity.id == official_identity.id
+        assert saved_media is not None and saved_media.oshash == "local-video-oshash"
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_western_multiple_encodings_share_scene_metadata(self, repo: Repository, resource_store):
         config = _config_with({ContentType.WESTERN: [SiteName.THEPORNDB]})
         handler = ScrapeHandler(
