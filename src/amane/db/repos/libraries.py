@@ -81,7 +81,9 @@ class LibrariesRepoMixin(RepositoryMixinBase):
         min_file_size: int = 0,
     ) -> Library:
         min_file_size = validate_min_file_size(min_file_size)
-        scan_paths = list(dict.fromkeys(str(resolved_library_path(p)) for p in (scan_paths or [path]) if p and p.strip()))
+        scan_paths = list(
+            dict.fromkeys(str(resolved_library_path(p)) for p in (scan_paths or [path]) if p and p.strip())
+        )
         organize_paths = list(
             dict.fromkeys(
                 str(resolved_library_path(p))
