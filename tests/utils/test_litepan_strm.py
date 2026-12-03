@@ -29,11 +29,9 @@ def test_parse_litepan_full_play_path_skips_account_id_and_access_token():
 def test_parse_litepan_full_play_path_does_not_treat_account_id_as_file_id():
     file_id = "3500105553135273569"
     account_id = _encoded("12345")
-    url = (
-        f"https://nas.example/api/strm/play/{account_id}/{_encoded(file_id)}"
-        "/t/token/n/sample.mp4"
-    )
+    url = f"https://nas.example/api/strm/play/{account_id}/{_encoded(file_id)}/t/token/n/sample.mp4"
     assert parse_litepan_115_file_id(url) == file_id
+
 
 def test_reject_non_litepan_strm_urls():
     assert parse_litepan_115_file_id("https://example.com/t/3500105553135273569") is None
