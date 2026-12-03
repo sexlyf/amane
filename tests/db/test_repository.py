@@ -625,6 +625,36 @@ class TestMetadataRepo:
         assert new_hash.id == metadata.id
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_western_115_identity_limit_evicts_least_recently_written(self, repo: Repository):
+        number = "Lancelotstylesevolution.26.10.16"
+        metadata = await repo.upsert_western_metadata("uuid-115-write-order", number)
+        assert metadata.id is not None
+
+        async def save(file_115_id: str) -> None:
+            await repo.finalize_western_scrape(
+                theporndb_uuid="uuid-115-write-order",
+                number=number,
+                metadata_id=metadata.id,
+                media_file_id=None,
+                oshash=None,
+                file_115_id=file_115_id,
+            )
+
+        await save("115-first")
+        await save("115-second")
+        # 再次确认旧 ID 后，它的最近写入时间应刷新，不应继续排在最旧位置。
+        await save("115-first")
+        await save("115-third")
+
+        first = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "115-first")
+        second = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "115-second")
+        third = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "115-third")
+
+        assert first is not None and first.id == metadata.id
+        assert second is None
+        assert third is not None and third.id == metadata.id
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_western_finalize_rolls_back_all_writes_on_identity_conflict(self, repo: Repository):
         number = "Lancelotstylesevolution.26.10.16"
         owner = await repo.upsert_western_metadata("uuid-owner", number)
