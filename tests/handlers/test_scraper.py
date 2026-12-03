@@ -165,6 +165,50 @@ class TestScrapeHandler:
         assert metadata.title == "Mock Title"
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_non_western_scrape_does_not_use_existing_oshash(
+        self, repo: Repository, resource_store
+    ):
+        class RecordingCrawler(MockCrawler):
+            def __init__(self):
+                super().__init__()
+                self.queries = []
+
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                self.queries.append(query)
+                return MediaMetadata.model_validate(
+                    {
+                        "number": query.number,
+                        "title": "Number-only metadata",
+                        "actors": ["Actor A"],
+                    }
+                )
+
+        crawler = RecordingCrawler()
+        h = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory({"javdb": crawler}),
+            resource_store=resource_store,
+            pipeline_config=_config_with({ContentType.CENSORED: [SiteName.JAVDB]}),
+        )
+        media = await repo.create_media_file(
+            library_id=1, path="/media/MIDV-123.mp4", oshash="legacy-oshash"
+        )
+
+        result = await h.handle(
+            ScrapePayload(
+                media_file_id=media.id,
+                number="MIDV-123",
+                content_type=ContentType.CENSORED,
+            )
+        )
+
+        assert result.success is True
+        assert len(crawler.queries) == 1
+        assert crawler.queries[0].file_hash is None
+        saved_media = await repo.get_media_file(media.id)
+        assert saved_media is not None and saved_media.oshash == "legacy-oshash"
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_hanime1_receives_existing_local_file_path_on_first_scrape(
         self, repo: Repository, resource_store, tmp_path: Path
     ):
