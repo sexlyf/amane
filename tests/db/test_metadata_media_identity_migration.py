@@ -4,11 +4,17 @@ from pathlib import Path
 
 import json
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
 
 from tests.helpers import alembic_config
+
+
+@pytest.fixture
+def alembic_cfg(tmp_path: Path) -> Config:
+    return alembic_config(tmp_path / "metadata-identities.db")
 
 
 def test_western_media_identities_move_to_metadata(alembic_cfg: Config) -> None:
