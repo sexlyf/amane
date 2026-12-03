@@ -50,6 +50,23 @@ def resolved_path(path: str | Path) -> Path:
     return Path(_resolve_or_literal(path))
 
 
+
+def resolved_library_path(path: str | Path) -> Path:
+    """解析媒体库路径, 但保留映射盘符的用户路径形式.
+
+    Windows 的 realpath 会把映射盘符解析成 UNC 目标. 媒体库根目录必须与扫描
+    产生的 MediaFile.path 使用同一种路径身份, 因此当盘符路径解析结果变成 UNC
+    时, 持久化其绝对盘符路径. 本地磁盘及符号链接仍沿用 resolved_path 行为.
+    """
+    raw = os.fspath(path)
+    resolved = resolved_path(path)
+    if os.name == "nt":
+        drive, _ = os.path.splitdrive(raw)
+        if len(drive) == 2 and drive[1] == ":" and is_unc_path(resolved):
+            return Path(os.path.abspath(raw))  # noqa: PTH100
+    return resolved
+
+
 def is_resolved_path(path: str | Path) -> bool:
     """路径是否已经是真实路径.
 
