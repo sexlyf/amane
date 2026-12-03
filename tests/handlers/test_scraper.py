@@ -843,6 +843,10 @@ class TestScrapeHandler:
         shared_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "shared-115")
         newer_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "newer-115")
         oldest_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "oldest-115")
+        saved_new = await repo.get_metadata_by_theporndb_uuid("scene-new")
+        assert saved_new is not None
+        assert saved_new.file_115_ids == ["newer-115", "shared-115"]
+        assert set(saved_new.oshashes) == {"shared-hash", "new-existing-hash", "new-official-hash"}
         assert shared_hash is not None and shared_hash.id == new.id
         assert [item.id for item in shared_matches] == [new.id]
         assert old_hash is not None and old_hash.id == old.id
