@@ -68,9 +68,7 @@ def upgrade() -> None:
 
         file_115_ids = file_115_ids[-2:]
         connection.execute(
-            sa.text(
-                "UPDATE metadata SET oshashes = :oshashes, file_115_ids = :file_115_ids WHERE id = :metadata_id"
-            ),
+            sa.text("UPDATE metadata SET oshashes = :oshashes, file_115_ids = :file_115_ids WHERE id = :metadata_id"),
             {
                 "metadata_id": metadata_id,
                 "oshashes": json.dumps(oshashes, ensure_ascii=False),
