@@ -46,7 +46,7 @@ def upgrade() -> None:
             sa.text(
                 "SELECT identity_type, identity_value FROM media_identities "
                 "WHERE metadata_id = :metadata_id "
-                "ORDER BY created_at ASC, id ASC"
+                "ORDER BY updated_at ASC, id ASC"
             ),
             {"metadata_id": metadata_id},
         ).all()
