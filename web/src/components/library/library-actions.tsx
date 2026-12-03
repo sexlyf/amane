@@ -39,6 +39,10 @@ export function LibraryActionButtons({
   const queryClient = useQueryClient();
   const [cleanupOpen, setCleanupOpen] = useState(false);
   const supportsScrapeOrganize = library.automation === "scrape";
+  const hasOrganizePath =
+    Boolean(library.organize_path?.trim()) ||
+    (library.organize_paths ?? []).some((path) => path.trim().length > 0);
+  const canManuallyOrganize = supportsScrapeOrganize && hasOrganizePath;
 
   const invalidate = () =>
     void queryClient.invalidateQueries({ queryKey: listLibrariesQueryKey() });
@@ -158,7 +162,7 @@ export function LibraryActionButtons({
       <HintedActionIcon
         variant="light"
         loading={organizeMutation.isPending}
-        disabled={!supportsScrapeOrganize}
+        disabled={!canManuallyOrganize}
         label={t("organize.tooltip")}
         onClick={() => void organizeMutation.mutate()}
       >
