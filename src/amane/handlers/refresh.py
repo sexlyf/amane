@@ -271,7 +271,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
             assert parsed.number is not None
 
             # 所有作品先执行只读本地匹配; 只有未匹配成功的文件才进入后续刮削任务.
-            if await refresh_media_association(self._repo, f):
+            if await refresh_media_association(self._repo, f, self._litepan_strm_path_template):
                 associated += 1
                 continue
 
