@@ -12,7 +12,7 @@ from ..db.models import MediaIdentityType
 from ..library import LibraryHit, LibraryScan
 from ..organize import discover_subtitles
 from ..parsing import ContentType, file_phase_from_path, parse_file_info
-from ..utils.litepan_strm import read_litepan_115_file_id
+from ..utils.litepan_strm import DEFAULT_LITEPAN_STRM_PATH_TEMPLATE, read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
 from ..utils.threads import existing_disk_path, in_thread
 
