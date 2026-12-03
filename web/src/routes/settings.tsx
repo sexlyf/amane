@@ -399,7 +399,10 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
       return placeholder[1] === "file_id" ? "(?<fileId>[^/]+)" : "[^/]+";
     })
     .join("");
-  const pathname = decodeURIComponent(new URL(sampleUrl).pathname);
+  const input = sampleUrl.trim();
+  const pathname = decodeURIComponent(
+    input.startsWith("/") ? input.split(/[?#]/, 1)[0] : new URL(input).pathname,
+  );
   const match = pathname.match(new RegExp("^" + expression + "$"));
   const segment = match?.groups?.fileId;
   if (!segment) throw new Error("path-mismatch");
@@ -465,7 +468,7 @@ function LitePanStrmPathTemplateField({
                 setPreview(null);
                 setTestError(false);
               }}
-              placeholder="https://nas.example/api/strm/play/1/..."
+              placeholder="/api/strm/play/1/MzM5MDY5MzM4MjgxNDY5Njc5OA"
               spellCheck={false}
             />
             <Group justify="space-between" align="center">
