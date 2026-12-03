@@ -38,8 +38,9 @@ export function LibraryActionButtons({
   const { t } = useTranslation(["library", "common"]);
   const queryClient = useQueryClient();
   const [cleanupOpen, setCleanupOpen] = useState(false);
-  const supportsScrapeOrganize =
-    library.automation === "scrape" && (library.organize_paths?.length ?? 0) > 0;
+  const supportsScrape = library.automation === "scrape";
+  const supportsManualOrganize =
+    supportsScrape && (library.organize_paths?.length ?? 0) > 0;
 
   const invalidate = () =>
     void queryClient.invalidateQueries({ queryKey: listLibrariesQueryKey() });
@@ -123,7 +124,7 @@ export function LibraryActionButtons({
               {t("scan.modes.associate.desc")}
             </Text>
           </Menu.Item>
-          {supportsScrapeOrganize && (
+          {supportsScrape && (
             <Menu.Item
               onClick={() =>
                 scanMutation.mutate({
@@ -159,7 +160,7 @@ export function LibraryActionButtons({
       <HintedActionIcon
         variant="light"
         loading={organizeMutation.isPending}
-        disabled={!supportsScrapeOrganize}
+        disabled={!supportsManualOrganize}
         label={t("organize.tooltip")}
         onClick={() => void organizeMutation.mutate()}
       >
