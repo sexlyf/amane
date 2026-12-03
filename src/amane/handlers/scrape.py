@@ -272,7 +272,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         is_strm = file is not None and Path(file.path).suffix.casefold() == ".strm"
         file_115_id = None
         file_115_metadata = None
-        if payload.content_type == ContentType.WESTERN and is_strm:
+        if payload.content_type == ContentType.WESTERN and file is not None and is_strm:
             file_115_id = await read_litepan_115_file_id(Path(file.path))
             if file_115_id:
                 file_115_metadata = await self._repo.get_metadata_by_identity_in_candidates(
