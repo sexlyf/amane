@@ -84,7 +84,7 @@ class LibrariesRepoMixin(RepositoryMixinBase):
         scan_paths = list(dict.fromkeys(str(resolved_library_path(p)) for p in (scan_paths or [path]) if p and p.strip()))
         organize_paths = list(
             dict.fromkeys(
-                str(resolved_path(p))
+                str(resolved_library_path(p))
                 for p in (organize_paths or ([organize_path] if organize_path else []))
                 if p and p.strip()
             )
