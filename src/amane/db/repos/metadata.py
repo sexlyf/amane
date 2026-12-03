@@ -610,6 +610,19 @@ class MetadataRepoMixin(RepositoryMixinBase):
         candidate_rows = candidates.all()
         normalized = value.casefold()
 
+        # OSHASH 仍是文件内容指纹：将同番号中持有该指纹的文件关联一并转移到本次确认的 Metadata。
+        # MediaFile 只保留文件级 OSHASH，不再作为作品稳定身份的唯一存储位置。
+        if identity_type == MediaIdentityType.LOCAL_OSHASH:
+            legacy_stmt = select(MediaFile).where(
+                col(MediaFile.metadata_id).in_([row.id for row in candidate_rows if row.id is not None]),
+                func.lower(col(MediaFile.oshash)) == normalized,
+            )
+            for legacy_file in (await session.exec(legacy_stmt)).all():
+                if legacy_file.metadata_id != metadata_id:
+                    legacy_file.metadata_id = metadata_id
+                    legacy_file.updated_at = _utcnow()
+                    session.add(legacy_file)
+
         # 同番号同一身份只能归属一个 UUID；确认时将其从旧 UUID 转移到本次目标。
         for candidate in candidate_rows:
             if candidate.id == metadata_id:
