@@ -827,12 +827,18 @@ class TestMetadataRepo:
         assert media.id is not None
 
         await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "3500105553135273569")
+        await repo.register_media_identity(metadata.id, MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete")
 
         # 外部移动/重新扫描可能删除旧 MediaFile；稳定身份不应随文件行一起删除。
         assert await repo.delete_media_file(media.id) is True
         restored = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "3500105553135273569")
         assert restored is not None
         assert restored.id == metadata.id
+        restored_hash = await repo.get_metadata_by_identity(
+            MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete"
+        )
+        assert restored_hash is not None
+        assert restored_hash.id == metadata.id
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_media_identity_is_deleted_with_metadata(self, repo: Repository):

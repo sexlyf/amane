@@ -23,7 +23,7 @@
 | `UserTag` | 用户自定义标签 (与爬取 `Tag` 隔离) | `name` UNIQUE |
 | `Comment` | 绑定于 Metadata 的用户评论 | `id` |
 
-`MediaFile` 与 `Metadata` 解耦: **Metadata 是一等公民** (用户直接管理的作品档案), 有效性不依赖本地文件; 非 WESTERN 以番号定位, WESTERN 以 ThePornDB Scene ID 定位; `MediaFile` 是磁盘视频的索引, 能对应到某条 Metadata 时以多对一绑定 `metadata_id`. `metadata_id IS NULL` 的文件 (解析失败 / 尚未刮削) 与**没有任何 MediaFile 的 Metadata** (只囤元数据) 都是常态, 不是待清理的对象. `MediaFile.oshash` 是文件级内容指纹缓存; WESTERN 作品的稳定身份集合统一保存在 `Metadata.oshashes` 与 `Metadata.file_115_ids` 中, 不依赖 `MediaFile` 行的生命周期. 同一作品的 OSHASH 可有多个, 115 LitePan 文件 ID 最多保留最近确认的两个; 删除文件索引行不删除作品身份, 删除 Metadata 时身份随之删除. `media_identities` 仅作为旧版迁移兼容表, 新逻辑不再写入或查询它.
+`MediaFile` 与 `Metadata` 解耦: **Metadata 是一等公民** (用户直接管理的作品档案), 有效性不依赖本地文件; 非 WESTERN 以番号定位, WESTERN 以 ThePornDB Scene ID 定位; `MediaFile` 是磁盘视频的索引, 能对应到某条 Metadata 时以多对一绑定 `metadata_id`. `metadata_id IS NULL` 的文件 (解析失败 / 尚未刮削) 与**没有任何 MediaFile 的 Metadata** (只囤元数据) 都是常态, 不是待清理的对象. `MediaFile.oshash` 是文件级内容指纹缓存; WESTERN 作品的稳定身份集合统一保存在 `Metadata.oshashes` 与 `Metadata.file_115_ids` 中, 不依赖 `MediaFile` 行的生命周期. 同一作品的 OSHASH 可有多个, 115 LitePan 文件 ID 最多保留最近确认的两个; 删除文件索引行不删除作品身份, 删除 Metadata 时身份随之删除. 旧版 `media_identities` 表中的身份数据由迁移汇总后写入上述 Metadata 字段, 随后删除旧表.
 
 类型 (`content_type`) 是**番号的属性**, 落在 `Metadata`: 只在条目创建时落定 (有发现路径时随其路径关键词, 否则只依据番号), 番号不可改, 因此不随文件增删或后续刮削漂移; 它决定业务类型; 刮削 handler 再依据业务类型与配置规则选择执行路由, 也供「类型」筛选与有码 / 无码角标使用, 不进对外 PATCH. `ContentType.chinese` 是国产, 不是中字.
 

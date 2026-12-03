@@ -5,9 +5,8 @@ Revises: 4a8c2d1e7f90
 Create Date: 2026-12-04
 """
 
-from collections.abc import Sequence
-
 import json
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
