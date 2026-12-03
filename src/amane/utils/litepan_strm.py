@@ -10,13 +10,16 @@ from urllib.parse import unquote, urlsplit
 
 from .threads import in_thread
 
-_PLAY_PATH = re.compile(r"(?:^|/)api/strm/play/([A-Za-z0-9_-]+)(?:/|$)")
+_FULL_PLAY_PATH = re.compile(r"(?:^|/)api/strm/play/[^/]+/([A-Za-z0-9_-]+)/t/[^/]+/n/[^/]*(?:/|$)")
+_LEGACY_PLAY_PATH = re.compile(r"(?:^|/)api/strm/play/([A-Za-z0-9_-]+)(?:/|$)")
 
 
 def parse_litepan_115_file_id(content: str) -> str | None:
-    """仅解析 LitePan `/api/strm/play/{base64url(file_id)}` 路径段。
+    """解析 LitePan STRM URL 中的 115 文件 ID。
 
-    `/t/` 媒体访问 Key 和 URL 查询签名均不参与身份提取。
+    新版路径为 `/api/strm/play/{account}/{base64url(file_id)}/t/{token}/n/{name}`；
+    同时兼容旧版简化路径 `/api/strm/play/{base64url(file_id)}`。
+    账号 ID、媒体访问 Key 和 URL 查询签名均不参与身份提取。
     """
     for line in content.splitlines():
         value = line.strip()
@@ -26,7 +29,7 @@ def parse_litepan_115_file_id(content: str) -> str | None:
             path = unquote(urlsplit(value).path)
         except ValueError:
             continue
-        match = _PLAY_PATH.search(path)
+        match = _FULL_PLAY_PATH.search(path) or _LEGACY_PLAY_PATH.search(path)
         if match is None:
             continue
         token = match.group(1)
