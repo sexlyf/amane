@@ -225,10 +225,11 @@ class LibrariesRepoMixin(RepositoryMixinBase):
                 if not paths:
                     raise ValueError("至少需要设置一个扫描路径")
                 lib.scan_paths = paths
-                # Keep the legacy single-root field in sync only when it was not
-                # explicitly supplied by the caller.
-                if "path" not in updates:
-                    lib.path = paths[0]
+                # The multi-root field is authoritative when supplied. The frontend
+                # submits both fields, with path derived from the first scan root;
+                # keeping an explicitly submitted (but stale) legacy value would leave
+                # the path shown under the library name stuck on its original directory.
+                lib.path = paths[0]
             elif "path" in updates:
                 # Resolve a genuinely changed legacy root, but preserve its stored
                 # spelling when the caller sends the same value again. Existing
