@@ -170,7 +170,7 @@ async def refresh_media_association(
 
         path = Path(media.path)
         if path.suffix.casefold() == ".strm":
-            file_115_id = await read_litepan_115_file_id(path)
+            file_115_id = await read_litepan_115_file_id(path, litepan_strm_path_template)
             if file_115_id:
                 metadata = await repo.get_metadata_by_identity_in_candidates(
                     candidate_ids,
