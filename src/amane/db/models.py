@@ -333,6 +333,10 @@ class Metadata(SQLModel, table=True):
     number: str = Field(nullable=False)
     #: ThePornDB ThePornDB UUID; WESTERN 的作品身份. 旧数据允许暂时为空, 新刮削必须补齐.
     theporndb_uuid: str | None = Field(default=None, index=False)
+    #: WESTERN 稳定 OSHASH 身份集合；独立于 MediaFile 路径记录，删除文件行不影响影片身份。
+    oshashes: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'")))
+    #: WESTERN LitePan 115 文件 ID；按最近确认顺序保存，最多两个。
+    file_115_ids: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'")))
     #: 番号类型; 只在条目创建时落定 (契约见 docs/dev/data-model.md), 不随挂载文件或后续刮削变化, 也不进对外 PATCH.
     content_type: ContentType = Field(default=ContentType.WESTERN, index=True)
 
