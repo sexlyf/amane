@@ -16,6 +16,26 @@ def test_parse_litepan_play_url_ignores_access_key_and_signature():
     assert parse_litepan_115_file_id(url) == file_id
 
 
+
+def test_parse_litepan_full_play_path_skips_account_id_and_access_token():
+    file_id = "3500105553135273569"
+    url = (
+        f"https://nas.example/api/strm/play/account-123/{_encoded(file_id)}"
+        "/t/media-access-token/n/sample.mp4"
+        "?sign=query-signature"
+    )
+    assert parse_litepan_115_file_id(url) == file_id
+
+
+def test_parse_litepan_full_play_path_does_not_treat_account_id_as_file_id():
+    file_id = "3500105553135273569"
+    account_id = _encoded("12345")
+    url = (
+        f"https://nas.example/api/strm/play/{account_id}/{_encoded(file_id)}"
+        "/t/token/n/sample.mp4"
+    )
+    assert parse_litepan_115_file_id(url) == file_id
+
 def test_reject_non_litepan_strm_urls():
     assert parse_litepan_115_file_id("https://example.com/t/3500105553135273569") is None
     assert parse_litepan_115_file_id("https://example.com/api/strm/play/not-base64!") is None
