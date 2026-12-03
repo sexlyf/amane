@@ -39,6 +39,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
         inventory_store: InventoryStore | None = None,
         library_locks: LibraryTaskLocks | None = None,
         mosaic_rules: Mapping[str, str] | None = None,
+        litepan_strm_path_template: str | None = None,
     ):
         super().__init__(payload_t=RefreshPayload, result_t=RefreshResult)
         self._repo = repo
