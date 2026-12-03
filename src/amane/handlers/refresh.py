@@ -8,6 +8,7 @@ from ..db import TaskType
 from ..library import MEDIA_EXTENSIONS, InventoryStore, LibraryScan, OrphanScan, scan_inventory
 from ..library.rules import is_undersized_video
 from ..parsing import parse_file_info
+from ..utils.litepan_strm import DEFAULT_LITEPAN_STRM_PATH_TEMPLATE
 from ..utils.path import is_descendant, nfc_path
 from ..utils.threads import path_exists, path_is_dir
 from ._common import (
@@ -39,7 +40,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
         inventory_store: InventoryStore | None = None,
         library_locks: LibraryTaskLocks | None = None,
         mosaic_rules: Mapping[str, str] | None = None,
-        litepan_strm_path_template: str | None = None,
+        litepan_strm_path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
     ):
         super().__init__(payload_t=RefreshPayload, result_t=RefreshResult)
         self._repo = repo
