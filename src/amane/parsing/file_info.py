@@ -536,7 +536,7 @@ def _western_identifier_source(basename: str, escape: list[str]) -> str:
     """短横线只作为文件名边界, 保留制作商原始大小写及其它符号."""
     raw = basename.strip()
     suffix_tokens = [token for token in (*_ESCAPE_MARKERS, *escape, "C") if token]
-    suffix_pattern = rf"[-_ .](?:{'|'.join(map(re.escape, suffix_tokens))})$"
+    suffix_pattern = rf"[-_ .](?:{'|'.join(map(re.escape, suffix_tokens))}|[A-Z])$"
     # 先剥尾部相位词, 例如 -C-4K; 只清理末尾标记, 不影响制作商内部的空格和点号.
     while True:
         cleaned = re.sub(suffix_pattern, "", raw, flags=re.IGNORECASE)
