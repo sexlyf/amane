@@ -139,6 +139,9 @@ https://files.example.com/av/{video_relpath}
 - 占位符的值原样写入, 不进行 URL 编码.
 - 使用 `{video_relpath}` 时, 视频路径模板必须将视频整理在本库内.
 
+!!! note "欧美作品的文件身份关联"
+    欧美作品按文件类型选择身份标识: `.strm` 文件仅使用 LitePan 播放 URL 中的 115 原生文件 ID; 普通视频文件仅使用 OSHASH. 两种标识不会交叉回退, 因此 STRM 不会使用 OSHASH 匹配, 普通视频也不会使用 115 文件 ID 匹配.
+
 语法细节见 [链接与 STRM](organize.md#links).
 
 ## 图片 Token
