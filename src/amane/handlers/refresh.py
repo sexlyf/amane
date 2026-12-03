@@ -227,7 +227,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
                             continue
                         existing_by_path[path_key] = media
                         added += 1
-                        if payload.associate and await refresh_media_association(self._repo, media):
+                        if payload.associate and await refresh_media_association(self._repo, media, self._litepan_strm_path_template):
                             associated += 1
                     else:
                         existing_media = existing_by_path[path_key]
