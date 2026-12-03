@@ -137,6 +137,9 @@ def _list_files_sync(path: str, base: str | None, show_hidden: bool, safe_dirs: 
             else:
                 base_dir = _default_browse_root()
             target_path = Path(os.path.abspath(os.fspath(base_dir / p)))  # noqa: PTH100
+        # Preserve Windows drive-letter paths; keep the established resolved form on other platforms.
+        if not (os.name == "nt" and len(target_path.drive) == 2 and target_path.drive[1] == ":"):
+            target_path = target_path.resolve()
     except (OSError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
