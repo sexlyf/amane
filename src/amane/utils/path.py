@@ -17,8 +17,9 @@ def is_unc_path(path: str | Path) -> bool:
     raw = os.fspath(path).strip()
     normalized = raw.replace("/", "\\")
     folded = normalized.casefold()
-    return folded.startswith("\\\\") or folded.startswith(
+    return folded.startswith(
         (
+            "\\\\",
             "\\??\\unc\\",
             "\\device\\mup\\",
             "\\device\\lanmanredirector\\",

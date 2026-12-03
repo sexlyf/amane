@@ -70,7 +70,7 @@ def _canonical_response_path(p: Path) -> str:
         s = s[4:]
     if is_unc_path(s):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径")
-    if s.startswith("//?/") or s.startswith("//./"):
+    if s.startswith(("//?/", "//./")):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 Windows 设备路径")
     return s
 

@@ -251,7 +251,7 @@ def test_resolved_library_path_preserves_mapped_drive(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(os.path, "realpath", fake_realpath)
 
-    assert str(resolved_library_path(mapped)) == os.path.abspath(mapped)
+    assert str(resolved_library_path(mapped)) == str(Path(mapped).absolute())
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows 路径仅适用于 Windows")
