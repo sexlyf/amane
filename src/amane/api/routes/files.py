@@ -25,7 +25,10 @@ def _available_windows_roots() -> list[Path]:
     import ctypes
     import string
 
-    mask = ctypes.windll.kernel32.GetLogicalDrives()
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return []
+    mask = windll.kernel32.GetLogicalDrives()
     roots: list[Path] = []
     for index, letter in enumerate(string.ascii_uppercase):
         if not mask & (1 << index):
