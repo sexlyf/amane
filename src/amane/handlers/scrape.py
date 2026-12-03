@@ -272,7 +272,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             current().warning("no crawlers available", requested=route)
             return TaskResult(success=False, error=f"番号 {payload.number} 没有可用来源")
 
-        # STRM 只使用 115 文件 ID；所有非 STRM 文件只使用 OSHASH.
+        # 仅 WESTERN 使用二次身份校验：STRM 使用 115 文件 ID，普通视频使用 OSHASH。
         is_strm = file is not None and Path(file.path).suffix.casefold() == ".strm"
         file_115_id = None
         file_115_metadata = None
@@ -289,7 +289,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 if file_115_metadata is not None and not payload.theporndb_uuid:
                     identity_metadata = identity_metadata or file_115_metadata
 
-        # 非 STRM 文件才计算并查询 OSHASH；STRM 不使用 OSHASH 参与身份判断.
+        # 仅 WESTERN 普通视频计算 OSHASH；WESTERN STRM 与所有非 WESTERN 均不计算 OSHASH。
         file_hash = None
         if file is not None:
             if content_type == ContentType.WESTERN:
@@ -306,7 +306,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             # 非 WESTERN 作品只按唯一番号定位，不读取、计算或传递 OSHASH。
 
         # 重新刮削时允许从已关联的普通视频文件回退取得 OSHASH。
-        # STRM 不使用其他文件的 OSHASH 代替自身身份。
+        # WESTERN STRM 不使用其他文件的 OSHASH 代替自身身份；非 WESTERN 不进入此回退。
         if (
             payload.content_type == ContentType.WESTERN
             and payload.metadata_id is not None
@@ -330,7 +330,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                         file = linked_file
                     break
 
-        # OSHASH → Metadata 关系只在非 STRM 文件的 WESTERN 候选范围内查询.
+        # OSHASH → Metadata 关系只在 WESTERN 普通视频的候选范围内查询。
         oshash_matches = (
             await self._repo.get_metadata_by_oshash_matches_in_candidates(
                 western_candidate_ids,
