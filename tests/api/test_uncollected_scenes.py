@@ -1,0 +1,440 @@
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+from httpx2 import AsyncClient
+
+from amane.api.routes.theporndb_scenes import (
+    _fetch_matching_scene_details,
+    _fetch_scene_pages,
+    _matches_manual_scene,
+    _matches_uncollected_scene,
+    _official_gender,
+    _performer_entries,
+    _resolve_exact_site,
+    _resolve_exact_tag,
+    _scene_cover_image,
+    _tag_names,
+)
+from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
+from amane.db.repos.uncollected_scenes import UncollectedScenesRepoMixin, _refresh_official_performer_genders
+from amane.enums import ActorGender
+
+
+def test_theporndb_official_gender_is_normalized() -> None:
+    assert _official_gender({"extras": {"gender": "Female"}}) == "female"
+    assert _official_gender({"extras": {"gender": "TRANSGENDER_FEMALE"}}) == "transgender_female"
+    assert _official_gender({"extras": {"gender": "Male"}}) == "male"
+    assert _official_gender({"extras": {"gender": "Unknown"}}) == "unknown"
+    assert _official_gender({"extras": {"gender": "INTERSEX"}}) == "intersex"
+    assert _official_gender({"extras": {"gender": "NON_BINARY"}}) == "non_binary"
+    assert _official_gender({"extras": {"gender": "TRANSGENDER_MALE"}}) == "transgender_male"
+
+
+def test_official_gender_refresh_only_updates_saved_official_values() -> None:
+    existing = [
+        {"name": "Newly Identified Male", "official_gender": None},
+        {"name": "Previously Known Female", "official_gender": "female"},
+        {"name": "Still Unknown", "official_gender": None},
+    ]
+    incoming = [
+        {"name": "Newly Identified Male", "official_gender": "male"},
+        {"name": "Previously Known Female", "official_gender": None},
+        {"name": "Still Unknown", "official_gender": None},
+    ]
+
+    refreshed = _refresh_official_performer_genders(existing, incoming)
+
+    assert refreshed == [
+        {"name": "Newly Identified Male", "official_gender": "male"},
+        {"name": "Previously Known Female", "official_gender": "female"},
+        {"name": "Still Unknown", "official_gender": None},
+    ]
+    # 刷新只影响未收录名单的副本, 不原地修改旧数据对象.
+    assert existing[0]["official_gender"] is None
+
+
+def test_missing_official_gender_is_distinct_from_explicit_unknown() -> None:
+    assert _official_gender({"extras": {}}) is None
+    assert _official_gender({"extras": {"gender": ""}}) is None
+    assert _official_gender({"extras": {"gender": "Non_Binary"}}) == "non_binary"
+
+
+def test_scene_performers_accept_rest_and_graphql_shapes() -> None:
+    scene = {
+        "performers": [
+            {"name": "Official Name", "extras": {"gender": "Female"}},
+            {"as": "Alias Name", "performer": {"name": "Canonical Name", "extras": {}}},
+        ]
+    }
+    assert _performer_entries(scene) == [
+        {"name": "Official Name", "official_gender": "female"},
+        {"name": "Canonical Name", "official_gender": None},
+    ]
+
+
+def test_manual_scene_matching_uses_only_filled_and_conditions() -> None:
+    scene = {
+        "title": "A long scene title",
+        "date": "2026-12-01",
+        "site": {"name": "Exact Studio", "id": 12},
+    }
+    assert _matches_manual_scene(scene, title="scene title", studio="Exact Studio", studio_id=12, date="2026-12-01")
+    assert not _matches_manual_scene(
+        scene, title="missing title", studio="Exact Studio", studio_id=12, date="2026-12-01"
+    )
+    assert not _matches_manual_scene(scene, title="scene title", studio="exact studio", studio_id=12, date="2026-12-01")
+    assert not _matches_manual_scene(scene, title="scene title", studio="Exact Studio", studio_id=12, date="2026-12-02")
+
+
+def test_uncollected_scene_matching_uses_only_exact_submitted_performer_name() -> None:
+    scene = {
+        "performers": [
+            {"name": "Display Name"},
+            {"name": "Alias B"},
+        ],
+        "site": {"name": "Exact Studio", "id": 12},
+        "tags": [{"name": "Exact Tag"}],
+    }
+    assert _matches_uncollected_scene(scene, performer="Alias B", studio="Exact Studio", studio_id=12, tag="Exact Tag")
+    assert not _matches_uncollected_scene(
+        scene, performer="Display", studio="Exact Studio", studio_id=12, tag="Exact Tag"
+    )
+    assert not _matches_uncollected_scene(
+        scene, performer="Other Alias", studio="Exact Studio", studio_id=12, tag="Exact Tag"
+    )
+    assert not _matches_uncollected_scene(
+        scene, performer="Alias B", studio="exact studio", studio_id=12, tag="Exact Tag"
+    )
+    assert not _matches_uncollected_scene(
+        scene, performer="Alias B", studio="Exact Studio", studio_id=12, tag="Other Tag"
+    )
+
+
+def test_scene_tags_are_names_only() -> None:
+    assert _tag_names({"tags": [{"name": "Anal"}, {"name": "Creampie"}, "Amateur"]}) == [
+        "Anal",
+        "Creampie",
+        "Amateur",
+    ]
+
+
+def test_scene_performer_gender_falls_back_to_outer_relationship() -> None:
+    scene = {
+        "performers": [
+            {
+                "as": "Display Alias",
+                "gender": "Female",
+                "performer": {"name": "Canonical Name", "extras": {}},
+            },
+            {
+                "as": "Another Alias",
+                "extras": {"gender": "Male"},
+                "performer": {"name": "Another Name", "extras": {}},
+            },
+        ]
+    }
+    assert _performer_entries(scene) == [
+        {"name": "Canonical Name", "official_gender": "female"},
+        {"name": "Another Name", "official_gender": "male"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_scene_search_fetches_all_pages() -> None:
+    class FakeResponse:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.payload = payload
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return self.payload
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.pages: list[int] = []
+
+        async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            page = int(params["page"])
+            self.pages.append(page)
+            assert params["per_page"] == 25
+            batch = (
+                [{"id": f"scene-{index}"} for index in range(25)]
+                if page == 1
+                else [{"id": "scene-25"}, {"id": "scene-26"}]
+            )
+            return FakeResponse({"data": batch, "meta": {"last_page": 2}})
+
+    client = FakeClient()
+    scenes = await _fetch_scene_pages(cast(AsyncClient, client), {"orderBy": "recently_released", "per_page": 50}, {})
+    assert client.pages == [1, 2]
+    assert len(scenes) == 27
+    assert scenes[-1]["id"] == "scene-26"
+
+
+@pytest.mark.asyncio
+async def test_only_rest_and_graphql_matched_scenes_fetch_and_keep_details(monkeypatch) -> None:
+    from amane.api.routes import theporndb_scenes
+
+    candidates = [
+        {"id": "matched", "title": "Wanted title"},
+        {"id": "rest-mismatch", "title": "Other title"},
+    ]
+    detail_requests: list[str] = []
+
+    async def fetch_pages(*_args, **_kwargs):
+        return candidates
+
+    async def fetch_graphql(_client, scene_id: str, _headers):
+        detail_requests.append(scene_id)
+        if scene_id == "matched":
+            return {"id": scene_id, "title": "Wanted title", "images": [{"url": "https://img.example/matched.jpg"}]}
+        return {"id": scene_id, "title": "Changed title", "images": [{"url": "https://img.example/unmatched.jpg"}]}
+
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", fetch_graphql)
+
+    result = await _fetch_matching_scene_details(
+        cast(AsyncClient, object()),
+        {},
+        {},
+        lambda scene: scene.get("title") == "Wanted title",
+    )
+
+    assert detail_requests == ["matched"]
+    assert result == [
+        {"id": "matched", "title": "Wanted title", "images": [{"url": "https://img.example/matched.jpg"}]}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_exact_site_resolution_searches_all_pages() -> None:
+    class FakeResponse:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.payload = payload
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return self.payload
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.requests: list[dict[str, Any]] = []
+
+        async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            self.requests.append(params)
+            if params["page"] == 1:
+                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
+            return FakeResponse({"data": [{"id": 9876, "name": "Gonzo.com.21.10.26"}]})
+
+    client = FakeClient()
+    site_id = await _resolve_exact_site(
+        cast(AsyncClient, client),
+        "test-token",
+        "Gonzo.com.21.10.26",
+    )
+
+    assert site_id == 9876
+    assert [request["page"] for request in client.requests] == [1, 2]
+    assert all(request["per_page"] == 25 for request in client.requests)
+
+
+@pytest.mark.asyncio
+async def test_exact_tag_resolution_searches_all_pages() -> None:
+    class FakeResponse:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.payload = payload
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return self.payload
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.requests: list[dict[str, Any]] = []
+
+        async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            self.requests.append(params)
+            if params["page"] == 1:
+                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
+            return FakeResponse({"data": [{"id": "tag-uuid", "name": "Exact Tag"}]})
+
+    client = FakeClient()
+    result = await _resolve_exact_tag(cast(AsyncClient, client), "test-token", "Exact Tag")
+
+    assert result == {"tag-uuid": "Exact Tag"}
+    assert [request["page"] for request in client.requests] == [1, 2]
+    assert all(request["per_page"] == 25 for request in client.requests)
+
+
+@pytest.mark.asyncio
+async def test_saved_scene_gender_uses_local_profile_then_unknown() -> None:
+    item = SimpleNamespace(
+        id=1,
+        theporndb_uuid="scene-uuid",
+        title="Scene",
+        date="2026-01-01",
+        studio="Studio",
+        performers=[
+            {"name": "Official Female", "official_gender": "female"},
+            {"name": "Official Male", "official_gender": "male"},
+            {"name": "Local Male", "official_gender": None},
+            {"name": "No Profile", "official_gender": None},
+            {"name": "Official Unknown", "official_gender": "unknown"},
+        ],
+        image_url=None,
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    response = await _scene_response(
+        item,
+        {
+            "Official Female": (101, ActorGender.MALE),
+            "Official Male": (102, ActorGender.FEMALE),
+            "Local Male": (103, ActorGender.MALE),
+            "Official Unknown": (104, ActorGender.FEMALE),
+        },
+    )
+    assert [performer.gender for performer in response.performers] == [
+        "male",
+        "female",
+        "male",
+        "unknown",
+        "female",
+    ]
+    assert [performer.actor_id for performer in response.performers] == [101, 102, 103, None, 104]
+
+
+def test_uncollected_performer_facets_only_include_female_profiles() -> None:
+    names = ["Female", "Trans Woman", "Male", "Unknown", "No Profile"]
+    profiles = {
+        "Female": (1, ActorGender.FEMALE),
+        "Trans Woman": (2, ActorGender.TRANSGENDER_FEMALE),
+        "Male": (3, ActorGender.MALE),
+        "Unknown": (4, ActorGender.UNKNOWN),
+    }
+
+    assert _female_performer_facets(names, profiles) == ["Female", "Trans Woman"]
+
+
+def test_scene_cover_uses_graphql_images_and_ignores_proxy_image_fields() -> None:
+    assert (
+        _scene_cover_image(
+            {
+                "image": "https://cdn-image.gtflixtv.com/proxy.jpg",
+                "background": "https://cdn-image.gtflixtv.com/background.jpg",
+                "images": [{"url": "https://images.example.com/original.jpg"}],
+            }
+        )
+        == "https://images.example.com/original.jpg"
+    )
+
+
+def test_scene_cover_does_not_fall_back_to_rest_proxy_image() -> None:
+    assert (
+        _scene_cover_image(
+            {
+                "image": "https://cdn-image.gtflixtv.com/proxy.jpg",
+                "background": "https://cdn-image.gtflixtv.com/background.jpg",
+            }
+        )
+        is None
+    )
+
+
+@pytest.mark.asyncio
+async def test_scene_graphql_details_request_original_images_field() -> None:
+    from amane.api.routes.theporndb_scenes import _fetch_scene_graphql
+
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {
+                "data": {
+                    "findScene": {
+                        "id": "scene-graphql",
+                        "images": [{"url": "https://images.example/original.jpg"}],
+                    }
+                }
+            }
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.request: dict[str, Any] | None = None
+
+        async def post(self, url: str, *, json: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            self.request = {"url": url, "json": json, "headers": headers}
+            return FakeResponse()
+
+    client = FakeClient()
+    scene = await _fetch_scene_graphql(cast(AsyncClient, client), "scene-graphql", {"Authorization": "Bearer test"})
+
+    assert client.request is not None
+    assert client.request["url"] == "https://theporndb.net/graphql"
+    assert client.request["json"]["variables"] == {"id": "scene-graphql"}
+    assert "images { url }" in client.request["json"]["query"]
+    assert scene == {
+        "id": "scene-graphql",
+        "images": [{"url": "https://images.example/original.jpg"}],
+    }
+
+
+@pytest.mark.asyncio
+async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
+    class FakeResult:
+        def all(self) -> list[Any]:
+            return []
+
+        def first(self) -> None:
+            return None
+
+    class FakeSession:
+        def __init__(self) -> None:
+            self.added: list[Any] = []
+            self.committed = False
+
+        async def __aenter__(self) -> FakeSession:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+        async def connection(self) -> FakeSession:
+            return self
+
+        async def exec_driver_sql(self, _statement: str) -> None:
+            return None
+
+        async def exec(self, _statement: Any) -> FakeResult:
+            return FakeResult()
+
+        def add(self, instance: Any) -> None:
+            self.added.append(instance)
+
+        async def commit(self) -> None:
+            self.committed = True
+
+    class TestRepo(UncollectedScenesRepoMixin):
+        def __init__(self, session: FakeSession) -> None:
+            self.session = session
+
+        def _session(self) -> Any:
+            return self.session
+
+    session = FakeSession()
+    repo = TestRepo(session)
+
+    result = await repo.add_uncollected_scenes([], actor_name="  Actor Name  ")
+
+    assert result == (0, 0, 0, [])
+    assert session.committed
+    assert len(session.added) == 1
+    assert session.added[0].actor_name == "Actor Name"

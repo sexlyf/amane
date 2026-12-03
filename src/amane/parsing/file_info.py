@@ -1,0 +1,822 @@
+"""从路径或自由文本解析番号、内容类型, 以及文件相位标记.
+
+``parse_file_info``: 有路径则解析路径; 父目录可补充番号, 「动漫/里番」只增加里番属性, 「欧美」只在番号类型无法识别时作为 WESTERN 兜底.
+只有字符串则按自由文本 (RSS 标题、已有番号), 未命中则 ``number is None``, 不能把原文冒充番号.
+常用字段投影是同一函数的包装.
+
+类型与文件相位分离: 类型是番号的属性, 落在番号条目上; 里番是独立文件属性. 文件相位 (CD / 中文字幕 / 马赛克标记 / 分辨率) 只描述这一份文件; 文件名中的马赛克标记不会从父目录继承, 分辨率、CD 和字幕标记也只依据视频文件名.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import NotRequired, TypedDict
+
+# ---------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------
+
+
+class ContentType(StrEnum):
+    CENSORED = "censored"
+    UNCENSORED = "uncensored"
+    CHINESE = "chinese"
+    WESTERN = "western"
+    FC2 = "fc2"
+    AMATEUR = "amateur"
+    HENTAI = "hentai"
+
+
+class Mosaic(StrEnum):
+    """无码分支标记; 有码由 number_content_type 表示."""
+
+    UNCENSORED = "uncensored"
+    CRACKED = "cracked"
+    LEAKED = "leaked"
+    LTX = "ltx"
+    WESTERN = "western"
+
+
+class MosaicNature(StrEnum):
+    """展示口径的有码 / 无码及无码分支."""
+
+    CENSORED = "censored"
+    UNCENSORED = "uncensored"
+    CRACKED = "cracked"
+    LEAKED = "leaked"
+    LTX = "ltx"
+    WESTERN = "western"
+
+
+@dataclass(frozen=True)
+class FileInfo:
+    number: str | None
+    content_type: ContentType
+    number_content_type: ContentType
+    hentai: bool
+    prefix: str
+    cd: int | None = None
+    has_subtitle_in_name: bool = False
+    has_external_subtitle: bool = False
+    mosaic: Mosaic | None = None
+    definition: str | None = None
+
+    @property
+    def has_subtitle(self) -> bool:
+        """文件名标记与同目录外挂字幕命中任一即真; 后者由调用方经 ``parse_file_info`` 传入."""
+        return self.has_subtitle_in_name or self.has_external_subtitle
+
+
+class FilePhase(TypedDict):
+    """MediaFile 上持久化的文件属性 (path 的投影)."""
+
+    mosaic: Mosaic | None
+    has_subtitle: bool
+    definition: str | None
+    number_content_type: NotRequired[ContentType | None]
+    hentai: NotRequired[bool]
+
+
+@dataclass(frozen=True)
+class FilePhaseSummary:
+    """条目级聚合: 有码 / 无码与里番按文件属性合成, 其它相位按任一文件具备聚合."""
+
+    has_subtitle: bool = False
+    censored: bool = False
+    uncensored: bool = False
+    hentai: bool = False
+    mosaics: tuple[Mosaic, ...] = ()
+    definition: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+# 用户提供的日本无码 BD 系列白名单。只用于这批系列的前置识别与完整 prefix 拆分；
+# 其余番号继续沿用原有分类和提取规则。
+_UNCENSORED_BD_SERIES = (
+    "BD-G",
+    "BD-M",
+    "CDRPBD",
+    "CW3D2BD",
+    "CW3D2DBD",
+    "CWMBD",
+    "CWPBD",
+    "CZBD",
+    "DRGBD",
+    "DSAMBD",
+    "LAFBD",
+    "MCB3DBD",
+    "MCBD",
+    "MER",
+    "MK3D2DBD",
+    "MKBD-S",
+    "MUBD",
+    "S2MBD",
+    "S2MCR",
+    "SHD",
+    "SKYHD",
+    "SM3D2DBD",
+    "SMBD",
+    "SPBD",
+)
+
+
+def _bd_series_match(number: str) -> re.Match[str] | None:
+    """匹配白名单系列完整番号；系列后的编号数字可变长并允许前导零。"""
+    alternatives = "|".join(re.escape(p) for p in sorted(_UNCENSORED_BD_SERIES, key=len, reverse=True))
+    return re.match(rf"^({alternatives})[-_. ]?(\d+)(?=$|[^A-Z0-9])", number.upper())
+
+
+_UNCENSORED_PREFIXES = (
+    "BT-",
+    "CT-",
+    "EMP-",
+    "CCDV-",
+    "CWP-",
+    "CWPBD-",
+    "DSAM-",
+    "DRC-",
+    "DRG-",
+    "DRGBD-",
+    "GACHI-",
+    "GACHIG-",
+    "HEYDOUGA",
+    "JAV-",
+    "LAF-",
+    "LAFBD-",
+    "HEYZO-",
+    "KTG-",
+    "KP-",
+    "KG-",
+    "LLDV-",
+    "MCDV-",
+    "MKD-",
+    "MKBD-",
+    "MMDV-",
+    "NIP-",
+    "PB-",
+    "PT-",
+    "QE-",
+    "RED-",
+    "RHJ-",
+    "S2M-",
+    "SKY-",
+    "SKYHD-",
+    "SMD-",
+    "SMBD-",
+    "SMDV-",
+    "SSDV-",
+    "SSKP-",
+    "TRG-",
+    "TS-",
+    "XXX-AV-",
+    "YKB-",
+    "BIRD",
+    "BOUGA",
+    "H4610-",
+    "C0930-",
+    "H0930-",
+    "S2M",
+    "MCB3D",
+)
+
+#: 前缀内含数字的有码番号前缀 (R18-292 的 R18). 只参与类型判定, 不参与番号抽取;
+#: 未收录的前缀维持分类器的默认判定, 不从形态推断类型.
+_CENSORED_PREFIXES = ("R18-",)
+
+#: 素人系标签 → 站内番号开头的数字段. 文件名常省略数字段 (ARA-423), 站内两种写法并存
+#: (261ARA-423 与 MAAN-968); 数字段只用于补齐, 不参与相等判定.
+SUREN_LABELS: dict[str, str] = {
+    "LUXU-": "259",
+    "ARA-": "261",
+    "MIUM-": "300",
+    "NTK-": "300",
+    "MAAN-": "300",
+}
+
+_CATALOG_NUMBER = re.compile(r"[A-Z]{2,}-\d{2,}[Z]?")
+#: 字母与数字同在前缀内的番号 (R18-292). 过宽回退会匹配其中的 18-292, 因此须在其之前按整段提取.
+_DIGIT_PREFIX_CATALOG = re.compile(r"[A-Z]{1,4}\d{1,4}-\d{2,4}[A-Z]?")
+_DMM_CONCAT = re.compile(r"([A-Z]{2,})00(\d{3})")
+_TMA_NUMBER = re.compile(r"T\d{2}-?\d{3,}")
+_SIX_DIGIT_CATALOG = re.compile(r"(?<!\d)\d{6}[-_]\d{2,4}(?!\d)")
+_WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
+_WESTERN_PARSE = re.compile(r"(.+?)[-_.]2?0?(\d{2}[-.]\d{2}[-.]\d{2})$")
+
+_ESCAPE_MARKERS = (
+    "4K",
+    "4KS",
+    "8K",
+    # 数字分辨率须逐个列出. 未被剥除时其数字片段会被番号规则当作番号
+    # (120115_318-mura-1080p → MURA-1080). 匹配要求两侧为分隔符, 故 1080p60 不受影响.
+    "2160P",
+    "1440P",
+    "1080P",
+    "720P",
+    "480P",
+    "HD",
+    "LR",
+    "VR",
+    "DVD",
+    "FULL",
+    "HEVC",
+    "H264",
+    "H265",
+    "X264",
+    "X265",
+    "AAC",
+    "XXX",
+    "PRT",
+)
+
+_ROOT_PARTS = frozenset({"/", ".", ""})
+_CD_DIR = re.compile(r"^(?:CD|PART)(\d{1,2})$", re.IGNORECASE)
+DEFAULT_MOSAIC_RULES: dict[str, str] = {
+    "cracked": "破解,克破,CRACKED,-U,-UC",
+    "leaked": "流出,LEAKED",
+}
+MOSAIC_VALUES: tuple[Mosaic, ...] = tuple(Mosaic)
+MOSAIC_NATURE_VALUES: tuple[MosaicNature, ...] = tuple(MosaicNature)
+CONTENT_TYPE_VALUES: tuple[ContentType, ...] = tuple(ContentType)
+
+# 分辨率: 元组顺序即优先级; 2160p 归一为 4K.
+# 匹配作用于 _normalize_markers 之后的 basename:
+# - 数字标记允许紧跟帧率 (1080p60); K/p 后不得再接字母 (4KS / HDTV 不命中)
+# - HD/SD 不得是番号前缀: HD-123 / HD_123 (下划线归一成点后同形) 不命中
+_DEFINITION_MARKERS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("8K", re.compile(r"\b8K(?:\d+)?\b", re.IGNORECASE)),
+    ("4K", re.compile(r"\b4K(?:\d+)?\b", re.IGNORECASE)),
+    ("4K", re.compile(r"\b2160P(?:\d+)?\b", re.IGNORECASE)),
+    ("1440p", re.compile(r"\b1440P(?:\d+)?\b", re.IGNORECASE)),
+    ("1080p", re.compile(r"\b1080P(?:\d+)?\b", re.IGNORECASE)),
+    ("720p", re.compile(r"\b720P(?:\d+)?\b", re.IGNORECASE)),
+    ("480p", re.compile(r"\b480P(?:\d+)?\b", re.IGNORECASE)),
+    ("720p", re.compile(r"\bHD\b(?![.-]\d)", re.IGNORECASE)),
+    ("480p", re.compile(r"\bSD\b(?![.-]\d)", re.IGNORECASE)),
+)
+DEFINITION_VALUES: tuple[str, ...] = tuple(dict.fromkeys(value for value, _ in _DEFINITION_MARKERS))
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+
+def parse_file_info(
+    path: str | Path | None = None,
+    *,
+    text: str | None = None,
+    has_external_subtitle: bool = False,
+    escape_strings: list[str] | None = None,
+    mosaic_rules: Mapping[str, str] | None = None,
+) -> FileInfo:
+    """有路径则解析路径, 否则解析 ``text``. 两者至少要有一个.
+
+    路径: 文件名优先, 未命中可回退父目录; 仍未命中用清理后的文件名 (不丢弃).
+    父目录只识别「动漫 / 里番」属性与「欧美」类型兜底; 分集还可认直接父目录 CD/PART.
+    文本: 只执行番号规则, 未命中 ``number is None`` (不能把原文当番号). 文件相位只依据该字符串
+    (``Path(text).stem``, 与中字分集检测一致), 不依据目录.
+
+    ``has_external_subtitle`` 是路径之外的输入 (库里记录的同目录字幕命中), 只并进 ``has_subtitle``,
+    不参与其它相位.
+    """
+    if path is None and text is None:
+        raise ValueError("path or text required")
+    escape = escape_strings or []
+    if path is not None:
+        # 路径: 先识别文件名/父目录番号; 里番目录是独立属性, 欧美目录只作类型兜底, 分集可回退父目录.
+        p = Path(path)
+        stem = p.stem
+        dirs = _dir_names(p)
+        number, number_content_type = _identify(stem.strip(), dirs, escape, fallback=False)
+        path_type = _classify_from_path(dirs)
+        hentai = _is_hentai_dir(dirs)
+        if number is None:
+            # 只有文件名/父目录均未识别出番号时才使用路径兜底; Hentai 目录不应被通用文件名回退误判为欧美.
+            number, fallback_type = _identify(stem.strip(), dirs, escape, fallback=True)
+            if path_type is ContentType.HENTAI:
+                number_content_type = ContentType.CENSORED
+                content_type = ContentType.HENTAI
+            elif path_type is ContentType.WESTERN:
+                number_content_type = ContentType.WESTERN
+                content_type = ContentType.WESTERN
+            else:
+                number_content_type = fallback_type
+                content_type = fallback_type
+        elif path_type is ContentType.HENTAI and number_content_type is not ContentType.WESTERN:
+            content_type = ContentType.HENTAI
+        else:
+            content_type = number_content_type
+        basename = stem.upper()
+        cd = _detect_cd(basename)
+        if cd is None and dirs:
+            cd = _detect_cd_from_parent(dirs[-1])
+        # 显式文件名分支标记优先于未知番号的 WESTERN 兜底类型.
+        mosaic = _detect_mosaic(basename, mosaic_rules)
+    else:
+        # 文本: 只执行番号规则; 未命中则 number 为 None, 相位只依据该字符串.
+        assert text is not None
+        dirs = ()
+        number, number_content_type = _identify(text, dirs, escape, fallback=False)
+        content_type = number_content_type
+        hentai = False
+        basename = Path(text).stem.upper()
+        cd = _detect_cd(basename)
+        # 显式文件名分支标记优先于未知番号的 WESTERN 兜底类型.
+        mosaic = _detect_mosaic(basename, mosaic_rules)
+    return FileInfo(
+        number=number,
+        content_type=content_type,
+        number_content_type=number_content_type,
+        hentai=hentai,
+        prefix=_prefix(number) if number else "",
+        cd=cd,
+        has_subtitle_in_name=_detect_subtitle(basename),
+        has_external_subtitle=has_external_subtitle,
+        mosaic=mosaic,
+        definition=_detect_definition(basename),
+    )
+
+
+def extract_number(text: str, escape_strings: list[str] | None = None) -> str | None:
+    """未命中返回 None, 不能把原文冒充番号."""
+    return parse_file_info(text=text, escape_strings=escape_strings).number
+
+
+def infer_content_type(number: str, file_path: str | None = None) -> ContentType:
+    """有挂载文件按路径, 否则按番号; 未命中已知形态则欧美."""
+    return parse_file_info(file_path, text=number).content_type
+
+
+def detect_cd(filename: str | Path) -> int | None:
+    """只解析文件名上的分集, 不依据目录."""
+    return parse_file_info(text=str(filename)).cd
+
+
+def split_number(number: str) -> tuple[str, str]:
+    """番号 → (前缀, 去掉前缀与紧随分隔符后的剩余段)."""
+    prefix = parse_file_info(text=number).prefix
+    if not prefix:
+        return "", ""
+    upper = number.upper()
+    head = prefix.upper()
+    idx = 0 if upper.startswith(head) else upper.find(head)
+    if idx < 0:
+        return prefix, ""
+    return prefix, number[idx + len(prefix) :].lstrip("-_. ")
+
+
+def is_uncensored(number: str) -> bool:
+    return infer_content_type(number) == ContentType.UNCENSORED
+
+
+def is_amateur(number: str) -> bool:
+    return infer_content_type(number) == ContentType.AMATEUR
+
+
+# 站点 genre 的惯用写法, 判定要求整体相等: 含 VR 字样的其它标签 (VRっぽい / 8K VR) 不命中.
+VR_TAGS = frozenset({"vr", "vr専用", "8kvr", "ハイクオリティvr", "vr専用作品", "vr作品"})
+
+
+def is_vr(tags: Iterable[str]) -> bool:
+    """VR 判定只依据标签. 番号里的 VR 混在厂商前缀里 (MDVR-123 是 VR, SVR-123 不是), 故不按番号判定.
+
+    站点不给 VR 标签时判定为否: 漏标可接受, 误标不可接受. 读取侧 ``Metadata.vr`` 与列表筛选共用本函数与 ``VR_TAGS``.
+    """
+    return any(tag.strip().casefold() in VR_TAGS for tag in tags)
+
+
+def file_phase_from_path(path: str | Path, *, mosaic_rules: Mapping[str, str] | None = None) -> FilePhase:
+    """入库属性取路径可确定部分; 外挂字幕由精确匹配单独写入."""
+    info = parse_file_info(path, mosaic_rules=mosaic_rules)
+    return FilePhase(
+        mosaic=info.mosaic,
+        has_subtitle=info.has_subtitle_in_name,
+        definition=info.definition,
+        number_content_type=info.number_content_type,
+        hentai=info.hentai,
+    )
+
+
+def shows_uncensored(mosaic: Mosaic | None, content_type: ContentType | None) -> bool:
+    """无码: 条目类型为无码 (HEYZO 等不必带文件名无码标记), 或这一份文件带无码标记.
+
+    ``content_type`` 为 None 时只看这一份文件 (未绑定条目的文件):
+    """
+    return mosaic is not None or content_type in {ContentType.UNCENSORED, ContentType.WESTERN}
+
+
+def mosaic_nature(mosaic: Mosaic | None, content_type: ContentType | None) -> MosaicNature | None:
+    """马赛克性质: 标记优先, 没命中时继承条目类型的有码 / 无码, 其余类型为空."""
+    if mosaic is not None:
+        return MosaicNature(mosaic)
+    if content_type is ContentType.CENSORED:
+        return MosaicNature.CENSORED
+    if content_type is ContentType.UNCENSORED:
+        return MosaicNature.UNCENSORED
+    if content_type is ContentType.WESTERN:
+        return MosaicNature.WESTERN
+    return None
+
+
+def max_definition(values: Iterable[str | None]) -> str | None:
+    """按 DEFINITION_VALUES 顺序取最高档; 未知值忽略."""
+    rank = {name: index for index, name in enumerate(DEFINITION_VALUES)}
+    best: str | None = None
+    best_rank = len(DEFINITION_VALUES)
+    for value in values:
+        if value is None:
+            continue
+        current = rank.get(value)
+        if current is not None and current < best_rank:
+            best = value
+            best_rank = current
+    # 仅当所有文件名都没有识别到明确分辨率时，才使用默认 1080p；
+    # 一旦存在明确标记，仍按原有优先级返回识别结果。
+    return best if best is not None else "1080p"
+
+
+def summarize_file_phases(phases: Iterable[FilePhase], content_type: ContentType) -> FilePhaseSummary:
+    """有码/无码和里番按文件属性聚合; 没有文件时回退条目类型."""
+    items = list(phases)
+    mosaic_present = {phase["mosaic"] for phase in items if phase["mosaic"] is not None}
+    western_without_explicit_branch = (
+        any(
+            (phase.get("number_content_type") or content_type) is ContentType.WESTERN and phase["mosaic"] is None
+            for phase in items
+        )
+        if items
+        else content_type is ContentType.WESTERN
+    )
+    if western_without_explicit_branch:
+        mosaic_present.add(Mosaic.WESTERN)
+    if items:
+        uncensored = any(
+            (phase.get("number_content_type") or content_type) in {ContentType.UNCENSORED, ContentType.WESTERN}
+            or phase["mosaic"] is not None
+            for phase in items
+        )
+        # 条目级展示以无码优先: 同一作品只要有一份无码资源, 不再同时标记有码.
+        censored = not uncensored and any(
+            (phase.get("number_content_type") or content_type) is ContentType.CENSORED and phase["mosaic"] is None
+            for phase in items
+        )
+    else:
+        censored = content_type is ContentType.CENSORED
+        uncensored = content_type in {ContentType.UNCENSORED, ContentType.WESTERN}
+    return FilePhaseSummary(
+        has_subtitle=any(phase["has_subtitle"] for phase in items),
+        censored=censored,
+        uncensored=uncensored,
+        hentai=any(phase.get("hentai", False) for phase in items),
+        mosaics=tuple(mosaic for mosaic in MOSAIC_VALUES if mosaic in mosaic_present),
+        definition=max_definition(phase["definition"] for phase in items) if items else None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Identify number + type
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    """同一输入的三个加工阶段.
+
+    escaped: 只去掉分辨率/用户逃逸串. 国产 MD 必须用此阶段 — 再剥尾部盘符会把 MD0165-1 的 -1 删除.
+    dated: 再剥 CD/中字尾符, 日期还在. 欧美 studio.YY.MM.DD 使用此阶段.
+    catalog: 再剥日期并归一 FC2. 其余番号规则使用此阶段.
+    """
+
+    escaped: str
+    dated: str
+    catalog: str
+
+
+def _prepare(basename: str, escape_strings: list[str]) -> _Prepared:
+    real_name = basename.strip() + "."
+    escaped = _remove_escape_strings(real_name, escape_strings) + "."
+    dated = (
+        escaped.replace("-C.", ".")
+        .replace(".PART", "-CD")
+        .replace("-PART", "-CD")
+        .replace(" EP.", ".EP")
+        .replace("-CD-", "")
+    )
+    dated = re.sub(r"[-_ .]CD\d{1,2}", "", dated)
+    dated = re.sub(r"[-_ .][A-Z0-9]\.$", "", dated)
+    dated = dated.strip("-_. ")
+    catalog = re.sub(r"\d{4}[-_.]\d{1,2}[-_.]\d{1,2}", "", dated.replace(" ", "-"))
+    catalog = re.sub(r"[-\[]\d{2}[-_.]\d{2}[-_.]\d{2}]?", "", catalog)
+    catalog = (
+        catalog.replace("FC2-PPV", "FC2-").replace("FC2PPV", "FC2-").replace("--", "-").replace("GACHIPPV", "GACHI")
+    )
+    return _Prepared(escaped=escaped, dated=dated, catalog=catalog)
+
+
+def _remove_escape_strings(filename: str, escape_strings: list[str]) -> str:
+    upper = filename.upper()
+    for string in escape_strings:
+        if string:
+            upper = upper.replace(string.upper(), "")
+    for marker in _ESCAPE_MARKERS:
+        upper = re.sub(rf"[-_ .\[]{marker}[-_ .\]]", "-", upper)
+    return upper.replace("--", "-").strip("-_ .")
+
+
+def _western_identifier_source(basename: str, escape: list[str]) -> str:
+    """短横线只作为文件名边界, 保留制作商原始大小写及其它符号."""
+    raw = basename.strip()
+    suffix_tokens = [token for token in (*_ESCAPE_MARKERS, *escape, "C") if token]
+    suffix_pattern = rf"[-_ .](?:{'|'.join(map(re.escape, suffix_tokens))})$"
+    # 先剥尾部相位词, 例如 -C-4K; 只清理末尾标记, 不影响制作商内部的空格和点号.
+    while True:
+        cleaned = re.sub(suffix_pattern, "", raw, flags=re.IGNORECASE)
+        if cleaned == raw:
+            break
+        raw = cleaned
+    # 制作商名不包含短横线: 去掉前缀后, 取最后一个短横线之前的主体边界.
+    return raw[raw.rfind("-") + 1 :].strip() if "-" in raw else raw
+
+
+def _identify(
+    stem: str,
+    dirs: tuple[str, ...],
+    escape: list[str],
+    *,
+    fallback: bool,
+) -> tuple[str | None, ContentType]:
+    """文件名 → 父目录 (目录不用过宽拼接) → 可选的文件名回退."""
+    if found := _match(stem, escape, generic=True):
+        return found
+    for name in reversed(dirs):
+        if found := _match(name, escape, generic=False):
+            return found
+    if not fallback:
+        return None, ContentType.WESTERN
+    return _fallback(stem, escape)
+
+
+def _match(basename: str, escape_strings: list[str], *, generic: bool) -> tuple[str, ContentType] | None:
+    """命中已知形态则 (番号, 类型), 否则 None. 不含文件名回退."""
+    t = _prepare(basename, escape_strings)
+    c, escaped, dated = t.catalog, t.escaped, t.dated
+
+    # 这 24 个无码 BD 系列必须先于旧的宽泛正则提取，避免 CW/MCB/MK/SM/S2M 等短前缀截断。
+    series_pattern = "|".join(re.escape(p) for p in sorted(_UNCENSORED_BD_SERIES, key=len, reverse=True))
+    if m := re.search(rf"(?<![A-Z0-9])(?:{series_pattern})[-_. ]?\d+(?=$|[^A-Z0-9])", escaped):
+        return m.group(), ContentType.UNCENSORED
+
+    if "MYWIFE" in c and re.search(r"NO\.\d*", c):
+        return f"Mywife No.{re.findall(r'NO\.(\d*)', c)[0]}", ContentType.CENSORED
+    if m := re.search(r"CW3D2D?BD-?\d{2,}", c):
+        return m.group(), _type_of_catalog_id(m.group())
+    if m := re.search(r"MMR-?[A-Z]{2,}-?\d+[A-Z]*", c):
+        number = m.group().replace("MMR-", "MMR")
+        return number, _type_of_catalog_id(number)
+    # 国产 MD 必须用 escaped: catalog 会删除 MD0165-1 的 -1.
+    if (m := re.search(r"([^A-Z]|^)(MD[A-Z-]*\d{4,}(-\d)?)", escaped)) and "MDVR" not in escaped:
+        return m.group(2), ContentType.CHINESE
+    # 欧美日期号先用 dated 阶段识别日期, 该阶段会剥除 -C / 4K 等文件标记, 不影响下方相位识别.
+    # 制作商名允许空格、点号及其它符号; 不按空格或点号截断. 若存在前后短横线标记, 仅剥首段和末段.
+    if _WESTERN_PROBE.search(dated):
+        # 使用原始文件名提取制作商, 不使用 _prepare(...).dated 的大写副本, 以保留制作商大小写.
+        western_source = _western_identifier_source(basename, escape_strings)
+        result = _WESTERN_PARSE.search(western_source)
+        if result:
+            studio_name = result.group(1).strip()
+            date_part = result.group(2).replace("-", ".")
+            number = studio_name + "." + date_part
+            return number, ContentType.WESTERN
+    # 其余规则用 catalog.
+    if m := re.search(r"XXX-AV-\d{4,}", c):
+        return m.group(), ContentType.UNCENSORED
+    if m := re.search(r"MKY-[A-Z]+-\d{3,}", c):
+        return m.group(), ContentType.CHINESE
+    if "FC2" in c:
+        fc2 = c.replace("PPV", "").replace("_", "-").replace("--", "-")
+        if m := re.search(r"FC2-\d{5,}", fc2):
+            return m.group(), ContentType.FC2
+        if m := re.search(r"FC2\d{5,}", fc2):
+            return m.group().replace("FC2", "FC2-"), ContentType.FC2
+    if "HEYZO" in c:
+        hz = c.replace("_", "-").replace("--", "-")
+        if m := re.search(r"HEYZO-\d{3,}", hz):
+            return m.group(), ContentType.UNCENSORED
+        if m := re.search(r"HEYZO\d{3,}", hz):
+            return m.group().replace("HEYZO", "HEYZO-"), ContentType.UNCENSORED
+    # heydouga 番号由系列号与作品号两段组成 (heydouga-4037-1002); 通用的字母前缀规则只取到第一段.
+    if "HEYDOUGA" in c:
+        hd = re.sub(r"[-_. ]+", "-", c)
+        if m := re.search(r"HEYDOUGA-?(\d{2,4})-(\d{1,4})", hd):
+            return f"HEYDOUGA-{m[1]}-{m[2]}", ContentType.UNCENSORED
+    if m := re.search(r"(H4610|C0930|H0930)-[A-Z]+\d{4,}", c):
+        return m.group(), ContentType.UNCENSORED
+    # kin8 归欧美链 (theporndb 为第一源); 该类型表示路由归属, 与马赛克标记正交.
+    if m := re.search(r"KIN8(TENGOKU)?-?\d{3,}", c):
+        return m.group().replace("TENGOKU", "-").replace("--", "-"), ContentType.WESTERN
+    if (m := re.search(r"S2M[BD]*-\d{3,}", c)) or (m := re.search(r"MCB3D[BD]*-\d{2,}", c)):
+        return m.group(), ContentType.UNCENSORED
+    if m := _TMA_NUMBER.search(c):
+        # T28 / T38 等: DMM 连写 Txx00nnn → Txx-nnn; 已有短横线则原样.
+        return re.sub(r"T(\d{2})00", r"T\1-", m.group()), ContentType.CENSORED
+    if m := re.search(r"TH101-\d{3,}-\d{5,}", c):
+        return m.group().lower(), ContentType.UNCENSORED
+    if m := _DMM_CONCAT.search(c):
+        number = f"{m[1]}-{m[2]}"
+        return number, _type_of_catalog_id(number)
+    if m := re.search(r"\d{2,}[A-Z]{2,}-\d{2,}[A-Z]?", c):
+        return m.group(), ContentType.AMATEUR
+    if m := _CATALOG_NUMBER.search(c):
+        file_number = m.group()
+        for label, digits in SUREN_LABELS.items():
+            if file_number.startswith(label):
+                file_number = f"{digits}{file_number}"
+                break
+        return file_number, _type_of_catalog_id(file_number)
+    if m := _SIX_DIGIT_CATALOG.search(c):
+        # 六位数字 + 短横线或下划线 + 序号 (010115-001 / 010115_001 是两部). 短于六位的数字号不命中.
+        return m.group(), ContentType.UNCENSORED
+    # 前缀内含数字的番号按整段提取; 类型仍由分类器查表判定, 未收录前缀维持原结果.
+    if m := _DIGIT_PREFIX_CATALOG.search(c):
+        return m.group(), _type_of_catalog_id(m.group())
+    # 过宽回退仅对文件名 (generic); 目录匹配不进入.
+    if generic and (
+        (m := re.search(r"[A-Z]+-[A-Z]\d+", c))
+        or (m := re.search(r"\d{2,}[-_]\d{2,}", c))
+        or (m := re.search(r"\d{3,}-[A-Z]{3,}", c))
+    ):
+        return m.group(), _type_of_catalog_id(m.group())
+    # 東京熱番号分 n / k 两系 (K1363), 两系都是无码.
+    if m := re.search(r"([^A-Z]|^)([NK]\d{4})(\D|$)", c):
+        return m.group(2).lower(), ContentType.UNCENSORED
+    if m := re.search(r"H_\d{3,}([A-Z]{2,})(\d{2,})", c):
+        number = f"{m[1]}-{m[2]}"
+        return number, _type_of_catalog_id(number)
+    if generic and (m := re.findall(r"([A-Z]{3,}).*?(\d{2,})", c)):
+        number = f"{m[0][0]}-{m[0][1]}"
+        return number, _type_of_catalog_id(number)
+    if generic and (m := re.findall(r"([A-Z]{2,}).*?(\d{3,})", c)):
+        number = f"{m[0][0]}-{m[0][1]}"
+        return number, _type_of_catalog_id(number)
+    return None
+
+
+def _fallback(stem: str, escape: list[str]) -> tuple[str, ContentType]:
+    """路径仍未命中: FC2/HEYZO 关键字视为该族, 否则清理后的原文 + 欧美."""
+    t = _prepare(stem, escape)
+    if "FC2" in t.catalog:
+        return t.catalog.replace("PPV", "").replace("_", "-").replace("--", "-"), ContentType.FC2
+    if "HEYZO" in t.catalog:
+        return t.catalog.replace("_", "-").replace("--", "-"), ContentType.UNCENSORED
+    temp_name = re.sub(r"[【(（\[].+?[]）)】]", "", t.escaped).strip("@. ")
+    temp_name = unicodedata.normalize("NFC", temp_name)
+    with contextlib.suppress(Exception):
+        temp_name = temp_name.encode("cp932").decode("shift_jis")
+    result = temp_name.strip("-_. ")
+    if result.startswith("FC-"):
+        return result.replace("FC-", "FC2-"), ContentType.FC2
+    return result, ContentType.WESTERN
+
+
+def _type_of_catalog_id(number: str) -> ContentType:
+    if _bd_series_match(number):
+        return ContentType.UNCENSORED
+    if re.fullmatch(r"\d{6}[-_]\d{2,4}", number):
+        return ContentType.UNCENSORED
+    if re.match(r"n\d{4}", number) or re.search(r"[^.]+\.\d{2}\.\d{2}\.\d{2}", number):
+        return ContentType.UNCENSORED
+    upper = number.upper()
+    if any(upper.startswith(prefix.upper()) for prefix in _UNCENSORED_PREFIXES):
+        return ContentType.UNCENSORED
+    if any(upper.startswith(prefix.upper()) for prefix in _CENSORED_PREFIXES):
+        return ContentType.CENSORED
+    if "SIRO" in upper or re.search(r"\d{3,}[A-Z]+-\d{2}", upper):
+        return ContentType.AMATEUR
+    if any(upper.startswith(label.upper()) for label in SUREN_LABELS):
+        return ContentType.AMATEUR
+    if re.search(r"([^A-Z]|^)MD[A-Z-]*\d{4,}", upper) and "MDVR" not in upper:
+        return ContentType.CHINESE
+    if re.search(r"MKY-[A-Z]+-\d{3,}", upper):
+        return ContentType.CHINESE
+    if _CATALOG_NUMBER.search(upper):
+        return ContentType.CENSORED
+    return ContentType.WESTERN
+
+
+def _prefix(number: str) -> str:
+    upper = number.upper()
+    # 白名单系列优先取完整前缀，不能被原有通用规则拆成 CW/MCB/MK/SM/S2M 等短段。
+    if m := _bd_series_match(number):
+        return m.group(1).upper()
+    if m := re.search(r"([A-Za-z0-9-.]{3,})[-_. ]\d{2}\.\d{2}\.\d{2}", number):
+        return m[1].upper()
+    if m := re.match(r"(T\d{2})", upper):
+        return m[1]
+    for prefix in ("FC2", "MYWIFE", "KIN8", "S2M", "TH101", "XXX-AV"):
+        if upper.startswith(prefix):
+            return prefix
+    if m := re.search(r"(MKY-[A-Z]+)-\d{3,}", upper):
+        return m[1]
+    if m := re.search(r"(H4610|C0930|H0930)", upper):
+        return m[1]
+    # 前缀内含数字时取整段作前缀 (R18-292 → R18); 下方的通用规则只取首个字母段.
+    if m := re.match(r"([A-Z]{1,4}\d{1,3})[-_. ]", upper):
+        return m[1]
+    if m := re.search(r"(\d*[A-Za-z]+)\d*", number):
+        return m[1].upper()
+    return number.upper()
+
+
+# ---------------------------------------------------------------------------
+# Path keywords + file phase
+# ---------------------------------------------------------------------------
+
+
+def _dir_names(path: Path) -> tuple[str, ...]:
+    return tuple(p for p in path.parent.parts if p not in _ROOT_PARTS)
+
+
+def _classify_from_path(dir_names: tuple[str, ...]) -> ContentType | None:
+    """仅保留动漫/里番属性和欧美类型兜底; 其它父目录关键词不参与类型识别."""
+    if any(name.startswith("欧美") for name in dir_names):
+        return ContentType.WESTERN
+    if _is_hentai_dir(dir_names):
+        return ContentType.HENTAI
+    return None
+
+
+def _is_hentai_dir(dir_names: tuple[str, ...]) -> bool:
+    return any(name.startswith(("动漫", "里番", "裏番")) for name in dir_names)
+
+
+def _detect_cd(basename: str) -> int | None:
+    if m := re.search(r"[-_.]CD(\d{1,2})", basename):
+        return int(m[1])
+    if m := re.search(r"[-_.]PART(\d{1,2})", basename):
+        return int(m[1])
+    if m := re.search(r"-([AB])(?:\.|$)", basename):
+        return ord(m[1]) - ord("A") + 1
+    if m := re.search(r"-([1-9])$", basename):
+        return int(m[1])
+    return None
+
+
+def _detect_cd_from_parent(parent: str) -> int | None:
+    m = _CD_DIR.fullmatch(parent.strip())
+    if m is None:
+        return None
+    n = int(m[1])
+    return n if n >= 1 else None
+
+
+def _detect_subtitle(basename: str) -> bool:
+    if re.search(r"-U?C(?![A-Z0-9])", basename):
+        return True
+    return bool(re.search(r"[字幕中文]", basename))
+
+
+def _detect_mosaic(basename: str, rules: Mapping[str, str] | None = None) -> Mosaic | None:
+    """按视频文件名识别; LTX 固定识别, 破解/流出关键词完全由设置决定."""
+    if re.search(r"-LTX(?![A-Z0-9])", basename, re.IGNORECASE):
+        return Mosaic.LTX
+    active = DEFAULT_MOSAIC_RULES if rules is None else rules
+
+    def matches(raw: str) -> bool:
+        for token in (part.strip() for part in raw.split(",")):
+            if not token:
+                continue
+            if token.startswith("-"):
+                if re.search(re.escape(token) + r"(?![A-Z0-9])", basename, re.IGNORECASE):
+                    return True
+            elif token.casefold() in basename.casefold():
+                return True
+        return False
+
+    if matches(active.get("cracked", "")):
+        return Mosaic.CRACKED
+    if matches(active.get("leaked", "")):
+        return Mosaic.LEAKED
+    if re.search(r"無碼|无码|UNCENSORED", basename, re.IGNORECASE):
+        return Mosaic.UNCENSORED
+    return None
+
+
+def _normalize_markers(text: str) -> str:
+    return re.sub(r"_|[^\x00-\x7F]", ".", text)
+
+
+def _detect_definition(basename: str) -> str | None:
+    normalized = _normalize_markers(basename)
+    for value, pattern in _DEFINITION_MARKERS:
+        if pattern.search(normalized):
+            return value
+    return None
