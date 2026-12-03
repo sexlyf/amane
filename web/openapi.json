@@ -443,10 +443,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "Server path to list. Relative paths resolve against `base` or the first safe dir.",
+              "description": "Local server path to list. Relative paths resolve against `base` or the first safe dir.",
               "title": "Path"
             },
-            "description": "Server path to list. Relative paths resolve against `base` or the first safe dir."
+            "description": "Local server path to list. Relative paths resolve against `base` or the first safe dir."
           },
           {
             "name": "base",
@@ -461,10 +461,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Base directory (absolute canonical) for relative `path`; defaults to the first safe dir.",
+              "description": "Base directory (absolute local path) for relative `path`; defaults to the first safe dir.",
               "title": "Base"
             },
-            "description": "Base directory (absolute canonical) for relative `path`; defaults to the first safe dir."
+            "description": "Base directory (absolute local path) for relative `path`; defaults to the first safe dir."
           },
           {
             "name": "show_hidden",
@@ -12245,7 +12245,7 @@
           "path": {
             "type": "string",
             "title": "Path",
-            "description": "Absolute POSIX path."
+            "description": "Absolute local path."
           },
           "type": {
             "type": "string",
@@ -12295,7 +12295,7 @@
           "path": {
             "type": "string",
             "title": "Path",
-            "description": "Canonical absolute path of the listed directory (POSIX-style)."
+            "description": "Canonical absolute local path of the listed directory."
           },
           "items": {
             "items": {

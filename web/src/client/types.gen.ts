@@ -1822,7 +1822,7 @@ export type FileItem = {
     /**
      * Path
      *
-     * Absolute POSIX path.
+     * Absolute local path.
      */
     path: string;
     /**
@@ -1852,7 +1852,7 @@ export type FileListResponse = {
     /**
      * Path
      *
-     * Canonical absolute path of the listed directory (POSIX-style).
+     * Canonical absolute local path of the listed directory.
      */
     path: string;
     /**
@@ -6779,13 +6779,13 @@ export type ListFilesData = {
         /**
          * Path
          *
-         * Server path to list. Relative paths resolve against `base` or the first safe dir.
+         * Local server path to list. Relative paths resolve against `base` or the first safe dir.
          */
         path: string;
         /**
          * Base
          *
-         * Base directory (absolute canonical) for relative `path`; defaults to the first safe dir.
+         * Base directory (absolute local path) for relative `path`; defaults to the first safe dir.
          */
         base?: string | null;
         /**

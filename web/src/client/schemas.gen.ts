@@ -3143,7 +3143,7 @@ export const FileItemSchema = {
         path: {
             type: 'string',
             title: 'Path',
-            description: 'Absolute POSIX path.'
+            description: 'Absolute local path.'
         },
         type: {
             type: 'string',
@@ -3194,7 +3194,7 @@ export const FileListResponseSchema = {
         path: {
             type: 'string',
             title: 'Path',
-            description: 'Canonical absolute path of the listed directory (POSIX-style).'
+            description: 'Canonical absolute local path of the listed directory.'
         },
         items: {
             items: {
