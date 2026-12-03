@@ -508,7 +508,8 @@ class MetadataRepoMixin(RepositoryMixinBase):
         async with self._session() as session:
             rows = await session.exec(select(Metadata).where(Metadata.content_type == ContentType.WESTERN))
             matches = [
-                row for row in rows.all()
+                row
+                for row in rows.all()
                 if any(item.strip().casefold() == value for item in self._metadata_identity_values(row, identity_type))
             ]
             unique = {row.id: row for row in matches if row.id is not None}
@@ -532,7 +533,8 @@ class MetadataRepoMixin(RepositoryMixinBase):
                 )
             )
             matches = [
-                row for row in rows.all()
+                row
+                for row in rows.all()
                 if any(item.strip().casefold() == value for item in self._metadata_identity_values(row, identity_type))
             ]
             unique = {row.id: row for row in matches if row.id is not None}
@@ -676,7 +678,8 @@ class MetadataRepoMixin(RepositoryMixinBase):
                 (await session.exec(select(Metadata).where(Metadata.content_type == ContentType.WESTERN))).all()
             )
             matched_ids = {
-                row.id for row in metadata_rows
+                row.id
+                for row in metadata_rows
                 if row.id is not None and any(item.strip().casefold() == value for item in (row.oshashes or []))
             }
             legacy_stmt = (
@@ -713,7 +716,8 @@ class MetadataRepoMixin(RepositoryMixinBase):
                 ).all()
             )
             by_id = {
-                row.id: row for row in rows
+                row.id: row
+                for row in rows
                 if row.id is not None and any(item.strip().casefold() == value for item in (row.oshashes or []))
             }
             legacy_rows = await session.exec(
