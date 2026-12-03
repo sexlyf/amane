@@ -590,9 +590,7 @@ class TestMetadataRepo:
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_115_id_confirmation_refreshes_recency_and_keeps_two_values(self, repo: Repository):
-        metadata = await repo.upsert_western_metadata(
-            "scene-115-fifo", "Lancelotstylesevolution.26.10.16"
-        )
+        metadata = await repo.upsert_western_metadata("scene-115-fifo", "Lancelotstylesevolution.26.10.16")
         assert metadata.id is not None
 
         await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "115-a")
@@ -854,9 +852,7 @@ class TestMetadataRepo:
         restored = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "3500105553135273569")
         assert restored is not None
         assert restored.id == metadata.id
-        restored_hash = await repo.get_metadata_by_identity(
-            MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete"
-        )
+        restored_hash = await repo.get_metadata_by_identity(MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete")
         assert restored_hash is not None
         assert restored_hash.id == metadata.id
 
