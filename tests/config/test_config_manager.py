@@ -202,6 +202,18 @@ class TestHotSettings:
         }
 
 
+class TestLitePanStrmPathTemplate:
+    """LitePan STRM 地址模板配置验证."""
+
+    def test_default_path_template(self):
+        cfg = ScrapingConfig()
+        assert cfg.litepan_strm_path_template == "/api/strm/play/{account_id}/{file_id}"
+
+    def test_invalid_path_template_rejected(self):
+        with pytest.raises(ValidationError, match="file_id"):
+            ScrapingConfig(litepan_strm_path_template="/api/strm/play/{account_id}")
+
+
 class TestScrapingDownloadResources:
     """download_resources 旧字段迁移."""
 

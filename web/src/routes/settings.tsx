@@ -17,6 +17,7 @@ import {
   Switch,
   Tabs,
   Text,
+  TextInput,
   Title,
   UnstyledButton,
 } from "@mantine/core";
@@ -117,6 +118,7 @@ function scrapingFieldActions(field: string, setValue: (value: unknown) => void)
     uncensored_streaming_number_rules: DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES,
     number_mapping_rules: [],
     mosaic_rules: { cracked: "破解,克破,CRACKED,-U,-UC", leaked: "流出,LEAKED" },
+    litepan_strm_path_template: "/api/strm/play/{account_id}/{file_id}",
   };
 
   if (!(field in defaults)) return null;
@@ -376,6 +378,130 @@ function PosterFaceCropField({ name, form }: { name: string; form: SchemaFormIns
   );
 }
 
+function parseLitePan115FileId(template: string, sampleUrl: string): string {
+  const placeholders = [...template.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
+  if (
+    !template.startsWith("/") ||
+    placeholders.filter((item) => item === "file_id").length !== 1 ||
+    placeholders.some((item) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(item)) ||
+    template.includes("?") ||
+    template.includes("#")
+  ) {
+    throw new Error("invalid-template");
+  }
+
+  const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const expression = template
+    .split(/(\{[A-Za-z_][A-Za-z0-9_]*\})/g)
+    .map((part) => {
+      const placeholder = part.match(/^\{([A-Za-z_][A-Za-z0-9_]*)\}$/);
+      if (!placeholder) return escapeRegex(part);
+      return placeholder[1] === "file_id" ? "(?<fileId>[^/]+)" : "[^/]+";
+    })
+    .join("");
+  const pathname = decodeURIComponent(new URL(sampleUrl).pathname);
+  const match = pathname.match(new RegExp("^" + expression + "$"));
+  const segment = match?.groups?.fileId;
+  if (!segment) throw new Error("path-mismatch");
+  if (/^\d+$/.test(segment)) return segment;
+
+  const base64 = segment.replace(/-/g, "+").replace(/_/g, "/");
+  const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  if (!/^\d+$/.test(decoded)) throw new Error("invalid-file-id");
+  return decoded;
+}
+
+function LitePanStrmPathTemplateField({
+  name,
+  form,
+}: {
+  name: string;
+  form: SchemaFormInstance;
+}) {
+  const { t } = useTranslation("settings");
+  const [sampleUrl, setSampleUrl] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [testError, setTestError] = useState(false);
+
+  return (
+    <form.Field name={name}>
+      {(field) => {
+        const template = String(field.state.value ?? "");
+        return (
+          <Stack gap="sm">
+            <Group align="center" gap="xs">
+              <Text fw={500}>{t("fields.scraping.litepan_strm_path_template.label")}</Text>
+              <Popover position="right" withArrow>
+                <Popover.Target>
+                  <Anchor component="button" type="button" size="xs" c="blue">
+                    {t("litepanStrm.ruleInfo")}
+                  </Anchor>
+                </Popover.Target>
+                <Popover.Dropdown>
+                  <Text size="sm" maw={380}>
+                    {t("litepanStrm.help")}
+                  </Text>
+                </Popover.Dropdown>
+              </Popover>
+            </Group>
+            <Text size="xs" c="dimmed">
+              {t("fields.scraping.litepan_strm_path_template.description")}
+            </Text>
+            <TextInput
+              value={template}
+              onChange={(event) => {
+                field.handleChange(event.currentTarget.value);
+                setPreview(null);
+                setTestError(false);
+              }}
+              placeholder="/api/strm/play/{account_id}/{file_id}"
+              spellCheck={false}
+            />
+            <TextInput
+              label={t("litepanStrm.sampleUrl")}
+              value={sampleUrl}
+              onChange={(event) => {
+                setSampleUrl(event.currentTarget.value);
+                setPreview(null);
+                setTestError(false);
+              }}
+              placeholder="https://nas.example/api/strm/play/1/..."
+              spellCheck={false}
+            />
+            <Group justify="space-between" align="center">
+              <Button
+                size="xs"
+                variant="light"
+                disabled={!sampleUrl.trim()}
+                onClick={() => {
+                  try {
+                    setPreview(parseLitePan115FileId(template, sampleUrl.trim()));
+                    setTestError(false);
+                  } catch {
+                    setPreview(null);
+                    setTestError(true);
+                  }
+                }}
+              >
+                {t("litepanStrm.testRule")}
+              </Button>
+              {preview ? (
+                <Text size="sm" c="green">
+                  {t("litepanStrm.extractedId", { id: preview })}
+                </Text>
+              ) : testError ? (
+                <Text size="sm" c="red">
+                  {t("litepanStrm.parseFailed")}
+                </Text>
+              ) : null}
+            </Group>
+          </Stack>
+        );
+      }}
+    </form.Field>
+  );
+}
+
 export const Route = createFileRoute("/settings")({
   validateSearch: settingsSearchSchema,
   component: SettingsPage,
@@ -544,6 +670,9 @@ function SettingsPage() {
                             ? {
                                 poster_face_crop: ({ name, form }) => (
                                   <PosterFaceCropField name={name} form={form} />
+                                ),
+                                litepan_strm_path_template: ({ name, form }) => (
+                                  <LitePanStrmPathTemplateField name={name} form={form} />
                                 ),
                               }
                             : undefined

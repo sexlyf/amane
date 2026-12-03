@@ -203,7 +203,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             file_hash = None
             if file is not None:
                 if Path(file.path).suffix.casefold() == ".strm":
-                    file_115_id = await read_litepan_115_file_id(Path(file.path))
+                    file_115_id = await read_litepan_115_file_id(
+                        Path(file.path), self._config.scraping.litepan_strm_path_template
+                    )
                 else:
                     file_hash = file.oshash
                     disk = await existing_disk_path(Path(file.path))
@@ -273,7 +275,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         file_115_id = None
         file_115_metadata = None
         if payload.content_type == ContentType.WESTERN and file is not None and is_strm:
-            file_115_id = await read_litepan_115_file_id(Path(file.path))
+            file_115_id = await read_litepan_115_file_id(
+                Path(file.path), self._config.scraping.litepan_strm_path_template
+            )
             if file_115_id:
                 file_115_metadata = await self._repo.get_metadata_by_identity_in_candidates(
                     western_candidate_ids,
