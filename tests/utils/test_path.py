@@ -14,6 +14,7 @@ from amane.utils.path import (
     nfc_path,
     path_forms,
     path_is_under,
+    resolved_library_path,
     resolved_path,
 )
 from tests.helpers import make_junction
@@ -238,3 +239,29 @@ class TestNameSurrogate:
 
         assert is_name_surrogate(link.lstat()) is True
         assert is_name_surrogate_dir(link) is True
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="映射盘符路径仅适用于 Windows")
+def test_resolved_library_path_preserves_mapped_drive(monkeypatch: pytest.MonkeyPatch) -> None:
+    """realpath 将映射盘符解析为 UNC 时, 媒体库仍持久化盘符形式."""
+    mapped = r"Z:\\Movies"
+
+    def fake_realpath(path, *, strict=False):
+        return r"\\\\nas\\media\\Movies"
+
+    monkeypatch.setattr(os.path, "realpath", fake_realpath)
+
+    assert str(resolved_library_path(mapped)) == os.path.abspath(mapped)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows 路径仅适用于 Windows")
+def test_resolved_library_path_keeps_local_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    """realpath 返回本地盘符时仍保留原有真实路径解析行为."""
+    local = r"C:\\Movies"
+
+    def fake_realpath(path, *, strict=False):
+        return r"C:\\RealMovies"
+
+    monkeypatch.setattr(os.path, "realpath", fake_realpath)
+
+    assert str(resolved_library_path(local)) == r"C:\\RealMovies"
