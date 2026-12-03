@@ -601,6 +601,7 @@ def build_handlers(
             inventory_store,
             library_locks=library_locks,
             mosaic_rules=hot.scraping.mosaic_rules.model_dump(),
+            litepan_strm_path_template=hot.scraping.litepan_strm_path_template,
         ),
         TaskType.SCRAPE: ScrapeHandler(
             repo,
