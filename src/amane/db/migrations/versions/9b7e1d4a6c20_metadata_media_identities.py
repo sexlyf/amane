@@ -59,8 +59,7 @@ def upgrade() -> None:
         # 旧 OSHASH 也可能只存在于文件行；将其提升到 Metadata，之后删除文件行不再丢身份。
         file_rows = connection.execute(
             sa.text(
-                "SELECT oshash FROM media_files WHERE metadata_id = :metadata_id "
-                "AND oshash IS NOT NULL ORDER BY id ASC"
+                "SELECT oshash FROM media_files WHERE metadata_id = :metadata_id AND oshash IS NOT NULL ORDER BY id ASC"
             ),
             {"metadata_id": metadata_id},
         ).all()
@@ -70,8 +69,7 @@ def upgrade() -> None:
         file_115_ids = file_115_ids[-2:]
         connection.execute(
             sa.text(
-                "UPDATE metadata SET oshashes = :oshashes, file_115_ids = :file_115_ids "
-                "WHERE id = :metadata_id"
+                "UPDATE metadata SET oshashes = :oshashes, file_115_ids = :file_115_ids WHERE id = :metadata_id"
             ),
             {
                 "metadata_id": metadata_id,
@@ -103,9 +101,7 @@ def downgrade() -> None:
     )
     op.create_index("ix_media_identities_metadata_id", "media_identities", ["metadata_id"])
     connection = op.get_bind()
-    metadata_rows = connection.execute(
-        sa.text("SELECT id, oshashes, file_115_ids FROM metadata")
-    ).all()
+    metadata_rows = connection.execute(sa.text("SELECT id, oshashes, file_115_ids FROM metadata")).all()
     for metadata_id, raw_oshashes, raw_115_ids in metadata_rows:
         for identity_type, raw_values in (
             ("LOCAL_OSHASH", raw_oshashes),
@@ -113,7 +109,7 @@ def downgrade() -> None:
         ):
             try:
                 values = json.loads(raw_values) if isinstance(raw_values, str) else (raw_values or [])
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 values = []
             for value in values if isinstance(values, list) else []:
                 if isinstance(value, str) and value.strip():
