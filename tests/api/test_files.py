@@ -16,9 +16,10 @@ if TYPE_CHECKING:
 def _canonical_path(p: Path) -> str:
     """/files 回传的规范路径形态 (routes/files.py:_canonical_response_path).
 
-    as_posix + 去扩展本地盘符前缀; 不再转换或保留 UNC.
+    as_posix + 去扩展本地盘符前缀; Windows 盘符路径保持用户输入形式.
     """
-    s = str(p.resolve().as_posix())
+    target = p if os.name == "nt" and p.drive else p.resolve()
+    s = str(target.as_posix())
     if len(s) >= 7 and s[:4] == "//?/" and s[4].isalpha() and s[5:7] == ":/":
         return s[4:]
     return s
