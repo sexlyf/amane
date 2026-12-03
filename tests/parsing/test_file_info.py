@@ -223,9 +223,9 @@ CASES: list[object] = [
     _Case("/media/SSNI00321.mp4", number="SSNI-321", content_type=ContentType.CENSORED),
     _Case("/media/Mywife No.1234.mp4", number="Mywife No.1234", content_type=ContentType.CENSORED),
     _Case("/media/Vixen.23.04.15.mp4", content_type=ContentType.WESTERN),
-    _Case("/media/Studio-2024-01-01-A.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
-    _Case("/media/Studio-2024-01-01-B.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
-    _Case("/media/Studio-2024-01-01-C.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN, has_subtitle=True),
+    _Case("/media/Studio.2024.01.01-A.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
+    _Case("/media/Studio.2024.01.01-B.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
+    _Case("/media/Studio.2024.01.01-C.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN, has_subtitle=True),
     # --- 完整路径: 父目录不再补马赛克; 分辨率仍只看文件名 ---
     _Case(
         "/media/uncensored/4K/MIDV-123.mp4",
