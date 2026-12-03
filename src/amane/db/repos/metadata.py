@@ -560,10 +560,14 @@ class MetadataRepoMixin(RepositoryMixinBase):
         )
         normalized = value.casefold()
         for candidate in candidates.all():
-            if any(item.strip().casefold() == normalized for item in self._metadata_identity_values(candidate, identity_type)):
+            if any(
+                item.strip().casefold() == normalized
+                for item in self._metadata_identity_values(candidate, identity_type)
+            ):
                 if candidate.id != metadata_id:
                     raise ValueError(
-                        f"Identity {identity_type}:{value} is already linked to Metadata {candidate.id} with the same number"
+                        f"Identity {identity_type}:{value} is already linked to Metadata {candidate.id} "
+                        "with the same number"
                     )
                 if identity_type == MediaIdentityType.FILE_115_ID:
                     values = self._metadata_identity_values(metadata, identity_type)

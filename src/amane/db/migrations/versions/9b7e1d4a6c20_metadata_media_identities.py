@@ -121,7 +121,8 @@ def downgrade() -> None:
                         sa.text(
                             "INSERT INTO media_identities "
                             "(metadata_id, identity_type, identity_value, created_at, updated_at) "
-                            "VALUES (:metadata_id, :identity_type, :identity_value, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+                            "VALUES (:metadata_id, :identity_type, :identity_value, "
+                            "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
                         ),
                         {
                             "metadata_id": metadata_id,
