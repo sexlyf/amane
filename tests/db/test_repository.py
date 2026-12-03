@@ -2418,6 +2418,22 @@ class TestLibraryRepo:
         assert updated.automation == LibraryAutomation.NONE
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_update_scan_paths_syncs_legacy_display_path(self, repo: Repository):
+        """前端同时提交 path + scan_paths 时, 展示用 path 必须跟随首个扫描目录更新."""
+        lib = await repo.create_library(name="old", path="/media/old")
+        assert lib.id is not None
+
+        updated = await repo.update_library(
+            lib.id,
+            path="/media/new",
+            scan_paths=["/media/new", "/media/extra"],
+        )
+
+        assert updated is not None
+        assert updated.path == "/media/new"
+        assert updated.scan_paths == ["/media/new", "/media/extra"]
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_update_library_not_found(self, repo: Repository):
         result = await repo.update_library(9999, automation=LibraryAutomation.NONE)
         assert result is None

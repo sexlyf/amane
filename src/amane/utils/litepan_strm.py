@@ -10,14 +10,56 @@ from urllib.parse import unquote, urlsplit
 
 from .threads import in_thread
 
-_PLAY_PATH = re.compile(r"(?:^|/)api/strm/play/([A-Za-z0-9_-]+)(?:/|$)")
+DEFAULT_LITEPAN_STRM_PATH_TEMPLATE = "/api/strm/play/{account_id}/{file_id}"
 
 
-def parse_litepan_115_file_id(content: str) -> str | None:
-    """仅解析 LitePan `/api/strm/play/{base64url(file_id)}` 路径段。
+def compile_litepan_path_template(template: str) -> re.Pattern[str]:
+    """将路径模板编译为严格匹配规则；file_id 必须唯一，其它合法占位符匹配单个路径段。"""
+    if not isinstance(template, str) or not template.startswith("/") or "?" in template or "#" in template:
+        raise ValueError("LitePan STRM 路径模板必须是以 / 开头的纯路径")
+    placeholders = re.findall(r"\{([^{}]+)\}", template)
+    if placeholders.count("file_id") != 1:
+        raise ValueError("LitePan STRM 路径模板必须且只能包含一个 {file_id}")
+    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", item) for item in placeholders):
+        raise ValueError("LitePan STRM 路径模板包含无效占位符名称")
+    escaped = re.escape(template)
+    escaped = re.sub(
+        r"\\\{([A-Za-z_][A-Za-z0-9_]*)\\\}",
+        lambda match: r"(?P<file_id>[^/]+)" if match.group(1) == "file_id" else r"[^/]+",
+        escaped,
+    )
+    return re.compile(f"^{escaped}$")
 
-    `/t/` 媒体访问 Key 和 URL 查询签名均不参与身份提取。
+
+def _decode_file_id(value: str) -> str | None:
+    """接受纯数字 ID 或 LitePan 使用的 Base64URL 编码 ID。"""
+    if value.isascii() and value.isdigit():
+        return value
+    try:
+        decoded = base64.b64decode(
+            value + "=" * (-len(value) % 4),
+            altchars=b"-_",
+            validate=True,
+        ).decode("ascii")
+    except binascii.Error, UnicodeDecodeError, ValueError:
+        return None
+    return decoded if decoded.isascii() and decoded.isdigit() else None
+
+
+def parse_litepan_115_file_id(
+    content: str,
+    path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
+) -> str | None:
+    """按配置的新版 LitePan 路径模板提取 115 文件 ID。
+
+    {file_id} 路径段可为纯数字 ID 或 Base64URL 编码的 115 ID。
+    不回退旧版路径，也不会把 {account_id} 当成文件身份。
     """
+    try:
+        matcher = compile_litepan_path_template(path_template)
+    except TypeError, ValueError, re.error:
+        return None
+
     for line in content.splitlines():
         value = line.strip()
         if not value:
@@ -26,25 +68,24 @@ def parse_litepan_115_file_id(content: str) -> str | None:
             path = unquote(urlsplit(value).path)
         except ValueError:
             continue
-        match = _PLAY_PATH.search(path)
+        match = matcher.fullmatch(path)
         if match is None:
             continue
-        token = match.group(1)
-        try:
-            decoded = base64.b64decode(token + "=" * (-len(token) % 4), altchars=b"-_", validate=True).decode("ascii")
-        except binascii.Error, UnicodeDecodeError, ValueError:
-            continue
-        if decoded.isascii() and decoded.isdigit():
-            return decoded
+        file_id = _decode_file_id(match.group("file_id"))
+        if file_id is not None:
+            return file_id
     return None
 
 
 @in_thread
-def read_litepan_115_file_id(path: Path) -> str | None:
+def read_litepan_115_file_id(
+    path: Path,
+    path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
+) -> str | None:
     """读取 STRM 文本并提取 LitePan 的 115 文件 ID；不可读时忽略。"""
     if path.suffix.casefold() != ".strm":
         return None
     try:
-        return parse_litepan_115_file_id(path.read_text(encoding="utf-8-sig"))
+        return parse_litepan_115_file_id(path.read_text(encoding="utf-8-sig"), path_template)
     except OSError, UnicodeError:
         return None

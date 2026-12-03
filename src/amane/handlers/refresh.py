@@ -8,6 +8,7 @@ from ..db import TaskType
 from ..library import MEDIA_EXTENSIONS, InventoryStore, LibraryScan, OrphanScan, scan_inventory
 from ..library.rules import is_undersized_video
 from ..parsing import parse_file_info
+from ..utils.litepan_strm import DEFAULT_LITEPAN_STRM_PATH_TEMPLATE
 from ..utils.path import is_descendant, nfc_path
 from ..utils.threads import path_exists, path_is_dir
 from ._common import (
@@ -39,6 +40,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
         inventory_store: InventoryStore | None = None,
         library_locks: LibraryTaskLocks | None = None,
         mosaic_rules: Mapping[str, str] | None = None,
+        litepan_strm_path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
     ):
         super().__init__(payload_t=RefreshPayload, result_t=RefreshResult)
         self._repo = repo
@@ -46,6 +48,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
         self._inventory_store = inventory_store
         self._library_locks = library_locks if library_locks is not None else LibraryTaskLocks()
         self._mosaic_rules = mosaic_rules
+        self._litepan_strm_path_template = litepan_strm_path_template
 
     async def handle(self, payload: RefreshPayload) -> TaskResult[RefreshResult]:
         # 同一媒体库的全量/单目录扫描共用锁，避免多个 REFRESH worker 同时遍历同一库的不同磁盘。
@@ -225,13 +228,17 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
                             continue
                         existing_by_path[path_key] = media
                         added += 1
-                        if payload.associate and await refresh_media_association(self._repo, media):
+                        if payload.associate and await refresh_media_association(
+                            self._repo, media, self._litepan_strm_path_template
+                        ):
                             associated += 1
                     else:
                         existing_media = existing_by_path[path_key]
                         if library is not None:
                             subtitles += await self._sync_external_subtitle(existing_media, library)
-                        if payload.associate and await refresh_media_association(self._repo, existing_media):
+                        if payload.associate and await refresh_media_association(
+                            self._repo, existing_media, self._litepan_strm_path_template
+                        ):
                             associated += 1
                 if added:
                     logger.info("new files discovered", path=payload.path, count=added)
@@ -269,7 +276,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
             assert parsed.number is not None
 
             # 所有作品先执行只读本地匹配; 只有未匹配成功的文件才进入后续刮削任务.
-            if await refresh_media_association(self._repo, f):
+            if await refresh_media_association(self._repo, f, self._litepan_strm_path_template):
                 associated += 1
                 continue
 

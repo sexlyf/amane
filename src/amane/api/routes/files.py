@@ -25,7 +25,10 @@ def _available_windows_roots() -> list[Path]:
     import ctypes
     import string
 
-    mask = ctypes.windll.kernel32.GetLogicalDrives()
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return []
+    mask = windll.kernel32.GetLogicalDrives()
     roots: list[Path] = []
     for index, letter in enumerate(string.ascii_uppercase):
         if not mask & (1 << index):
@@ -70,7 +73,7 @@ def _canonical_response_path(p: Path) -> str:
         s = s[4:]
     if is_unc_path(s):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径")
-    if s.startswith("//?/") or s.startswith("//./"):
+    if s.startswith(("//?/", "//./")):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 Windows 设备路径")
     return s
 
@@ -78,7 +81,8 @@ def _canonical_response_path(p: Path) -> str:
 @router.get("", summary="List files and directories at a server path")
 async def list_files(
     path: Annotated[
-        str, Query(description="Local server path to list. Relative paths resolve against `base` or the first safe dir.")
+        str,
+        Query(description="Local server path to list. Relative paths resolve against `base` or the first safe dir."),
     ],
     runtime: RuntimeDep,
     base: Annotated[
@@ -122,31 +126,34 @@ def _list_files_sync(path: str, base: str | None, show_hidden: bool, safe_dirs: 
         return FileListResponse(path="__roots__", items=items, total=len(items))
 
     if is_unc_path(path) or (base is not None and is_unc_path(base)):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径"
+        )
 
     p = Path(path)
     try:
-        # 非严格解析: 虚拟挂载盘无法规范化查询时按字面继续, 存在性由下方 exists() 检查统一给出 404.
+        # Build an absolute lexical path without resolving mapped drives to their UNC targets.
         if p.is_absolute():
-            target_path = p.resolve()
+            target_path = Path(os.path.abspath(os.fspath(p)))  # noqa: PTH100
         else:
             if base:
-                base_dir = Path(base).resolve()
+                base_dir = Path(os.path.abspath(base))  # noqa: PTH100
             elif safe_dirs:
                 base_dir = safe_dirs[0]
             else:
                 base_dir = _default_browse_root()
-            target_path = (base_dir / p).resolve()
-    except OSError:
+            target_path = Path(os.path.abspath(os.fspath(base_dir / p)))  # noqa: PTH100
+        # Preserve Windows drive-letter paths; keep the established resolved form on other platforms.
+        if not (os.name == "nt" and len(target_path.drive) == 2 and target_path.drive[1] == ":"):
+            target_path = target_path.resolve()
+    except OSError, ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="路径解析失败: 可能不存在, 或没有访问权限",
         )
 
-    if is_unc_path(target_path):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径")
-
-    # ALLOW_ALL 时 safe_dirs 为 None, 跳过边界检查
+    # is_any_descendant internally resolves both sides for security comparison,
+    # while target_path itself remains in the user-visible drive-letter form.
     if safe_dirs is not None and not is_any_descendant(target_path, *safe_dirs):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="不允许访问该路径")
 

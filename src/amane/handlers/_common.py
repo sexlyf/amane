@@ -12,7 +12,7 @@ from ..db.models import MediaIdentityType
 from ..library import LibraryHit, LibraryScan
 from ..organize import discover_subtitles
 from ..parsing import ContentType, file_phase_from_path, parse_file_info
-from ..utils.litepan_strm import read_litepan_115_file_id
+from ..utils.litepan_strm import DEFAULT_LITEPAN_STRM_PATH_TEMPLATE, read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
 from ..utils.threads import existing_disk_path, in_thread
 
@@ -143,7 +143,11 @@ async def refresh_external_subtitle(repo: Repository, media: MediaFile, library:
     await repo.update_media_file(media.id, has_external_subtitle=found)
 
 
-async def refresh_media_association(repo: Repository, media: MediaFile) -> bool:
+async def refresh_media_association(
+    repo: Repository,
+    media: MediaFile,
+    litepan_strm_path_template: str = DEFAULT_LITEPAN_STRM_PATH_TEMPLATE,
+) -> bool:
     """先按已解析番号限定 Metadata; STRM 只核对 115 ID, 普通视频只核对 OSHASH。"""
     if media.id is None or media.metadata_id is not None:
         return False
@@ -166,7 +170,7 @@ async def refresh_media_association(repo: Repository, media: MediaFile) -> bool:
 
         path = Path(media.path)
         if path.suffix.casefold() == ".strm":
-            file_115_id = await read_litepan_115_file_id(path)
+            file_115_id = await read_litepan_115_file_id(path, litepan_strm_path_template)
             if file_115_id:
                 metadata = await repo.get_metadata_by_identity_in_candidates(
                     candidate_ids,

@@ -52,14 +52,14 @@ async def create_library(req: LibraryCreateRequest, repo: RepoDep, runtime: Runt
     )
     if not scan_paths:
         raise HTTPException(status_code=422, detail="至少需要设置一个扫描路径")
-    validated_scan_paths = []
-    for scan_path in scan_paths:
-        validated_scan_paths.append(str(await validate_directory_path(scan_path, runtime.safe_dirs)))
+    validated_scan_paths = [
+        str(await validate_directory_path(scan_path, runtime.safe_dirs)) for scan_path in scan_paths
+    ]
     scan_paths = list(dict.fromkeys(validated_scan_paths))
 
-    validated_organize_paths = []
-    for organize_path in organize_paths:
-        validated_organize_paths.append(str(await validate_directory_path(organize_path, runtime.safe_dirs)))
+    validated_organize_paths = [
+        str(await validate_directory_path(organize_path, runtime.safe_dirs)) for organize_path in organize_paths
+    ]
     organize_paths = list(dict.fromkeys(validated_organize_paths))
     name = req.name or Path(scan_paths[0]).name
 
@@ -156,17 +156,20 @@ async def update_library(
         updates["scan_paths"] = list(dict.fromkeys(p.strip() for p in updates["scan_paths"] if p and p.strip()))
         if not updates["scan_paths"]:
             raise HTTPException(status_code=422, detail="至少需要设置一个扫描路径")
-        validated_scan_paths = []
-        for path in updates["scan_paths"]:
-            validated_scan_paths.append(str(await validate_directory_path(path, runtime.safe_dirs)))
+        validated_scan_paths = [
+            str(await validate_directory_path(path, runtime.safe_dirs)) for path in updates["scan_paths"]
+        ]
         updates["scan_paths"] = list(dict.fromkeys(validated_scan_paths))
     elif "path" in updates and updates["path"] is not None:
-        updates["path"] = str(await validate_directory_path(updates["path"], runtime.safe_dirs))
+        requested_path = updates["path"]
+        validated_path = await validate_directory_path(requested_path, runtime.safe_dirs)
+        # 校验时可解析符号链接; 若用户提交的正是已保存路径, 则保留原写法.
+        updates["path"] = requested_path if requested_path == existing.path else str(validated_path)
     if "organize_paths" in updates:
         updates["organize_paths"] = list(dict.fromkeys(p.strip() for p in updates["organize_paths"] if p and p.strip()))
-        validated_organize_paths = []
-        for path in updates["organize_paths"]:
-            validated_organize_paths.append(str(await validate_directory_path(path, runtime.safe_dirs)))
+        validated_organize_paths = [
+            str(await validate_directory_path(path, runtime.safe_dirs)) for path in updates["organize_paths"]
+        ]
         updates["organize_paths"] = list(dict.fromkeys(validated_organize_paths))
     elif organize_path := updates.get("organize_path"):
         updates["organize_path"] = str(await validate_directory_path(organize_path, runtime.safe_dirs))

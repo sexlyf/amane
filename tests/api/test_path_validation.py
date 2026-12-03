@@ -53,7 +53,6 @@ def test_check_plugin_install_path_allow_all_zip(tmp_path: Path):
         check_plugin_install_path.sync(str(z), [tmp_path / "files"])
 
 
-
 @pytest.mark.parametrize(
     "raw",
     [

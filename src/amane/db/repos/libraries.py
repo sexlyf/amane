@@ -17,7 +17,7 @@ from ...library import (
 )
 from ...organize.path_templates import VIDEO_TEMPLATE_DEFAULT, normalize_link_template, validate_path_template
 from ...organize.strm_content import normalize_strm_content_template, validate_strm_content_template
-from ...utils.path import resolved_path
+from ...utils.path import resolved_library_path
 from ..models import Library, MediaFile, MetadataLibrary
 from ..repo_types import LibraryUpdates
 from .base import RepositoryMixinBase
@@ -81,10 +81,12 @@ class LibrariesRepoMixin(RepositoryMixinBase):
         min_file_size: int = 0,
     ) -> Library:
         min_file_size = validate_min_file_size(min_file_size)
-        scan_paths = list(dict.fromkeys(str(resolved_path(p)) for p in (scan_paths or [path]) if p and p.strip()))
+        scan_paths = list(
+            dict.fromkeys(str(resolved_library_path(p)) for p in (scan_paths or [path]) if p and p.strip())
+        )
         organize_paths = list(
             dict.fromkeys(
-                str(resolved_path(p))
+                str(resolved_library_path(p))
                 for p in (organize_paths or ([organize_path] if organize_path else []))
                 if p and p.strip()
             )
@@ -225,10 +227,11 @@ class LibrariesRepoMixin(RepositoryMixinBase):
                 if not paths:
                     raise ValueError("至少需要设置一个扫描路径")
                 lib.scan_paths = paths
-                # Keep the legacy single-root field in sync only when it was not
-                # explicitly supplied by the caller.
-                if "path" not in updates:
-                    lib.path = paths[0]
+                # The multi-root field is authoritative when supplied. The frontend
+                # submits both fields, with path derived from the first scan root;
+                # keeping an explicitly submitted (but stale) legacy value would leave
+                # the path shown under the library name stuck on its original directory.
+                lib.path = paths[0]
             elif "path" in updates:
                 # Resolve a genuinely changed legacy root, but preserve its stored
                 # spelling when the caller sends the same value again. Existing
@@ -236,7 +239,7 @@ class LibrariesRepoMixin(RepositoryMixinBase):
                 # symlink alias would split the library root from its indexed paths.
                 requested_path = updates["path"]
                 if requested_path != lib.path and requested_path:
-                    requested_path = str(resolved_path(requested_path))
+                    requested_path = str(resolved_library_path(requested_path))
                 lib.path = requested_path
                 lib.scan_paths = [lib.path] if lib.path else []
 

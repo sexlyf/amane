@@ -210,6 +210,10 @@
         "label": "JPEG 质量",
         "description": "图片保存质量 (1-100), 越高文件越大"
       },
+      "litepan_strm_path_template": {
+        "label": "115 LitePan STRM 地址解析规则",
+        "description": "按路径模板提取 115 文件 ID；{file_id} 支持纯数字或 Base64URL 编码的 115 ID。"
+      },
       "field_priority": {
         "label": "字段优先级",
         "description": "单独设定特定字段的优先级, 类型路由中的其他站点仍会请求",
@@ -1156,5 +1160,13 @@
     "testConnection": "测试连接",
     "testSuccess": "连接成功，可读取 {{count}} 个演员",
     "testFailed": "连接失败"
+  },
+  "litepanStrm": {
+    "ruleInfo": "规则说明",
+    "help": "规则只填写 URL 路径，不包含协议、域名或查询参数。真实 STRM 地址解析时会自动忽略域名，只按路径匹配。必须且只能包含一个 {file_id}；其他合法占位符（如 {account_id}、{token}、{name}）各匹配一个路径段。{file_id} 支持纯数字或 Base64URL 编码，最终提取真正的 115 文件 ID。修改后通过页面底部保存按钮生效。",
+    "sampleUrl": "测试用 STRM 路径（不含域名）",
+    "testRule": "测试解析规则",
+    "extractedId": "提取到的 115 ID：{{id}}",
+    "parseFailed": "路径与模板不匹配，或无法从 {file_id} 提取有效的 115 ID。"
   }
 }

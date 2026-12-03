@@ -1,5 +1,6 @@
 """路径校验: 拒绝 UNC / 网络共享路径, 并保留本地盘符及 POSIX 路径."""
 
+import os
 from pathlib import Path
 
 from fastapi import HTTPException, status
@@ -33,17 +34,20 @@ def _resolve_under_safe_dirs(raw_path: str, safe_dirs: list[Path] | None) -> Pat
     if is_unc_path(raw_path):
         raise PathValidationError("不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径")
 
-    p = Path(raw_path.strip())
+    p = Path(raw_path.strip()).expanduser()
+    # Keep Windows drive-letter paths lexical; never replace them with the resolved UNC target.
+    is_windows_drive = os.name == "nt" and len(p.drive) == 2 and p.drive[1] == ":"
+    absolute = Path(os.path.abspath(os.fspath(p)))  # noqa: PTH100
     try:
-        resolved = p.expanduser().resolve()
+        resolved = absolute if is_windows_drive else absolute.resolve()
     except OSError as e:
         raise PathValidationError(f"路径解析失败: {e}") from e
 
-    # 安全边界; None 表示不限制
+    # is_any_descendant resolves both sides only for boundary comparison, including mapped-drive targets.
     if safe_dirs is not None:
         if not safe_dirs:
             raise SafeDirsMissing("尚未配置安全目录, 无法校验路径")
-        if not is_any_descendant(resolved, *safe_dirs):
+        if not is_any_descendant(absolute, *safe_dirs):
             raise OutsideSafeDirs(f"路径 {raw_path} 不在允许的安全目录内")
 
     if not resolved.exists():

@@ -759,7 +759,7 @@ class TestScrapeHandler:
         media = await repo.create_media_file(library_id=1, path=strm_path)
         assert media.id is not None
 
-        async def fake_read_115_id(_path):
+        async def fake_read_115_id(_path, _path_template=None):
             return "115-manual-id"
 
         monkeypatch.setattr("amane.handlers.scrape.read_litepan_115_file_id", fake_read_115_id)
@@ -2173,7 +2173,7 @@ class TestRefreshHandler:
 
         matched_ids = []
 
-        async def fake_refresh_media_association(_repo, current_media):
+        async def fake_refresh_media_association(_repo, current_media, _path_template=None):
             matched_ids.append(current_media.id)
             return True
 
@@ -2221,7 +2221,7 @@ class TestRefreshHandler:
 
         checked_ids = []
 
-        async def fake_refresh_media_association(_repo, current_media):
+        async def fake_refresh_media_association(_repo, current_media, _path_template=None):
             checked_ids.append(current_media.id)
             return False
 
@@ -2285,7 +2285,7 @@ class TestRefreshHandler:
         )
         checked_ids = []
 
-        async def local_match(_repo, current_media):
+        async def local_match(_repo, current_media, _path_template=None):
             checked_ids.append(current_media.id)
             return True
 
@@ -2325,7 +2325,7 @@ class TestRefreshHandler:
             ),
         )
 
-        async def no_local_match(_repo, _media):
+        async def no_local_match(_repo, _media, _path_template=None):
             return False
 
         monkeypatch.setattr("amane.handlers.refresh.refresh_media_association", no_local_match)

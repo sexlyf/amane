@@ -33,8 +33,12 @@ CASES: list[object] = [
     # --- 分集 ---
     _Case("MIDV-123-CD1.mp4", cd=1, number="MIDV-123"),
     _Case("MIDV-123-cd2.mp4", cd=2, number="MIDV-123"),
-    _Case("MIDV-123-A.mp4", cd=1, number="MIDV-123"),
-    _Case("MIDV-123-B.mp4", cd=2, number="MIDV-123"),
+    _Case("MIDV-123-A.mp4", number="MIDV-123"),
+    _Case("MIDV-123-B.mp4", number="MIDV-123"),
+    _Case("MIDV-123-D.mp4", number="MIDV-123"),
+    _Case("MIDV-123-E.mp4", number="MIDV-123"),
+    _Case("MIDV-123-F.mp4", number="MIDV-123"),
+    _Case("MIDV-123-Z.mp4", number="MIDV-123"),
     _Case("MIDV-123.part2.mp4", cd=2, number="MIDV-123"),
     _Case("MIDV-123-1.mp4", cd=1, number="MIDV-123"),
     _Case("MIDV-123-2.mp4", cd=2, number="MIDV-123"),
@@ -219,6 +223,11 @@ CASES: list[object] = [
     _Case("/media/SSNI00321.mp4", number="SSNI-321", content_type=ContentType.CENSORED),
     _Case("/media/Mywife No.1234.mp4", number="Mywife No.1234", content_type=ContentType.CENSORED),
     _Case("/media/Vixen.23.04.15.mp4", content_type=ContentType.WESTERN),
+    _Case("/media/Studio.2024.01.01-A.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
+    _Case("/media/Studio.2024.01.01-B.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN),
+    _Case(
+        "/media/Studio.2024.01.01-C.mp4", number="Studio.24.01.01", content_type=ContentType.WESTERN, has_subtitle=True
+    ),
     # --- 完整路径: 父目录不再补马赛克; 分辨率仍只看文件名 ---
     _Case(
         "/media/uncensored/4K/MIDV-123.mp4",
@@ -823,3 +832,17 @@ def test_hentai_directory_classifies_generic_filename_as_hentai() -> None:
     assert info.content_type is ContentType.HENTAI
     assert info.number_content_type is ContentType.CENSORED
     assert info.hentai is True
+
+
+@pytest.mark.parametrize("suffix", list("ABDEFGHIJKLMNOPQRSTUVWXYZ"))
+def test_letter_suffixes_are_not_cd_parts(suffix: str):
+    info = parse_file_info(text=f"MIDV-123-{suffix}.mp4")
+    assert info.number == "MIDV-123"
+    assert info.cd is None
+
+
+def test_c_suffix_remains_chinese_subtitle_marker():
+    info = parse_file_info(text="MIDV-123-C.mp4")
+    assert info.number == "MIDV-123"
+    assert info.cd is None
+    assert info.has_subtitle_in_name

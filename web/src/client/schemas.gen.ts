@@ -3143,7 +3143,7 @@ export const FileItemSchema = {
         path: {
             type: 'string',
             title: 'Path',
-            description: 'Absolute POSIX path.'
+            description: 'Absolute local path.'
         },
         type: {
             type: 'string',
@@ -3194,7 +3194,7 @@ export const FileListResponseSchema = {
         path: {
             type: 'string',
             title: 'Path',
-            description: 'Canonical absolute path of the listed directory (POSIX-style).'
+            description: 'Canonical absolute local path of the listed directory.'
         },
         items: {
             items: {
@@ -3383,6 +3383,7 @@ export const HotSettingsSchema = {
                     cracked: '破解,克破,CRACKED,-U,-UC',
                     leaked: '流出,LEAKED'
                 },
+                litepan_strm_path_template: '/api/strm/play/{account_id}/{file_id}',
                 field_priority: {},
                 field_blacklist: {},
                 field_language: {
@@ -9310,6 +9311,14 @@ export const ScrapingConfigSchema = {
         mosaic_rules: {
             $ref: '#/components/schemas/MosaicRulesConfig',
             title: '无码识别规则词'
+        },
+        litepan_strm_path_template: {
+            type: 'string',
+            maxLength: 512,
+            minLength: 1,
+            title: 'Litepan Strm Path Template',
+            description: 'LitePan STRM URL 的路径模板；必须且只能包含一个 {file_id}，其它合法命名占位符各匹配一个路径段。',
+            default: '/api/strm/play/{account_id}/{file_id}'
         },
         field_priority: {
             additionalProperties: {

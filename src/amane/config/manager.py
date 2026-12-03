@@ -469,6 +469,21 @@ class ScrapingConfig(BaseModel):
 
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
 
+    litepan_strm_path_template: str = Field(
+        default="/api/strm/play/{account_id}/{file_id}",
+        min_length=1,
+        max_length=512,
+        description="LitePan STRM URL 的路径模板；必须且只能包含一个 {file_id}，其它合法命名占位符各匹配一个路径段。",
+    )
+
+    @field_validator("litepan_strm_path_template")
+    @classmethod
+    def _valid_litepan_strm_path_template(cls, value: str) -> str:
+        from ..utils.litepan_strm import compile_litepan_path_template
+
+        compile_litepan_path_template(value)
+        return value
+
     field_priority: dict[MetadataField, list[str]] = Field(
         default_factory=dict,
         json_schema_extra=kv(

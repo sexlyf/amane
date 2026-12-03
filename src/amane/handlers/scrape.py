@@ -203,7 +203,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             file_hash = None
             if file is not None:
                 if Path(file.path).suffix.casefold() == ".strm":
-                    file_115_id = await read_litepan_115_file_id(Path(file.path))
+                    file_115_id = await read_litepan_115_file_id(
+                        Path(file.path), self._config.scraping.litepan_strm_path_template
+                    )
                 else:
                     file_hash = file.oshash
                     disk = await existing_disk_path(Path(file.path))
@@ -268,10 +270,14 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             current().warning("no crawlers available", requested=route)
             return TaskResult(success=False, error=f"番号 {payload.number} 没有可用来源")
 
-        # LitePan STRM 的 115 原生文件 ID 与 OSHASH 是两种独立身份。
+        # STRM 只使用 115 文件 ID；所有非 STRM 文件只使用 OSHASH.
+        is_strm = file is not None and Path(file.path).suffix.casefold() == ".strm"
         file_115_id = None
-        if payload.content_type == ContentType.WESTERN and file is not None:
-            file_115_id = await read_litepan_115_file_id(Path(file.path))
+        file_115_metadata = None
+        if payload.content_type == ContentType.WESTERN and file is not None and is_strm:
+            file_115_id = await read_litepan_115_file_id(
+                Path(file.path), self._config.scraping.litepan_strm_path_template
+            )
             if file_115_id:
                 file_115_metadata = await self._repo.get_metadata_by_identity_in_candidates(
                     western_candidate_ids,
@@ -281,10 +287,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 if file_115_metadata is not None and not payload.theporndb_uuid:
                     identity_metadata = identity_metadata or file_115_metadata
 
-        # 仅当本次可用来源声明需要指纹时计算 oshash.
+        # 非 STRM 文件才计算并查询 OSHASH；STRM 不使用 OSHASH 参与身份判断.
         file_hash = None
         if file is not None:
-            is_strm = Path(file.path).suffix.casefold() == ".strm"
             if content_type == ContentType.WESTERN:
                 if not is_strm:
                     file_hash = file.oshash
@@ -322,20 +327,21 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                         file = linked_file
                     break
 
-        # OSHASH → Metadata 关系只在当前番号的 WESTERN 候选范围内查询.
+        # OSHASH → Metadata 关系只在非 STRM 文件的 WESTERN 候选范围内查询.
         oshash_matches = (
             await self._repo.get_metadata_by_oshash_matches_in_candidates(
                 western_candidate_ids,
                 file_hash,
             )
-            if payload.content_type == ContentType.WESTERN and file_hash
+            if payload.content_type == ContentType.WESTERN and not is_strm and file_hash
             else []
         )
-        # 本地旧身份可能重复归属多个同番号 UUID; 不提前猜测或中止.
-        # 官网确认唯一 UUID 后由 finalize_western_scrape 将重复 OSHASH 原子转移到该 UUID.
+        # STRM 的身份匹配只看 115 ID；非 STRM 的身份匹配只看 OSHASH.
         oshash_metadata = oshash_matches[0] if len(oshash_matches) == 1 else None
+        file_identity_metadata = file_115_metadata if is_strm else oshash_metadata
         if (
             payload.content_type == ContentType.WESTERN
+            and not is_strm
             and not payload.theporndb_uuid
             and identity_metadata is not None
             and oshash_metadata is not None
@@ -343,8 +349,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         ):
             return TaskResult(success=False, error="重新刮削所选 OSHASH 不属于目标 Metadata，拒绝跨作品关联")
 
-        # WESTERN raw 只能在番号一致且当前 OSHASH 已关联到目标 Metadata 时复用.
-        # metadata_id / ThePornDB UUID 本身是作品身份, 但不能证明 raw 快照对应当前文件.
+        # WESTERN raw 缓存按文件类型对应的唯一身份复用：STRM 看 115 ID，非 STRM 看 OSHASH.
         use_metadata_cache = CacheKind.metadata in payload.use_cache
         db_data = None
         if use_metadata_cache:
@@ -359,13 +364,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     ):
                         db_data = candidate
                 else:
-                    candidate = identity_metadata or oshash_metadata
+                    candidate = identity_metadata or file_identity_metadata
                     if (
                         candidate is not None
                         and candidate.id is not None
                         and candidate.number.casefold() == library_number.casefold()
-                        and oshash_metadata is not None
-                        and oshash_metadata.id == candidate.id
+                        and file_identity_metadata is not None
+                        and file_identity_metadata.id == candidate.id
                     ):
                         db_data = candidate
             elif identity_metadata is not None:

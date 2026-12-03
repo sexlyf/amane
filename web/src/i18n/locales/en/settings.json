@@ -210,6 +210,10 @@
         "label": "JPEG Quality",
         "description": "Image save quality (1-100), higher means larger file size"
       },
+      "litepan_strm_path_template": {
+        "label": "115 LitePan STRM path parsing rule",
+        "description": "Extract the 115 file ID from the path template. {file_id} may be a numeric ID or Base64URL-encoded 115 ID."
+      },
       "field_priority": {
         "label": "Field Priority",
         "description": "Set priority for specific fields. Other sites in the type route are still requested",
@@ -1158,5 +1162,13 @@
     "testFailed": "Connection failed",
     "testSuccess_one": "Connected; {{count}} person found",
     "testSuccess_other": "Connected; {{count}} people found"
+  },
+  "litepanStrm": {
+    "ruleInfo": "Rule information",
+    "help": "Enter only the URL path in the rule, without the scheme, domain, or query parameters. When parsing a real STRM URL, the domain is ignored and only its path is matched. Include exactly one {file_id}; any other valid placeholder (such as {account_id}, {token}, or {name}) matches one path segment. The {file_id} segment supports plain numeric or Base64URL-encoded values and is decoded to the actual 115 file ID. Save the settings to apply changes.",
+    "sampleUrl": "STRM path to test (without domain)",
+    "testRule": "Test parsing rule",
+    "extractedId": "Extracted 115 ID: {{id}}",
+    "parseFailed": "The path does not match the template, or {file_id} does not contain a valid 115 ID."
   }
 }
