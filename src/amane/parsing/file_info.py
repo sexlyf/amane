@@ -763,8 +763,6 @@ def _detect_cd(basename: str) -> int | None:
         return int(m[1])
     if m := re.search(r"[-_.]PART(\d{1,2})", basename):
         return int(m[1])
-    if m := re.search(r"-([AB])(?:\.|$)", basename):
-        return ord(m[1]) - ord("A") + 1
     if m := re.search(r"-([1-9])$", basename):
         return int(m[1])
     return None
