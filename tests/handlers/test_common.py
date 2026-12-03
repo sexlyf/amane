@@ -453,7 +453,7 @@ class TestRefreshMediaAssociation:
             ),
         )
 
-        async def fake_read_115_id(path: Path) -> str:
+        async def fake_read_115_id(path: Path, path_template: str) -> str:
             return "115-file-id"
 
         def unexpected_oshash(*args, **kwargs):
@@ -512,7 +512,7 @@ class TestRefreshMediaAssociation:
             lambda _path: SimpleNamespace(number=number, content_type=ContentType.WESTERN),
         )
 
-        async def fake_read_115_id(_path: Path) -> str:
+        async def fake_read_115_id(_path: Path, path_template: str) -> str:
             return "115-duplicate-id"
 
         def unexpected_oshash(*args, **kwargs):
