@@ -233,7 +233,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
                         existing_media = existing_by_path[path_key]
                         if library is not None:
                             subtitles += await self._sync_external_subtitle(existing_media, library)
-                        if payload.associate and await refresh_media_association(self._repo, existing_media):
+                        if payload.associate and await refresh_media_association(self._repo, existing_media, self._litepan_strm_path_template):
                             associated += 1
                 if added:
                     logger.info("new files discovered", path=payload.path, count=added)
