@@ -47,6 +47,7 @@ class RefreshHandler(TaskHandler[RefreshPayload, RefreshResult]):
         self._inventory_store = inventory_store
         self._library_locks = library_locks if library_locks is not None else LibraryTaskLocks()
         self._mosaic_rules = mosaic_rules
+        self._litepan_strm_path_template = litepan_strm_path_template
 
     async def handle(self, payload: RefreshPayload) -> TaskResult[RefreshResult]:
         # 同一媒体库的全量/单目录扫描共用锁，避免多个 REFRESH worker 同时遍历同一库的不同磁盘。
