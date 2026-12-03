@@ -17,7 +17,7 @@ from ...library import (
 )
 from ...organize.path_templates import VIDEO_TEMPLATE_DEFAULT, normalize_link_template, validate_path_template
 from ...organize.strm_content import normalize_strm_content_template, validate_strm_content_template
-from ...utils.path import resolved_path
+from ...utils.path import resolved_library_path
 from ..models import Library, MediaFile, MetadataLibrary
 from ..repo_types import LibraryUpdates
 from .base import RepositoryMixinBase
@@ -81,7 +81,7 @@ class LibrariesRepoMixin(RepositoryMixinBase):
         min_file_size: int = 0,
     ) -> Library:
         min_file_size = validate_min_file_size(min_file_size)
-        scan_paths = list(dict.fromkeys(str(resolved_path(p)) for p in (scan_paths or [path]) if p and p.strip()))
+        scan_paths = list(dict.fromkeys(str(resolved_library_path(p)) for p in (scan_paths or [path]) if p and p.strip()))
         organize_paths = list(
             dict.fromkeys(
                 str(resolved_path(p))
@@ -236,7 +236,7 @@ class LibrariesRepoMixin(RepositoryMixinBase):
                 # symlink alias would split the library root from its indexed paths.
                 requested_path = updates["path"]
                 if requested_path != lib.path and requested_path:
-                    requested_path = str(resolved_path(requested_path))
+                    requested_path = str(resolved_library_path(requested_path))
                 lib.path = requested_path
                 lib.scan_paths = [lib.path] if lib.path else []
 
