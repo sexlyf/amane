@@ -29,7 +29,7 @@ from ..plugins.models import SourceDescriptor, SourceTrait
 from ..utils.litepan_strm import read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
 from ..utils.threads import existing_disk_path
-from ._common import ensure_oshash, finalize_media_file
+from ._common import finalize_media_file
 from .models import ActorScrapePayload, CacheKind, OrganizePayload, ScrapePayload, ScrapeResult
 from .protocol import FollowupTask, TaskHandler, TaskResult
 
@@ -304,10 +304,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     if file_hash and file.id is not None and file_hash != file.oshash:
                         await self._repo.update_media_file(file.id, oshash=file_hash)
                         file.oshash = file_hash
-            else:
-                file_hash = file.oshash
-                if file_hash is None and any(name in self._file_hash_sources for name in crawlers):
-                    file_hash = await ensure_oshash(self._repo, file)
+            # 非 WESTERN 作品只按唯一番号定位，不读取、计算或传递 OSHASH。
 
         # 重新刮削时允许从已关联的普通视频文件回退取得 OSHASH。
         # STRM 不使用其他文件的 OSHASH 代替自身身份。
