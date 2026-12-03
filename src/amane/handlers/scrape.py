@@ -211,6 +211,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     disk = await existing_disk_path(Path(file.path))
                     if disk is not None:
                         file_hash = await compute_oshash(disk) or file_hash
+                    if file_hash and file.id is not None and file_hash != file.oshash:
+                        await self._repo.update_media_file(file.id, oshash=file_hash)
+                        file.oshash = file_hash
             meta = await self._repo.finalize_western_local_association(
                 metadata_id=identity_metadata.id,
                 media_file_id=payload.media_file_id,
@@ -292,11 +295,15 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         if file is not None:
             if content_type == ContentType.WESTERN:
                 if not is_strm:
+                    # WESTERN 非 STRM 的身份始终包含本地文件 OSHASH，不能受来源是否声明
+                    # USES_FILE_HASH 影响；该标记只决定来源查询是否需要文件哈希。
                     file_hash = file.oshash
-                    if any(name in self._file_hash_sources for name in crawlers):
-                        disk = await existing_disk_path(Path(file.path))
-                        if disk is not None:
-                            file_hash = await compute_oshash(disk) or file_hash
+                    disk = await existing_disk_path(Path(file.path))
+                    if disk is not None:
+                        file_hash = await compute_oshash(disk) or file_hash
+                    if file_hash and file.id is not None and file_hash != file.oshash:
+                        await self._repo.update_media_file(file.id, oshash=file_hash)
+                        file.oshash = file_hash
             else:
                 file_hash = file.oshash
                 if file_hash is None and any(name in self._file_hash_sources for name in crawlers):
