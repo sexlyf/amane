@@ -613,7 +613,8 @@ class MetadataRepoMixin(RepositoryMixinBase):
                 col(MediaIdentity.metadata_id).in_(candidate_ids),
                 MediaIdentity.identity_type == identity_type,
             )
-            .order_by(col(MediaIdentity.created_at), col(MediaIdentity.id))
+            # 按最近一次确认/写入时间排序；重复确认旧 ID 后，它应成为较新的保留项。
+            .order_by(col(MediaIdentity.updated_at), col(MediaIdentity.created_at), col(MediaIdentity.id))
         )
         rows = list((await session.exec(rows_stmt)).all())
         normalized = value.casefold()
