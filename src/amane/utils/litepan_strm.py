@@ -41,7 +41,7 @@ def _decode_file_id(value: str) -> str | None:
             altchars=b"-_",
             validate=True,
         ).decode("ascii")
-    except (binascii.Error, UnicodeDecodeError, ValueError):
+    except binascii.Error, UnicodeDecodeError, ValueError:
         return None
     return decoded if decoded.isascii() and decoded.isdigit() else None
 
@@ -57,7 +57,7 @@ def parse_litepan_115_file_id(
     """
     try:
         matcher = compile_litepan_path_template(path_template)
-    except (TypeError, ValueError, re.error):
+    except TypeError, ValueError, re.error:
         return None
 
     for line in content.splitlines():
@@ -87,5 +87,5 @@ def read_litepan_115_file_id(
         return None
     try:
         return parse_litepan_115_file_id(path.read_text(encoding="utf-8-sig"), path_template)
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         return None
