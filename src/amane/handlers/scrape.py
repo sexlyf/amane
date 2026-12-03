@@ -294,8 +294,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         if file is not None:
             if content_type == ContentType.WESTERN:
                 if not is_strm:
-                    # WESTERN 非 STRM 的身份始终包含本地文件 OSHASH，不能受来源是否声明
-                    # USES_FILE_HASH 影响；该标记只决定来源查询是否需要文件哈希。
+                    # WESTERN 非 STRM 的身份始终包含本地文件 OSHASH，不受刮削来源能力标记影响。
                     file_hash = file.oshash
                     disk = await existing_disk_path(Path(file.path))
                     if disk is not None:
