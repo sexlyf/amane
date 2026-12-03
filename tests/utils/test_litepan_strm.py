@@ -22,6 +22,13 @@ def test_parse_litepan_new_path_with_account_id_and_encoded_file_id():
     assert parse_litepan_115_file_id(url) == file_id
 
 
+def test_parse_litepan_path_only_sample_from_settings():
+    file_id = "3390693382814696798"
+    path = "/api/strm/play/1/MzM5MDY5MzM4MjgxNDY5Njc5OA"
+    assert parse_litepan_115_file_id(path) == file_id
+    assert parse_litepan_115_file_id(f"https://nas.example{path}") == file_id
+
+
 def test_parse_litepan_new_path_accepts_plain_numeric_file_id():
     file_id = "3500105553135273569"
     url = f"https://nas.example/api/strm/play/1/{file_id}"
