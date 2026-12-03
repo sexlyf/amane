@@ -4918,6 +4918,8 @@ export type ScrapingConfig = {
      */
     mosaic_rules?: MosaicRulesConfig;
     /**
+     * Litepan Strm Path Template
+     *
      * LitePan STRM URL 的路径模板；必须且只能包含一个 {file_id}，其它合法命名占位符各匹配一个路径段。
      */
     litepan_strm_path_template?: string;
