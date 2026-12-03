@@ -51,7 +51,6 @@ def resolved_path(path: str | Path) -> Path:
     return Path(_resolve_or_literal(path))
 
 
-
 def resolved_library_path(path: str | Path) -> Path:
     """解析媒体库路径, 但保留映射盘符的用户路径形式.
 
