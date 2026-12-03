@@ -830,3 +830,17 @@ def test_hentai_directory_classifies_generic_filename_as_hentai() -> None:
     assert info.content_type is ContentType.HENTAI
     assert info.number_content_type is ContentType.CENSORED
     assert info.hentai is True
+
+
+@pytest.mark.parametrize("suffix", list("ABDEFGHIJKLMNOPQRSTUVWXYZ"))
+def test_letter_suffixes_are_not_cd_parts(suffix: str):
+    info = parse_file_info(text=f"MIDV-123-{suffix}.mp4")
+    assert info.number == "MIDV-123"
+    assert info.cd is None
+
+
+def test_c_suffix_remains_chinese_subtitle_marker():
+    info = parse_file_info(text="MIDV-123-C.mp4")
+    assert info.number == "MIDV-123"
+    assert info.cd is None
+    assert info.has_subtitle_in_name
