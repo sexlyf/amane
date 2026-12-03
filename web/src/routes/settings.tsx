@@ -391,7 +391,9 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
   }
 
   const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const expression = template
+  const fileIdToken = "{file_id}";
+  const templatePrefix = template.slice(0, template.indexOf(fileIdToken) + fileIdToken.length);
+  const expression = templatePrefix
     .split(/(\{[A-Za-z_][A-Za-z0-9_]*\})/g)
     .map((part) => {
       const placeholder = part.match(/^\{([A-Za-z_][A-Za-z0-9_]*)\}$/);
@@ -403,7 +405,7 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
   const pathname = decodeURIComponent(
     input.startsWith("/") ? input.split(/[?#]/, 1)[0] : new URL(input).pathname,
   );
-  const match = pathname.match(new RegExp("^" + expression + "$"));
+  const match = pathname.match(new RegExp("^" + expression));
   const segment = match?.groups?.fileId;
   if (!segment) throw new Error("path-mismatch");
   if (/^\d+$/.test(segment)) return segment;
