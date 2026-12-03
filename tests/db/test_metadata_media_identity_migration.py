@@ -38,10 +38,10 @@ def test_western_media_identities_move_to_metadata(alembic_cfg: Config) -> None:
             text(
                 "INSERT INTO media_identities "
                 "(metadata_id, identity_type, identity_value, created_at, updated_at) VALUES "
-                "(:metadata_id, 'LOCAL_OSHASH', 'identity-hash', '2026-12-01 00:00:00', CURRENT_TIMESTAMP), "
-                "(:metadata_id, '115_FILE_ID', '115-oldest', '2026-12-01 00:00:00', CURRENT_TIMESTAMP), "
-                "(:metadata_id, '115_FILE_ID', '115-middle', '2026-12-02 00:00:00', CURRENT_TIMESTAMP), "
-                "(:metadata_id, '115_FILE_ID', '115-newest', '2026-12-03 00:00:00', CURRENT_TIMESTAMP)"
+                "(:metadata_id, 'LOCAL_OSHASH', 'identity-hash', '2026-12-01 00:00:00', '2026-12-01 00:00:00'), "
+                "(:metadata_id, '115_FILE_ID', '115-oldest', '2026-12-01 00:00:00', '2026-12-01 00:00:00'), "
+                "(:metadata_id, '115_FILE_ID', '115-middle', '2026-12-02 00:00:00', '2026-12-03 00:00:00'), "
+                "(:metadata_id, '115_FILE_ID', '115-newest', '2026-12-03 00:00:00', '2026-12-02 00:00:00')"
             ),
             {"metadata_id": metadata_id},
         )
@@ -68,7 +68,7 @@ def test_western_media_identities_move_to_metadata(alembic_cfg: Config) -> None:
             {"id": metadata_id},
         ).one()
         assert json.loads(oshashes) == ["identity-hash", "file-only-hash"]
-        assert json.loads(file_115_ids) == ["115-middle", "115-newest"]
+        assert json.loads(file_115_ids) == ["115-newest", "115-middle"]
 
         # 文件索引删除不会影响元数据上的身份集合.
         conn.execute(text("DELETE FROM media_files WHERE metadata_id = :id"), {"id": metadata_id})
@@ -77,6 +77,6 @@ def test_western_media_identities_move_to_metadata(alembic_cfg: Config) -> None:
             {"id": metadata_id},
         ).one()
         assert json.loads(saved.oshashes) == ["identity-hash", "file-only-hash"]
-        assert json.loads(saved.file_115_ids) == ["115-middle", "115-newest"]
+        assert json.loads(saved.file_115_ids) == ["115-newest", "115-middle"]
 
     engine.dispose()
