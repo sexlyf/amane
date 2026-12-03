@@ -47,7 +47,8 @@ export function LibraryActionButtons({
 
   const scanMutation = useMutation({
     ...submitTaskMutation(),
-    onSuccess: () => notifications.show({ message: t("common:toast.scanStarted"), color: "blue" }),
+    onSuccess: () =>
+      notifications.show({ message: t("common:toast.scanStarted"), color: "blue" }),
     onError: (err) =>
       notifications.show({
         message: extractErrorMessage(err, t("common:toast.operationFailed")),
@@ -185,7 +186,11 @@ export function LibraryActionButtons({
       >
         <IconTrash size={16} />
       </HintedActionIcon>
-      <CleanupPanel library={library} opened={cleanupOpen} onClose={() => setCleanupOpen(false)} />
+      <CleanupPanel
+        library={library}
+        opened={cleanupOpen}
+        onClose={() => setCleanupOpen(false)}
+      />
     </Group>
   );
 }
