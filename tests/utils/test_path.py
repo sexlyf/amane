@@ -247,7 +247,7 @@ def test_resolved_library_path_preserves_mapped_drive(monkeypatch: pytest.Monkey
     mapped = r"Z:\Movies"
 
     def fake_realpath(path, *, strict=False):
-        return r"\\\\nas\\media\\Movies"
+        return r"\\nas\media\Movies"
 
     monkeypatch.setattr(os.path, "realpath", fake_realpath)
 
