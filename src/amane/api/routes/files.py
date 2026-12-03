@@ -126,27 +126,25 @@ def _list_files_sync(path: str, base: str | None, show_hidden: bool, safe_dirs: 
 
     p = Path(path)
     try:
-        # 非严格解析: 虚拟挂载盘无法规范化查询时按字面继续, 存在性由下方 exists() 检查统一给出 404.
+        # Build an absolute lexical path without resolving mapped drives to their UNC targets.
         if p.is_absolute():
-            target_path = p.resolve()
+            target_path = Path(os.path.abspath(os.fspath(p)))  # noqa: PTH100
         else:
             if base:
-                base_dir = Path(base).resolve()
+                base_dir = Path(os.path.abspath(base))  # noqa: PTH100
             elif safe_dirs:
                 base_dir = safe_dirs[0]
             else:
                 base_dir = _default_browse_root()
-            target_path = (base_dir / p).resolve()
-    except OSError:
+            target_path = Path(os.path.abspath(os.fspath(base_dir / p)))  # noqa: PTH100
+    except (OSError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="路径解析失败: 可能不存在, 或没有访问权限",
         )
 
-    if is_unc_path(target_path):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不支持 UNC 网络路径")
-
-    # ALLOW_ALL 时 safe_dirs 为 None, 跳过边界检查
+    # is_any_descendant internally resolves both sides for security comparison,
+    # while target_path itself remains in the user-visible drive-letter form.
     if safe_dirs is not None and not is_any_descendant(target_path, *safe_dirs):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="不允许访问该路径")
 
