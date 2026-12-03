@@ -35,26 +35,25 @@ def _resolve_under_safe_dirs(raw_path: str, safe_dirs: list[Path] | None) -> Pat
         raise PathValidationError("不支持 UNC 网络路径，请使用本地盘符路径或 POSIX 路径")
 
     p = Path(raw_path.strip()).expanduser()
-    # Keep the submitted absolute path (especially Windows drive letters); resolve only for boundary checks.
+    # Keep Windows drive-letter paths lexical; never replace them with the resolved UNC target.
+    is_windows_drive = os.name == "nt" and len(p.drive) == 2 and p.drive[1] == ":"
     absolute = Path(os.path.abspath(os.fspath(p)))  # noqa: PTH100
     try:
-        resolved = absolute.resolve()
+        resolved = absolute if is_windows_drive else absolute.resolve()
     except OSError as e:
         raise PathValidationError(f"路径解析失败: {e}") from e
 
-    # Compare real locations so mapped drives and their safe roots are checked against the same target.
+    # is_any_descendant resolves both sides only for boundary comparison, including mapped-drive targets.
     if safe_dirs is not None:
         if not safe_dirs:
             raise SafeDirsMissing("尚未配置安全目录, 无法校验路径")
-        if not is_any_descendant(resolved, *safe_dirs):
+        if not is_any_descendant(absolute, *safe_dirs):
             raise OutsideSafeDirs(f"路径 {raw_path} 不在允许的安全目录内")
 
-    # Preserve Windows drive-letter paths; retain the previous resolved-path behavior elsewhere.
-    result = absolute if os.name == "nt" and len(absolute.drive) == 2 and absolute.drive[1] == ":" else resolved
-    if not result.exists():
+    if not resolved.exists():
         raise PathMissing(f"路径不存在: {raw_path}")
 
-    return result
+    return resolved
 
 
 @in_thread
