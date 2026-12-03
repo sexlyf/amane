@@ -759,7 +759,7 @@ class TestScrapeHandler:
         media = await repo.create_media_file(library_id=1, path=strm_path)
         assert media.id is not None
 
-        async def fake_read_115_id(_path):
+        async def fake_read_115_id(_path, _path_template=None):
             return "115-manual-id"
 
         monkeypatch.setattr("amane.handlers.scrape.read_litepan_115_file_id", fake_read_115_id)
