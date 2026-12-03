@@ -16,7 +16,6 @@ def test_parse_litepan_play_url_ignores_access_key_and_signature():
     assert parse_litepan_115_file_id(url) == file_id
 
 
-
 def test_parse_litepan_full_play_path_skips_account_id_and_access_token():
     file_id = "3500105553135273569"
     url = (
