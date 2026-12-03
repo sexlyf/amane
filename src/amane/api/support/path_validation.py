@@ -49,11 +49,12 @@ def _resolve_under_safe_dirs(raw_path: str, safe_dirs: list[Path] | None) -> Pat
         if not is_any_descendant(resolved, *safe_dirs):
             raise OutsideSafeDirs(f"路径 {raw_path} 不在允许的安全目录内")
 
-    # Use the drive-letter spelling for filesystem operations and persisted configuration.
-    if not absolute.exists():
+    # Preserve Windows drive-letter paths; retain the previous resolved-path behavior elsewhere.
+    result = absolute if os.name == "nt" and len(absolute.drive) == 2 and absolute.drive[1] == ":" else resolved
+    if not result.exists():
         raise PathMissing(f"路径不存在: {raw_path}")
 
-    return absolute
+    return result
 
 
 @in_thread
