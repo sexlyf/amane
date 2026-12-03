@@ -414,13 +414,7 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
   return decoded;
 }
 
-function LitePanStrmPathTemplateField({
-  name,
-  form,
-}: {
-  name: string;
-  form: SchemaFormInstance;
-}) {
+function LitePanStrmPathTemplateField({ name, form }: { name: string; form: SchemaFormInstance }) {
   const { t } = useTranslation("settings");
   const [sampleUrl, setSampleUrl] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
