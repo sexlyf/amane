@@ -565,6 +565,13 @@ class MetadataRepoMixin(RepositoryMixinBase):
                     raise ValueError(
                         f"Identity {identity_type}:{value} is already linked to Metadata {candidate.id} with the same number"
                     )
+                if identity_type == MediaIdentityType.FILE_115_ID:
+                    values = self._metadata_identity_values(metadata, identity_type)
+                    values = [item for item in values if item.strip().casefold() != normalized]
+                    values.append(value)
+                    metadata.file_115_ids = values[-2:]
+                    session.add(metadata)
+                    await session.flush()
                 return metadata
         values = self._metadata_identity_values(metadata, identity_type)
         if identity_type == MediaIdentityType.FILE_115_ID:

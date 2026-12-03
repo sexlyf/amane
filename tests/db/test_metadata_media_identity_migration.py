@@ -1,8 +1,7 @@
 """Migration: move WESTERN identities from the generic table to Metadata fields."""
 
-from pathlib import Path
-
 import json
+from pathlib import Path
 
 import pytest
 from alembic import command
