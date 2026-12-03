@@ -38,7 +38,8 @@ export function LibraryActionButtons({
   const { t } = useTranslation(["library", "common"]);
   const queryClient = useQueryClient();
   const [cleanupOpen, setCleanupOpen] = useState(false);
-  const supportsScrapeOrganize = library.automation === "scrape";
+  const supportsScrapeOrganize =
+    library.automation === "scrape" && (library.organize_paths?.length ?? 0) === 0;
 
   const invalidate = () =>
     void queryClient.invalidateQueries({ queryKey: listLibrariesQueryKey() });
