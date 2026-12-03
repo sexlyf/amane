@@ -2430,8 +2430,8 @@ class TestLibraryRepo:
         )
 
         assert updated is not None
-        assert updated.path == str(resolved_path("/media/new"))
-        assert updated.scan_paths == [str(resolved_path("/media/new")), str(resolved_path("/media/extra"))]
+        assert updated.path == "/media/new"
+        assert updated.scan_paths == ["/media/new", "/media/extra"]
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_update_library_not_found(self, repo: Repository):
