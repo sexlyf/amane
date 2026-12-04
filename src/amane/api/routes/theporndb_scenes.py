@@ -106,9 +106,9 @@ def _scene_cover_image(scene: dict[str, Any]) -> str | None:
             if result:
                 return result
 
-    # REST /scenes 同时提供站点原图和 ThePornDB 自有封面; 优先使用自有封面,
-    # 避免站点原图的防盗链或访问限制导致未收录卡片封面失效.
-    for key in ("posters", "poster", "poster_image", "image", "back_image", "background"):
+    # 未收录卡片展示横版场景封面, 优先使用 ThePornDB 的横版背景图,
+    # 再回退到 REST 的横版场景图; 不使用竖版 poster/posters.
+    for key in ("background", "background_back", "back_image", "image", "poster_image"):
         result = _image_url(scene.get(key))
         if result:
             return result

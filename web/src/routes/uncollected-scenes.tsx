@@ -219,8 +219,8 @@ function UncollectedScenesPage() {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (filters.performer) params.set("performer", filters.performer);
       if (filters.studio) params.set("studio", filters.studio);
-      if (searchFilters.performer) params.set("performer_query", searchFilters.performer);
-      if (searchFilters.studio) params.set("studio_query", searchFilters.studio);
+      if (searchFilters.performer) params.set("performer_name", searchFilters.performer);
+      if (searchFilters.studio) params.set("studio_name", searchFilters.studio);
       return requestJson<SceneList>("/api/uncollected-scenes?" + params.toString());
     },
     // 演员档案可能在未收录记录创建之后才建立; 定期重新请求, 让当前卡片自动取得新 ID.
@@ -302,10 +302,10 @@ function UncollectedScenesPage() {
     filters.performer ? { key: "performer" as const, label: "演员：" + filters.performer } : null,
     filters.studio ? { key: "studio" as const, label: "制作商：" + filters.studio } : null,
     searchFilters.performer
-      ? { key: "performerQuery" as const, label: "演员包含：" + searchFilters.performer }
+      ? { key: "performerQuery" as const, label: "演员精确检索：" + searchFilters.performer }
       : null,
     searchFilters.studio
-      ? { key: "studioQuery" as const, label: "制作商包含：" + searchFilters.studio }
+      ? { key: "studioQuery" as const, label: "制作商精确检索：" + searchFilters.studio }
       : null,
   ].filter(
     (item): item is {
@@ -412,7 +412,7 @@ function UncollectedScenesPage() {
           <TextInput
             size="sm"
             label="演员"
-            placeholder="搜索已有作品中的演员（支持部分名称）"
+            placeholder="输入演员完整名称，精确检索已有作品"
             aria-label="搜索已建档作品演员"
             value={performerSearchInput}
             onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
@@ -424,7 +424,7 @@ function UncollectedScenesPage() {
           <TextInput
             size="sm"
             label="制作商"
-            placeholder="搜索已有作品中的制作商（支持部分名称）"
+            placeholder="输入制作商完整名称，精确检索已有作品"
             aria-label="搜索已建档作品制作商"
             value={studioSearchInput}
             onChange={(event) => setStudioSearchInput(event.currentTarget.value)}
@@ -446,7 +446,7 @@ function UncollectedScenesPage() {
             onClick={clearExistingSearch}
             disabled={!searchFilters.performer && !searchFilters.studio && !performerSearchInput && !studioSearchInput}
           >
-            清空
+            清除名称检索
           </Button>
           <ActionIcon
             size="lg"

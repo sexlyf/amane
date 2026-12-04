@@ -30,16 +30,17 @@ from amane.db.repos.uncollected_scenes import (
 from amane.enums import ActorGender, SiteName
 
 
-def test_saved_scene_performer_search_supports_case_insensitive_partial_matches() -> None:
+def test_saved_scene_performer_search_requires_exact_case_insensitive_name() -> None:
     item = SimpleNamespace(
         performers=[
             {"name": "Angela White"},
             {"name": "Riley Reid"},
         ]
     )
-    assert _matches_uncollected_scene_performer(item, exact_name=None, partial_name="ANG")
-    assert _matches_uncollected_scene_performer(item, exact_name="Angela White", partial_name=None)
-    assert not _matches_uncollected_scene_performer(item, exact_name=None, partial_name="Unknown")
+    assert _matches_uncollected_scene_performer(item, name="ANGELA WHITE")
+    assert _matches_uncollected_scene_performer(item, name="Riley Reid")
+    assert not _matches_uncollected_scene_performer(item, name="Angela")
+    assert not _matches_uncollected_scene_performer(item, name="Unknown")
 
 
 def test_theporndb_official_gender_is_normalized() -> None:
@@ -504,27 +505,34 @@ def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> Non
                     "full": "https://cdn.theporndb.net/posters-full.jpg",
                     "large": "https://cdn.theporndb.net/posters-large.jpg",
                 },
+                "background": {
+                    "full": "https://cdn.theporndb.net/background-full.jpg",
+                    "large": "https://cdn.theporndb.net/background-large.jpg",
+                },
             }
         )
-        == "https://cdn.theporndb.net/posters-full.jpg"
+        == "https://cdn.theporndb.net/background-full.jpg"
     )
     assert (
         _scene_cover_image(
             {
                 "image": "https://studio.example/rest-image.jpg",
+                "back_image": "https://cdn.theporndb.net/backdrop.jpg",
                 "poster": "https://thumb.theporndb.net/poster.jpg",
             }
         )
-        == "https://thumb.theporndb.net/poster.jpg"
+        == "https://cdn.theporndb.net/backdrop.jpg"
     )
     assert (
-        _scene_cover_image({"poster_image": "https://images.example.com/poster.jpg"})
-        == "https://images.example.com/poster.jpg"
+        _scene_cover_image({"poster_image": "https://images.example.com/landscape.jpg"})
+        == "https://images.example.com/landscape.jpg"
     )
     assert (
         _scene_cover_image({"image": "https://images.example.com/rest-image.jpg"})
         == "https://images.example.com/rest-image.jpg"
     )
+    assert _scene_cover_image({"poster": "https://thumb.theporndb.net/portrait.jpg"}) is None
+    assert _scene_cover_image({"posters": {"full": "https://thumb.theporndb.net/portrait.jpg"}}) is None
 
 
 @pytest.mark.asyncio
