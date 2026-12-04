@@ -492,6 +492,7 @@ def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> Non
         == "https://images.example.com/posters.jpg"
     )
 
+
 @pytest.mark.asyncio
 async def test_scene_graphql_details_request_original_images_field() -> None:
     from amane.api.routes.theporndb_scenes import _fetch_scene_graphql
