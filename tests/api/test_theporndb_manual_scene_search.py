@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
@@ -70,11 +71,12 @@ async def test_manual_scene_search_uses_rest_candidates_without_graphql(monkeypa
 
     result = await theporndb_scenes._search_manual_scenes(
         theporndb_scenes.SceneSearchRequest(query="Example", date="2026.12.01"),
-        runtime,
-        FakeRepo(),
+        cast(Any, runtime),
+        cast(Any, FakeRepo()),
     )
 
     assert fetch_pages.await_count == 1
+    assert fetch_pages.await_args is not None
     assert fetch_pages.await_args.args[1] == {
         "orderBy": "most_relevant",
         "q": "Example",

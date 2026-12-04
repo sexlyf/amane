@@ -32,7 +32,7 @@ from amane.enums import ActorGender, SiteName
 
 
 def test_saved_scene_performer_search_requires_exact_case_insensitive_name() -> None:
-    item = SimpleNamespace(
+    item: Any = SimpleNamespace(
         performers=[
             {"name": "Angela White"},
             {"name": "Riley Reid"},
