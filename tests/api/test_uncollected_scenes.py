@@ -303,7 +303,7 @@ async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
 
 
 @pytest.mark.asyncio
-async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeypatch) -> None:
+async def test_uncollected_search_uses_filtered_rest_scene_details(monkeypatch) -> None:
     from amane.api.routes import theporndb_scenes
 
     captured: dict[str, Any] = {}
@@ -313,7 +313,7 @@ async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeyp
             pass
 
         async def __aenter__(self):
-            return self
+            return None
 
         async def __aexit__(self, *_args: Any) -> None:
             return None
@@ -327,19 +327,38 @@ async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeyp
     async def resolve_tag(_client, _token: str, _name: str):
         return {"77": "Exact Tag"}
 
-    async def fetch_details(_client, params, _headers, matches):
+    async def fetch_pages(_client, params, _headers):
         captured["params"] = params
-        captured["matches"] = matches
-        return []
+        return [
+            {
+                "id": "matched",
+                "performers": [{"name": "Canonical Performer"}],
+                "site": {"name": "Studio X", "id": 12},
+                "tags": [{"name": "Exact Tag"}],
+                "image": "https://img.example/matched.jpg",
+            },
+            {
+                "id": "mismatch",
+                "performers": [{"name": "Different Performer"}],
+                "site": {"name": "Studio X", "id": 12},
+                "tags": [{"name": "Exact Tag"}],
+                "image": "https://img.example/mismatch.jpg",
+            },
+        ]
 
-    async def format_results(_scenes, _repo):
-        return {"items": []}
+    async def format_results(scenes, _repo):
+        captured["scenes"] = scenes
+        return {"items": [{"id": scene["id"]} for scene in scenes]}
+
+    async def unexpected_graphql(*_args, **_kwargs):
+        raise AssertionError("uncollected search must not call GraphQL findScene")
 
     monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_performer", resolve_performer)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_site", resolve_site)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_tag", resolve_tag)
-    monkeypatch.setattr(theporndb_scenes, "_fetch_matching_scene_details", fetch_details)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", unexpected_graphql)
     monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
 
     runtime = cast(
@@ -359,7 +378,7 @@ async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeyp
 
     result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
 
-    assert result == {"items": []}
+    assert result == {"items": [{"id": "matched"}]}
     assert captured["params"] == {
         "orderBy": "most_relevant",
         "performers[42]": "Canonical Performer",
@@ -369,22 +388,7 @@ async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeyp
         "tag_and": "0",
     }
     assert "q" not in captured["params"]
-    matcher = captured["matches"]
-    assert matcher(
-        {
-            "performers": [{"name": "Canonical Performer"}],
-            "site": {"name": "Studio X", "id": 12},
-            "tags": [{"name": "Exact Tag"}],
-        }
-    )
-    assert not matcher(
-        {
-            "performers": [{"name": "Different Performer"}],
-            "site": {"name": "Studio X", "id": 12},
-            "tags": [{"name": "Exact Tag"}],
-        }
-    )
-
+    assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
 
 @pytest.mark.asyncio
 async def test_exact_tag_resolution_searches_all_pages() -> None:
