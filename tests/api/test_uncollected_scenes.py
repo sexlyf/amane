@@ -6,20 +6,24 @@ import pytest
 from httpx2 import AsyncClient
 
 from amane.api.routes.theporndb_scenes import (
+    SceneSearchFilterRequest,
     _fetch_matching_scene_details,
     _fetch_scene_pages,
     _matches_manual_scene,
     _matches_uncollected_scene,
     _official_gender,
     _performer_entries,
+    _resolve_exact_performer,
     _resolve_exact_site,
     _resolve_exact_tag,
     _scene_cover_image,
+    _search_uncollected_scenes,
     _tag_names,
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
+from amane.app.runtime import AppRuntime
 from amane.db.repos.uncollected_scenes import UncollectedScenesRepoMixin, _refresh_official_performer_genders
-from amane.enums import ActorGender
+from amane.enums import ActorGender, SiteName
 
 
 def test_theporndb_official_gender_is_normalized() -> None:
@@ -242,6 +246,144 @@ async def test_exact_site_resolution_searches_all_pages() -> None:
     assert site_id == 9876
     assert [request["page"] for request in client.requests] == [1, 2]
     assert all(request["per_page"] == 25 for request in client.requests)
+
+
+@pytest.mark.asyncio
+async def test_exact_performer_resolution_uses_id_and_official_alias() -> None:
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {
+                "data": [
+                    {"_id": 42, "name": "Canonical Performer", "aliases": ["Display Alias"]},
+                    {"_id": 43, "name": "Display Alias Extended", "aliases": []},
+                ],
+                "meta": {"last_page": 1},
+            }
+
+    class FakeClient:
+        async def get(self, url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            assert url == "https://api.theporndb.net/performers"
+            assert params == {"q": "Display Alias", "per_page": 25, "page": 1}
+            assert headers == {"Authorization": "Bearer test-token"}
+            return FakeResponse()
+
+    result = await _resolve_exact_performer(cast(AsyncClient, FakeClient()), "test-token", "Display Alias")
+
+    assert result == (42, "Canonical Performer")
+
+
+@pytest.mark.asyncio
+async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
+    from fastapi import HTTPException
+
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {
+                "data": [
+                    {"_id": 42, "name": "Same Name", "aliases": []},
+                    {"_id": 43, "name": "Same Name", "aliases": []},
+                ],
+                "meta": {"last_page": 1},
+            }
+
+    class FakeClient:
+        async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
+            return FakeResponse()
+
+    with pytest.raises(HTTPException) as exc_info:
+        await _resolve_exact_performer(cast(AsyncClient, FakeClient()), "test-token", "Same Name")
+
+    assert exc_info.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeypatch) -> None:
+    from amane.api.routes import theporndb_scenes
+
+    captured: dict[str, Any] = {}
+
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+    async def resolve_performer(_client, _token: str, _name: str):
+        return 42, "Canonical Performer"
+
+    async def resolve_site(_client, _token: str, _name: str):
+        return 12
+
+    async def resolve_tag(_client, _token: str, _name: str):
+        return {"77": "Exact Tag"}
+
+    async def fetch_details(_client, params, _headers, matches):
+        captured["params"] = params
+        captured["matches"] = matches
+        return []
+
+    async def format_results(_scenes, _repo):
+        return {"items": []}
+
+    monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(theporndb_scenes, "_resolve_exact_performer", resolve_performer)
+    monkeypatch.setattr(theporndb_scenes, "_resolve_exact_site", resolve_site)
+    monkeypatch.setattr(theporndb_scenes, "_resolve_exact_tag", resolve_tag)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_matching_scene_details", fetch_details)
+    monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
+
+    runtime = cast(
+        AppRuntime,
+        SimpleNamespace(
+            config=SimpleNamespace(
+                hot=SimpleNamespace(
+                    scraping=SimpleNamespace(
+                        site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
+                    ),
+                    network=SimpleNamespace(proxy=None),
+                )
+            )
+        ),
+    )
+    req = SceneSearchFilterRequest(performer="Display Alias", studio="Studio X", tag="Exact Tag")
+
+    result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
+
+    assert result == {"items": []}
+    assert captured["params"] == {
+        "orderBy": "most_relevant",
+        "performers[42]": "Canonical Performer",
+        "performer_and": "0",
+        "site_id": 12,
+        "tags[77]": "Exact Tag",
+        "tag_and": "0",
+    }
+    assert "q" not in captured["params"]
+    matcher = captured["matches"]
+    assert matcher(
+        {
+            "performers": [{"name": "Canonical Performer"}],
+            "site": {"name": "Studio X", "id": 12},
+            "tags": [{"name": "Exact Tag"}],
+        }
+    )
+    assert not matcher(
+        {
+            "performers": [{"name": "Different Performer"}],
+            "site": {"name": "Studio X", "id": 12},
+            "tags": [{"name": "Exact Tag"}],
+        }
+    )
 
 
 @pytest.mark.asyncio
