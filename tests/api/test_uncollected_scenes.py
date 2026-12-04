@@ -5,6 +5,7 @@ from typing import Any, cast
 import pytest
 from httpx2 import AsyncClient
 
+from amane.app.runtime import AppRuntime
 from amane.api.routes.theporndb_scenes import (
     SceneSearchFilterRequest,
     _fetch_matching_scene_details,
@@ -341,15 +342,17 @@ async def test_uncollected_search_uses_performer_id_field_not_general_query(monk
     monkeypatch.setattr(theporndb_scenes, "_fetch_matching_scene_details", fetch_details)
     monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
 
-    runtime = SimpleNamespace(
-        config=SimpleNamespace(
+    runtime = cast(
+        AppRuntime,
+        SimpleNamespace(
+            config=SimpleNamespace(
             hot=SimpleNamespace(
                 scraping=SimpleNamespace(
                     site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
                 ),
                 network=SimpleNamespace(proxy=None),
             )
-        )
+        ),
     )
     req = SceneSearchFilterRequest(performer="Display Alias", studio="Studio X", tag="Exact Tag")
 
