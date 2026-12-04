@@ -190,6 +190,7 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
         raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
     return next(iter(unique))
 
+
 async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:
     """按演员名称或官方别名解析唯一 ThePornDB 演员 ID, 不将名称用于场景通用搜索."""
     data = await _fetch_api_pages(
