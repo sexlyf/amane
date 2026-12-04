@@ -270,10 +270,10 @@ function ActorsIndexPage() {
         : field === "count" || field === "has_image" || field === "updated_at"
           ? "desc"
           : "asc";
-    const nextSort = { sort_by: field, order: nextOrder };
-    setActorListSort(nextSort);
+    // URL 是本次交互的唯一写入源; effect 在路由更新后再同步持久化排序,
+    // 避免 store 先变而 URL 仍是旧值时被同步 effect 反向覆盖.
     void navigate({
-      search: (prev) => ({ ...prev, ...nextSort, page: 1 }),
+      search: (prev) => ({ ...prev, sort_by: field, order: nextOrder, page: 1 }),
     });
   }
 
