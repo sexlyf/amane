@@ -737,6 +737,7 @@ function MetaIndexPage() {
           style={{ flex: 1, minHeight: 0, minWidth: 0, justifyContent: "space-between" }}
         >
           <Box
+            className="hide-vertical-scrollbar"
             style={{
               flex: 1,
               minHeight: 0,

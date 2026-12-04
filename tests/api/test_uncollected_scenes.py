@@ -530,6 +530,47 @@ async def test_scene_graphql_details_request_original_images_field() -> None:
 
 
 @pytest.mark.asyncio
+async def test_scene_graphql_retries_rate_limit_and_honors_retry_after(monkeypatch) -> None:
+    from amane.api.routes import theporndb_scenes
+
+    class FakeResponse:
+        def __init__(self, status_code: int, headers: dict[str, str] | None = None) -> None:
+            self.status_code = status_code
+            self.headers = headers or {}
+
+        def raise_for_status(self) -> None:
+            if self.status_code == 429:
+                raise RuntimeError("429 Too Many Requests")
+
+        def json(self) -> dict[str, Any]:
+            return {"data": {"findScene": {"id": "scene-retried"}}}
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.responses = [FakeResponse(429, {"Retry-After": "2"}), FakeResponse(200)]
+            self.calls = 0
+
+        async def post(self, *_args: Any, **_kwargs: Any) -> FakeResponse:
+            self.calls += 1
+            return self.responses.pop(0)
+
+    delays: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        delays.append(delay)
+
+    monkeypatch.setattr(theporndb_scenes.asyncio, "sleep", fake_sleep)
+    client = FakeClient()
+    result = await theporndb_scenes._fetch_scene_graphql(
+        cast(AsyncClient, client), "scene-retried", {"Authorization": "Bearer test"}
+    )
+
+    assert client.calls == 2
+    assert delays == [2.0]
+    assert result == {"id": "scene-retried"}
+
+
+@pytest.mark.asyncio
 async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
     class FakeResult:
         def all(self) -> list[Any]:

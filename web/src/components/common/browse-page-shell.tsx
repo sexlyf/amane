@@ -77,7 +77,7 @@ export function BrowsePageShell({
         minWidth: 0,
         // fill: 高度钉在 Main 内容区; 纵向仍可滚动, 避免 chrome 过高时把分页裁掉.
         ...(fill
-          ? { height: APP_SHELL_MAIN_HEIGHT, overflowY: "auto", overflowX: "hidden" }
+          ? { height: APP_SHELL_MAIN_HEIGHT, minHeight: 0, overflow: "hidden" }
           : undefined),
       }}
     >

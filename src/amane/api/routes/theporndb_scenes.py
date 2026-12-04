@@ -247,11 +247,26 @@ async def _fetch_scene_graphql(
     headers: dict[str, str],
 ) -> dict[str, Any] | None:
     """通过正式刮削使用的 ThePornDB GraphQL findScene 获取完整场景和原始 images.url."""
-    response = await client.post(
-        "https://theporndb.net/graphql",
-        json={"query": _FIND_SCENE_QUERY, "variables": {"id": scene_id}},
-        headers=headers,
-    )
+    # ThePornDB GraphQL 对短时间内的详情请求会返回 429; 尊重 Retry-After,
+    # 并对未提供该头的响应使用递增等待. 最多尝试 4 次, 不无限重试.
+    response = None
+    for attempt in range(4):
+        response = await client.post(
+            "https://theporndb.net/graphql",
+            json={"query": _FIND_SCENE_QUERY, "variables": {"id": scene_id}},
+            headers=headers,
+        )
+        if getattr(response, "status_code", None) != 429:
+            break
+        if attempt == 3:
+            response.raise_for_status()
+        raw_retry_after = getattr(response, "headers", {}).get("Retry-After")
+        try:
+            delay = float(raw_retry_after) if raw_retry_after is not None else 2**attempt
+        except (TypeError, ValueError):
+            delay = 2**attempt
+        await asyncio.sleep(min(max(delay, 1.0), 30.0))
+    assert response is not None
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, dict):
@@ -351,7 +366,8 @@ async def _fetch_matching_scene_details(
         if scene_id is not None and str(scene_id):
             matched_by_id.setdefault(str(scene_id), scene)
 
-    semaphore = asyncio.Semaphore(8)
+    # 详情查询逐个执行, 避免一轮搜索同时向 GraphQL 发出多个请求触发 429.
+    semaphore = asyncio.Semaphore(1)
 
     async def fetch_detail(scene_id: str) -> dict[str, Any] | None:
         async with semaphore:

@@ -19,13 +19,17 @@ html {
 html::-webkit-scrollbar:vertical,
 body::-webkit-scrollbar:vertical,
 #root::-webkit-scrollbar:vertical,
-.mantine-AppShell-main::-webkit-scrollbar:vertical {
+.mantine-AppShell-main::-webkit-scrollbar:vertical,
+.hide-vertical-scrollbar::-webkit-scrollbar:vertical,
+[data-virtuoso-scroller="true"]::-webkit-scrollbar:vertical {
+  width: 0 !important;
   display: none;
 }
 
-/* 仅用于明确为纵向滚动的内部区域; 保留滚轮、触控板与键盘滚动. */
-.hide-vertical-scrollbar::-webkit-scrollbar:vertical {
-  display: none;
+/* Firefox 使用 scrollbar-width; 该属性不区分方向, 仅应用于纵向滚动容器. */
+.hide-vertical-scrollbar,
+[data-virtuoso-scroller="true"] {
+  scrollbar-width: none;
 }
 
 /*

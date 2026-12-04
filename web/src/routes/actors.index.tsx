@@ -96,8 +96,6 @@ export const Route = createFileRoute("/actors/")({
       stripSearchParams({
         view: "grid",
         page: 1,
-        sort_by: "count",
-        order: "desc",
         gender: [...DEFAULT_ACTOR_GENDER_FILTER],
       }),
     ],
@@ -158,23 +156,23 @@ function ActorsIndexPage() {
   }, [search.view, rememberedView, navigate]);
 
   useEffect(() => {
-    const currentBy = search.sort_by;
-    const currentOrder = search.order;
-    const isDefault = currentBy === "count" && currentOrder === "desc";
-    const storedIsDefault = actorListSort.sort_by === "count" && actorListSort.order === "desc";
-    if (isDefault && !storedIsDefault) {
-      void navigate({
-        search: (prev) => ({
-          ...prev,
-          sort_by: actorListSort.sort_by,
-          order: actorListSort.order,
-          page: 1,
-        }),
-      });
-    } else if (
-      !isDefault &&
-      (actorListSort.sort_by !== currentBy || actorListSort.order !== currentOrder)
-    ) {
+    const hasExplicitSort = search.sort_by != null || search.order != null;
+    const currentBy = search.sort_by ?? "count";
+    const currentOrder = search.order ?? "desc";
+
+    if (!hasExplicitSort) {
+      const storedIsDefault = actorListSort.sort_by === "count" && actorListSort.order === "desc";
+      if (!storedIsDefault) {
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            sort_by: actorListSort.sort_by,
+            order: actorListSort.order,
+            page: 1,
+          }),
+        });
+      }
+    } else if (actorListSort.sort_by !== currentBy || actorListSort.order !== currentOrder) {
       setActorListSort({ sort_by: currentBy, order: currentOrder });
     }
   }, [search.sort_by, search.order, actorListSort, setActorListSort, navigate]);
@@ -262,19 +260,20 @@ function ActorsIndexPage() {
   }
 
   function onSort(field: ActorSortField) {
+    const currentBy = search.sort_by ?? actorListSort.sort_by;
+    const currentOrder = search.order ?? actorListSort.order;
+    const nextOrder =
+      currentBy === field
+        ? currentOrder === "asc"
+          ? "desc"
+          : "asc"
+        : field === "count" || field === "has_image" || field === "updated_at"
+          ? "desc"
+          : "asc";
+    const nextSort = { sort_by: field, order: nextOrder };
+    setActorListSort(nextSort);
     void navigate({
-      search: (prev) => {
-        const nextOrder =
-          prev.sort_by === field
-            ? prev.order === "asc"
-              ? "desc"
-              : "asc"
-            : field === "count" || field === "has_image" || field === "updated_at"
-              ? "desc"
-              : "asc";
-        setActorListSort({ sort_by: field, order: nextOrder });
-        return { ...prev, sort_by: field, order: nextOrder, page: 1 };
-      },
+      search: (prev) => ({ ...prev, ...nextSort, page: 1 }),
     });
   }
 
@@ -405,8 +404,8 @@ function ActorsIndexPage() {
                 value: f,
                 label: t(ACTOR_SORT_I18N_KEY[f]),
               }))}
-              sortBy={search.sort_by}
-              order={search.order}
+              sortBy={search.sort_by ?? actorListSort.sort_by}
+              order={search.order ?? actorListSort.order}
               defaultSortBy="count"
               defaultOrder="desc"
               onChange={(nextSortBy, nextOrder) =>
