@@ -310,7 +310,9 @@ function UncollectedScenesPage() {
       ? { key: "studioQuery" as const, label: "制作商精确检索：" + searchFilters.studio }
       : null,
   ].filter(
-    (item): item is {
+    (
+      item,
+    ): item is {
       key: "performer" | "studio" | "performerQuery" | "studioQuery";
       label: string;
     } => item !== null,
@@ -454,7 +456,12 @@ function UncollectedScenesPage() {
             size="sm"
             variant="default"
             onClick={clearExistingSearch}
-            disabled={!searchFilters.performer && !searchFilters.studio && !performerSearchInput && !studioSearchInput}
+            disabled={
+              !searchFilters.performer &&
+              !searchFilters.studio &&
+              !performerSearchInput &&
+              !studioSearchInput
+            }
           >
             清空检索
           </Button>
