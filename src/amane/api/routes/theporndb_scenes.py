@@ -305,31 +305,6 @@ def _matches_uncollected_scene(
     return not (tag and tag not in _tag_names(scene))
 
 
-async def _fetch_matching_scene_details(
-    client: AsyncClient, params: dict[str, Any], headers: dict[str, str], matches: Callable[[dict[str, Any]], bool]
-) -> list[dict[str, Any] | None]:
-    """先筛选 REST 候选, 仅对本地匹配项请求 GraphQL 详情."""
-    candidates = await _fetch_scene_pages(client, params, headers)
-    matched_by_id: dict[str, dict[str, Any]] = {}
-    for scene in candidates:
-        if not matches(scene):
-            continue
-        scene_id = scene.get("id")
-        if scene_id is not None and str(scene_id):
-            matched_by_id.setdefault(str(scene_id), scene)
-
-    # 详情查询逐个执行, 避免一轮搜索同时向 GraphQL 发出多个请求触发 429.
-    semaphore = asyncio.Semaphore(1)
-
-    async def fetch_detail(scene_id: str) -> dict[str, Any] | None:
-        async with semaphore:
-            return await _fetch_scene_graphql(client, scene_id, headers)
-
-    details = await asyncio.gather(*(fetch_detail(scene_id) for scene_id in matched_by_id))
-    # GraphQL 详情是封面来源; 再核对一次, 防止 REST 候选与详情数据不一致时下载非匹配封面.
-    return [scene for scene in details if scene is not None and matches(scene)]
-
-
 async def _format_scene_results(
     scenes: list[dict[str, Any]], repo: RepoDep
 ) -> dict[str, list[dict[str, Any]]]:
