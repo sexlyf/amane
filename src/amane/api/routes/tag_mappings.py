@@ -2,6 +2,7 @@ import json
 import re
 from typing import Annotated, Literal
 
+import structlog
 from aiolimiter import AsyncLimiter
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -16,6 +17,7 @@ from ...tags.mapping import MappingKind
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/tag-mappings", tags=["tag-mappings"])
+logger = structlog.get_logger(__name__)
 
 
 class MappingUpdate(BaseModel):
@@ -235,6 +237,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。"
         "只返回 JSON 对象，键为原文，值为中文译名。\n" + json.dumps(originals, ensure_ascii=False)
     )
+    stage = "request"
     try:
         # 复用现有 LLM 的 API 类型、地址、密钥、模型、代理和速率配置；不依赖标题/剧情翻译开关.
         async with AsyncClient(
@@ -255,7 +258,16 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
                         )
                     ],
                 )
+        stage = "parse"
         suggestions = parse_mapping_suggestions(result.text or "", originals)
     except Exception as exc:
+        # 只写一条精简异常日志；不记录成功请求、原文列表或模型原始响应.
+        logger.warning(
+            "tag mapping suggestion failed",
+            stage=stage,
+            mapping_type=req.type,
+            error_type=type(exc).__name__,
+            error=str(exc)[:240],
+        )
         raise HTTPException(502, f"LLM 建议生成失败：{exc}") from exc
     return {"suggestions": suggestions}
