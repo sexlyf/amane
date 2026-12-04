@@ -17,6 +17,7 @@ import {
   IconRefresh,
   IconSearch,
   IconTable,
+  IconTrash,
   IconUpload,
   IconX,
 } from "@tabler/icons-react";
@@ -31,6 +32,7 @@ import { confirm } from "@/lib/confirm";
 import {
   getFacetOptions,
   listActorsOptions,
+  listActorsQueryKey,
   listTasksQueryKey,
   submitTaskMutation,
 } from "@/client/@tanstack/react-query.gen";
@@ -60,6 +62,7 @@ import {
   rangeValue,
   replaceActorFilters,
 } from "@/lib/actors/browse";
+import { deleteEmptyFacets } from "@/client/sdk.gen";
 import { useNarrowViewport } from "@/hooks/use-narrow-viewport";
 import { exhaustiveRecord } from "@/lib/exhaustive";
 import { ACTOR_SORT_FIELDS } from "@/lib/exhaustive-maps";
@@ -128,6 +131,7 @@ function ActorsIndexPage() {
   const { t } = useTranslation(["metadata", "common", "savedQueries"]);
   const queryClient = useQueryClient();
   const [actorPushMode, setActorPushMode] = useState<"full" | "incremental">("full");
+  const [emptyActorCleanupPending, setEmptyActorCleanupPending] = useState(false);
   const actorPush = useMutation({
     ...submitTaskMutation(),
     onSuccess: () => {
@@ -225,6 +229,36 @@ function ActorsIndexPage() {
         search: (prev) => ({ ...prev, q: v || undefined, page: 1 }),
       });
     }, 300);
+  }
+
+  async function clearUnassociatedActors() {
+    const ok = await confirm({
+      title: "清理无关联演员",
+      message: "确定清空演员中所有没有关联影片的记录吗？此操作不会加入剔除列表。",
+      confirmLabel: "清空",
+      danger: true,
+    });
+    if (!ok) return;
+
+    setEmptyActorCleanupPending(true);
+    try {
+      const { data } = await deleteEmptyFacets({
+        path: { kind: "actor" },
+        throwOnError: true,
+      });
+      notifications.show({
+        message: `已清理 ${data.deleted} 条无关联演员记录`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: listActorsQueryKey() });
+    } catch (error) {
+      notifications.show({
+        message: extractErrorMessage(error, t("common:toast.operationFailed")),
+        color: "red",
+      });
+    } finally {
+      setEmptyActorCleanupPending(false);
+    }
   }
 
   function onSort(field: ActorSortField) {
@@ -391,6 +425,17 @@ function ActorsIndexPage() {
             pageSizeKey="actorsList"
             onPageSizeChanged={() => void navigate({ search: (prev) => ({ ...prev, page: 1 }) })}
           />
+          {!isList && (
+            <HintedActionIcon
+              size={36}
+              variant="default"
+              label="清空无关联演员"
+              disabled={emptyActorCleanupPending}
+              onClick={() => void clearUnassociatedActors()}
+            >
+              <IconTrash size={16} />
+            </HintedActionIcon>
+          )}
         </>
       }
       filterPanel={

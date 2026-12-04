@@ -194,6 +194,7 @@ async def batch_facets(kind: FacetKind, req: FacetBatchRequest, repo: RepoDep) -
 async def delete_empty_facets(kind: FacetKind, repo: RepoDep) -> dict[str, int]:
     """清除没有关联影片的分类实体; 不写入剔除规则."""
     allowed = {
+        FacetKind.ACTOR,
         FacetKind.DIRECTOR,
         FacetKind.TAG,
         FacetKind.STUDIO,
