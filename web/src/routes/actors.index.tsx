@@ -428,7 +428,8 @@ function ActorsIndexPage() {
           {!isList && (
             <HintedActionIcon
               size={36}
-              variant="default"
+              variant="subtle"
+              color="red"
               label="清空无关联演员"
               disabled={emptyActorCleanupPending}
               onClick={() => void clearUnassociatedActors()}
