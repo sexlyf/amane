@@ -333,6 +333,14 @@ class Metadata(SQLModel, table=True):
     number: str = Field(nullable=False)
     #: ThePornDB ThePornDB UUID; WESTERN 的作品身份. 旧数据允许暂时为空, 新刮削必须补齐.
     theporndb_uuid: str | None = Field(default=None, index=False)
+    #: WESTERN 稳定 OSHASH 身份集合；独立于 MediaFile 路径记录，删除文件行不影响影片身份。
+    oshashes: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
+    )
+    #: WESTERN LitePan 115 文件 ID；按最近确认顺序保存，最多两个。
+    file_115_ids: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False, server_default=text("'[]'"))
+    )
     #: 番号类型; 只在条目创建时落定 (契约见 docs/dev/data-model.md), 不随挂载文件或后续刮削变化, 也不进对外 PATCH.
     content_type: ContentType = Field(default=ContentType.WESTERN, index=True)
 
@@ -412,27 +420,6 @@ class Metadata(SQLModel, table=True):
     def vr(self) -> bool:
         """判定口径与词表见 `parsing.is_vr`; 不物化列, 因此重命名 / 合并标签的路径都不需要重算."""
         return is_vr(self.tags or [])
-
-
-class MediaIdentity(SQLModel, table=True):
-    """独立于文件路径的 WESTERN 稳定身份索引。"""
-
-    __tablename__ = "media_identities"  # type: ignore[assignment]
-    __table_args__ = (
-        Index(
-            "ix_media_identities_type_value",
-            "identity_type",
-            text("lower(identity_value)"),
-        ),
-        Index("ix_media_identities_metadata_id", "metadata_id"),
-    )
-
-    id: int | None = Field(default=None, primary_key=True)
-    metadata_id: int = Field(foreign_key="metadata.id", ondelete="CASCADE", nullable=False)
-    identity_type: MediaIdentityType = Field(nullable=False, index=False)
-    identity_value: str = Field(nullable=False)
-    created_at: datetime = Field(default_factory=_utcnow)
-    updated_at: datetime = Field(default_factory=_utcnow)
 
 
 def metadata_vr_predicate() -> ColumnElement[bool]:

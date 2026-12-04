@@ -13,7 +13,7 @@ from amane.aggregate import AggregatedMetadata
 from amane.config import HotSettings, ScrapingConfig
 from amane.config.manager import TranslationField
 from amane.crawlers.models import MediaMetadata
-from amane.db.models import MediaFileStatus, MediaIdentity, MediaIdentityType, Task, TaskStatus, TaskType
+from amane.db.models import MediaFileStatus, MediaIdentityType, Task, TaskStatus, TaskType
 from amane.enums import MetadataField, SiteName
 from amane.handlers import RefreshHandler, RefreshPayload, ScanMode, ScrapeHandler, ScrapePayload
 from amane.handlers._common import refresh_media_association
@@ -843,6 +843,10 @@ class TestScrapeHandler:
         shared_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "shared-115")
         newer_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "newer-115")
         oldest_115 = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "oldest-115")
+        saved_new = await repo.get_metadata_by_theporndb_uuid("scene-new")
+        assert saved_new is not None
+        assert saved_new.file_115_ids == ["newer-115", "shared-115"]
+        assert set(saved_new.oshashes) == {"shared-hash", "new-existing-hash", "new-official-hash"}
         assert shared_hash is not None and shared_hash.id == new.id
         assert [item.id for item in shared_matches] == [new.id]
         assert old_hash is not None and old_hash.id == old.id
@@ -862,15 +866,11 @@ class TestScrapeHandler:
         first = await repo.upsert_western_metadata("scene-duplicate-a", number)
         second = await repo.upsert_western_metadata("scene-duplicate-b", number)
         assert first.id is not None and second.id is not None
+        first.oshashes = ["duplicate-local-hash"]
+        second.oshashes = ["duplicate-local-hash"]
         async with repo._session() as session:
-            for metadata_id in (first.id, second.id):
-                session.add(
-                    MediaIdentity(
-                        metadata_id=metadata_id,
-                        identity_type=MediaIdentityType.LOCAL_OSHASH,
-                        identity_value="duplicate-local-hash",
-                    )
-                )
+            session.add(first)
+            session.add(second)
             await session.commit()
         media = await repo.create_media_file(
             library_id=1,

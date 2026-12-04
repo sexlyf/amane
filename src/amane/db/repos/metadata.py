@@ -17,7 +17,6 @@ from ..models import (
     FacetKind,
     MediaFile,
     MediaFileStatus,
-    MediaIdentity,
     MediaIdentityType,
     Metadata,
     MetadataActor,
@@ -493,22 +492,28 @@ class MetadataRepoMixin(RepositoryMixinBase):
             result = await session.exec(stmt)
             return result.first()
 
+    @staticmethod
+    def _metadata_identity_values(metadata: Metadata, identity_type: MediaIdentityType) -> list[str]:
+        if identity_type == MediaIdentityType.LOCAL_OSHASH:
+            return list(metadata.oshashes or [])
+        if identity_type == MediaIdentityType.FILE_115_ID:
+            return list(metadata.file_115_ids or [])
+        raise ValueError(f"Unsupported media identity type: {identity_type}")
+
     async def get_metadata_by_identity(self, identity_type: MediaIdentityType, identity_value: str) -> Metadata | None:
-        """通过稳定媒体身份定位 WESTERN Metadata。"""
+        """通过 Metadata 自身保存的稳定身份定位 WESTERN 作品。"""
         value = identity_value.strip().casefold()
         if not value:
             return None
         async with self._session() as session:
-            stmt = (
-                select(Metadata)
-                .join(MediaIdentity, col(MediaIdentity.metadata_id) == col(Metadata.id))
-                .where(
-                    Metadata.content_type == ContentType.WESTERN,
-                    MediaIdentity.identity_type == identity_type,
-                    func.lower(MediaIdentity.identity_value) == value,
-                )
-            )
-            return (await session.exec(stmt)).first()
+            rows = await session.exec(select(Metadata).where(Metadata.content_type == ContentType.WESTERN))
+            matches = [
+                row
+                for row in rows.all()
+                if any(item.strip().casefold() == value for item in self._metadata_identity_values(row, identity_type))
+            ]
+            unique = {row.id: row for row in matches if row.id is not None}
+            return next(iter(unique.values())) if len(unique) == 1 else None
 
     async def get_metadata_by_identity_in_candidates(
         self,
@@ -516,24 +521,23 @@ class MetadataRepoMixin(RepositoryMixinBase):
         identity_type: MediaIdentityType,
         identity_value: str,
     ) -> Metadata | None:
-        """只在指定的 WESTERN Metadata 候选范围内查询身份。"""
+        """只在指定的 WESTERN Metadata 候选范围内查询身份；不读写关联表。"""
         value = identity_value.strip().casefold()
         if not value or not metadata_ids:
             return None
-
         async with self._session() as session:
-            stmt = (
-                select(Metadata)
-                .join(MediaIdentity, col(MediaIdentity.metadata_id) == col(Metadata.id))
-                .where(
+            rows = await session.exec(
+                select(Metadata).where(
                     col(Metadata.id).in_(metadata_ids),
                     Metadata.content_type == ContentType.WESTERN,
-                    MediaIdentity.identity_type == identity_type,
-                    func.lower(MediaIdentity.identity_value) == value,
                 )
             )
-            rows = list((await session.exec(stmt)).all())
-            unique = {row.id: row for row in rows if row.id is not None}
+            matches = [
+                row
+                for row in rows.all()
+                if any(item.strip().casefold() == value for item in self._metadata_identity_values(row, identity_type))
+            ]
+            unique = {row.id: row for row in matches if row.id is not None}
             return next(iter(unique.values())) if len(unique) == 1 else None
 
     async def register_media_identity_in_session(
@@ -542,46 +546,52 @@ class MetadataRepoMixin(RepositoryMixinBase):
         metadata_id: int,
         identity_type: MediaIdentityType,
         identity_value: str,
-    ) -> MediaIdentity:
-        """在调用方事务中幂等登记身份；冲突检查仅限同番号 WESTERN 作品。"""
+    ) -> Metadata:
+        """在 Metadata 身份字段中幂等登记；同番号其他作品已占用时拒绝冲突写入。"""
         value = identity_value.strip()
         if not value:
             raise ValueError("Media identity cannot be empty")
-
         metadata = await session.get(Metadata, metadata_id)
         if metadata is None or metadata.content_type != ContentType.WESTERN:
             raise ValueError(f"Metadata {metadata_id} does not exist or is not WESTERN")
-
-        candidate_stmt = select(Metadata.id).where(
-            Metadata.content_type == ContentType.WESTERN,
-            metadata_number_predicate(metadata.number),
+        candidates = await session.exec(
+            select(Metadata).where(
+                Metadata.content_type == ContentType.WESTERN,
+                metadata_number_predicate(metadata.number),
+            )
         )
-        candidate_ids = [row for row in (await session.exec(candidate_stmt)).all() if row is not None]
-        if not candidate_ids:
-            raise ValueError(f"No WESTERN metadata candidates for number {metadata.number}")
-
-        stmt = select(MediaIdentity).where(
-            col(MediaIdentity.metadata_id).in_(candidate_ids),
-            MediaIdentity.identity_type == identity_type,
-            func.lower(MediaIdentity.identity_value) == value.casefold(),
-        )
-        existing = (await session.exec(stmt)).first()
-        if existing is not None:
-            if existing.metadata_id != metadata_id:
-                raise ValueError(
-                    f"Identity {identity_type}:{value} is already linked to "
-                    f"Metadata {existing.metadata_id} with the same number"
-                )
-            return existing
-
-        identity = MediaIdentity(
-            metadata_id=metadata_id,
-            identity_type=identity_type,
-            identity_value=value,
-        )
-        session.add(identity)
+        normalized = value.casefold()
+        for candidate in candidates.all():
+            if any(
+                item.strip().casefold() == normalized
+                for item in self._metadata_identity_values(candidate, identity_type)
+            ):
+                if candidate.id != metadata_id:
+                    raise ValueError(
+                        f"Identity {identity_type}:{value} is already linked to Metadata {candidate.id} "
+                        "with the same number"
+                    )
+                if identity_type == MediaIdentityType.FILE_115_ID:
+                    values = self._metadata_identity_values(metadata, identity_type)
+                    values = [item for item in values if item.strip().casefold() != normalized]
+                    values.append(value)
+                    metadata.file_115_ids = values[-2:]
+                    session.add(metadata)
+                    await session.flush()
+                return metadata
+        values = self._metadata_identity_values(metadata, identity_type)
+        if identity_type == MediaIdentityType.FILE_115_ID:
+            values = [item for item in values if item.strip().casefold() != normalized]
+            values.append(value)
+            values = values[-2:]
+            metadata.file_115_ids = values
+        else:
+            if not any(item.strip().casefold() == normalized for item in values):
+                values.append(value)
+            metadata.oshashes = values
+        session.add(metadata)
         await session.flush()
-        return identity
+        return metadata
 
     async def replace_media_identity_in_session(
         self,
@@ -589,191 +599,128 @@ class MetadataRepoMixin(RepositoryMixinBase):
         metadata_id: int,
         identity_type: MediaIdentityType,
         identity_value: str,
-    ) -> MediaIdentity:
-        """刮削收尾时在同番号候选之间转移身份；不同番号互不影响。"""
+    ) -> Metadata:
+        """刮削成功后更新 Metadata 身份集合；身份生命周期不依赖 MediaFile。"""
         value = identity_value.strip()
         if not value:
             raise ValueError("Media identity cannot be empty")
-
         metadata = await session.get(Metadata, metadata_id)
         if metadata is None or metadata.content_type != ContentType.WESTERN:
             raise ValueError(f"Metadata {metadata_id} does not exist or is not WESTERN")
-
-        candidate_stmt = select(Metadata.id).where(
-            Metadata.content_type == ContentType.WESTERN,
-            metadata_number_predicate(metadata.number),
-        )
-        candidate_ids = [row for row in (await session.exec(candidate_stmt)).all() if row is not None]
-        if not candidate_ids:
-            raise ValueError(f"No WESTERN metadata candidates for number {metadata.number}")
-
-        rows_stmt = (
-            select(MediaIdentity)
-            .where(
-                col(MediaIdentity.metadata_id).in_(candidate_ids),
-                MediaIdentity.identity_type == identity_type,
+        candidates = await session.exec(
+            select(Metadata).where(
+                Metadata.content_type == ContentType.WESTERN,
+                metadata_number_predicate(metadata.number),
             )
-            .order_by(col(MediaIdentity.created_at), col(MediaIdentity.id))
         )
-        rows = list((await session.exec(rows_stmt)).all())
+        candidate_rows = candidates.all()
         normalized = value.casefold()
 
-        matching_rows = [row for row in rows if row.identity_value.strip().casefold() == normalized]
-
-        if identity_type == MediaIdentityType.FILE_115_ID:
-            own_rows = [row for row in rows if row.metadata_id == metadata_id]
-
-            own_match = next(
-                (row for row in matching_rows if row.metadata_id == metadata_id),
-                None,
-            )
-
-            if own_match is not None:
-                target = own_match
-                target.identity_value = value
-                target.updated_at = _utcnow()
-                session.add(target)
-                # 即使历史数据已经超过上限, 更新已有 ID 后也收敛到最多两个.
-                other_own_rows = [row for row in own_rows if row.id != target.id]
-                while len(other_own_rows) > 1:
-                    await session.delete(other_own_rows.pop(0))
-
-            elif matching_rows:
-                # 相同 115 ID 原本属于同番号的其他作品：
-                # 转入前先为目标作品腾出位置，优先淘汰最早的旧 ID。
-                while len(own_rows) >= 2:
-                    oldest = own_rows.pop(0)
-                    await session.delete(oldest)
-
-                target = matching_rows[0]
-                target.metadata_id = metadata_id
-                target.identity_value = value
-                target.updated_at = _utcnow()
-                session.add(target)
-
-            else:
-                # 新 115 ID：目标已有两个时，先淘汰最早的一个。
-                while len(own_rows) >= 2:
-                    oldest = own_rows.pop(0)
-                    await session.delete(oldest)
-
-                target = MediaIdentity(
-                    metadata_id=metadata_id,
-                    identity_type=identity_type,
-                    identity_value=value,
-                )
-                session.add(target)
-
-            # 删除同番号范围内重复的相同 115 ID，只保留目标记录。
-            for row in matching_rows:
-                if row.id != target.id:
-                    await session.delete(row)
-
-        else:
-            # OSHASH 在同番号的 WESTERN Metadata 范围内唯一；不同番号互不影响。
-            # 同时迁移旧版 MediaFile.oshash 关联, 避免旧记录在后续查询中继续制造冲突.
+        # OSHASH 仍是文件内容指纹：将同番号中持有该指纹的文件关联一并转移到本次确认的 Metadata。
+        # MediaFile 只保留文件级 OSHASH，不再作为作品稳定身份的唯一存储位置。
+        if identity_type == MediaIdentityType.LOCAL_OSHASH:
             legacy_stmt = select(MediaFile).where(
-                col(MediaFile.metadata_id).in_(candidate_ids),
+                col(MediaFile.metadata_id).in_([row.id for row in candidate_rows if row.id is not None]),
                 func.lower(col(MediaFile.oshash)) == normalized,
             )
-            legacy_files = list((await session.exec(legacy_stmt)).all())
-            for legacy_file in legacy_files:
+            for legacy_file in (await session.exec(legacy_stmt)).all():
                 if legacy_file.metadata_id != metadata_id:
                     legacy_file.metadata_id = metadata_id
                     legacy_file.updated_at = _utcnow()
                     session.add(legacy_file)
 
-            # 若同番号内已有其他 UUID 持有该 OSHASH，则将旧归属转移到本次确定的作品。
-            if matching_rows:
-                target = next(
-                    (row for row in matching_rows if row.metadata_id == metadata_id),
-                    matching_rows[0],
-                )
-                target.metadata_id = metadata_id
-                target.identity_value = value
-                target.updated_at = _utcnow()
-                session.add(target)
+        # 同番号同一身份只能归属一个 UUID；确认时将其从旧 UUID 转移到本次目标。
+        for candidate in candidate_rows:
+            if candidate.id == metadata_id:
+                continue
+            old_values = self._metadata_identity_values(candidate, identity_type)
+            filtered = [item for item in old_values if item.strip().casefold() != normalized]
+            if filtered != old_values:
+                if identity_type == MediaIdentityType.LOCAL_OSHASH:
+                    candidate.oshashes = filtered
+                else:
+                    candidate.file_115_ids = filtered
+                session.add(candidate)
 
-                for row in matching_rows:
-                    if row.id != target.id:
-                        await session.delete(row)
-            else:
-                target = MediaIdentity(
-                    metadata_id=metadata_id,
-                    identity_type=identity_type,
-                    identity_value=value,
-                )
-                session.add(target)
-
+        values = self._metadata_identity_values(metadata, identity_type)
+        values = [item for item in values if item.strip().casefold() != normalized]
+        values.append(value)
+        if identity_type == MediaIdentityType.FILE_115_ID:
+            # 数组顺序即确认时间顺序；重复确认移动到末尾，最多保留最近两个。
+            metadata.file_115_ids = values[-2:]
+        else:
+            metadata.oshashes = values
+        session.add(metadata)
         await session.flush()
-        return target
+        return metadata
 
     async def register_media_identity(
         self, metadata_id: int, identity_type: MediaIdentityType, identity_value: str
-    ) -> MediaIdentity:
-        """独立事务登记稳定身份; 已绑定其他作品时拒绝改绑."""
+    ) -> Metadata:
+        """独立事务登记 Metadata 身份；已绑定同番号其他作品时拒绝改绑。"""
         async with self._session() as session:
             connection = await session.connection()
             await connection.exec_driver_sql("BEGIN IMMEDIATE")
-            identity = await self.register_media_identity_in_session(
+            metadata = await self.register_media_identity_in_session(
                 session, metadata_id, identity_type, identity_value
             )
             await session.commit()
-            await session.refresh(identity)
-            return identity
+            await session.refresh(metadata)
+            return metadata
 
     async def get_metadata_by_oshash_matches(self, oshash: str) -> list[Metadata]:
-        """优先使用显式 MediaIdentity; 仅在没有新身份记录时回退到旧 MediaFile.oshash."""
+        """通过 Metadata 的 OSHASH 集合定位作品，并合并仍在文件行上的历史值。"""
         value = oshash.strip().casefold()
         if not value:
             return []
         async with self._session() as session:
-            identity_stmt = (
-                select(Metadata)
-                .join(MediaIdentity, col(MediaIdentity.metadata_id) == col(Metadata.id))
-                .where(
-                    MediaIdentity.identity_type == MediaIdentityType.LOCAL_OSHASH,
-                    func.lower(MediaIdentity.identity_value) == value,
-                    Metadata.content_type == ContentType.WESTERN,
-                )
+            metadata_rows = list(
+                (await session.exec(select(Metadata).where(Metadata.content_type == ContentType.WESTERN))).all()
             )
-            identity_rows = list((await session.exec(identity_stmt)).all())
+            matched_ids = {
+                row.id
+                for row in metadata_rows
+                if row.id is not None and any(item.strip().casefold() == value for item in (row.oshashes or []))
+            }
             legacy_stmt = (
                 select(Metadata)
                 .join(MediaFile, col(MediaFile.metadata_id) == col(Metadata.id))
-                .where(func.lower(MediaFile.oshash) == value, Metadata.content_type == ContentType.WESTERN)
+                .where(
+                    Metadata.content_type == ContentType.WESTERN,
+                    func.lower(MediaFile.oshash) == value,
+                )
             )
             legacy_rows = list((await session.exec(legacy_stmt)).all())
-            explicit_numbers = {row.number.casefold() for row in identity_rows}
-            rows = [
-                *identity_rows,
-                *(row for row in legacy_rows if row.number.casefold() not in explicit_numbers),
-            ]
-            return list({row.id: row for row in rows if row.id is not None}.values())
+            by_id = {row.id: row for row in metadata_rows if row.id in matched_ids}
+            by_id.update({row.id: row for row in legacy_rows if row.id is not None})
+            return list(by_id.values())
 
     async def get_metadata_by_oshash_matches_in_candidates(
         self,
         metadata_ids: Sequence[int],
         oshash: str,
     ) -> list[Metadata]:
-        """合并候选范围内的显式 MediaIdentity 与旧 MediaFile.oshash, 检测跨存储重复归属."""
+        """只在番号候选范围内查询 Metadata OSHASH，并兼容尚未回填的文件行。"""
         value = oshash.strip().casefold()
         if not value or not metadata_ids:
             return []
-
         async with self._session() as session:
-            identity_stmt = (
-                select(Metadata)
-                .join(MediaIdentity, col(MediaIdentity.metadata_id) == col(Metadata.id))
-                .where(
-                    col(Metadata.id).in_(metadata_ids),
-                    Metadata.content_type == ContentType.WESTERN,
-                    MediaIdentity.identity_type == MediaIdentityType.LOCAL_OSHASH,
-                    func.lower(MediaIdentity.identity_value) == value,
-                )
+            rows = list(
+                (
+                    await session.exec(
+                        select(Metadata).where(
+                            col(Metadata.id).in_(metadata_ids),
+                            Metadata.content_type == ContentType.WESTERN,
+                        )
+                    )
+                ).all()
             )
-            identity_rows = list((await session.exec(identity_stmt)).all())
-            legacy_stmt = (
+            by_id = {
+                row.id: row
+                for row in rows
+                if row.id is not None and any(item.strip().casefold() == value for item in (row.oshashes or []))
+            }
+            legacy_rows = await session.exec(
                 select(Metadata)
                 .join(MediaFile, col(MediaFile.metadata_id) == col(Metadata.id))
                 .where(
@@ -782,13 +729,11 @@ class MetadataRepoMixin(RepositoryMixinBase):
                     func.lower(MediaFile.oshash) == value,
                 )
             )
-            legacy_rows = list((await session.exec(legacy_stmt)).all())
-            # 不能让新身份索引遮蔽旧文件表中的重复归属; 同一 Metadata 在两处命中只计一次.
-            all_rows = [*identity_rows, *legacy_rows]
-            return list({row.id: row for row in all_rows if row.id is not None}.values())
+            by_id.update({row.id: row for row in legacy_rows.all() if row.id is not None})
+            return list(by_id.values())
 
     async def get_metadata_by_oshash(self, oshash: str) -> Metadata | None:
-        """通过显式身份或旧 MediaFile OSHASH 定位作品; 多条记录指向不同作品时返回 None."""
+        """通过 OSHASH 定位作品；多个作品命中时拒绝猜测."""
         rows = await self.get_metadata_by_oshash_matches(oshash)
         return rows[0] if len(rows) == 1 else None
 

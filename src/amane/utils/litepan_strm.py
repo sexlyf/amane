@@ -14,7 +14,7 @@ DEFAULT_LITEPAN_STRM_PATH_TEMPLATE = "/api/strm/play/{account_id}/{file_id}"
 
 
 def compile_litepan_path_template(template: str) -> re.Pattern[str]:
-    """将路径模板编译为严格匹配规则；file_id 必须唯一，其它合法占位符匹配单个路径段。"""
+    """编译模板前缀；file_id 捕获一个路径段，之后的路径内容不参与匹配。"""
     if not isinstance(template, str) or not template.startswith("/") or "?" in template or "#" in template:
         raise ValueError("LitePan STRM 路径模板必须是以 / 开头的纯路径")
     placeholders = re.findall(r"\{([^{}]+)\}", template)
@@ -22,13 +22,15 @@ def compile_litepan_path_template(template: str) -> re.Pattern[str]:
         raise ValueError("LitePan STRM 路径模板必须且只能包含一个 {file_id}")
     if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", item) for item in placeholders):
         raise ValueError("LitePan STRM 路径模板包含无效占位符名称")
-    escaped = re.escape(template)
+    # 只编译到 {file_id} 为止；其后的斜杠及路径内容均不属于身份标识。
+    prefix = template.split("{file_id}", 1)[0]
+    escaped = re.escape(prefix)
     escaped = re.sub(
         r"\\\{([A-Za-z_][A-Za-z0-9_]*)\\\}",
-        lambda match: r"(?P<file_id>[^/]+)" if match.group(1) == "file_id" else r"[^/]+",
+        r"[^/]+",
         escaped,
     )
-    return re.compile(f"^{escaped}$")
+    return re.compile(f"^{escaped}(?P<file_id>[^/]+)")
 
 
 def _decode_file_id(value: str) -> str | None:
@@ -68,7 +70,7 @@ def parse_litepan_115_file_id(
             path = unquote(urlsplit(value).path)
         except ValueError:
             continue
-        match = matcher.fullmatch(path)
+        match = matcher.match(path)
         if match is None:
             continue
         file_id = _decode_file_id(match.group("file_id"))

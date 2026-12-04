@@ -3,8 +3,14 @@
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from amane.api.models import OrganizeSubmission, RefreshSubmission, ScrapeSubmission, TaskSubmission
+from amane.api.models import OrganizeSubmission, PartialMetadata, RefreshSubmission, ScrapeSubmission, TaskSubmission
 from amane.handlers.models import LibraryBase, OrganizePayload
+
+
+class TestMetadataIdentitySchema:
+    def test_stable_identity_fields_are_not_patchable(self):
+        assert "oshashes" not in PartialMetadata.model_fields
+        assert "file_115_ids" not in PartialMetadata.model_fields
 
 
 class Test_LibraryScoped:

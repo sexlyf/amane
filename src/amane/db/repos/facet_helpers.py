@@ -42,7 +42,6 @@ from ..models import (
     FacetSortField,
     MediaFile,
     MediaFileStatus,
-    MediaIdentity,
     Metadata,
     MetadataActor,
     MetadataDirector,
@@ -992,9 +991,8 @@ async def cascade_delete_metadata(session: AsyncSession, metadata: Metadata) -> 
         mf.status = MediaFileStatus.PENDING
         mf.updated_at = _utcnow()
         session.add(mf)
-    # 测试连接可能关闭 SQLite FK, 因此显式清理独立身份索引。
+    # 身份集合直接存于 Metadata 行, 随 Metadata 删除; 仅需显式清理独立库归属关系。
     await session.exec(sqla_delete(MetadataLibrary).where(col(MetadataLibrary.metadata_id) == metadata_id))
-    await session.exec(sqla_delete(MediaIdentity).where(col(MediaIdentity.metadata_id) == metadata_id))
     await session.exec(sqla_delete(MetadataActor).where(col(MetadataActor.metadata_id) == metadata_id))
     await session.exec(sqla_delete(MetadataDirector).where(col(MetadataDirector.metadata_id) == metadata_id))
     await session.exec(sqla_delete(MetadataTag).where(col(MetadataTag.metadata_id) == metadata_id))

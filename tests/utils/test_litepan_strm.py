@@ -47,10 +47,12 @@ def test_parse_litepan_does_not_fall_back_to_legacy_single_segment_path():
     assert parse_litepan_115_file_id(url) is None
 
 
-def test_parse_litepan_requires_exact_template_path():
+def test_parse_litepan_ignores_path_after_file_id():
     file_id = "3500105553135273569"
-    url = f"https://nas.example/api/strm/play/1/{_encoded(file_id)}/t/token/n/sample.mp4"
-    assert parse_litepan_115_file_id(url) is None
+    url = f"https://nas.example/api/strm/play/1/{_encoded(file_id)}/t/lpk_strm_token/n/sample.mp4"
+    path = f"/api/strm/play/1/{_encoded(file_id)}/t/lpk_strm_token/n/sample.mp4"
+    assert parse_litepan_115_file_id(url) == file_id
+    assert parse_litepan_115_file_id(path) == file_id
 
 
 def test_parse_litepan_uses_custom_path_template():

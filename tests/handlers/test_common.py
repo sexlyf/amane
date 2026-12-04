@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from amane.db import MediaFileStatus
-from amane.db.models import MediaIdentity, MediaIdentityType
+from amane.db.models import MediaIdentityType, Metadata
 from amane.handlers._common import (
     ensure_oshash,
     finalize_media_file,
@@ -261,20 +261,11 @@ class TestRefreshMediaAssociation:
         assert first.id is not None and second.id is not None
 
         async with repo._session() as session:
-            session.add(
-                MediaIdentity(
-                    metadata_id=first.id,
-                    identity_type=MediaIdentityType.LOCAL_OSHASH,
-                    identity_value="duplicate-hash",
-                )
-            )
-            session.add(
-                MediaIdentity(
-                    metadata_id=second.id,
-                    identity_type=MediaIdentityType.LOCAL_OSHASH,
-                    identity_value="duplicate-hash",
-                )
-            )
+            first_metadata = await session.get(Metadata, first.id)
+            second_metadata = await session.get(Metadata, second.id)
+            assert first_metadata is not None and second_metadata is not None
+            first_metadata.oshashes = ["duplicate-hash"]
+            second_metadata.oshashes = ["duplicate-hash"]
             await session.commit()
 
         matched = await repo.get_metadata_by_identity_in_candidates(
@@ -486,20 +477,11 @@ class TestRefreshMediaAssociation:
         assert first.id is not None and second.id is not None
 
         async with repo._session() as session:
-            session.add(
-                MediaIdentity(
-                    metadata_id=first.id,
-                    identity_type=MediaIdentityType.FILE_115_ID,
-                    identity_value="115-duplicate-id",
-                )
-            )
-            session.add(
-                MediaIdentity(
-                    metadata_id=second.id,
-                    identity_type=MediaIdentityType.FILE_115_ID,
-                    identity_value="115-duplicate-id",
-                )
-            )
+            first_metadata = await session.get(Metadata, first.id)
+            second_metadata = await session.get(Metadata, second.id)
+            assert first_metadata is not None and second_metadata is not None
+            first_metadata.file_115_ids = ["115-duplicate-id"]
+            second_metadata.file_115_ids = ["115-duplicate-id"]
             await session.commit()
 
         strm = tmp_path / "Lancelot-styles-evolution.26.10.16.strm"

@@ -589,6 +589,24 @@ class TestMetadataRepo:
         assert found.id == metadata.id
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_115_id_confirmation_refreshes_recency_and_keeps_two_values(self, repo: Repository):
+        metadata = await repo.upsert_western_metadata("scene-115-fifo", "Lancelotstylesevolution.26.10.16")
+        assert metadata.id is not None
+
+        await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "115-a")
+        await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "115-b")
+        await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "115-c")
+        saved = await repo.get_metadata_by_theporndb_uuid("scene-115-fifo")
+        assert saved is not None
+        assert saved.file_115_ids == ["115-b", "115-c"]
+
+        # 再次确认旧 ID 会刷新其最近确认顺序，而不是保留最初插入位置.
+        await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "115-b")
+        refreshed = await repo.get_metadata_by_theporndb_uuid("scene-115-fifo")
+        assert refreshed is not None
+        assert refreshed.file_115_ids == ["115-c", "115-b"]
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_western_finalize_replaces_old_identity_for_same_metadata(self, repo: Repository):
         number = "Lancelotstylesevolution.26.10.16"
         metadata = await repo.upsert_western_metadata("uuid-identity-replace", number)
@@ -827,12 +845,16 @@ class TestMetadataRepo:
         assert media.id is not None
 
         await repo.register_media_identity(metadata.id, MediaIdentityType.FILE_115_ID, "3500105553135273569")
+        await repo.register_media_identity(metadata.id, MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete")
 
         # 外部移动/重新扫描可能删除旧 MediaFile；稳定身份不应随文件行一起删除。
         assert await repo.delete_media_file(media.id) is True
         restored = await repo.get_metadata_by_identity(MediaIdentityType.FILE_115_ID, "3500105553135273569")
         assert restored is not None
         assert restored.id == metadata.id
+        restored_hash = await repo.get_metadata_by_identity(MediaIdentityType.LOCAL_OSHASH, "hash-survives-file-delete")
+        assert restored_hash is not None
+        assert restored_hash.id == metadata.id
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_media_identity_is_deleted_with_metadata(self, repo: Repository):

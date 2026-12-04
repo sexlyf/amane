@@ -97,6 +97,8 @@ PartialMetadata = create_partial_model(
         "number",
         "content_type",
         "theporndb_uuid",
+        "oshashes",
+        "file_115_ids",
         "created_at",
         "updated_at",
         "raw",
