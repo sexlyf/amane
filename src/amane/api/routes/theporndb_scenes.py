@@ -1,6 +1,5 @@
 import asyncio
 import hashlib
-from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -98,20 +97,19 @@ def _image_url(value: Any) -> str | None:
 
 
 def _scene_cover_image(scene: dict[str, Any]) -> str | None:
-    """兼容 GraphQL images 与 REST 场景列表提供的封面字段."""
+    """优先使用 REST 场景列表的横版封面字段; 最后才兼容 GraphQL images."""
+    for key in ("background", "background_back", "back_image", "image", "poster_image"):
+        result = _image_url(scene.get(key))
+        if result:
+            return result
+
+    # 兼容其它仍提供 GraphQL images 形态的调用方, 但不让它覆盖 REST 横版字段.
     images = scene.get("images")
     if isinstance(images, list):
         for item in images:
             result = _image_url(item)
             if result:
                 return result
-
-    # 未收录卡片展示横版场景封面, 优先使用 ThePornDB 的横版背景图,
-    # 再回退到 REST 的横版场景图; 不使用竖版 poster/posters.
-    for key in ("background", "background_back", "back_image", "image", "poster_image"):
-        result = _image_url(scene.get(key))
-        if result:
-            return result
     return None
 
 
@@ -232,58 +230,6 @@ async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -
     return performer_id, performer["name"].strip()
 
 
-_SCENE_GRAPHQL_FIELDS = """
-    id title code date duration director details
-    studio { name }
-    tags { name }
-    performers { as performer { name gender } }
-    images { url }
-"""
-
-_FIND_SCENE_QUERY = f"""
-query FindScene($id: ID!) {{
-  findScene(id: $id) {{{_SCENE_GRAPHQL_FIELDS}
-  }}
-}}"""
-
-
-async def _fetch_scene_graphql(
-    client: AsyncClient,
-    scene_id: str,
-    headers: dict[str, str],
-) -> dict[str, Any] | None:
-    """通过正式刮削使用的 ThePornDB GraphQL findScene 获取完整场景和原始 images.url."""
-    # ThePornDB GraphQL 对短时间内的详情请求会返回 429; 尊重 Retry-After,
-    # 并对未提供该头的响应使用递增等待. 最多尝试 4 次, 不无限重试.
-    response = None
-    for attempt in range(4):
-        response = await client.post(
-            "https://theporndb.net/graphql",
-            json={"query": _FIND_SCENE_QUERY, "variables": {"id": scene_id}},
-            headers=headers,
-        )
-        if getattr(response, "status_code", None) != 429:
-            break
-        if attempt == 3:
-            response.raise_for_status()
-        raw_retry_after = getattr(response, "headers", {}).get("Retry-After")
-        try:
-            delay = float(raw_retry_after) if raw_retry_after is not None else 2**attempt
-        except (TypeError, ValueError):
-            delay = 2**attempt
-        await asyncio.sleep(min(max(delay, 1.0), 30.0))
-    assert response is not None
-    response.raise_for_status()
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise HTTPException(502, detail="ThePornDB GraphQL 返回了无效响应")
-    if payload.get("errors"):
-        raise HTTPException(502, detail="ThePornDB GraphQL 场景详情查询失败")
-    data = payload.get("data")
-    scene = data.get("findScene") if isinstance(data, dict) else None
-    return scene if isinstance(scene, dict) else None
-
-
 async def _fetch_scene_pages(
     client: AsyncClient,
     params: dict[str, Any],
@@ -385,10 +331,10 @@ async def _fetch_matching_scene_details(
 
 
 async def _format_scene_results(
-    graphql_scenes: list[dict[str, Any] | None], repo: RepoDep
+    scenes: list[dict[str, Any]], repo: RepoDep
 ) -> dict[str, list[dict[str, Any]]]:
     scenes_by_id: dict[str, dict[str, Any]] = {}
-    for scene in graphql_scenes:
+    for scene in scenes:
         if scene is not None and scene.get("id"):
             scenes_by_id.setdefault(str(scene["id"]), scene)
 
@@ -453,18 +399,24 @@ async def _search_manual_scenes(
             if site_id is not None:
                 params["site_id"] = site_id
 
-            graphql_scenes = await _fetch_matching_scene_details(
-                client,
-                params,
-                headers,
-                lambda scene: _matches_manual_scene(scene, title=title, studio=studio, studio_id=site_id, date=date),
-            )
+            # REST /scenes 已包含候选展示所需字段; 搜索阶段不再逐条调用 GraphQL findScene.
+            candidates = await _fetch_scene_pages(client, params, headers)
+            matched_by_id: dict[str, dict[str, Any]] = {}
+            for scene in candidates:
+                if not _matches_manual_scene(
+                    scene, title=title, studio=studio, studio_id=site_id, date=date
+                ):
+                    continue
+                scene_id = scene.get("id")
+                if scene_id is not None and str(scene_id):
+                    matched_by_id.setdefault(str(scene_id), scene)
+            rest_scenes = list(matched_by_id.values())
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(502, detail=f"ThePornDB 搜索请求失败：{exc}") from exc
 
-    return await _format_scene_results(graphql_scenes, repo)
+    return await _format_scene_results(rest_scenes, repo)
 
 
 async def _search_uncollected_scenes(
