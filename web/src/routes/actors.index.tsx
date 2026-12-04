@@ -530,8 +530,8 @@ function ActorsIndexPage() {
           isLoading={listQuery.isLoading}
           total={listTotal}
           page={search.page}
-          sortBy={search.sort_by}
-          order={search.order}
+          sortBy={search.sort_by ?? actorListSort.sort_by}
+          order={search.order ?? actorListSort.order}
           onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
           onSort={onSort}
         />
