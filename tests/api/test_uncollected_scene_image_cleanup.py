@@ -204,9 +204,7 @@ async def test_rebuilding_uncollected_scene_replaces_stale_cover_url(client, app
 
     monkeypatch.setattr(theporndb_scenes, "_search_uncollected_scenes", search)
 
-    response = await client.post(
-        "theporndb-scenes/build-uncollected", json={"studio": "Studio", "build_mode": "full"}
-    )
+    response = await client.post("theporndb-scenes/build-uncollected", json={"studio": "Studio", "build_mode": "full"})
 
     assert response.status_code == 200
     assert response.json() == {

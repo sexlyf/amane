@@ -206,6 +206,7 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
         {"id": "rest-mismatch", "title": "Other title"},
     ]
     captured: dict[str, Any] = {}
+
     class FakeAsyncClient:
         def __init__(self, **_kwargs: Any) -> None:
             pass
