@@ -446,7 +446,7 @@ function UncollectedScenesPage() {
             onClick={clearExistingSearch}
             disabled={!searchFilters.performer && !searchFilters.studio && !performerSearchInput && !studioSearchInput}
           >
-            清除名称检索
+            清空检索
           </Button>
           <ActionIcon
             size="lg"
