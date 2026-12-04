@@ -662,7 +662,7 @@ async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
 
     result = await repo.add_uncollected_scenes([], actor_name="  Actor Name  ")
 
-    assert result == (0, 0, 0, [])
+    assert result == (0, 0, 0, 0, [])
     assert session.committed
     assert len(session.added) == 1
     assert session.added[0].actor_name == "Actor Name"
