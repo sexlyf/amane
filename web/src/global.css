@@ -9,6 +9,26 @@
 }
 
 /*
+  纵向滚动仍然可用, 只隐藏滚动条本身, 避免翻页时因滚动条出现/消失造成页面宽度跳动.
+  WebKit/Blink 可按方向单独隐藏; Firefox 的 scrollbar-width 没有方向选择器, 这里只隐藏根滚动条.
+*/
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar:vertical,
+body::-webkit-scrollbar:vertical,
+#root::-webkit-scrollbar:vertical,
+.mantine-AppShell-main::-webkit-scrollbar:vertical {
+  display: none;
+}
+
+/* 仅用于明确为纵向滚动的内部区域; 保留滚轮、触控板与键盘滚动. */
+.hide-vertical-scrollbar::-webkit-scrollbar:vertical {
+  display: none;
+}
+
+/*
   壳内声明本页自己渲染深浅两套, 使内核不再叠加算法深色 (来由见 docs/dev/android.md).
   桌面浏览器没有这层叠加, 保留 Mantine 按主题给的用色方案.
 */

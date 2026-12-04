@@ -63,7 +63,11 @@ export function ListToolbar({
           <Box style={{ flexShrink: 0 }}>{header}</Box>
         ))}
 
-      <Box ref={scrollRef} style={{ ...FILL, minHeight: SCROLL_MIN_HEIGHT, overflow: "auto" }}>
+      <Box
+        ref={scrollRef}
+        className="hide-vertical-scrollbar"
+        style={{ ...FILL, minHeight: SCROLL_MIN_HEIGHT, overflow: "auto" }}
+      >
         {children}
       </Box>
 

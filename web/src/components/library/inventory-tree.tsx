@@ -260,6 +260,7 @@ export function InventoryTree({
       <ScrollArea.Autosize
         mah={{ base: "68vh", sm: "46vh" }}
         className={classes.scroll}
+        viewportProps={{ className: classes.viewport }}
         py="sm"
         style={{ flex: "1 1 auto", minHeight: 0 }}
       >

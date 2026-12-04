@@ -71,6 +71,7 @@ export function BrowsePageShell({
 
   return (
     <Stack
+      className="hide-vertical-scrollbar"
       gap="md"
       style={{
         minWidth: 0,
