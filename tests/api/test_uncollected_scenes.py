@@ -17,8 +17,8 @@ from amane.api.routes.theporndb_scenes import (
     _resolve_exact_site,
     _resolve_exact_tag,
     _scene_cover_image,
-    _search_uncollected_scenes,
     _search_manual_scenes,
+    _search_uncollected_scenes,
     _tag_names,
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
@@ -206,8 +206,6 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
         {"id": "rest-mismatch", "title": "Other title"},
     ]
     captured: dict[str, Any] = {}
-    graphql_called = False
-
     class FakeAsyncClient:
         def __init__(self, **_kwargs: Any) -> None:
             pass
@@ -226,15 +224,9 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
         captured["scenes"] = scenes
         return {"items": [{"id": scene["id"]} for scene in scenes]}
 
-    async def unexpected_graphql(*_args, **_kwargs):
-        nonlocal graphql_called
-        graphql_called = True
-        raise AssertionError("manual search must use REST scene details without GraphQL")
-
     monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
     monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
-    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", unexpected_graphql)
 
     runtime = cast(
         AppRuntime,
@@ -254,7 +246,6 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
     assert result == {"items": [{"id": "matched"}]}
     assert captured["params"] == {"orderBy": "most_relevant", "q": "Wanted title"}
     assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
-    assert not graphql_called
 
 
 @pytest.mark.asyncio
@@ -393,15 +384,11 @@ async def test_uncollected_search_uses_filtered_rest_scene_details(monkeypatch) 
         captured["scenes"] = scenes
         return {"items": [{"id": scene["id"]} for scene in scenes]}
 
-    async def unexpected_graphql(*_args, **_kwargs):
-        raise AssertionError("uncollected search must not call GraphQL findScene")
-
     monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_performer", resolve_performer)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_site", resolve_site)
     monkeypatch.setattr(theporndb_scenes, "_resolve_exact_tag", resolve_tag)
     monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
-    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", unexpected_graphql)
     monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
 
     runtime = cast(
@@ -513,7 +500,7 @@ def test_uncollected_performer_facets_only_include_female_profiles() -> None:
     assert _female_performer_facets(names, profiles) == ["Female", "Trans Woman"]
 
 
-def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> None:
+def test_scene_cover_prefers_rest_cover_fields_then_falls_back_to_graphql_images() -> None:
     assert (
         _scene_cover_image(
             {
@@ -521,7 +508,7 @@ def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> Non
                 "images": [{"url": "https://images.example.com/original.jpg"}],
             }
         )
-        == "https://images.example.com/original.jpg"
+        == "https://cdn-image.example/proxy.jpg"
     )
     assert (
         _scene_cover_image(
@@ -560,86 +547,6 @@ def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> Non
     )
     assert _scene_cover_image({"poster": "https://thumb.theporndb.net/portrait.jpg"}) is None
     assert _scene_cover_image({"posters": {"full": "https://thumb.theporndb.net/portrait.jpg"}}) is None
-
-
-@pytest.mark.asyncio
-async def test_scene_graphql_details_request_original_images_field() -> None:
-    from amane.api.routes.theporndb_scenes import _fetch_scene_graphql
-
-    class FakeResponse:
-        def raise_for_status(self) -> None:
-            return None
-
-        def json(self) -> dict[str, Any]:
-            return {
-                "data": {
-                    "findScene": {
-                        "id": "scene-graphql",
-                        "images": [{"url": "https://images.example/original.jpg"}],
-                    }
-                }
-            }
-
-    class FakeClient:
-        def __init__(self) -> None:
-            self.request: dict[str, Any] | None = None
-
-        async def post(self, url: str, *, json: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
-            self.request = {"url": url, "json": json, "headers": headers}
-            return FakeResponse()
-
-    client = FakeClient()
-    scene = await _fetch_scene_graphql(cast(AsyncClient, client), "scene-graphql", {"Authorization": "Bearer test"})
-
-    assert client.request is not None
-    assert client.request["url"] == "https://theporndb.net/graphql"
-    assert client.request["json"]["variables"] == {"id": "scene-graphql"}
-    assert "images { url }" in client.request["json"]["query"]
-    assert scene == {
-        "id": "scene-graphql",
-        "images": [{"url": "https://images.example/original.jpg"}],
-    }
-
-
-@pytest.mark.asyncio
-async def test_scene_graphql_retries_rate_limit_and_honors_retry_after(monkeypatch) -> None:
-    from amane.api.routes import theporndb_scenes
-
-    class FakeResponse:
-        def __init__(self, status_code: int, headers: dict[str, str] | None = None) -> None:
-            self.status_code = status_code
-            self.headers = headers or {}
-
-        def raise_for_status(self) -> None:
-            if self.status_code == 429:
-                raise RuntimeError("429 Too Many Requests")
-
-        def json(self) -> dict[str, Any]:
-            return {"data": {"findScene": {"id": "scene-retried"}}}
-
-    class FakeClient:
-        def __init__(self) -> None:
-            self.responses = [FakeResponse(429, {"Retry-After": "2"}), FakeResponse(200)]
-            self.calls = 0
-
-        async def post(self, *_args: Any, **_kwargs: Any) -> FakeResponse:
-            self.calls += 1
-            return self.responses.pop(0)
-
-    delays: list[float] = []
-
-    async def fake_sleep(delay: float) -> None:
-        delays.append(delay)
-
-    monkeypatch.setattr(theporndb_scenes.asyncio, "sleep", fake_sleep)
-    client = FakeClient()
-    result = await theporndb_scenes._fetch_scene_graphql(
-        cast(AsyncClient, client), "scene-retried", {"Authorization": "Bearer test"}
-    )
-
-    assert client.calls == 2
-    assert delays == [2.0]
-    assert result == {"id": "scene-retried"}
 
 
 @pytest.mark.asyncio
