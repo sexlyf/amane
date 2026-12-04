@@ -190,6 +190,40 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
         raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
     return next(iter(unique))
 
+async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:
+    """按演员名称或官方别名解析唯一 ThePornDB 演员 ID, 不将名称用于场景通用搜索."""
+    data = await _fetch_api_pages(
+        client,
+        "https://api.theporndb.net/performers",
+        {"q": name},
+        {"Authorization": f"Bearer {token}"},
+        error_detail="ThePornDB 演员搜索返回了无效响应",
+    )
+    unique: dict[int, dict[str, Any]] = {}
+    for item in data:
+        aliases = item.get("aliases")
+        exact_alias = isinstance(aliases, list) and name in aliases
+        if item.get("name") != name and not exact_alias:
+            continue
+
+        raw_id = item.get("_id")
+        if isinstance(raw_id, str) and raw_id.isdecimal():
+            raw_id = int(raw_id)
+        if type(raw_id) is not int:
+            raise HTTPException(502, detail=f"ThePornDB 演员资料缺少有效的数字 ID：{name}")
+
+        canonical_name = item.get("name")
+        if not isinstance(canonical_name, str) or not canonical_name.strip():
+            raise HTTPException(502, detail=f"ThePornDB 演员资料缺少正式名称：{name}")
+        unique[raw_id] = item
+
+    if not unique:
+        return None
+    if len(unique) > 1:
+        raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的演员身份：{name}")
+    performer_id, performer = next(iter(unique.items()))
+    return performer_id, performer["name"].strip()
+
 
 _SCENE_GRAPHQL_FIELDS = """
     id title code date duration director details
@@ -430,18 +464,22 @@ async def _search_uncollected_scenes(
         async with AsyncClient(
             proxy=runtime.config.hot.network.proxy, timeout=Timeout(30), follow_redirects=True
         ) as client:
-            tag_filter, site_id = await asyncio.gather(
+            tag_filter, site_id, performer_match = await asyncio.gather(
                 _resolve_exact_tag(client, token, tag) if tag else _empty_filter(),
                 _resolve_exact_site(client, token, studio) if studio else _empty_filter(),
+                _resolve_exact_performer(client, token, performer) if performer else _empty_filter(),
             )
             if tag and tag_filter is None:
                 return {"items": []}
             if studio and site_id is None:
                 return {"items": []}
+            if performer and performer_match is None:
+                return {"items": []}
 
+            performer_id, matched_performer = performer_match if performer_match is not None else (None, "")
             params: dict[str, Any] = {"orderBy": "most_relevant" if performer else "recently_released"}
-            if performer:
-                params["q"] = performer
+            if performer_id is not None:
+                params["performer_id"] = performer_id
             if site_id is not None:
                 params["site_id"] = site_id
             if tag_filter:
@@ -454,7 +492,7 @@ async def _search_uncollected_scenes(
                 params,
                 headers,
                 lambda scene: _matches_uncollected_scene(
-                    scene, performer=performer, studio=studio, studio_id=site_id, tag=tag
+                    scene, performer=matched_performer, studio=studio, studio_id=site_id, tag=tag
                 ),
             )
     except HTTPException:
