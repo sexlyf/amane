@@ -79,6 +79,7 @@ type Filters = {
 type BuildResult = {
   matched: number;
   added: number;
+  updated: number;
   already_in_list: number;
   already_collected: number;
 };
@@ -237,7 +238,7 @@ function UncollectedScenesPage() {
   });
 
   const buildMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (buildMode: "incremental" | "full") =>
       requestJson<BuildResult>("/api/theporndb-scenes/build-uncollected", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -245,14 +246,15 @@ function UncollectedScenesPage() {
           studio: studioInput.trim(),
           performer: performerInput.trim(),
           tag: tagInput.trim(),
+          build_mode: buildMode,
         }),
       }),
     onSuccess: (result) => {
       notifications.show({
         color: "blue",
         message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
-          `名单重复 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
@@ -379,11 +381,19 @@ function UncollectedScenesPage() {
           </Group>
           <Group justify="flex-end">
             <Button
+              variant="default"
               loading={buildMutation.isPending}
               disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate()}
+              onClick={() => buildMutation.mutate("incremental")}
             >
-              建档
+              增量建档
+            </Button>
+            <Button
+              loading={buildMutation.isPending}
+              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+              onClick={() => buildMutation.mutate("full")}
+            >
+              完整建档
             </Button>
           </Group>
         </Stack>

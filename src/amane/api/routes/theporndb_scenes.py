@@ -1,6 +1,6 @@
 import asyncio
 import hashlib
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from httpx2 import AsyncClient, Timeout
@@ -26,6 +26,7 @@ class SceneSearchFilterRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
     record_actor_name: str = Field(default="", max_length=200)
+    build_mode: Literal["incremental", "full"] = "incremental"
 
 
 _PERFORMER_GENDER: dict[str, str] = {
@@ -525,15 +526,17 @@ async def build_uncollected_scenes(
         }
         for scene in result["items"]
     ]
-    added, already_listed, already_collected, replaced_image_urls = await repo.add_uncollected_scenes(
+    added, updated, already_listed, already_collected, replaced_image_urls = await repo.add_uncollected_scenes(
         scenes,
         actor_name=req.record_actor_name or None,
+        full_update=req.build_mode == "full",
     )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
     return {
         "matched": len(scenes),
         "added": added,
+        "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
     }

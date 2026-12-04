@@ -446,6 +446,7 @@ function ActorDetailPage() {
 type ActorUncollectedBuildResult = {
   matched: number;
   added: number;
+  updated: number;
   already_in_list: number;
   already_collected: number;
 };
@@ -473,7 +474,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
     enabled: Boolean(actorName),
   });
   const buildMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (buildMode: "incremental" | "full") =>
       requestUncollectedJson<ActorUncollectedBuildResult>(
         "/api/theporndb-scenes/build-uncollected",
         {
@@ -484,6 +485,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
             studio: studio.trim(),
             tag: tag.trim(),
             record_actor_name: performer,
+            build_mode: buildMode,
           }),
         },
       ),
@@ -491,8 +493,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       notifications.show({
         color: "blue",
         message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
-          `名单重复 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
@@ -540,14 +542,23 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           onChange={(event) => setTag(event.currentTarget.value)}
         />
       </Group>
-      <Group justify="flex-end">
+      <Group justify="space-between" wrap="nowrap">
+        <Button
+          size="xs"
+          variant="default"
+          loading={buildMutation.isPending}
+          onClick={() => buildMutation.mutate("incremental")}
+          disabled={!performer}
+        >
+          增量建档
+        </Button>
         <Button
           size="xs"
           loading={buildMutation.isPending}
-          onClick={() => buildMutation.mutate()}
+          onClick={() => buildMutation.mutate("full")}
           disabled={!performer}
         >
-          建档
+          完整建档
         </Button>
       </Group>
     </Stack>
