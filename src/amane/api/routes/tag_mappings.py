@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Annotated, Literal
 
 from aiolimiter import AsyncLimiter
@@ -160,6 +161,66 @@ class SuggestRequest(BaseModel):
     type: MappingKind = "tag"
 
 
+def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, str]:
+    """解析模型建议，只接受本次请求原文作为键的译名。"""
+    if not raw_text or not raw_text.strip():
+        raise ValueError("模型返回内容为空")
+
+    text = raw_text.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"模型返回的 JSON 无法解析：{exc.msg}") from exc
+
+    requested = set(originals)
+    candidates: dict[str, set[str]] = {}
+
+    def collect(value: object, depth: int = 0) -> None:
+        if depth > 5:
+            return
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if key in requested and isinstance(item, str) and item.strip():
+                    candidates.setdefault(key, set()).add(item.strip())
+                if isinstance(item, (dict, list)):
+                    collect(item, depth + 1)
+                elif isinstance(item, str):
+                    nested = item.strip()
+                    if nested.startswith(("{", "[")):
+                        try:
+                            collect(json.loads(nested), depth + 1)
+                        except json.JSONDecodeError:
+                            continue
+        elif isinstance(value, list):
+            for item in value:
+                collect(item, depth + 1)
+        elif isinstance(value, str):
+            nested = value.strip()
+            if nested.startswith(("{", "[")):
+                try:
+                    collect(json.loads(nested), depth + 1)
+                except json.JSONDecodeError:
+                    return
+
+    collect(payload)
+    conflicts = sorted(key for key, values in candidates.items() if len(values) > 1)
+    if conflicts:
+        raise ValueError(f"模型对以下原文返回了互相冲突的译名：{', '.join(conflicts)}")
+
+    suggestions = {
+        original: next(iter(candidates[original]))
+        for original in originals
+        if candidates.get(original)
+    }
+    if not suggestions:
+        raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
+    return suggestions
+
+
 @router.post("/suggest")
 async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     """只返回候选译名，不写入词典；人工确认仍由 PUT 接口完成."""
@@ -194,13 +255,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
                         )
                     ],
                 )
-        data = json.loads(result.text or "{}")
-        if not isinstance(data, dict):
-            raise ValueError("模型返回格式不是 JSON 对象")
+        suggestions = parse_mapping_suggestions(result.text or "", originals)
     except Exception as exc:
         raise HTTPException(502, f"LLM 建议生成失败：{exc}") from exc
-    return {
-        "suggestions": {
-            key: str(value).strip() for key, value in data.items() if key in originals and str(value).strip()
-        }
-    }
+    return {"suggestions": suggestions}

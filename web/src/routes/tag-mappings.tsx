@@ -173,6 +173,16 @@ function TagMappingsPage() {
     void qc.invalidateQueries({ queryKey: ["tag-mappings"] });
   }
 
+  function batchClearSelected() {
+    if (!selected.length) return;
+    setEdits((old) => {
+      const next = { ...old };
+      for (const original of selected) next[original] = "";
+      return next;
+    });
+    setSuggestError(null);
+  }
+
   async function batchArchiveSelected() {
     if (!selected.length) return;
     try {
@@ -403,6 +413,15 @@ function TagMappingsPage() {
             批量归档
           </Button>
         )}
+        <Button
+          size="xs"
+          color="gray"
+          variant="light"
+          disabled={!selected.length}
+          onClick={batchClearSelected}
+        >
+          批量清空
+        </Button>
         <Text size="xs" c="dimmed">
           已选择 {selected.length} 项
         </Text>
