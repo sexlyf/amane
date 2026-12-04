@@ -213,11 +213,7 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
     if conflicts:
         raise ValueError(f"模型对以下原文返回了互相冲突的译名：{', '.join(conflicts)}")
 
-    suggestions = {
-        original: next(iter(candidates[original]))
-        for original in originals
-        if candidates.get(original)
-    }
+    suggestions = {original: next(iter(candidates[original])) for original in originals if candidates.get(original)}
     if not suggestions:
         raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
     return suggestions
