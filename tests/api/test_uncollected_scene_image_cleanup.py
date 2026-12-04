@@ -210,6 +210,7 @@ async def test_rebuilding_uncollected_scene_replaces_stale_cover_url(client, app
     assert response.json() == {
         "matched": 1,
         "added": 0,
+        "updated": 0,
         "already_in_list": 1,
         "already_collected": 0,
     }

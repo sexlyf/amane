@@ -7,7 +7,7 @@ from httpx2 import AsyncClient
 
 from amane.api.routes.theporndb_scenes import (
     SceneSearchFilterRequest,
-    _fetch_matching_scene_details,
+    SceneSearchRequest,
     _fetch_scene_pages,
     _matches_manual_scene,
     _matches_uncollected_scene,
@@ -18,6 +18,7 @@ from amane.api.routes.theporndb_scenes import (
     _resolve_exact_tag,
     _scene_cover_image,
     _search_uncollected_scenes,
+    _search_manual_scenes,
     _tag_names,
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
@@ -197,38 +198,63 @@ async def test_scene_search_fetches_all_pages() -> None:
 
 
 @pytest.mark.asyncio
-async def test_only_rest_and_graphql_matched_scenes_fetch_and_keep_details(monkeypatch) -> None:
+async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(monkeypatch) -> None:
     from amane.api.routes import theporndb_scenes
 
     candidates = [
         {"id": "matched", "title": "Wanted title"},
         {"id": "rest-mismatch", "title": "Other title"},
     ]
-    detail_requests: list[str] = []
+    captured: dict[str, Any] = {}
+    graphql_called = False
 
-    async def fetch_pages(*_args, **_kwargs):
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+    async def fetch_pages(_client, params, _headers):
+        captured["params"] = params
         return candidates
 
-    async def fetch_graphql(_client, scene_id: str, _headers):
-        detail_requests.append(scene_id)
-        if scene_id == "matched":
-            return {"id": scene_id, "title": "Wanted title", "images": [{"url": "https://img.example/matched.jpg"}]}
-        return {"id": scene_id, "title": "Changed title", "images": [{"url": "https://img.example/unmatched.jpg"}]}
+    async def format_results(scenes, _repo):
+        captured["scenes"] = scenes
+        return {"items": [{"id": scene["id"]} for scene in scenes]}
 
+    async def unexpected_graphql(*_args, **_kwargs):
+        nonlocal graphql_called
+        graphql_called = True
+        raise AssertionError("manual search must use REST scene details without GraphQL")
+
+    monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
-    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", fetch_graphql)
+    monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_graphql", unexpected_graphql)
 
-    result = await _fetch_matching_scene_details(
-        cast(AsyncClient, object()),
-        {},
-        {},
-        lambda scene: scene.get("title") == "Wanted title",
+    runtime = cast(
+        AppRuntime,
+        SimpleNamespace(
+            config=SimpleNamespace(
+                hot=SimpleNamespace(
+                    scraping=SimpleNamespace(
+                        site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
+                    ),
+                    network=SimpleNamespace(proxy=None),
+                )
+            )
+        ),
     )
+    result = await _search_manual_scenes(SceneSearchRequest(query="Wanted title"), runtime, cast(Any, object()))
 
-    assert detail_requests == ["matched"]
-    assert result == [
-        {"id": "matched", "title": "Wanted title", "images": [{"url": "https://img.example/matched.jpg"}]}
-    ]
+    assert result == {"items": [{"id": "matched"}]}
+    assert captured["params"] == {"orderBy": "most_relevant", "q": "Wanted title"}
+    assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
+    assert not graphql_called
 
 
 @pytest.mark.asyncio

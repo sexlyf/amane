@@ -26,7 +26,7 @@ def test_scene_cover_image_uses_rest_landscape_fallback_order() -> None:
                 "poster": "https://example.com/portrait-poster.jpg",
             }
         )
-        == "https://example.com/background_back.jpg"
+        == "https://example.com/background-back.jpg"
     )
 
 
