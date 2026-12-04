@@ -303,7 +303,7 @@ async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
 
 
 @pytest.mark.asyncio
-async def test_uncollected_search_uses_performer_id_field_not_general_query(monkeypatch) -> None:
+async def test_uncollected_search_uses_official_performer_and_tag_fields(monkeypatch) -> None:
     from amane.api.routes import theporndb_scenes
 
     captured: dict[str, Any] = {}
@@ -362,10 +362,11 @@ async def test_uncollected_search_uses_performer_id_field_not_general_query(monk
     assert result == {"items": []}
     assert captured["params"] == {
         "orderBy": "most_relevant",
-        "performer_id": 42,
+        "performers[42]": "Canonical Performer",
+        "performer_and": "0",
         "site_id": 12,
         "tags[77]": "Exact Tag",
-        "tag_and": "true",
+        "tag_and": "0",
     }
     assert "q" not in captured["params"]
     matcher = captured["matches"]

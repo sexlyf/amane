@@ -480,13 +480,14 @@ async def _search_uncollected_scenes(
             performer_id, matched_performer = performer_match if performer_match is not None else (None, "")
             params: dict[str, Any] = {"orderBy": "most_relevant" if performer else "recently_released"}
             if performer_id is not None:
-                params["performer_id"] = performer_id
+                params[f"performers[{performer_id}]"] = matched_performer
+                params["performer_and"] = "0"
             if site_id is not None:
                 params["site_id"] = site_id
             if tag_filter:
                 tag_id, tag_name = next(iter(tag_filter.items()))
                 params[f"tags[{tag_id}]"] = tag_name
-                params["tag_and"] = "true"
+                params["tag_and"] = "0"
 
             graphql_scenes = await _fetch_matching_scene_details(
                 client,
