@@ -626,9 +626,7 @@ class FacetsRepoMixin(RepositoryMixinBase):
                 entity = Actor
                 ids = (
                     await session.exec(
-                        select(Actor.id).where(
-                            ~exists().where(col(MetadataActor.actor_id) == col(Actor.id))
-                        )
+                        select(Actor.id).where(~exists().where(col(MetadataActor.actor_id) == col(Actor.id)))
                     )
                 ).all()
             elif kind == FacetKind.DIRECTOR:
