@@ -5,7 +5,6 @@ from typing import Any, cast
 import pytest
 from httpx2 import AsyncClient
 
-from amane.app.runtime import AppRuntime
 from amane.api.routes.theporndb_scenes import (
     SceneSearchFilterRequest,
     _fetch_matching_scene_details,
@@ -22,6 +21,7 @@ from amane.api.routes.theporndb_scenes import (
     _tag_names,
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
+from amane.app.runtime import AppRuntime
 from amane.db.repos.uncollected_scenes import UncollectedScenesRepoMixin, _refresh_official_performer_genders
 from amane.enums import ActorGender, SiteName
 
