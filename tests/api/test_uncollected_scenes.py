@@ -6,6 +6,7 @@ import pytest
 from httpx2 import AsyncClient
 
 from amane.api.routes.theporndb_scenes import (
+    SceneSearchFilterRequest,
     _fetch_matching_scene_details,
     _fetch_scene_pages,
     _matches_manual_scene,
@@ -15,9 +16,8 @@ from amane.api.routes.theporndb_scenes import (
     _resolve_exact_performer,
     _resolve_exact_site,
     _resolve_exact_tag,
-    _search_uncollected_scenes,
-    SceneSearchFilterRequest,
     _scene_cover_image,
+    _search_uncollected_scenes,
     _tag_names,
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
