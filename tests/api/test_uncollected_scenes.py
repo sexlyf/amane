@@ -22,8 +22,24 @@ from amane.api.routes.theporndb_scenes import (
 )
 from amane.api.routes.uncollected_scenes import _female_performer_facets, _scene_response
 from amane.app.runtime import AppRuntime
-from amane.db.repos.uncollected_scenes import UncollectedScenesRepoMixin, _refresh_official_performer_genders
+from amane.db.repos.uncollected_scenes import (
+    UncollectedScenesRepoMixin,
+    _matches_uncollected_scene_performer,
+    _refresh_official_performer_genders,
+)
 from amane.enums import ActorGender, SiteName
+
+
+def test_saved_scene_performer_search_supports_case_insensitive_partial_matches() -> None:
+    item = SimpleNamespace(
+        performers=[
+            {"name": "Angela White"},
+            {"name": "Riley Reid"},
+        ]
+    )
+    assert _matches_uncollected_scene_performer(item, exact_name=None, partial_name="ANG")
+    assert _matches_uncollected_scene_performer(item, exact_name="Angela White", partial_name=None)
+    assert not _matches_uncollected_scene_performer(item, exact_name=None, partial_name="Unknown")
 
 
 def test_theporndb_official_gender_is_normalized() -> None:
@@ -480,16 +496,34 @@ def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> Non
         == "https://images.example.com/original.jpg"
     )
     assert (
-        _scene_cover_image({"image": "https://images.example.com/rest-image.jpg"})
-        == "https://images.example.com/rest-image.jpg"
+        _scene_cover_image(
+            {
+                "image": "https://studio.example/rest-image.jpg",
+                "poster": "https://thumb.theporndb.net/poster.jpg",
+                "posters": {
+                    "full": "https://cdn.theporndb.net/posters-full.jpg",
+                    "large": "https://cdn.theporndb.net/posters-large.jpg",
+                },
+            }
+        )
+        == "https://cdn.theporndb.net/posters-full.jpg"
+    )
+    assert (
+        _scene_cover_image(
+            {
+                "image": "https://studio.example/rest-image.jpg",
+                "poster": "https://thumb.theporndb.net/poster.jpg",
+            }
+        )
+        == "https://thumb.theporndb.net/poster.jpg"
     )
     assert (
         _scene_cover_image({"poster_image": "https://images.example.com/poster.jpg"})
         == "https://images.example.com/poster.jpg"
     )
     assert (
-        _scene_cover_image({"posters": [{"url": "https://images.example.com/posters.jpg"}]})
-        == "https://images.example.com/posters.jpg"
+        _scene_cover_image({"image": "https://images.example.com/rest-image.jpg"})
+        == "https://images.example.com/rest-image.jpg"
     )
 
 

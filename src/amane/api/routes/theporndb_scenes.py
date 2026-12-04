@@ -90,7 +90,7 @@ def _image_url(value: Any) -> str | None:
     if isinstance(value, str) and value.strip():
         return value.strip()
     if isinstance(value, dict):
-        for key in ("url", "large", "full", "medium", "small", "image"):
+        for key in ("url", "full", "large", "medium", "small", "image"):
             result = _image_url(value.get(key))
             if result:
                 return result
@@ -106,8 +106,9 @@ def _scene_cover_image(scene: dict[str, Any]) -> str | None:
             if result:
                 return result
 
-    # REST /scenes 已返回完整场景卡片所需的封面地址, 不必再逐条请求 GraphQL.
-    for key in ("image", "poster_image", "poster", "posters"):
+    # REST /scenes 同时提供站点原图和 ThePornDB 自有封面; 优先使用自有封面,
+    # 避免站点原图的防盗链或访问限制导致未收录卡片封面失效.
+    for key in ("posters", "poster", "poster_image", "image", "back_image", "background"):
         result = _image_url(scene.get(key))
         if result:
             return result

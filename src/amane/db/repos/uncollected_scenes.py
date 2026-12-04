@@ -35,6 +35,24 @@ def _refresh_official_performer_genders(
     return refreshed
 
 
+def _matches_uncollected_scene_performer(
+    item: UncollectedScene,
+    *,
+    exact_name: str | None,
+    partial_name: str | None,
+) -> bool:
+    names = [
+        entry["name"].casefold()
+        for entry in (item.performers or [])
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str)
+    ]
+    if exact_name and not any(name == exact_name.casefold() for name in names):
+        return False
+    if partial_name and not any(partial_name.casefold() in name for name in names):
+        return False
+    return True
+
+
 class UncollectedScenesRepoMixin(RepositoryMixinBase):
     async def add_uncollected_scene(
         self,
@@ -195,6 +213,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         query: str | None = None,
         performer: str | None = None,
         studio: str | None = None,
+        performer_query: str | None = None,
+        studio_query: str | None = None,
     ) -> tuple[list[UncollectedScene], int]:
         conditions = []
         if query:
@@ -207,22 +227,25 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             )
         if studio:
             conditions.append(func.lower(col(UncollectedScene.studio)) == studio.strip().casefold())
+        if studio_query and studio_query.strip():
+            conditions.append(col(UncollectedScene.studio).ilike(f"%{studio_query.strip()}%"))
         async with self._session() as session:
             stmt = select(UncollectedScene)
             if conditions:
                 stmt = stmt.where(*conditions)
             stmt = stmt.order_by(col(UncollectedScene.created_at).desc(), col(UncollectedScene.id).asc())
-            if performer:
-                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按原始名称精确匹配.
+            if performer or (performer_query and performer_query.strip()):
+                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按原始名称匹配.
+                exact_name = performer.strip() if performer else None
+                partial_name = performer_query.strip() if performer_query and performer_query.strip() else None
                 candidates = list((await session.exec(stmt)).all())
                 matched = [
                     item
                     for item in candidates
-                    if any(
-                        isinstance(entry, dict)
-                        and isinstance(entry.get("name"), str)
-                        and entry["name"].casefold() == performer.strip().casefold()
-                        for entry in (item.performers or [])
+                    if _matches_uncollected_scene_performer(
+                        item,
+                        exact_name=exact_name,
+                        partial_name=partial_name,
                     )
                 ]
                 return matched[offset : offset + limit], len(matched)

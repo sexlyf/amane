@@ -155,6 +155,8 @@ async def list_uncollected_scenes(
     query: Annotated[str | None, Query(max_length=200)] = None,
     performer: Annotated[str | None, Query(max_length=200)] = None,
     studio: Annotated[str | None, Query(max_length=200)] = None,
+    performer_query: Annotated[str | None, Query(max_length=200)] = None,
+    studio_query: Annotated[str | None, Query(max_length=200)] = None,
 ) -> UncollectedSceneListResponse:
     items, total = await repo.list_uncollected_scenes(
         offset=(page - 1) * per_page,
@@ -162,6 +164,8 @@ async def list_uncollected_scenes(
         query=query,
         performer=performer,
         studio=studio,
+        performer_query=performer_query,
+        studio_query=studio_query,
     )
     # 每次请求都按当前演员展示名/别名重新解析档案; 不把 actor_id 固化到未收录记录.
     names = list(
