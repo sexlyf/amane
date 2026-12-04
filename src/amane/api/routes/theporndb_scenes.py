@@ -306,9 +306,7 @@ def _matches_uncollected_scene(
     return not (tag and tag not in _tag_names(scene))
 
 
-async def _format_scene_results(
-    scenes: list[dict[str, Any]], repo: RepoDep
-) -> dict[str, list[dict[str, Any]]]:
+async def _format_scene_results(scenes: list[dict[str, Any]], repo: RepoDep) -> dict[str, list[dict[str, Any]]]:
     scenes_by_id: dict[str, dict[str, Any]] = {}
     for scene in scenes:
         if scene is not None and scene.get("id"):
@@ -379,9 +377,7 @@ async def _search_manual_scenes(
             candidates = await _fetch_scene_pages(client, params, headers)
             matched_by_id: dict[str, dict[str, Any]] = {}
             for scene in candidates:
-                if not _matches_manual_scene(
-                    scene, title=title, studio=studio, studio_id=site_id, date=date
-                ):
+                if not _matches_manual_scene(scene, title=title, studio=studio, studio_id=site_id, date=date):
                     continue
                 scene_id = scene.get("id")
                 if scene_id is not None and str(scene_id):

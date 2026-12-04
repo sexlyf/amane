@@ -88,9 +88,7 @@ async def test_manual_scene_search_uses_rest_candidates_without_graphql(monkeypa
             "date": "2026-12-01",
             "duration": 1800,
             "studio": "Example Studio",
-            "performers": [
-                {"name": "Performer A", "gender": "unknown", "official_gender": None}
-            ],
+            "performers": [{"name": "Performer A", "gender": "unknown", "official_gender": None}],
             "tags": ["Tag A"],
             "image": "https://example.com/landscape.jpg",
         }

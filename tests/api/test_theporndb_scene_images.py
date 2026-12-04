@@ -32,9 +32,7 @@ def test_scene_cover_image_uses_rest_landscape_fallback_order() -> None:
 
 def test_scene_cover_image_uses_graphql_images_only_after_rest_fields() -> None:
     assert (
-        _scene_cover_image(
-            {"images": [{"url": "https://example.com/graphql-image.jpg"}]}
-        )
+        _scene_cover_image({"images": [{"url": "https://example.com/graphql-image.jpg"}]})
         == "https://example.com/graphql-image.jpg"
     )
 

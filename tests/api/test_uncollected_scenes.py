@@ -407,6 +407,7 @@ async def test_uncollected_search_uses_filtered_rest_scene_details(monkeypatch) 
     assert "q" not in captured["params"]
     assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
 
+
 @pytest.mark.asyncio
 async def test_exact_tag_resolution_searches_all_pages() -> None:
     class FakeResponse:
