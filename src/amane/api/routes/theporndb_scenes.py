@@ -98,12 +98,17 @@ def _image_url(value: Any) -> str | None:
 
 
 def _scene_cover_image(scene: dict[str, Any]) -> str | None:
-    """与正式刮削保持一致, 只使用 GraphQL images 字段的原始图片 URL."""
+    """兼容 GraphQL images 与 REST 场景列表提供的封面字段."""
     images = scene.get("images")
-    if not isinstance(images, list):
-        return None
-    for item in images:
-        result = _image_url(item)
+    if isinstance(images, list):
+        for item in images:
+            result = _image_url(item)
+            if result:
+                return result
+
+    # REST /scenes 已返回完整场景卡片所需的封面地址, 不必再逐条请求 GraphQL.
+    for key in ("image", "poster_image", "poster", "posters"):
+        result = _image_url(scene.get(key))
         if result:
             return result
     return None
@@ -505,20 +510,25 @@ async def _search_uncollected_scenes(
                 params[f"tags[{tag_id}]"] = tag_name
                 params["tag_and"] = "0"
 
-            graphql_scenes = await _fetch_matching_scene_details(
-                client,
-                params,
-                headers,
-                lambda scene: _matches_uncollected_scene(
+            # REST /scenes 的响应已包含演员、TAG、制作商、日期、时长和封面字段.
+            # 直接使用筛选后的 REST 记录, 避免为每条场景再调用一次 GraphQL findScene.
+            candidates = await _fetch_scene_pages(client, params, headers)
+            matched_by_id: dict[str, dict[str, Any]] = {}
+            for scene in candidates:
+                if not _matches_uncollected_scene(
                     scene, performer=matched_performer, studio=studio, studio_id=site_id, tag=tag
-                ),
-            )
+                ):
+                    continue
+                scene_id = scene.get("id")
+                if scene_id is not None and str(scene_id):
+                    matched_by_id.setdefault(str(scene_id), scene)
+            rest_scenes = list(matched_by_id.values())
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(502, detail=f"ThePornDB 搜索请求失败：{exc}") from exc
 
-    return await _format_scene_results(graphql_scenes, repo)
+    return await _format_scene_results(rest_scenes, repo)
 
 
 @router.post("/search")
