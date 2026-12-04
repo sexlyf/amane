@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
-from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from httpx2 import AsyncClient, Timeout
@@ -27,6 +26,7 @@ class SceneSearchFilterRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
     record_actor_name: str = Field(default="", max_length=200)
+    build_mode: Literal["incremental", "full"] = "incremental"
 
 
 _PERFORMER_GENDER: dict[str, str] = {
@@ -90,7 +90,7 @@ def _image_url(value: Any) -> str | None:
     if isinstance(value, str) and value.strip():
         return value.strip()
     if isinstance(value, dict):
-        for key in ("url", "large", "full", "medium", "small", "image"):
+        for key in ("url", "full", "large", "medium", "small", "image"):
             result = _image_url(value.get(key))
             if result:
                 return result
@@ -98,14 +98,19 @@ def _image_url(value: Any) -> str | None:
 
 
 def _scene_cover_image(scene: dict[str, Any]) -> str | None:
-    """与正式刮削保持一致, 只使用 GraphQL images 字段的原始图片 URL."""
-    images = scene.get("images")
-    if not isinstance(images, list):
-        return None
-    for item in images:
-        result = _image_url(item)
+    """优先使用 REST 场景列表的横版封面字段; 最后才兼容 GraphQL images."""
+    for key in ("background", "background_back", "back_image", "image", "poster_image"):
+        result = _image_url(scene.get(key))
         if result:
             return result
+
+    # 兼容其它仍提供 GraphQL images 形态的调用方, 但不让它覆盖 REST 横版字段.
+    images = scene.get("images")
+    if isinstance(images, list):
+        for item in images:
+            result = _image_url(item)
+            if result:
+                return result
     return None
 
 
@@ -191,41 +196,39 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
     return next(iter(unique))
 
 
-_SCENE_GRAPHQL_FIELDS = """
-    id title code date duration director details
-    studio { name }
-    tags { name }
-    performers { as performer { name gender } }
-    images { url }
-"""
-
-_FIND_SCENE_QUERY = f"""
-query FindScene($id: ID!) {{
-  findScene(id: $id) {{{_SCENE_GRAPHQL_FIELDS}
-  }}
-}}"""
-
-
-async def _fetch_scene_graphql(
-    client: AsyncClient,
-    scene_id: str,
-    headers: dict[str, str],
-) -> dict[str, Any] | None:
-    """通过正式刮削使用的 ThePornDB GraphQL findScene 获取完整场景和原始 images.url."""
-    response = await client.post(
-        "https://theporndb.net/graphql",
-        json={"query": _FIND_SCENE_QUERY, "variables": {"id": scene_id}},
-        headers=headers,
+async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:
+    """按演员名称或官方别名解析唯一 ThePornDB 演员 ID, 不将名称用于场景通用搜索."""
+    data = await _fetch_api_pages(
+        client,
+        "https://api.theporndb.net/performers",
+        {"q": name},
+        {"Authorization": f"Bearer {token}"},
+        error_detail="ThePornDB 演员搜索返回了无效响应",
     )
-    response.raise_for_status()
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise HTTPException(502, detail="ThePornDB GraphQL 返回了无效响应")
-    if payload.get("errors"):
-        raise HTTPException(502, detail="ThePornDB GraphQL 场景详情查询失败")
-    data = payload.get("data")
-    scene = data.get("findScene") if isinstance(data, dict) else None
-    return scene if isinstance(scene, dict) else None
+    unique: dict[int, dict[str, Any]] = {}
+    for item in data:
+        aliases = item.get("aliases")
+        exact_alias = isinstance(aliases, list) and name in aliases
+        if item.get("name") != name and not exact_alias:
+            continue
+
+        raw_id = item.get("_id")
+        if isinstance(raw_id, str) and raw_id.isdecimal():
+            raw_id = int(raw_id)
+        if type(raw_id) is not int:
+            raise HTTPException(502, detail=f"ThePornDB 演员资料缺少有效的数字 ID：{name}")
+
+        canonical_name = item.get("name")
+        if not isinstance(canonical_name, str) or not canonical_name.strip():
+            raise HTTPException(502, detail=f"ThePornDB 演员资料缺少正式名称：{name}")
+        unique[raw_id] = item
+
+    if not unique:
+        return None
+    if len(unique) > 1:
+        raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的演员身份：{name}")
+    performer_id, performer = next(iter(unique.items()))
+    return performer_id, performer["name"].strip()
 
 
 async def _fetch_scene_pages(
@@ -303,35 +306,9 @@ def _matches_uncollected_scene(
     return not (tag and tag not in _tag_names(scene))
 
 
-async def _fetch_matching_scene_details(
-    client: AsyncClient, params: dict[str, Any], headers: dict[str, str], matches: Callable[[dict[str, Any]], bool]
-) -> list[dict[str, Any] | None]:
-    """先筛选 REST 候选, 仅对本地匹配项请求 GraphQL 详情."""
-    candidates = await _fetch_scene_pages(client, params, headers)
-    matched_by_id: dict[str, dict[str, Any]] = {}
-    for scene in candidates:
-        if not matches(scene):
-            continue
-        scene_id = scene.get("id")
-        if scene_id is not None and str(scene_id):
-            matched_by_id.setdefault(str(scene_id), scene)
-
-    semaphore = asyncio.Semaphore(8)
-
-    async def fetch_detail(scene_id: str) -> dict[str, Any] | None:
-        async with semaphore:
-            return await _fetch_scene_graphql(client, scene_id, headers)
-
-    details = await asyncio.gather(*(fetch_detail(scene_id) for scene_id in matched_by_id))
-    # GraphQL 详情是封面来源; 再核对一次, 防止 REST 候选与详情数据不一致时下载非匹配封面.
-    return [scene for scene in details if scene is not None and matches(scene)]
-
-
-async def _format_scene_results(
-    graphql_scenes: list[dict[str, Any] | None], repo: RepoDep
-) -> dict[str, list[dict[str, Any]]]:
+async def _format_scene_results(scenes: list[dict[str, Any]], repo: RepoDep) -> dict[str, list[dict[str, Any]]]:
     scenes_by_id: dict[str, dict[str, Any]] = {}
-    for scene in graphql_scenes:
+    for scene in scenes:
         if scene is not None and scene.get("id"):
             scenes_by_id.setdefault(str(scene["id"]), scene)
 
@@ -396,18 +373,22 @@ async def _search_manual_scenes(
             if site_id is not None:
                 params["site_id"] = site_id
 
-            graphql_scenes = await _fetch_matching_scene_details(
-                client,
-                params,
-                headers,
-                lambda scene: _matches_manual_scene(scene, title=title, studio=studio, studio_id=site_id, date=date),
-            )
+            # REST /scenes 已包含候选展示所需字段; 搜索阶段不再逐条调用 GraphQL findScene.
+            candidates = await _fetch_scene_pages(client, params, headers)
+            matched_by_id: dict[str, dict[str, Any]] = {}
+            for scene in candidates:
+                if not _matches_manual_scene(scene, title=title, studio=studio, studio_id=site_id, date=date):
+                    continue
+                scene_id = scene.get("id")
+                if scene_id is not None and str(scene_id):
+                    matched_by_id.setdefault(str(scene_id), scene)
+            rest_scenes = list(matched_by_id.values())
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(502, detail=f"ThePornDB 搜索请求失败：{exc}") from exc
 
-    return await _format_scene_results(graphql_scenes, repo)
+    return await _format_scene_results(rest_scenes, repo)
 
 
 async def _search_uncollected_scenes(
@@ -430,39 +411,49 @@ async def _search_uncollected_scenes(
         async with AsyncClient(
             proxy=runtime.config.hot.network.proxy, timeout=Timeout(30), follow_redirects=True
         ) as client:
-            tag_filter, site_id = await asyncio.gather(
+            tag_filter, site_id, performer_match = await asyncio.gather(
                 _resolve_exact_tag(client, token, tag) if tag else _empty_filter(),
                 _resolve_exact_site(client, token, studio) if studio else _empty_filter(),
+                _resolve_exact_performer(client, token, performer) if performer else _empty_filter(),
             )
             if tag and tag_filter is None:
                 return {"items": []}
             if studio and site_id is None:
                 return {"items": []}
+            if performer and performer_match is None:
+                return {"items": []}
 
+            performer_id, matched_performer = performer_match if performer_match is not None else (None, "")
             params: dict[str, Any] = {"orderBy": "most_relevant" if performer else "recently_released"}
-            if performer:
-                params["q"] = performer
+            if performer_id is not None:
+                params[f"performers[{performer_id}]"] = matched_performer
+                params["performer_and"] = "0"
             if site_id is not None:
                 params["site_id"] = site_id
             if tag_filter:
                 tag_id, tag_name = next(iter(tag_filter.items()))
                 params[f"tags[{tag_id}]"] = tag_name
-                params["tag_and"] = "true"
+                params["tag_and"] = "0"
 
-            graphql_scenes = await _fetch_matching_scene_details(
-                client,
-                params,
-                headers,
-                lambda scene: _matches_uncollected_scene(
-                    scene, performer=performer, studio=studio, studio_id=site_id, tag=tag
-                ),
-            )
+            # REST /scenes 的响应已包含演员、TAG、制作商、日期、时长和封面字段.
+            # 直接使用筛选后的 REST 记录, 避免为每条场景再调用一次 GraphQL findScene.
+            candidates = await _fetch_scene_pages(client, params, headers)
+            matched_by_id: dict[str, dict[str, Any]] = {}
+            for scene in candidates:
+                if not _matches_uncollected_scene(
+                    scene, performer=matched_performer, studio=studio, studio_id=site_id, tag=tag
+                ):
+                    continue
+                scene_id = scene.get("id")
+                if scene_id is not None and str(scene_id):
+                    matched_by_id.setdefault(str(scene_id), scene)
+            rest_scenes = list(matched_by_id.values())
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(502, detail=f"ThePornDB 搜索请求失败：{exc}") from exc
 
-    return await _format_scene_results(graphql_scenes, repo)
+    return await _format_scene_results(rest_scenes, repo)
 
 
 @router.post("/search")
@@ -531,15 +522,17 @@ async def build_uncollected_scenes(
         }
         for scene in result["items"]
     ]
-    added, already_listed, already_collected, replaced_image_urls = await repo.add_uncollected_scenes(
+    added, updated, already_listed, already_collected, replaced_image_urls = await repo.add_uncollected_scenes(
         scenes,
         actor_name=req.record_actor_name or None,
+        full_update=req.build_mode == "full",
     )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
     return {
         "matched": len(scenes),
         "added": added,
+        "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
     }

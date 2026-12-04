@@ -192,6 +192,33 @@ async def test_browse_actors_has_person_and_sort(repo: Repository) -> None:
 
 
 @pytest.mark.asyncio(loop_scope="function")
+async def test_browse_actors_sorts_by_associated_movie_count(repo: Repository) -> None:
+    """关联数量必须按真实 MetadataActor 关系数排序, 并正确支持升序和降序."""
+    names = [f"CountActor{count}" for count in range(4)]
+    zero_meta = await repo.upsert_metadata(number="ACT-COUNT-ZERO", actors=[names[0]])
+    assert zero_meta.id is not None
+    await repo.update_metadata(zero_meta.id, actors=[])
+
+    for expected_count, name in enumerate(names[1:], start=1):
+        for index in range(expected_count):
+            await repo.upsert_metadata(
+                number=f"ACT-COUNT-{expected_count}-{index}",
+                actors=[name],
+            )
+
+    ascending, _ = await repo.browse_actors(
+        ActorBrowseParams(search="CountActor", sort_by=ActorSortField.COUNT, order=SortOrder.ASC, limit=100)
+    )
+    descending, _ = await repo.browse_actors(
+        ActorBrowseParams(search="CountActor", sort_by=ActorSortField.COUNT, order=SortOrder.DESC, limit=100)
+    )
+
+    expected_ascending = list(zip(names, range(4), strict=True))
+    assert [(item.name, item.count) for item in ascending] == expected_ascending
+    assert [(item.name, item.count) for item in descending] == list(reversed(expected_ascending))
+
+
+@pytest.mark.asyncio(loop_scope="function")
 async def test_get_actor_profiles_by_names_or_aliases_resolves_late_profiles(repo: Repository) -> None:
     # 未收录记录先存在时, 尚无本地档案; 后续建档后重新查询应立即得到当前 ID.
     assert await repo.get_actor_profiles_by_names_or_aliases(["LateProfile"]) == {}

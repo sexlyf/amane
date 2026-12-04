@@ -117,3 +117,12 @@
     min-width: 5.5em;
   }
 }
+
+/* 清单树只纵向滚动, 隐藏滚动条但保留原生滚动行为. */
+.viewport {
+  scrollbar-width: none;
+}
+
+.viewport::-webkit-scrollbar:vertical {
+  display: none;
+}

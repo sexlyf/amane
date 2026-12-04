@@ -35,6 +35,18 @@ def _refresh_official_performer_genders(
     return refreshed
 
 
+def _matches_uncollected_scene_performer(item: UncollectedScene, *, name: str) -> bool:
+    normalized_name = name.strip().casefold()
+    if not normalized_name:
+        return True
+    return any(
+        isinstance(entry, dict)
+        and isinstance(entry.get("name"), str)
+        and entry["name"].strip().casefold() == normalized_name
+        for entry in (item.performers or [])
+    )
+
+
 class UncollectedScenesRepoMixin(RepositoryMixinBase):
     async def add_uncollected_scene(
         self,
@@ -88,8 +100,9 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         scenes: list[dict[str, Any]],
         *,
         actor_name: str | None = None,
-    ) -> tuple[int, int, int, list[str]]:
-        """批量幂等登记; 返回新增/重复/已收录数量及被新封面替换的旧 URL."""
+        full_update: bool = False,
+    ) -> tuple[int, int, int, int, list[str]]:
+        """批量建档; 增量模式完全跳过已存在记录, 完整模式覆盖更新已存在记录."""
         normalized: dict[str, dict[str, Any]] = {}
         for scene in scenes:
             uuid = str(scene.get("theporndb_uuid") or "").strip().casefold()
@@ -97,7 +110,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                 normalized.setdefault(uuid, {**scene, "theporndb_uuid": uuid})
         normalized_actor_name = actor_name.strip() if isinstance(actor_name, str) else ""
         if not normalized and not normalized_actor_name:
-            return 0, 0, 0, []
+            return 0, 0, 0, 0, []
 
         uuids = list(normalized)
         async with self._session() as session:
@@ -116,6 +129,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             existing = {str(value) for value in existing_rows.all() if value}
 
             added = 0
+            updated = 0
             already_listed = 0
             already_collected = 0
             replaced_image_urls: list[str] = []
@@ -124,31 +138,23 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                     already_collected += 1
                 elif uuid in existing:
                     already_listed += 1
-                    existing_item = (
-                        await session.exec(
-                            select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == uuid)
-                        )
-                    ).first()
-                    if existing_item is not None:
-                        # 只刷新名单中的官方性别和 GraphQL 原始封面 URL; 不写入本地 Actor 元数据.
-                        refreshed_performers = _refresh_official_performer_genders(
-                            existing_item.performers or [],
-                            scene.get("performers") or [],
-                        )
-                        changed = False
-                        if refreshed_performers != (existing_item.performers or []):
-                            existing_item.performers = refreshed_performers
-                            changed = True
-                        incoming_image_url = scene.get("image_url")
-                        if isinstance(incoming_image_url, str) and incoming_image_url.strip():
-                            incoming_image_url = incoming_image_url.strip()
-                            if existing_item.image_url != incoming_image_url:
-                                if existing_item.image_url:
-                                    replaced_image_urls.append(existing_item.image_url)
-                                existing_item.image_url = incoming_image_url
-                                changed = True
-                        if changed:
+                    if full_update:
+                        existing_item = (
+                            await session.exec(
+                                select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == uuid)
+                            )
+                        ).first()
+                        if existing_item is not None:
+                            incoming_image_url = scene.get("image_url")
+                            if existing_item.image_url != incoming_image_url and existing_item.image_url:
+                                replaced_image_urls.append(existing_item.image_url)
+                            existing_item.title = str(scene.get("title") or "")
+                            existing_item.date = str(scene.get("date") or "")
+                            existing_item.studio = str(scene.get("studio") or "")
+                            existing_item.performers = scene.get("performers") or []
+                            existing_item.image_url = incoming_image_url
                             session.add(existing_item)
+                            updated += 1
                 else:
                     session.add(
                         UncollectedScene(
@@ -173,7 +179,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                 if actor_record is None:
                     session.add(UncollectedSceneActorBuild(actor_name=actor_name))
             await session.commit()
-            return added, already_listed, already_collected, replaced_image_urls
+            return added, updated, already_listed, already_collected, replaced_image_urls
 
     async def has_uncollected_scene_actor_build(self, actor_name: str) -> bool:
         normalized_name = actor_name.strip()
@@ -195,6 +201,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         query: str | None = None,
         performer: str | None = None,
         studio: str | None = None,
+        performer_name: str | None = None,
+        studio_name: str | None = None,
     ) -> tuple[list[UncollectedScene], int]:
         conditions = []
         if query:
@@ -207,23 +215,21 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             )
         if studio:
             conditions.append(func.lower(col(UncollectedScene.studio)) == studio.strip().casefold())
+        if studio_name and studio_name.strip():
+            conditions.append(func.lower(col(UncollectedScene.studio)) == studio_name.strip().casefold())
         async with self._session() as session:
             stmt = select(UncollectedScene)
             if conditions:
                 stmt = stmt.where(*conditions)
             stmt = stmt.order_by(col(UncollectedScene.created_at).desc(), col(UncollectedScene.id).asc())
-            if performer:
-                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按原始名称精确匹配.
+            if performer or (performer_name and performer_name.strip()):
+                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按完整名称精确匹配.
+                names_to_match = [name for name in (performer, performer_name) if name and name.strip()]
                 candidates = list((await session.exec(stmt)).all())
                 matched = [
                     item
                     for item in candidates
-                    if any(
-                        isinstance(entry, dict)
-                        and isinstance(entry.get("name"), str)
-                        and entry["name"].casefold() == performer.strip().casefold()
-                        for entry in (item.performers or [])
-                    )
+                    if all(_matches_uncollected_scene_performer(item, name=name) for name in names_to_match)
                 ]
                 return matched[offset : offset + limit], len(matched)
 

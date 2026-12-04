@@ -17,6 +17,7 @@ import {
   IconRefresh,
   IconSearch,
   IconTable,
+  IconTrash,
   IconUpload,
   IconX,
 } from "@tabler/icons-react";
@@ -31,6 +32,7 @@ import { confirm } from "@/lib/confirm";
 import {
   getFacetOptions,
   listActorsOptions,
+  listActorsQueryKey,
   listTasksQueryKey,
   submitTaskMutation,
 } from "@/client/@tanstack/react-query.gen";
@@ -60,6 +62,7 @@ import {
   rangeValue,
   replaceActorFilters,
 } from "@/lib/actors/browse";
+import { deleteEmptyFacets } from "@/client/sdk.gen";
 import { useNarrowViewport } from "@/hooks/use-narrow-viewport";
 import { exhaustiveRecord } from "@/lib/exhaustive";
 import { ACTOR_SORT_FIELDS } from "@/lib/exhaustive-maps";
@@ -93,8 +96,6 @@ export const Route = createFileRoute("/actors/")({
       stripSearchParams({
         view: "grid",
         page: 1,
-        sort_by: "count",
-        order: "desc",
         gender: [...DEFAULT_ACTOR_GENDER_FILTER],
       }),
     ],
@@ -128,6 +129,7 @@ function ActorsIndexPage() {
   const { t } = useTranslation(["metadata", "common", "savedQueries"]);
   const queryClient = useQueryClient();
   const [actorPushMode, setActorPushMode] = useState<"full" | "incremental">("full");
+  const [emptyActorCleanupPending, setEmptyActorCleanupPending] = useState(false);
   const actorPush = useMutation({
     ...submitTaskMutation(),
     onSuccess: () => {
@@ -154,23 +156,23 @@ function ActorsIndexPage() {
   }, [search.view, rememberedView, navigate]);
 
   useEffect(() => {
-    const currentBy = search.sort_by;
-    const currentOrder = search.order;
-    const isDefault = currentBy === "count" && currentOrder === "desc";
-    const storedIsDefault = actorListSort.sort_by === "count" && actorListSort.order === "desc";
-    if (isDefault && !storedIsDefault) {
-      void navigate({
-        search: (prev) => ({
-          ...prev,
-          sort_by: actorListSort.sort_by,
-          order: actorListSort.order,
-          page: 1,
-        }),
-      });
-    } else if (
-      !isDefault &&
-      (actorListSort.sort_by !== currentBy || actorListSort.order !== currentOrder)
-    ) {
+    const hasExplicitSort = search.sort_by != null || search.order != null;
+    const currentBy = search.sort_by ?? "count";
+    const currentOrder = search.order ?? "desc";
+
+    if (!hasExplicitSort) {
+      const storedIsDefault = actorListSort.sort_by === "count" && actorListSort.order === "desc";
+      if (!storedIsDefault) {
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            sort_by: actorListSort.sort_by,
+            order: actorListSort.order,
+            page: 1,
+          }),
+        });
+      }
+    } else if (actorListSort.sort_by !== currentBy || actorListSort.order !== currentOrder) {
       setActorListSort({ sort_by: currentBy, order: currentOrder });
     }
   }, [search.sort_by, search.order, actorListSort, setActorListSort, navigate]);
@@ -227,20 +229,51 @@ function ActorsIndexPage() {
     }, 300);
   }
 
+  async function clearUnassociatedActors() {
+    const ok = await confirm({
+      title: "清理无关联演员",
+      message: "确定清空演员中所有没有关联影片的记录吗？此操作不会加入剔除列表。",
+      confirmLabel: "清空",
+      danger: true,
+    });
+    if (!ok) return;
+
+    setEmptyActorCleanupPending(true);
+    try {
+      const { data } = await deleteEmptyFacets({
+        path: { kind: "actor" },
+        throwOnError: true,
+      });
+      notifications.show({
+        message: `已清理 ${data.deleted} 条无关联演员记录`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: listActorsQueryKey() });
+    } catch (error) {
+      notifications.show({
+        message: extractErrorMessage(error, t("common:toast.operationFailed")),
+        color: "red",
+      });
+    } finally {
+      setEmptyActorCleanupPending(false);
+    }
+  }
+
   function onSort(field: ActorSortField) {
+    const currentBy = search.sort_by ?? actorListSort.sort_by;
+    const currentOrder = search.order ?? actorListSort.order;
+    const nextOrder =
+      currentBy === field
+        ? currentOrder === "asc"
+          ? "desc"
+          : "asc"
+        : field === "count" || field === "has_image" || field === "updated_at"
+          ? "desc"
+          : "asc";
+    // URL 是本次交互的唯一写入源; effect 在路由更新后再同步持久化排序,
+    // 避免 store 先变而 URL 仍是旧值时被同步 effect 反向覆盖.
     void navigate({
-      search: (prev) => {
-        const nextOrder =
-          prev.sort_by === field
-            ? prev.order === "asc"
-              ? "desc"
-              : "asc"
-            : field === "count" || field === "has_image" || field === "updated_at"
-              ? "desc"
-              : "asc";
-        setActorListSort({ sort_by: field, order: nextOrder });
-        return { ...prev, sort_by: field, order: nextOrder, page: 1 };
-      },
+      search: (prev) => ({ ...prev, sort_by: field, order: nextOrder, page: 1 }),
     });
   }
 
@@ -371,8 +404,8 @@ function ActorsIndexPage() {
                 value: f,
                 label: t(ACTOR_SORT_I18N_KEY[f]),
               }))}
-              sortBy={search.sort_by}
-              order={search.order}
+              sortBy={search.sort_by ?? actorListSort.sort_by}
+              order={search.order ?? actorListSort.order}
               defaultSortBy="count"
               defaultOrder="desc"
               onChange={(nextSortBy, nextOrder) =>
@@ -391,6 +424,16 @@ function ActorsIndexPage() {
             pageSizeKey="actorsList"
             onPageSizeChanged={() => void navigate({ search: (prev) => ({ ...prev, page: 1 }) })}
           />
+          <HintedActionIcon
+            size={36}
+            variant="subtle"
+            color="red"
+            label="清空无关联演员"
+            disabled={emptyActorCleanupPending}
+            onClick={() => void clearUnassociatedActors()}
+          >
+            <IconTrash size={16} />
+          </HintedActionIcon>
         </>
       }
       filterPanel={
@@ -487,8 +530,8 @@ function ActorsIndexPage() {
           isLoading={listQuery.isLoading}
           total={listTotal}
           page={search.page}
-          sortBy={search.sort_by}
-          order={search.order}
+          sortBy={search.sort_by ?? actorListSort.sort_by}
+          order={search.order ?? actorListSort.order}
           onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
           onSort={onSort}
         />

@@ -30,6 +30,7 @@ from ..models import (
     FacetRule,
     FacetSortField,
     Metadata,
+    MetadataActor,
     MetadataDirector,
     MetadataSeries,
     MetadataTag,
@@ -609,6 +610,7 @@ class FacetsRepoMixin(RepositoryMixinBase):
     async def delete_empty_facets(self, kind: FacetKind) -> int:
         """删除没有关联影片的分类实体; 不写 block/alias 规则, 不修改 Metadata 真值."""
         if kind not in {
+            FacetKind.ACTOR,
             FacetKind.DIRECTOR,
             FacetKind.TAG,
             FacetKind.STUDIO,
@@ -620,7 +622,14 @@ class FacetsRepoMixin(RepositoryMixinBase):
 
         async with self._session() as session:
             await acquire_write_lock(session)
-            if kind == FacetKind.DIRECTOR:
+            if kind == FacetKind.ACTOR:
+                entity = Actor
+                ids = (
+                    await session.exec(
+                        select(Actor.id).where(~exists().where(col(MetadataActor.actor_id) == col(Actor.id)))
+                    )
+                ).all()
+            elif kind == FacetKind.DIRECTOR:
                 entity = Director
                 ids = (
                     await session.exec(
@@ -669,6 +678,10 @@ class FacetsRepoMixin(RepositoryMixinBase):
             if kind == FacetKind.USER_TAG:
                 # 用户标签也可能挂在演员上; 清理无影片引用的标签时同步清除演员挂载.
                 await session.exec(sqla_delete(ActorUserTag).where(col(ActorUserTag.user_tag_id).in_(clean_ids)))
+            elif kind == FacetKind.ACTOR:
+                # 演员实体删除时显式清理别名与用户标签挂载, 不依赖 SQLite FK pragma.
+                await session.exec(sqla_delete(ActorAlias).where(col(ActorAlias.actor_id).in_(clean_ids)))
+                await session.exec(sqla_delete(ActorUserTag).where(col(ActorUserTag.actor_id).in_(clean_ids)))
             await session.exec(sqla_delete(entity).where(col(entity.id).in_(clean_ids)))
             await session.commit()
             return len(clean_ids)

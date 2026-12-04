@@ -194,8 +194,9 @@ export const actorFilterSearchSchema = z.object({
 export const actorsBrowseSearchSchema = z.object({
   q: z.string().optional(),
   view: z.enum(["grid", "list"]).catch("grid").default("grid"),
-  sort_by: z.enum(ACTOR_SORT_FIELDS).catch("count").default("count"),
-  order: z.enum(SORT_ORDERS).catch("desc").default("desc"),
+  // 缺省值保持 undefined, 才能区分“从未指定排序”和“用户主动选择 count DESC”.
+  sort_by: z.enum(ACTOR_SORT_FIELDS).optional(),
+  order: z.enum(SORT_ORDERS).optional(),
   page: z.coerce.number().int().min(1).catch(1).default(1),
   saved_query_id: z.coerce.number().int().positive().optional(),
   ...actorFilterSearchSchema.shape,
@@ -240,8 +241,8 @@ export function actorListQueryFromSearch(search: ActorsBrowseSearch): ActorListQ
   const gender = resolvedActorGenders(search);
   return {
     search: search.q || undefined,
-    sort_by: search.sort_by,
-    order: search.order,
+    sort_by: search.sort_by ?? "count",
+    order: search.order ?? "desc",
     has_person: parseTriBool(search.has_person),
     has_image: parseTriBool(search.has_image),
     gender: gender.length > 0 ? gender : undefined,

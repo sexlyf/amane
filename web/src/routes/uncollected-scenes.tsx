@@ -20,7 +20,7 @@ import {
 import { IconFilter, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { FacetBadge } from "@/components/media/facet-badge";
 import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
@@ -79,6 +79,7 @@ type Filters = {
 type BuildResult = {
   matched: number;
   added: number;
+  updated: number;
   already_in_list: number;
   already_collected: number;
 };
@@ -207,17 +208,20 @@ function UncollectedScenesPage() {
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [performerOptionQuery, setPerformerOptionQuery] = useState("");
-  const [studioOptionQuery, setStudioOptionQuery] = useState("");
+  const [performerSearchInput, setPerformerSearchInput] = useState("");
+  const [studioSearchInput, setStudioSearchInput] = useState("");
+  const [searchFilters, setSearchFilters] = useState({ performer: "", studio: "" });
   const [filters, setFilters] = useState<Filters>({ performer: "", studio: "" });
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
-    queryKey: ["uncollected-scenes", page, filters],
+    queryKey: ["uncollected-scenes", page, filters, searchFilters],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (filters.performer) params.set("performer", filters.performer);
       if (filters.studio) params.set("studio", filters.studio);
+      if (searchFilters.performer) params.set("performer_name", searchFilters.performer);
+      if (searchFilters.studio) params.set("studio_name", searchFilters.studio);
       return requestJson<SceneList>("/api/uncollected-scenes?" + params.toString());
     },
     // 演员档案可能在未收录记录创建之后才建立; 定期重新请求, 让当前卡片自动取得新 ID.
@@ -234,7 +238,7 @@ function UncollectedScenesPage() {
   });
 
   const buildMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (buildMode: "incremental" | "full") =>
       requestJson<BuildResult>("/api/theporndb-scenes/build-uncollected", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -242,14 +246,15 @@ function UncollectedScenesPage() {
           studio: studioInput.trim(),
           performer: performerInput.trim(),
           tag: tagInput.trim(),
+          build_mode: buildMode,
         }),
       }),
     onSuccess: (result) => {
       notifications.show({
         color: "blue",
         message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
-          `名单重复 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
@@ -287,36 +292,65 @@ function UncollectedScenesPage() {
 
   const list = listQuery.data;
   const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
-  const performerOptions = useMemo(
-    () =>
-      (facetsQuery.data?.performers ?? [])
-        .filter((name) =>
-          name.toLocaleLowerCase().includes(performerOptionQuery.trim().toLocaleLowerCase()),
-        )
-        .map((name) => ({ value: name, label: name })),
-    [facetsQuery.data?.performers, performerOptionQuery],
-  );
-  const studioOptions = useMemo(
-    () =>
-      (facetsQuery.data?.studios ?? [])
-        .filter((name) =>
-          name.toLocaleLowerCase().includes(studioOptionQuery.trim().toLocaleLowerCase()),
-        )
-        .map((name) => ({ value: name, label: name })),
-    [facetsQuery.data?.studios, studioOptionQuery],
-  );
+  const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({
+    value: name,
+    label: name,
+  }));
+  const studioOptions = (facetsQuery.data?.studios ?? []).map((name) => ({
+    value: name,
+    label: name,
+  }));
   const activeFilters = [
     filters.performer ? { key: "performer" as const, label: "演员：" + filters.performer } : null,
     filters.studio ? { key: "studio" as const, label: "制作商：" + filters.studio } : null,
-  ].filter((item): item is { key: "performer" | "studio"; label: string } => item !== null);
+    searchFilters.performer
+      ? { key: "performerQuery" as const, label: "演员精确检索：" + searchFilters.performer }
+      : null,
+    searchFilters.studio
+      ? { key: "studioQuery" as const, label: "制作商精确检索：" + searchFilters.studio }
+      : null,
+  ].filter(
+    (
+      item,
+    ): item is {
+      key: "performer" | "studio" | "performerQuery" | "studioQuery";
+      label: string;
+    } => item !== null,
+  );
 
-  function updateFilter(key: keyof Filters, value: string | null) {
-    setFilters((current) => ({ ...current, [key]: value ?? "" }));
+  function searchExistingScenes() {
+    setFilters({ performer: "", studio: "" });
+    setSearchFilters({
+      performer: performerSearchInput.trim(),
+      studio: studioSearchInput.trim(),
+    });
     setPage(1);
   }
 
-  function removeFilter(key: keyof Filters) {
-    setFilters((current) => ({ ...current, [key]: "" }));
+  function updateFilter(key: keyof Filters, value: string | null) {
+    setFilters((current) => ({ ...current, [key]: value ?? "" }));
+    setSearchFilters((current) => ({ ...current, [key]: "" }));
+    if (key === "performer") setPerformerSearchInput("");
+    if (key === "studio") setStudioSearchInput("");
+    setPage(1);
+  }
+
+  function removeFilter(key: "performer" | "studio" | "performerQuery" | "studioQuery") {
+    if (key === "performer" || key === "studio") {
+      setFilters((current) => ({ ...current, [key]: "" }));
+    } else {
+      const field = key === "performerQuery" ? "performer" : "studio";
+      setSearchFilters((current) => ({ ...current, [field]: "" }));
+      if (field === "performer") setPerformerSearchInput("");
+      if (field === "studio") setStudioSearchInput("");
+    }
+    setPage(1);
+  }
+
+  function clearExistingSearch() {
+    setPerformerSearchInput("");
+    setStudioSearchInput("");
+    setSearchFilters({ performer: "", studio: "" });
     setPage(1);
   }
 
@@ -349,11 +383,19 @@ function UncollectedScenesPage() {
           </Group>
           <Group justify="flex-end">
             <Button
+              variant="default"
               loading={buildMutation.isPending}
               disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate()}
+              onClick={() => buildMutation.mutate("incremental")}
             >
-              建档
+              增量建档
+            </Button>
+            <Button
+              loading={buildMutation.isPending}
+              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+              onClick={() => buildMutation.mutate("full")}
+            >
+              完整建档
             </Button>
           </Group>
         </Stack>
@@ -378,23 +420,51 @@ function UncollectedScenesPage() {
           </Button>
         </Group>
 
-        <Group gap="xs" align="end" wrap="nowrap">
+        <Group gap="xs" align="end" wrap="wrap">
           <TextInput
             size="sm"
-            placeholder="搜索演员选项"
-            aria-label="搜索演员筛选选项"
-            value={performerOptionQuery}
-            onChange={(event) => setPerformerOptionQuery(event.currentTarget.value)}
-            style={{ width: 170 }}
+            label="演员"
+            placeholder="输入演员完整名称，精确检索已有作品"
+            aria-label="搜索已建档作品演员"
+            value={performerSearchInput}
+            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") searchExistingScenes();
+            }}
+            style={{ flex: "1 1 220px" }}
           />
           <TextInput
             size="sm"
-            placeholder="搜索制作商选项"
-            aria-label="搜索制作商筛选选项"
-            value={studioOptionQuery}
-            onChange={(event) => setStudioOptionQuery(event.currentTarget.value)}
-            style={{ width: 170 }}
+            label="制作商"
+            placeholder="输入制作商完整名称，精确检索已有作品"
+            aria-label="搜索已建档作品制作商"
+            value={studioSearchInput}
+            onChange={(event) => setStudioSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") searchExistingScenes();
+            }}
+            style={{ flex: "1 1 220px" }}
           />
+          <Button
+            size="sm"
+            onClick={searchExistingScenes}
+            disabled={!performerSearchInput.trim() && !studioSearchInput.trim()}
+          >
+            搜索
+          </Button>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={clearExistingSearch}
+            disabled={
+              !searchFilters.performer &&
+              !searchFilters.studio &&
+              !performerSearchInput &&
+              !studioSearchInput
+            }
+          >
+            清空检索
+          </Button>
           <ActionIcon
             size="lg"
             variant={filtersOpen ? "light" : "default"}

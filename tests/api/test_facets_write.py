@@ -349,6 +349,9 @@ async def test_clear_empty_facets_preserves_used_items_and_does_not_add_block_ru
     assert used.id is not None
     actor_meta = await repo.upsert_metadata(number="EMPTY-FACET-ACTOR", actors=["TaggedActor"])
     assert actor_meta.id is not None
+    orphan_meta = await repo.upsert_metadata(number="EMPTY-FACET-ACTOR-ORPHAN", actors=["EmptyActor"])
+    assert orphan_meta.id is not None
+    await repo.update_metadata(orphan_meta.id, actors=[])
 
     empty_director = Director(name="EmptyDirector")
     empty_tag = Tag(name="EmptyTag")
@@ -365,11 +368,22 @@ async def test_clear_empty_facets_preserves_used_items_and_does_not_add_block_ru
     actor_items, _ = await repo.list_facets(FacetKind.ACTOR, search="TaggedActor")
     assert actor_items and actor_items[0].id is not None
     await repo.apply_actor_user_tags([actor_items[0].id], [empty_user_tag.id], action="attach")
+    orphan_items, _ = await repo.list_facets(FacetKind.ACTOR, search="EmptyActor")
+    assert orphan_items and orphan_items[0].id is not None
+    orphan_actor_id = orphan_items[0].id
+    await repo.add_actor_alias(orphan_actor_id, "EmptyActorAlias")
+    await repo.apply_actor_user_tags([orphan_actor_id], [empty_user_tag.id], action="attach")
 
-    for kind in ("director", "tag", "studio", "publisher", "series", "user_tag"):
+    for kind in ("actor", "director", "tag", "studio", "publisher", "series", "user_tag"):
         response = await client.delete(f"facets/{kind}/empty")
         assert response.status_code == 200
         assert response.json() == {"deleted": 1}
+
+    assert await repo.get_facet(FacetKind.ACTOR, orphan_actor_id) is None
+    assert await repo.get_facet(FacetKind.ACTOR, actor_items[0].id) is not None
+    assert await repo.get_actor_aliases(orphan_actor_id) == []
+    assert await repo.list_actor_user_tags(orphan_actor_id) == []
+    assert await repo.list_facet_rules(FacetKind.ACTOR) == []
 
     for kind, empty_id in (
         (FacetKind.DIRECTOR, empty_director.id),
@@ -395,4 +409,3 @@ async def test_clear_empty_facets_preserves_used_items_and_does_not_add_block_ru
         assert not any(rule.source_name == f"Empty{kind.value.title()}" for rule in await repo.list_facet_rules(kind))
 
     assert await repo.list_actor_user_tags(actor_items[0].id) == []
-    assert (await client.delete("facets/actor/empty")).status_code == 400

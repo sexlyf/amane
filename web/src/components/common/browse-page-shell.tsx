@@ -71,13 +71,12 @@ export function BrowsePageShell({
 
   return (
     <Stack
+      className="hide-vertical-scrollbar"
       gap="md"
       style={{
         minWidth: 0,
         // fill: 高度钉在 Main 内容区; 纵向仍可滚动, 避免 chrome 过高时把分页裁掉.
-        ...(fill
-          ? { height: APP_SHELL_MAIN_HEIGHT, overflowY: "auto", overflowX: "hidden" }
-          : undefined),
+        ...(fill ? { height: APP_SHELL_MAIN_HEIGHT, minHeight: 0, overflow: "hidden" } : undefined),
       }}
     >
       <Box
