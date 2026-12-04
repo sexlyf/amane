@@ -425,18 +425,16 @@ function ActorsIndexPage() {
             pageSizeKey="actorsList"
             onPageSizeChanged={() => void navigate({ search: (prev) => ({ ...prev, page: 1 }) })}
           />
-          {!isList && (
-            <HintedActionIcon
-              size={36}
-              variant="subtle"
-              color="red"
-              label="清空无关联演员"
-              disabled={emptyActorCleanupPending}
-              onClick={() => void clearUnassociatedActors()}
-            >
-              <IconTrash size={16} />
-            </HintedActionIcon>
-          )}
+          <HintedActionIcon
+            size={36}
+            variant="subtle"
+            color="red"
+            label="清空无关联演员"
+            disabled={emptyActorCleanupPending}
+            onClick={() => void clearUnassociatedActors()}
+          >
+            <IconTrash size={16} />
+          </HintedActionIcon>
         </>
       }
       filterPanel={

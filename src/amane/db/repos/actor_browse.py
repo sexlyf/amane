@@ -153,11 +153,17 @@ async def browse_actors(
         base = base.where(f)
     total = (await session.exec(select(count()).select_from(base.subquery()))).one() or 0
 
-    count_expr = count(col(MetadataActor.metadata_id))
+    # 用相关子查询作为关联数量, 避免把分页排序依赖于外连接聚合分组.
+    # 同一个表达式既用于排序也用于返回 count, 确保两者口径一致.
+    count_expr = (
+        select(func.count())
+        .select_from(MetadataActor)
+        .where(col(MetadataActor.actor_id) == col(Actor.id))
+        .correlate(Actor)
+        .scalar_subquery()
+    )
     stmt = (
         select(Actor, count_expr)
-        .outerjoin(MetadataActor, col(MetadataActor.actor_id) == col(Actor.id))
-        .group_by(col(Actor.id))
         .order_by(_actor_primary_order(params.sort_by, params.order, count_expr=count_expr), col(Actor.id).asc())
         .offset(params.offset)
         .limit(params.limit)
