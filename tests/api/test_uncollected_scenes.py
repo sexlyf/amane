@@ -346,11 +346,12 @@ async def test_uncollected_search_uses_performer_id_field_not_general_query(monk
         AppRuntime,
         SimpleNamespace(
             config=SimpleNamespace(
-            hot=SimpleNamespace(
-                scraping=SimpleNamespace(
-                    site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
-                ),
-                network=SimpleNamespace(proxy=None),
+                hot=SimpleNamespace(
+                    scraping=SimpleNamespace(
+                        site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
+                    ),
+                    network=SimpleNamespace(proxy=None),
+                )
             )
         ),
     )
