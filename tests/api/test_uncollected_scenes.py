@@ -469,30 +469,28 @@ def test_uncollected_performer_facets_only_include_female_profiles() -> None:
     assert _female_performer_facets(names, profiles) == ["Female", "Trans Woman"]
 
 
-def test_scene_cover_uses_graphql_images_and_ignores_proxy_image_fields() -> None:
+def test_scene_cover_prefers_graphql_images_then_uses_rest_cover_fields() -> None:
     assert (
         _scene_cover_image(
             {
-                "image": "https://cdn-image.gtflixtv.com/proxy.jpg",
-                "background": "https://cdn-image.gtflixtv.com/background.jpg",
+                "image": "https://cdn-image.example/proxy.jpg",
                 "images": [{"url": "https://images.example.com/original.jpg"}],
             }
         )
         == "https://images.example.com/original.jpg"
     )
-
-
-def test_scene_cover_does_not_fall_back_to_rest_proxy_image() -> None:
     assert (
-        _scene_cover_image(
-            {
-                "image": "https://cdn-image.gtflixtv.com/proxy.jpg",
-                "background": "https://cdn-image.gtflixtv.com/background.jpg",
-            }
-        )
-        is None
+        _scene_cover_image({"image": "https://images.example.com/rest-image.jpg"})
+        == "https://images.example.com/rest-image.jpg"
     )
-
+    assert (
+        _scene_cover_image({"poster_image": "https://images.example.com/poster.jpg"})
+        == "https://images.example.com/poster.jpg"
+    )
+    assert (
+        _scene_cover_image({"posters": [{"url": "https://images.example.com/posters.jpg"}]})
+        == "https://images.example.com/posters.jpg"
+    )
 
 @pytest.mark.asyncio
 async def test_scene_graphql_details_request_original_images_field() -> None:
