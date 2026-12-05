@@ -21,6 +21,7 @@
 | **Manage** | `/libraries/$libraryId` | `routes/libraries.$libraryId.tsx` | `components/library/` (文件表与扫描 / 整理入口) |
 | **Manage** | `/plugins` | `routes/plugins.tsx` | `components/plugins/`, `components/path-picker/` |
 | **Manage** | `/uncollected-scenes` | `routes/uncollected-scenes.tsx` | `components/media/facet-badge.tsx`, `components/media/poster-grid.tsx` |
+| **Manage** | `/strm-sync-tasks` | `routes/strm-sync-tasks.tsx` | `components/path-picker/` (源目录多选与目标目录单选) |
 | **Manage** | `/feeds/sources` | `routes/feeds.sources.tsx` | `components/feeds/feed-sources-table.tsx`, `lib/feeds/opml.ts` |
 | **Ops** | `/tasks` | `routes/tasks.tsx` | `components/task/task-tree.tsx`, `lib/task/` |
 | **Ops** | `/schedules` | `routes/schedules.tsx` | `components/cron-picker/`, `lib/cron.ts` |
