@@ -8,6 +8,7 @@ from ..models.strm_sync import (
     StrmSyncTaskResponse,
 )
 from ..support.path_validation import validate_directory_path
+from ...scheduler.strm_sync import StrmSyncError
 
 router = APIRouter(prefix="/strm-sync", tags=["strm-sync"])
 
@@ -35,8 +36,10 @@ async def create_strm_sync_task(req: StrmSyncTaskInput, runtime: RuntimeDep) -> 
             quiet_time=req.quiet_time,
             mode=req.mode,
         )
+    except StrmSyncError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "params": exc.params}) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail={"code": "directory_validation_failed"}) from exc
 
 
 @router.patch("/tasks/{task_id}", response_model=StrmSyncTaskResponse)
@@ -85,8 +88,10 @@ async def run_strm_sync_task(task_id: str, runtime: RuntimeDep) -> Response:
         await service.run_now(task_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="STRM 同步任务不存在") from None
-    except RuntimeError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except StrmSyncError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code, "params": exc.params}) from exc
+    except RuntimeError:
+        raise HTTPException(status_code=400, detail={"code": "unexpected_failure"}) from None
     return Response(status_code=202)
 
 
