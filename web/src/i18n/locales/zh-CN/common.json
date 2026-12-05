@@ -195,6 +195,7 @@
     "quietTime": "静默时间",
     "quietTimeDescription": "收到源目录变化通知后，从最后一次通知开始计算静默时间",
     "quietTimePlaceholder": "例如 30s",
+    "quietTimeTooShort": "静默时间至少需要 2 个字符，例如 30s、2m 或 1h",
     "executionMode": "执行方式",
     "manual": "手动",
     "auto": "自动",
