@@ -29,7 +29,6 @@ import { notifications } from "@mantine/notifications";
 import { APP_SHELL_MAIN_HEIGHT } from "@/components/layout/app-shell-metrics";
 import { FileBrowser } from "@/components/path-picker/file-browser";
 import { PathPicker } from "@/components/path-picker/path-picker";
-import { extractErrorMessage } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api-token";
 import { confirm } from "@/lib/confirm";
 
@@ -295,7 +294,8 @@ function StrmSyncTasksPage() {
       if (Array.isArray(detail)) return t("strmSync.errors.validation_failed");
       if (typeof detail === "string") return t("strmSync.errors.request_failed");
     }
-    return extractErrorMessage(err, fallback);
+    if (err instanceof Error) return t("strmSync.errors.request_failed");
+    return fallback;
   };
   const { ref, height } = useElementSize();
   const [form, setForm] = useState<TaskForm>(EMPTY_FORM);
