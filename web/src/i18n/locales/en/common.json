@@ -244,7 +244,8 @@
       "directory_validation_failed": "The directory path is invalid or inaccessible. Check the path and directory permissions",
       "validation_failed": "The submitted information is invalid. Check the task name, source and target directories, quiet period, and execution mode",
       "request_failed": "The request failed. Check the input and service status",
-      "unknown": "The task encountered an error. Check the service logs"
+      "unknown": "The task encountered an error. Check the service logs",
+      "legacy_failure": "This task has an older saved error that cannot be translated. Run it again to receive a localized error message"
     }
   }
 }
