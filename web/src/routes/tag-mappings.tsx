@@ -144,6 +144,42 @@ function TagMappingsPage() {
       ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["tag-mappings"] }),
   });
+  const deleteOne = useMutation({
+    mutationFn: (original: string) =>
+      request<{ deleted: boolean }>(
+        `/api/tag-mappings/${encodeURIComponent(original)}?type=${mappingType}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: (_result, original) => {
+      setEdits((old) => {
+        const next = { ...old };
+        delete next[original];
+        return next;
+      });
+      setSelected((old) => old.filter((value) => value !== original));
+      void qc.invalidateQueries({ queryKey: ["tag-mappings"] });
+    },
+    onError: (error) => setSuggestError(String(error)),
+  });
+  const deleteSelected = useMutation({
+    mutationFn: (originals: string[]) =>
+      request<{ deleted: number }>("/api/tag-mappings/batch", {
+        method: "DELETE",
+        body: JSON.stringify({ originals, type: mappingType }),
+      }),
+    onSuccess: (result, originals) => {
+      setEdits((old) => {
+        const next = { ...old };
+        for (const original of originals) delete next[original];
+        return next;
+      });
+      setSelected([]);
+      selectionAnchor.current = null;
+      setSuggestError(`批量删除完成：删除 ${result.deleted} 条映射记录；仍被影片使用的项目会重新进入待映射列表`);
+      void qc.invalidateQueries({ queryKey: ["tag-mappings"] });
+    },
+    onError: (error) => setSuggestError(String(error)),
+  });
 
   async function batchConfirmSelected() {
     const targets = selected.filter((original) =>
@@ -422,6 +458,20 @@ function TagMappingsPage() {
         >
           批量清空
         </Button>
+        <Button
+          size="xs"
+          color="red"
+          variant="light"
+          disabled={!selected.length || deleteSelected.isPending}
+          loading={deleteSelected.isPending}
+          onClick={() => {
+            if (window.confirm(`确定删除当前类别下选中的 ${selected.length} 条映射记录吗？仍被影片使用的项目会重新生成待映射记录。`)) {
+              deleteSelected.mutate([...selected]);
+            }
+          }}
+        >
+          批量删除
+        </Button>
         <Text size="xs" c="dimmed">
           已选择 {selected.length} 项
         </Text>
@@ -587,6 +637,19 @@ function TagMappingsPage() {
                         </span>
                       </Tooltip>
                     )}
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      color="red"
+                      loading={deleteOne.isPending}
+                      onClick={() => {
+                        if (window.confirm(`确定删除“${entry.original}”这条映射记录吗？仍被影片使用时会重新生成待映射记录。`)) {
+                          deleteOne.mutate(entry.original);
+                        }
+                      }}
+                    >
+                      删除
+                    </Button>
                   </Group>
                 </Table.Td>
               </Table.Tr>
