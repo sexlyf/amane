@@ -254,7 +254,19 @@ class StrmSyncService:
                 return
             await asyncio.sleep(parse_quiet_time(task["quiet_time"]))
             paths = self._pending.pop(task_id, set())
-            files = [Path(path) for path in paths if Path(path).is_file()]
+            last = task.get("last_file_timestamp")
+            try:
+                last_minute = int(datetime.fromisoformat(last).timestamp() // 60) if last else None
+            except ValueError:
+                last_minute = None
+            files: list[Path] = []
+            for raw_path in paths:
+                path = Path(raw_path)
+                try:
+                    if path.is_file() and (last_minute is None or _minute_key(path) >= last_minute):
+                        files.append(path)
+                except OSError:
+                    continue
             await self._enqueue_run(task_id, files)
         except asyncio.CancelledError:
             raise
@@ -281,7 +293,9 @@ class StrmSyncService:
             for minute, group in sorted(groups.items())
         ]
         if not batches:
-            # 无待同步文件也算一次成功的空运行，可清除旧错误，但不改变时间戳。
+            # 空运行不打断该任务已经排队或正在执行的批次。
+            if task["status"] in {"queued", "running"}:
+                return
             task["error"] = None
             task["status"] = "idle"
             self._persist()
@@ -312,6 +326,10 @@ class StrmSyncService:
             except Exception as exc:
                 # 当前任务的后续批次全部取消；其它任务的队列顺序不变。
                 self._queue = deque(queued for queued in self._queue if queued["task_id"] != job["task_id"])
+                pending_debounce = self._debounce.pop(job["task_id"], None)
+                if pending_debounce is not None:
+                    pending_debounce.cancel()
+                self._pending.pop(job["task_id"], None)
                 task["error"] = str(exc) or type(exc).__name__
                 task["auto_enabled"] = False
                 task["status"] = "failed"
@@ -383,8 +401,7 @@ class StrmSyncService:
             for root in task["source_paths"]:
                 path = Path(root)
                 if not path.is_dir():
-                    logger.warning("STRM sync source directory unavailable", task_id=task["id"], path=root)
-                    continue
+                    raise RuntimeError(f"源目录不存在或不可访问: {root}")
                 watches.append(observer.schedule(handler, str(path), recursive=False))
             self._watches[task["id"]] = watches
         except Exception:
