@@ -22,7 +22,7 @@ if os.name == "nt":
 logger = structlog.get_logger()
 
 
-class StrmSyncError(RuntimeError):
+class StrmSyncError(ValueError):
     """Stable, translatable error raised by the STRM sync service."""
 
     def __init__(self, code: str, **params: str):
