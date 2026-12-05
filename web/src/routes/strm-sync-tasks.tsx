@@ -75,8 +75,8 @@ const CARD_GAP = 8;
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? response.statusText);
+    const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new Error(extractErrorMessage({ detail: body?.detail }, response.statusText));
   }
   if (response.status === 204 || response.status === 202) return undefined as T;
   return (await response.json()) as T;
