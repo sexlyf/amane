@@ -741,10 +741,87 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
         full_update=True,
     )
 
-    assert result == (0, 1, 1, 0, ["https://img.example/old.jpg"])
+    assert result == (0, 1, 0, 0, ["https://img.example/old.jpg"])
     assert existing_item.title == "New title"
     assert existing_item.date == "2026-12-04"
     assert existing_item.studio == "New studio"
     assert existing_item.performers == [{"name": "New performer", "official_gender": "female"}]
     assert existing_item.image_url == "https://img.example/new.jpg"
     assert session.added == [existing_item]
+
+@pytest.mark.asyncio
+async def test_full_actor_build_skips_scene_uuid_already_in_local_metadata() -> None:
+    existing_item = SimpleNamespace(
+        theporndb_uuid="scene-1",
+        title="Old title",
+        date="2020-01-01",
+        studio="Old studio",
+        performers=[{"name": "Old performer", "official_gender": None}],
+        image_url="https://img.example/old.jpg",
+    )
+
+    class FakeResult:
+        def __init__(self, values: list[Any]) -> None:
+            self.values = values
+
+        def all(self) -> list[Any]:
+            return self.values
+
+    class FakeSession:
+        def __init__(self) -> None:
+            self.exec_calls = 0
+            self.added: list[Any] = []
+
+        async def __aenter__(self) -> FakeSession:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+        async def connection(self) -> FakeSession:
+            return self
+
+        async def exec_driver_sql(self, _statement: str) -> None:
+            return None
+
+        async def exec(self, _statement: Any) -> FakeResult:
+            self.exec_calls += 1
+            if self.exec_calls == 1:
+                return FakeResult(["scene-1"])
+            return FakeResult(["scene-1"])
+
+        def add(self, instance: Any) -> None:
+            self.added.append(instance)
+
+        async def commit(self) -> None:
+            return None
+
+    class TestRepo(UncollectedScenesRepoMixin):
+        def __init__(self, session: FakeSession) -> None:
+            self.session = session
+
+        def _session(self) -> Any:
+            return self.session
+
+    session = FakeSession()
+    repo = TestRepo(session)
+    result = await repo.add_uncollected_scenes(
+        [
+            {
+                "theporndb_uuid": "scene-1",
+                "title": "New title",
+                "date": "2026-12-05",
+                "studio": "New studio",
+                "performers": [{"name": "New performer", "official_gender": "female"}],
+                "image_url": "https://img.example/new.jpg",
+            }
+        ],
+        full_update=True,
+    )
+
+    assert result == (0, 0, 0, 1, [])
+    assert session.exec_calls == 2
+    assert session.added == []
+    assert existing_item.title == "Old title"
+    assert existing_item.image_url == "https://img.example/old.jpg"
+
