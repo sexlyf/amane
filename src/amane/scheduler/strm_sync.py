@@ -171,6 +171,7 @@ class StrmSyncService:
             task = self._tasks.get(task_id)
             if task is None:
                 raise KeyError(task_id)
+            self._cancel_pending(task_id)
             task.update(
                 name=name.strip(),
                 source_paths=list(source_paths),
@@ -190,10 +191,7 @@ class StrmSyncService:
             if task_id not in self._tasks:
                 raise KeyError(task_id)
             self._unwatch_task(task_id)
-            debounce = self._debounce.pop(task_id, None)
-            if debounce is not None:
-                debounce.cancel()
-            self._pending.pop(task_id, None)
+            self._cancel_pending(task_id)
             self._queue = deque(job for job in self._queue if job["task_id"] != task_id)
             del self._tasks[task_id]
             self._persist()
@@ -204,6 +202,8 @@ class StrmSyncService:
             if task is None:
                 raise KeyError(task_id)
             task["auto_enabled"] = bool(enabled) and task["mode"] == "auto"
+            if not task["auto_enabled"]:
+                self._cancel_pending(task_id)
             self._unwatch_task(task_id)
             if self._is_auto_active(task):
                 self._watch_task(task)
@@ -254,6 +254,8 @@ class StrmSyncService:
             if task is None:
                 return
             await asyncio.sleep(parse_quiet_time(task["quiet_time"]))
+            if not self._is_auto_active(task):
+                return
             paths = self._pending.pop(task_id, set())
             last = task.get("last_file_timestamp")
             try:
@@ -326,10 +328,7 @@ class StrmSyncService:
             except Exception as exc:
                 # 当前任务的后续批次全部取消；其它任务的队列顺序不变。
                 self._queue = deque(queued for queued in self._queue if queued["task_id"] != job["task_id"])
-                pending_debounce = self._debounce.pop(job["task_id"], None)
-                if pending_debounce is not None:
-                    pending_debounce.cancel()
-                self._pending.pop(job["task_id"], None)
+                self._cancel_pending(job["task_id"])
                 task["error"] = str(exc) or type(exc).__name__
                 task["auto_enabled"] = False
                 task["status"] = "failed"
@@ -378,6 +377,12 @@ class StrmSyncService:
         failure = next((result for result in results if isinstance(result, BaseException)), None)
         if failure is not None:
             raise RuntimeError(f"批量复制失败: {failure}") from failure
+
+    def _cancel_pending(self, task_id: str) -> None:
+        debounce = self._debounce.pop(task_id, None)
+        if debounce is not None:
+            debounce.cancel()
+        self._pending.pop(task_id, None)
 
     def _is_auto_active(self, task: dict[str, Any]) -> bool:
         return task.get("mode") == "auto" and bool(task.get("auto_enabled"))
