@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from amane.scheduler.strm_sync import StrmSyncService, parse_quiet_time
+from amane.scheduler.strm_sync import StrmSyncError, StrmSyncService, parse_quiet_time
 
 
 def test_parse_quiet_time() -> None:
@@ -13,9 +13,11 @@ def test_parse_quiet_time() -> None:
     assert parse_quiet_time("1h") == 3600
     with pytest.raises(ValueError) as non_positive:
         parse_quiet_time("0s")
+    assert isinstance(non_positive.value, StrmSyncError)
     assert non_positive.value.code == "quiet_time_non_positive"
     with pytest.raises(ValueError) as invalid:
         parse_quiet_time("30")
+    assert isinstance(invalid.value, StrmSyncError)
     assert invalid.value.code == "quiet_time_invalid"
 
 
