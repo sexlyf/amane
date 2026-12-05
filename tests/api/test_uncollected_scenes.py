@@ -177,7 +177,11 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
     from amane.api.routes import theporndb_scenes
 
     candidates = [
-        {"id": "matched", "title": "Wanted title"},
+        {
+            "id": "matched",
+            "title": "Wanted title",
+            "site": {"name": "Studio X"},
+        },
         {"id": "rest-mismatch", "title": "Other title"},
     ]
     captured: dict[str, Any] = {}
@@ -222,11 +226,10 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
     assert result == {
         "items": [
             {"id": "matched", "studio": "Studio X"},
-            {"id": "mismatch", "studio": "Studio X"},
         ]
     }
     assert captured["params"] == {"orderBy": "most_relevant", "q": "Wanted title"}
-    assert [scene["id"] for scene in captured["scenes"]] == ["matched", "mismatch"]
+    assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
 
 
 @pytest.mark.asyncio
