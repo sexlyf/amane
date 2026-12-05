@@ -21,16 +21,26 @@ if os.name == "nt":
 
 logger = structlog.get_logger()
 
+
+class StrmSyncError(RuntimeError):
+    """Stable, translatable error raised by the STRM sync service."""
+
+    def __init__(self, code: str, **params: str):
+        self.code = code
+        self.params = params
+        super().__init__(code)
+
+
 _TIME_PATTERN = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smh])\s*$", re.IGNORECASE)
 
 
 def parse_quiet_time(value: str) -> float:
     match = _TIME_PATTERN.fullmatch(value)
     if match is None:
-        raise ValueError("静默时间格式无效，请使用秒、分钟或小时，例如 30s、2m、1h")
+        raise StrmSyncError("quiet_time_invalid")
     amount = float(match.group(1))
     if amount <= 0:
-        raise ValueError("静默时间必须大于 0")
+        raise StrmSyncError("quiet_time_non_positive")
     return amount * {"s": 1, "m": 60, "h": 3600}[match.group(2).casefold()]
 
 
@@ -147,6 +157,8 @@ class StrmSyncService:
             "auto_enabled": mode == "auto",
             "last_file_timestamp": None,
             "error": None,
+            "error_code": None,
+            "error_params": {},
             "status": "idle",
         }
         async with self._lock:
@@ -230,7 +242,7 @@ class StrmSyncService:
                         if last_minute is None or _minute_key(path) >= last_minute:
                             files.append(path)
             except OSError as exc:
-                raise RuntimeError(f"无法读取源目录 {root}: {exc}") from exc
+                raise StrmSyncError("source_read_failed", path=root) from exc
         await self._enqueue_run(task_id, files)
 
     def notify_file(self, task_id: str, path: str) -> None:
@@ -329,6 +341,12 @@ class StrmSyncService:
                 # 当前任务的后续批次全部取消；其它任务的队列顺序不变。
                 self._queue = deque(queued for queued in self._queue if queued["task_id"] != job["task_id"])
                 self._cancel_pending(job["task_id"])
+                if isinstance(exc, StrmSyncError):
+                    task["error_code"] = exc.code
+                    task["error_params"] = exc.params
+                else:
+                    task["error_code"] = "unexpected_failure"
+                    task["error_params"] = {}
                 task["error"] = str(exc) or type(exc).__name__
                 task["auto_enabled"] = False
                 task["status"] = "failed"
@@ -344,24 +362,26 @@ class StrmSyncService:
             if not remaining:
                 task["last_file_timestamp"] = _minute_iso(job["minute"])
                 task["error"] = None
+                task["error_code"] = None
+                task["error_params"] = {}
                 task["status"] = "queued" if any(queued["task_id"] == job["task_id"] for queued in self._queue) else "idle"
             self._persist()
 
     async def _copy_batch(self, task: dict[str, Any], files: list[str]) -> None:
         target = Path(task["target_path"])
         if not target.is_dir():
-            raise RuntimeError(f"目标目录不存在或不可访问: {target}")
+            raise StrmSyncError("target_directory_unavailable", path=str(target))
         destinations: dict[str, str] = {}
         sources: list[tuple[Path, Path]] = []
         for raw in files:
             source = Path(raw)
             if not source.is_file():
-                raise RuntimeError(f"源文件不存在: {source}")
+                raise StrmSyncError("source_file_missing", path=str(source))
             destination = target / source.name
             key = os.path.normcase(str(destination))
             previous = destinations.get(key)
             if previous is not None and previous != str(source):
-                raise RuntimeError(f"同一批次存在重名 STRM 文件: {Path(previous).name}")
+                raise StrmSyncError("duplicate_destination", name=Path(previous).name)
             destinations[key] = str(source)
             sources.append((source, destination))
 
@@ -369,14 +389,19 @@ class StrmSyncService:
 
         async def copy_one(source: Path, destination: Path) -> None:
             async with semaphore:
-                await asyncio.to_thread(shutil.copy2, source, destination)
+                try:
+                    await asyncio.to_thread(shutil.copy2, source, destination)
+                except OSError as exc:
+                    raise StrmSyncError("file_copy_failed", path=str(source)) from exc
 
         results = await asyncio.gather(
             *(copy_one(source, destination) for source, destination in sources), return_exceptions=True
         )
         failure = next((result for result in results if isinstance(result, BaseException)), None)
         if failure is not None:
-            raise RuntimeError(f"批量复制失败: {failure}") from failure
+            if isinstance(failure, StrmSyncError):
+                raise failure
+            raise StrmSyncError("file_copy_failed") from failure
 
     def _cancel_pending(self, task_id: str) -> None:
         debounce = self._debounce.pop(task_id, None)
@@ -407,7 +432,7 @@ class StrmSyncService:
             for root in task["source_paths"]:
                 path = Path(root)
                 if not path.is_dir():
-                    raise RuntimeError(f"源目录不存在或不可访问: {root}")
+                    raise StrmSyncError("source_directory_unavailable", path=root)
                 watches.append(observer.schedule(handler, str(path), recursive=False))
             self._watches[task["id"]] = watches
         except Exception:
@@ -419,6 +444,8 @@ class StrmSyncService:
                         logger.debug("failed to roll back STRM sync watch", task_id=task["id"], exc_info=True)
             logger.exception("failed to watch STRM sync task", task_id=task["id"])
             task["error"] = "无法启动源目录文件监听，请检查目录权限或监控资源限制"
+            task["error_code"] = "watch_start_failed"
+            task["error_params"] = {}
             task["auto_enabled"] = False
             task["status"] = "failed"
             self._persist()
