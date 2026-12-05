@@ -388,8 +388,6 @@ function StrmSyncTasksPage() {
           <FileBrowser
             initialPath="__roots__"
             selectionType="directory"
-            allowMultiple
-            selectDirectoryOnClick
             showPathInput
             onSelect={(paths) => {
               updateForm("sourcePaths", [...form.sourcePaths, ...paths]);
