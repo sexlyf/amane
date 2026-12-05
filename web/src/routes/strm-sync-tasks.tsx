@@ -165,8 +165,7 @@ function TaskCard({
     : task.error;
 
   return (
-    <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "flex-start" }}>
-      <Stack gap={6} style={{ width: "100%" }}>
+    <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "center" }}>
       <Box
         style={{
           display: "grid",
@@ -229,13 +228,16 @@ function TaskCard({
             </ActionIcon>
           </Tooltip>
         </Group>
-      </Box>
       {errorMessage && (
-        <Text size="sm" c="red" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+        <Text
+          size="sm"
+          c="red"
+          style={{ gridColumn: "1 / -1", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+        >
           {errorMessage}
         </Text>
       )}
-      </Stack>
+      </Box>
     </Paper>
   );
 }
@@ -419,7 +421,7 @@ function StrmSyncTasksPage() {
               height: `calc(${APP_SHELL_MAIN_HEIGHT} - 150px)`,
               minHeight: 140,
               overflowX: "auto",
-              overflowY: "hidden",
+              overflowY: "auto",
             }}
           >
             <Stack gap={CARD_GAP}>
