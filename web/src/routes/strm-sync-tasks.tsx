@@ -330,6 +330,10 @@ function StrmSyncTasksPage() {
       notifications.show({ color: "red", message: t("strmSync.requiredFields") });
       return;
     }
+    if (form.quietTime.trim().length < 2) {
+      notifications.show({ color: "red", message: t("strmSync.quietTimeTooShort") });
+      return;
+    }
     const body = {
       name,
       source_paths: [...form.sourcePaths],
