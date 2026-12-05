@@ -178,6 +178,8 @@ function TaskCard({
       case "validation_failed": return t("strmSync.errors.validation_failed", options);
       case "request_failed": return t("strmSync.errors.request_failed", options);
       case "legacy_failure": return t("strmSync.errors.legacy_failure", options);
+      case "service_unavailable": return t("strmSync.errors.service_unavailable", options);
+      case "task_not_found": return t("strmSync.errors.task_not_found", options);
       default: return t("strmSync.errors.unknown");
     }
   })();
@@ -284,6 +286,8 @@ function StrmSyncTasksPage() {
             case "directory_validation_failed": return t("strmSync.errors.directory_validation_failed", options);
             case "validation_failed": return t("strmSync.errors.validation_failed", options);
             case "request_failed": return t("strmSync.errors.request_failed", options);
+            case "service_unavailable": return t("strmSync.errors.service_unavailable", options);
+            case "task_not_found": return t("strmSync.errors.task_not_found", options);
             default: return t("strmSync.errors.unknown");
           }
         }
