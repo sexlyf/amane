@@ -137,13 +137,13 @@ function TaskCard({
                 <IconPlayerPlay size={17} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={t("common:actions.edit")}>
-              <ActionIcon variant="subtle" color="gray" size="lg" onClick={onEdit} aria-label={t("common:actions.edit")}>
+            <Tooltip label={t("actions.edit")}>
+              <ActionIcon variant="subtle" color="gray" size="lg" onClick={onEdit} aria-label={t("actions.edit")}>
                 <IconEdit size={17} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={t("common:actions.delete")}>
-              <ActionIcon variant="subtle" color="red" size="lg" onClick={onDelete} aria-label={t("common:actions.delete")}>
+            <Tooltip label={t("actions.delete")}>
+              <ActionIcon variant="subtle" color="red" size="lg" onClick={onDelete} aria-label={t("actions.delete")}>
                 <IconTrash size={17} />
               </ActionIcon>
             </Tooltip>
@@ -314,7 +314,7 @@ function StrmSyncTasksPage() {
                 {form.sourcePaths.map((path, index) => (
                   <Group key={index} wrap="nowrap" gap="xs">
                     <TextInput value={path} readOnly style={{ flex: 1, minWidth: 0 }} />
-                    <Tooltip label={t("common:actions.remove")}>
+                    <Tooltip label={t("actions.remove")}>
                       <ActionIcon
                         color="red"
                         variant="subtle"
@@ -324,7 +324,7 @@ function StrmSyncTasksPage() {
                             form.sourcePaths.filter((_, pathIndex) => pathIndex !== index),
                           )
                         }
-                        aria-label={t("common:actions.remove")}
+                        aria-label={t("actions.remove")}
                       >
                         <IconTrash size={16} />
                       </ActionIcon>
@@ -369,9 +369,9 @@ function StrmSyncTasksPage() {
 
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setFormOpen(false)}>
-              {t("common:actions.cancel")}
+              {t("actions.cancel")}
             </Button>
-            <Button onClick={saveTask}>{t("common:actions.save")}</Button>
+            <Button onClick={saveTask}>{t("actions.save")}</Button>
           </Group>
         </Stack>
       </Modal>
@@ -398,7 +398,7 @@ function StrmSyncTasksPage() {
         )}
         <Group justify="flex-end" mt="md">
           <Button variant="subtle" onClick={() => setSourcePickerOpen(false)}>
-            {t("common:actions.cancel")}
+            {t("actions.cancel")}
           </Button>
         </Group>
       </Modal>
@@ -415,10 +415,10 @@ function StrmSyncTasksPage() {
           <Divider />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDeleteTarget(null)}>
-              {t("common:actions.cancel")}
+              {t("actions.cancel")}
             </Button>
             <Button color="red" onClick={confirmDelete}>
-              {t("common:actions.delete")}
+              {t("actions.delete")}
             </Button>
           </Group>
         </Stack>
