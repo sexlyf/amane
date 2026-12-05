@@ -10404,6 +10404,184 @@ export const SrPresetSchema = {
     title: 'SrPreset'
 } as const;
 
+export const StrmSyncAutoRequestSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'StrmSyncAutoRequest'
+} as const;
+
+export const StrmSyncTaskInputSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            minLength: 1,
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode'
+    ],
+    title: 'StrmSyncTaskInput'
+} as const;
+
+export const StrmSyncTaskListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/StrmSyncTaskResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'StrmSyncTaskListResponse'
+} as const;
+
+export const StrmSyncTaskResponseSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        },
+        auto_enabled: {
+            type: 'boolean',
+            title: 'Auto Enabled'
+        },
+        last_file_timestamp: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last File Timestamp'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        error_code: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error Code'
+        },
+        error_params: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Error Params'
+        },
+        status: {
+            type: 'string',
+            enum: [
+                'idle',
+                'queued',
+                'running',
+                'failed'
+            ],
+            title: 'Status',
+            default: 'idle'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode',
+        'auto_enabled'
+    ],
+    title: 'StrmSyncTaskResponse'
+} as const;
+
 export const SuggestRequestSchema = {
     properties: {
         originals: {

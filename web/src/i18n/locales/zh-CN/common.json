@@ -58,7 +58,8 @@
       "browse": "浏览",
       "manage": "管理",
       "ops": "运行"
-    }
+    },
+    "strmSyncTasks": "STRM同步任务"
   },
   "defaults": {
     "set": "设为默认",
@@ -182,5 +183,61 @@
   "detail": {
     "commentSeek": "跳转到 {{time}}",
     "playbackUnavailable": "播放源不可用"
+  },
+  "strmSync": {
+    "title": "STRM同步任务",
+    "addTask": "添加任务",
+    "editTask": "编辑任务",
+    "taskName": "任务名称",
+    "sourceDirectory": "源目录",
+    "targetDirectory": "目标目录",
+    "lastScan": "最后扫描",
+    "quietTime": "静默时间",
+    "quietTimeDescription": "收到源目录变化通知后，从最后一次通知开始计算静默时间",
+    "quietTimePlaceholder": "例如 30s",
+    "quietTimeTooShort": "静默时间至少需要 2 个字符，例如 30s、2m 或 1h",
+    "executionMode": "执行方式",
+    "manual": "手动",
+    "auto": "自动",
+    "enabled": "启动",
+    "disabled": "禁止",
+    "enableAuto": "启用自动执行",
+    "disableAuto": "禁止自动执行",
+    "runNow": "执行",
+    "addSourceDirectory": "添加源目录",
+    "noSourceDirectory": "尚未添加源目录",
+    "chooseTargetDirectory": "选择目标目录",
+    "chooseSourceDirectories": "选择源目录（每次选择一个，可重复添加）",
+    "deleteTask": "删除任务",
+    "deleteConfirm": "确定删除任务「{{name}}」吗？",
+    "requiredFields": "请填写任务名称、源目录、目标目录和静默时间",
+    "emptyTitle": "暂无 STRM同步任务",
+    "emptyDescription": "点击右上角「添加任务」创建第一个同步任务",
+    "queued": "排队中",
+    "running": "运行中",
+    "taskSaved": "任务已保存",
+    "taskDeleted": "任务已删除",
+    "operationFailed": "操作失败",
+    "loadFailed": "加载 STRM 同步任务失败",
+    "pageInfo": "第 {{page}} / {{pageCount}} 页",
+    "errors": {
+      "quiet_time_invalid": "静默时间格式不正确，请使用秒、分钟或小时，例如 30s、2m、1h",
+      "quiet_time_non_positive": "静默时间必须大于 0",
+      "source_read_failed": "无法读取源目录：{{path}}",
+      "target_directory_unavailable": "目标目录不存在或不可访问：{{path}}",
+      "source_file_missing": "源文件不存在：{{path}}",
+      "duplicate_destination": "同一批次存在重名 STRM 文件：{{name}}",
+      "file_copy_failed": "复制 STRM 文件失败：{{path}}",
+      "source_directory_unavailable": "源目录不存在或不可访问：{{path}}",
+      "watch_start_failed": "无法启动源目录文件监听，请检查目录权限或监控资源限制",
+      "unexpected_failure": "任务执行时发生未预期的错误，请检查服务日志",
+      "directory_validation_failed": "目录路径无效或不可访问，请检查路径及目录权限",
+      "validation_failed": "提交的信息无效，请检查任务名称、源目录、目标目录、静默时间和执行方式",
+      "request_failed": "请求失败，请检查输入内容和服务状态",
+      "unknown": "任务发生错误，请检查服务日志",
+      "legacy_failure": "任务此前发生过错误，旧错误详情无法翻译。请重新执行任务以获取新的错误提示",
+      "service_unavailable": "STRM 同步服务尚未初始化，请稍后重试",
+      "task_not_found": "STRM 同步任务不存在，可能已被删除"
+    }
   }
 }

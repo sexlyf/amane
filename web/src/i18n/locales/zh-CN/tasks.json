@@ -149,7 +149,8 @@
     "queued": "排队中",
     "running": "运行中",
     "done": "已完成",
-    "failed": "失败"
+    "failed": "失败",
+    "idle": "空闲"
   },
   "submit": {
     "typeLabel": "任务类型",

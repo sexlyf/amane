@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from ..release import ReleaseChecker
     from ..scheduler.feeds import FeedService
     from ..scheduler.service import WatcherService
+    from ..scheduler.strm_sync import StrmSyncService
     from .proxy_failure_cache import ProxyFailureCache
 
 logger = structlog.get_logger()
@@ -231,6 +232,7 @@ class AppRuntime:
     proxy_failure_cache: ProxyFailureCache
     theporndb_search_images: TemporaryImageCache
     watcher_service: WatcherService | None = None
+    strm_sync_service: StrmSyncService | None = None
     feed_service: FeedService | None = None
     safe_dirs: list[Path] | None = field(default_factory=list)
     api_token: str | None = None

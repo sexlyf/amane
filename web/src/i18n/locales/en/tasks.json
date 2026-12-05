@@ -180,7 +180,8 @@
     "queued": "Queued",
     "running": "Running",
     "done": "Done",
-    "failed": "Failed"
+    "failed": "Failed",
+    "idle": "Idle"
   },
   "submit": {
     "toggle": "Submit Task",

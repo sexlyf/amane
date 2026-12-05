@@ -27,6 +27,7 @@ import { Route as PluginsRouteImport } from './routes/plugins'
 import { Route as SavedQueriesRouteImport } from './routes/saved-queries'
 import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StrmSyncTasksRouteImport } from './routes/strm-sync-tasks'
 import { Route as TagMappingsRouteImport } from './routes/tag-mappings'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as UncollectedScenesRouteImport } from './routes/uncollected-scenes'
@@ -134,6 +135,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StrmSyncTasksRoute = StrmSyncTasksRouteImport.update({
+  id: '/strm-sync-tasks',
+  path: '/strm-sync-tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TagMappingsRoute = TagMappingsRouteImport.update({
   id: '/tag-mappings',
   path: '/tag-mappings',
@@ -234,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/saved-queries': typeof SavedQueriesRouteWithChildren
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
+  '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/plugins': typeof PluginsRoute
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
+  '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
@@ -301,6 +309,7 @@ export interface FileRoutesById {
   '/saved-queries': typeof SavedQueriesRouteWithChildren
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
+  '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/saved-queries'
     | '/schedules'
     | '/settings'
+    | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
     | '/uncollected-scenes'
@@ -369,6 +379,7 @@ export interface FileRouteTypes {
     | '/plugins'
     | '/schedules'
     | '/settings'
+    | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
     | '/uncollected-scenes'
@@ -405,6 +416,7 @@ export interface FileRouteTypes {
     | '/saved-queries'
     | '/schedules'
     | '/settings'
+    | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
     | '/uncollected-scenes'
@@ -442,6 +454,7 @@ export interface RootRouteChildren {
   SavedQueriesRoute: typeof SavedQueriesRouteWithChildren
   SchedulesRoute: typeof SchedulesRoute
   SettingsRoute: typeof SettingsRoute
+  StrmSyncTasksRoute: typeof StrmSyncTasksRoute
   TagMappingsRoute: typeof TagMappingsRoute
   TasksRoute: typeof TasksRoute
   UncollectedScenesRoute: typeof UncollectedScenesRoute
@@ -573,6 +586,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/strm-sync-tasks': {
+      id: '/strm-sync-tasks'
+      path: '/strm-sync-tasks'
+      fullPath: '/strm-sync-tasks'
+      preLoaderRoute: typeof StrmSyncTasksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tag-mappings': {
@@ -789,6 +809,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavedQueriesRoute: SavedQueriesRouteWithChildren,
   SchedulesRoute: SchedulesRoute,
   SettingsRoute: SettingsRoute,
+  StrmSyncTasksRoute: StrmSyncTasksRoute,
   TagMappingsRoute: TagMappingsRoute,
   TasksRoute: TasksRoute,
   UncollectedScenesRoute: UncollectedScenesRoute,
