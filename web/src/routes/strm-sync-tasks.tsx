@@ -15,15 +15,10 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import {
-  IconEdit,
-  IconFolderPlus,
-  IconPlayerPlay,
-  IconTrash,
-} from "@tabler/icons-react";
+import { IconEdit, IconFolderPlus, IconPlayerPlay, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notifications } from "@mantine/notifications";
 import { APP_SHELL_MAIN_HEIGHT } from "@/components/layout/app-shell-metrics";
@@ -62,6 +57,8 @@ interface TaskForm {
   mode: ExecutionMode;
 }
 
+const EMPTY_TASKS: StrmSyncTask[] = [];
+
 const QUERY_KEY = ["strm-sync-tasks"] as const;
 const EMPTY_FORM: TaskForm = {
   name: "",
@@ -99,7 +96,8 @@ function pathSummary(path: string): string {
   if (/^[a-z]:$/i.test(parts[0])) {
     return parts.length > 1 ? `${parts[0]}\\${parts[1]}` : parts[0];
   }
-  if (normalized.startsWith("/")) return parts.length > 1 ? `/${parts[0]}/${parts[1]}` : `/${parts[0]}`;
+  if (normalized.startsWith("/"))
+    return parts.length > 1 ? `/${parts[0]}/${parts[1]}` : `/${parts[0]}`;
   return parts.slice(0, 2).join("\\");
 }
 
@@ -115,7 +113,8 @@ function formatFileTimestamp(value: string | null): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}/${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
@@ -152,39 +151,67 @@ function TaskCard({
   const { t } = useTranslation("common");
   const firstSource = task.source_paths[0] ?? "";
   const sourceValue = firstSource
-    ? pathSummary(firstSource) + (task.source_paths.length > 1 ? ` +${task.source_paths.length - 1}` : "")
+    ? pathSummary(firstSource) +
+      (task.source_paths.length > 1 ? ` +${task.source_paths.length - 1}` : "")
     : "—";
   const statusLabel =
-    task.status === "queued" ? t("strmSync.queued") : task.status === "running" ? t("strmSync.running") : null;
+    task.status === "queued"
+      ? t("strmSync.queued")
+      : task.status === "running"
+        ? t("strmSync.running")
+        : null;
   const errorMessage = (() => {
     if (!task.error_code) return task.error;
     const options = {
-      ...(task.error_params ?? {}),
+      ...task.error_params,
       defaultValue: task.error ?? t("strmSync.errors.unknown"),
     };
     switch (task.error_code) {
-      case "quiet_time_invalid": return t("strmSync.errors.quiet_time_invalid", options);
-      case "quiet_time_non_positive": return t("strmSync.errors.quiet_time_non_positive", options);
-      case "source_read_failed": return t("strmSync.errors.source_read_failed", options);
-      case "target_directory_unavailable": return t("strmSync.errors.target_directory_unavailable", options);
-      case "source_file_missing": return t("strmSync.errors.source_file_missing", options);
-      case "duplicate_destination": return t("strmSync.errors.duplicate_destination", options);
-      case "file_copy_failed": return t("strmSync.errors.file_copy_failed", options);
-      case "source_directory_unavailable": return t("strmSync.errors.source_directory_unavailable", options);
-      case "watch_start_failed": return t("strmSync.errors.watch_start_failed", options);
-      case "unexpected_failure": return t("strmSync.errors.unexpected_failure", options);
-      case "directory_validation_failed": return t("strmSync.errors.directory_validation_failed", options);
-      case "validation_failed": return t("strmSync.errors.validation_failed", options);
-      case "request_failed": return t("strmSync.errors.request_failed", options);
-      case "legacy_failure": return t("strmSync.errors.legacy_failure", options);
-      case "service_unavailable": return t("strmSync.errors.service_unavailable", options);
-      case "task_not_found": return t("strmSync.errors.task_not_found", options);
-      default: return t("strmSync.errors.unknown");
+      case "quiet_time_invalid":
+        return t("strmSync.errors.quiet_time_invalid", options);
+      case "quiet_time_non_positive":
+        return t("strmSync.errors.quiet_time_non_positive", options);
+      case "source_read_failed":
+        return t("strmSync.errors.source_read_failed", options);
+      case "target_directory_unavailable":
+        return t("strmSync.errors.target_directory_unavailable", options);
+      case "source_file_missing":
+        return t("strmSync.errors.source_file_missing", options);
+      case "duplicate_destination":
+        return t("strmSync.errors.duplicate_destination", options);
+      case "file_copy_failed":
+        return t("strmSync.errors.file_copy_failed", options);
+      case "source_directory_unavailable":
+        return t("strmSync.errors.source_directory_unavailable", options);
+      case "watch_start_failed":
+        return t("strmSync.errors.watch_start_failed", options);
+      case "unexpected_failure":
+        return t("strmSync.errors.unexpected_failure", options);
+      case "directory_validation_failed":
+        return t("strmSync.errors.directory_validation_failed", options);
+      case "validation_failed":
+        return t("strmSync.errors.validation_failed", options);
+      case "request_failed":
+        return t("strmSync.errors.request_failed", options);
+      case "legacy_failure":
+        return t("strmSync.errors.legacy_failure", options);
+      case "service_unavailable":
+        return t("strmSync.errors.service_unavailable", options);
+      case "task_not_found":
+        return t("strmSync.errors.task_not_found", options);
+      default:
+        return t("strmSync.errors.unknown");
     }
   })();
 
   return (
-    <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "center" }}>
+    <Paper
+      withBorder
+      radius="md"
+      px="sm"
+      py="xs"
+      style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "center" }}
+    >
       <Box
         style={{
           display: "grid",
@@ -207,16 +234,31 @@ function TaskCard({
           </Group>
           <Group gap={5} wrap="nowrap">
             {statusLabel && (
-              <Badge size="xs" variant="light" color={task.status === "running" ? "blue" : "yellow"}>
+              <Badge
+                size="xs"
+                variant="light"
+                color={task.status === "running" ? "blue" : "yellow"}
+              >
                 {statusLabel}
               </Badge>
             )}
           </Group>
         </Stack>
 
-        <Field label={t("strmSync.sourceDirectory")} value={sourceValue} title={task.source_paths.join("\n")} />
-        <Field label={t("strmSync.targetDirectory")} value={pathSummary(task.target_path)} title={task.target_path} />
-        <Field label={t("strmSync.lastScan")} value={formatFileTimestamp(task.last_file_timestamp)} />
+        <Field
+          label={t("strmSync.sourceDirectory")}
+          value={sourceValue}
+          title={task.source_paths.join("\n")}
+        />
+        <Field
+          label={t("strmSync.targetDirectory")}
+          value={pathSummary(task.target_path)}
+          title={task.target_path}
+        />
+        <Field
+          label={t("strmSync.lastScan")}
+          value={formatFileTimestamp(task.last_file_timestamp)}
+        />
         <Field label={t("strmSync.quietTime")} value={task.quiet_time} />
 
         <Group gap={4} wrap="nowrap" justify="center" align="center">
@@ -232,30 +274,51 @@ function TaskCard({
             </Button>
           </Tooltip>
           <Tooltip label={t("strmSync.runNow")}>
-            <ActionIcon variant="subtle" color="blue" size="lg" onClick={onRun} disabled={busy} aria-label={t("strmSync.runNow")}>
+            <ActionIcon
+              variant="subtle"
+              color="blue"
+              size="lg"
+              onClick={onRun}
+              disabled={busy}
+              aria-label={t("strmSync.runNow")}
+            >
               <IconPlayerPlay size={17} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label={t("actions.edit")}>
-            <ActionIcon variant="subtle" color="gray" size="lg" onClick={onEdit} disabled={busy} aria-label={t("actions.edit")}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="lg"
+              onClick={onEdit}
+              disabled={busy}
+              aria-label={t("actions.edit")}
+            >
               <IconEdit size={17} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label={t("actions.delete")}>
-            <ActionIcon variant="subtle" color="red" size="lg" onClick={onDelete} disabled={busy} aria-label={t("actions.delete")}>
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              size="lg"
+              onClick={onDelete}
+              disabled={busy}
+              aria-label={t("actions.delete")}
+            >
               <IconTrash size={17} />
             </ActionIcon>
           </Tooltip>
         </Group>
-      {errorMessage && (
-        <Text
-          size="sm"
-          c="red"
-          style={{ gridColumn: "1 / -1", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-        >
-          {errorMessage}
-        </Text>
-      )}
+        {errorMessage && (
+          <Text
+            size="sm"
+            c="red"
+            style={{ gridColumn: "1 / -1", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          >
+            {errorMessage}
+          </Text>
+        )}
       </Box>
     </Paper>
   );
@@ -270,24 +333,40 @@ function StrmSyncTasksPage() {
       if (detail && typeof detail === "object" && !Array.isArray(detail)) {
         const value = detail as { code?: unknown; params?: Record<string, string> };
         if (typeof value.code === "string") {
-          const options = { ...(value.params ?? {}), defaultValue: fallback };
+          const options = { ...value.params, defaultValue: fallback };
           switch (value.code) {
-            case "quiet_time_invalid": return t("strmSync.errors.quiet_time_invalid", options);
-            case "quiet_time_non_positive": return t("strmSync.errors.quiet_time_non_positive", options);
-            case "source_read_failed": return t("strmSync.errors.source_read_failed", options);
-            case "target_directory_unavailable": return t("strmSync.errors.target_directory_unavailable", options);
-            case "source_file_missing": return t("strmSync.errors.source_file_missing", options);
-            case "duplicate_destination": return t("strmSync.errors.duplicate_destination", options);
-            case "file_copy_failed": return t("strmSync.errors.file_copy_failed", options);
-            case "source_directory_unavailable": return t("strmSync.errors.source_directory_unavailable", options);
-            case "watch_start_failed": return t("strmSync.errors.watch_start_failed", options);
-            case "unexpected_failure": return t("strmSync.errors.unexpected_failure", options);
-            case "directory_validation_failed": return t("strmSync.errors.directory_validation_failed", options);
-            case "validation_failed": return t("strmSync.errors.validation_failed", options);
-            case "request_failed": return t("strmSync.errors.request_failed", options);
-            case "service_unavailable": return t("strmSync.errors.service_unavailable", options);
-            case "task_not_found": return t("strmSync.errors.task_not_found", options);
-            default: return t("strmSync.errors.unknown");
+            case "quiet_time_invalid":
+              return t("strmSync.errors.quiet_time_invalid", options);
+            case "quiet_time_non_positive":
+              return t("strmSync.errors.quiet_time_non_positive", options);
+            case "source_read_failed":
+              return t("strmSync.errors.source_read_failed", options);
+            case "target_directory_unavailable":
+              return t("strmSync.errors.target_directory_unavailable", options);
+            case "source_file_missing":
+              return t("strmSync.errors.source_file_missing", options);
+            case "duplicate_destination":
+              return t("strmSync.errors.duplicate_destination", options);
+            case "file_copy_failed":
+              return t("strmSync.errors.file_copy_failed", options);
+            case "source_directory_unavailable":
+              return t("strmSync.errors.source_directory_unavailable", options);
+            case "watch_start_failed":
+              return t("strmSync.errors.watch_start_failed", options);
+            case "unexpected_failure":
+              return t("strmSync.errors.unexpected_failure", options);
+            case "directory_validation_failed":
+              return t("strmSync.errors.directory_validation_failed", options);
+            case "validation_failed":
+              return t("strmSync.errors.validation_failed", options);
+            case "request_failed":
+              return t("strmSync.errors.request_failed", options);
+            case "service_unavailable":
+              return t("strmSync.errors.service_unavailable", options);
+            case "task_not_found":
+              return t("strmSync.errors.task_not_found", options);
+            default:
+              return t("strmSync.errors.unknown");
           }
         }
       }
@@ -309,33 +388,40 @@ function StrmSyncTasksPage() {
     queryFn: () => requestJson<{ items: StrmSyncTask[] }>("/api/strm-sync/tasks"),
     refetchInterval: 1000,
   });
-  const tasks = data?.items ?? [];
+  const tasks = data?.items ?? EMPTY_TASKS;
   const perPage = Math.max(1, Math.floor(((height || 400) + CARD_GAP) / (CARD_HEIGHT + CARD_GAP)));
   const pageCount = Math.max(1, Math.ceil(tasks.length / perPage));
-  const visibleTasks = useMemo(() => tasks.slice((page - 1) * perPage, page * perPage), [tasks, page, perPage]);
-
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  const currentPage = Math.min(page, pageCount);
+  const visibleTasks = useMemo(
+    () => tasks.slice((currentPage - 1) * perPage, currentPage * perPage),
+    [tasks, currentPage, perPage],
+  );
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
   const createMutation = useMutation({
-    mutationFn: (body: Omit<TaskForm, "sourcePaths" | "targetPath" | "quietTime"> & {
-      source_paths: string[];
-      target_path: string;
-      quiet_time: string;
-    }) => requestJson<StrmSyncTask>("/api/strm-sync/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
+    mutationFn: (
+      body: Omit<TaskForm, "sourcePaths" | "targetPath" | "quietTime"> & {
+        source_paths: string[];
+        target_path: string;
+        quiet_time: string;
+      },
+    ) =>
+      requestJson<StrmSyncTask>("/api/strm-sync/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => {
       setFormOpen(false);
       setPage(Math.ceil((tasks.length + 1) / perPage));
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskSaved") });
     },
-    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) =>
+      notifications.show({
+        color: "red",
+        message: apiErrorMessage(err, t("strmSync.operationFailed")),
+      }),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) =>
@@ -349,7 +435,11 @@ function StrmSyncTasksPage() {
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskSaved") });
     },
-    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) =>
+      notifications.show({
+        color: "red",
+        message: apiErrorMessage(err, t("strmSync.operationFailed")),
+      }),
   });
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -359,23 +449,42 @@ function StrmSyncTasksPage() {
         body: JSON.stringify({ enabled }),
       }),
     onSuccess: invalidate,
-    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) =>
+      notifications.show({
+        color: "red",
+        message: apiErrorMessage(err, t("strmSync.operationFailed")),
+      }),
   });
   const runMutation = useMutation({
-    mutationFn: (id: string) => requestJson<void>(`/api/strm-sync/tasks/${id}/run`, { method: "POST" }),
+    mutationFn: (id: string) =>
+      requestJson<void>(`/api/strm-sync/tasks/${id}/run`, { method: "POST" }),
     onSuccess: invalidate,
-    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) =>
+      notifications.show({
+        color: "red",
+        message: apiErrorMessage(err, t("strmSync.operationFailed")),
+      }),
   });
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => requestJson<void>(`/api/strm-sync/tasks/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) =>
+      requestJson<void>(`/api/strm-sync/tasks/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskDeleted") });
     },
-    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) =>
+      notifications.show({
+        color: "red",
+        message: apiErrorMessage(err, t("strmSync.operationFailed")),
+      }),
   });
 
-  const busy = createMutation.isPending || updateMutation.isPending || toggleMutation.isPending || runMutation.isPending || deleteMutation.isPending;
+  const busy =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    toggleMutation.isPending ||
+    runMutation.isPending ||
+    deleteMutation.isPending;
   const updateForm = <K extends keyof TaskForm>(key: K, value: TaskForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
@@ -397,7 +506,12 @@ function StrmSyncTasksPage() {
   };
   const saveTask = () => {
     const name = form.name.trim();
-    if (!name || form.sourcePaths.length === 0 || !form.targetPath.trim() || !form.quietTime.trim()) {
+    if (
+      !name ||
+      form.sourcePaths.length === 0 ||
+      !form.targetPath.trim() ||
+      !form.quietTime.trim()
+    ) {
       notifications.show({ color: "red", message: t("strmSync.requiredFields") });
       return;
     }
@@ -428,7 +542,9 @@ function StrmSyncTasksPage() {
   return (
     <Stack gap="sm" style={{ minHeight: 0 }}>
       <Group justify="space-between" align="center">
-        <Text fw={700} size="xl">{t("strmSync.title")}</Text>
+        <Text fw={700} size="xl">
+          {t("strmSync.title")}
+        </Text>
         <Button leftSection={<IconFolderPlus size={16} />} onClick={openCreate}>
           {t("strmSync.addTask")}
         </Button>
@@ -445,7 +561,9 @@ function StrmSyncTasksPage() {
           <Stack align="center" gap="xs">
             <IconFolderPlus size={32} stroke={1.4} color="var(--mantine-color-dimmed)" />
             <Text fw={500}>{t("strmSync.emptyTitle")}</Text>
-            <Text size="sm" c="dimmed" ta="center">{t("strmSync.emptyDescription")}</Text>
+            <Text size="sm" c="dimmed" ta="center">
+              {t("strmSync.emptyDescription")}
+            </Text>
           </Stack>
         </Paper>
       ) : (
@@ -465,7 +583,9 @@ function StrmSyncTasksPage() {
                   key={task.id}
                   task={task}
                   busy={busy}
-                  onToggleAuto={() => toggleMutation.mutate({ id: task.id, enabled: !task.auto_enabled })}
+                  onToggleAuto={() =>
+                    toggleMutation.mutate({ id: task.id, enabled: !task.auto_enabled })
+                  }
                   onRun={() => runMutation.mutate(task.id)}
                   onEdit={() => openEdit(task)}
                   onDelete={() => void deleteTask(task)}
@@ -475,8 +595,10 @@ function StrmSyncTasksPage() {
           </Box>
           {tasks.length > 0 && (
             <Group justify="center" align="center">
-              <Text size="xs" c="dimmed">{t("strmSync.pageInfo", { page, pageCount })}</Text>
-              <Pagination value={page} onChange={setPage} total={pageCount} size="sm" />
+              <Text size="xs" c="dimmed">
+                {t("strmSync.pageInfo", { page: currentPage, pageCount })}
+              </Text>
+              <Pagination value={currentPage} onChange={setPage} total={pageCount} size="sm" />
             </Group>
           )}
         </>
@@ -498,20 +620,39 @@ function StrmSyncTasksPage() {
           />
           <Stack gap="xs">
             <Group justify="space-between">
-              <Text size="sm" fw={500}>{t("strmSync.sourceDirectory")}</Text>
-              <Button size="xs" variant="light" leftSection={<IconFolderPlus size={15} />} onClick={() => setSourcePickerOpen(true)}>
+              <Text size="sm" fw={500}>
+                {t("strmSync.sourceDirectory")}
+              </Text>
+              <Button
+                size="xs"
+                variant="light"
+                leftSection={<IconFolderPlus size={15} />}
+                onClick={() => setSourcePickerOpen(true)}
+              >
                 {t("strmSync.addSourceDirectory")}
               </Button>
             </Group>
             {form.sourcePaths.length === 0 ? (
-              <Text size="sm" c="dimmed">{t("strmSync.noSourceDirectory")}</Text>
+              <Text size="sm" c="dimmed">
+                {t("strmSync.noSourceDirectory")}
+              </Text>
             ) : (
               <Stack gap={6}>
                 {form.sourcePaths.map((path, index) => (
                   <Group key={index} wrap="nowrap" gap="xs">
                     <TextInput value={path} readOnly style={{ flex: 1, minWidth: 0 }} />
                     <Tooltip label={t("actions.remove")}>
-                      <ActionIcon color="red" variant="subtle" onClick={() => updateForm("sourcePaths", form.sourcePaths.filter((_, i) => i !== index))} aria-label={t("actions.remove")}>
+                      <ActionIcon
+                        color="red"
+                        variant="subtle"
+                        onClick={() =>
+                          updateForm(
+                            "sourcePaths",
+                            form.sourcePaths.filter((_, i) => i !== index),
+                          )
+                        }
+                        aria-label={t("actions.remove")}
+                      >
                         <IconTrash size={16} />
                       </ActionIcon>
                     </Tooltip>
@@ -536,7 +677,9 @@ function StrmSyncTasksPage() {
             required
           />
           <Box>
-            <Text size="sm" fw={500} mb={6}>{t("strmSync.executionMode")}</Text>
+            <Text size="sm" fw={500} mb={6}>
+              {t("strmSync.executionMode")}
+            </Text>
             <SegmentedControl
               fullWidth
               value={form.mode}
@@ -548,8 +691,15 @@ function StrmSyncTasksPage() {
             />
           </Box>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setFormOpen(false)}>{t("actions.cancel")}</Button>
-            <Button onClick={saveTask} loading={createMutation.isPending || updateMutation.isPending}>{t("actions.save")}</Button>
+            <Button variant="default" onClick={() => setFormOpen(false)}>
+              {t("actions.cancel")}
+            </Button>
+            <Button
+              onClick={saveTask}
+              loading={createMutation.isPending || updateMutation.isPending}
+            >
+              {t("actions.save")}
+            </Button>
           </Group>
         </Stack>
       </Modal>
@@ -574,7 +724,9 @@ function StrmSyncTasksPage() {
           />
         )}
         <Group justify="flex-end" mt="md">
-          <Button variant="subtle" onClick={() => setSourcePickerOpen(false)}>{t("actions.cancel")}</Button>
+          <Button variant="subtle" onClick={() => setSourcePickerOpen(false)}>
+            {t("actions.cancel")}
+          </Button>
         </Group>
       </Modal>
     </Stack>

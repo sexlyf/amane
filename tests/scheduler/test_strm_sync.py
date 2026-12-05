@@ -80,7 +80,6 @@ async def test_failed_run_disables_automatic_mode_and_keeps_error(tmp_path: Path
         await service.stop()
 
 
-
 @pytest.mark.asyncio
 async def test_files_are_grouped_by_full_minute_and_sorted_oldest_first(tmp_path: Path) -> None:
     source = tmp_path / "source"
@@ -173,7 +172,6 @@ async def test_failed_batch_skips_remaining_batches_but_keeps_other_tasks_runnin
         assert service._tasks[failed_task["id"]]["error_code"] == "unexpected_failure"
     finally:
         await service.stop()
-
 
 
 @pytest.mark.asyncio

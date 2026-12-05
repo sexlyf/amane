@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Response
 
+from ...scheduler.strm_sync import StrmSyncError
 from ..deps import RuntimeDep
 from ..models.strm_sync import (
     StrmSyncAutoRequest,
@@ -8,7 +9,6 @@ from ..models.strm_sync import (
     StrmSyncTaskResponse,
 )
 from ..support.path_validation import validate_directory_path
-from ...scheduler.strm_sync import StrmSyncError
 
 router = APIRouter(prefix="/strm-sync", tags=["strm-sync"])
 
@@ -43,9 +43,7 @@ async def create_strm_sync_task(req: StrmSyncTaskInput, runtime: RuntimeDep) -> 
 
 
 @router.patch("/tasks/{task_id}", response_model=StrmSyncTaskResponse)
-async def update_strm_sync_task(
-    task_id: str, req: StrmSyncTaskInput, runtime: RuntimeDep
-) -> StrmSyncTaskResponse:
+async def update_strm_sync_task(task_id: str, req: StrmSyncTaskInput, runtime: RuntimeDep) -> StrmSyncTaskResponse:
     service = runtime.strm_sync_service
     if service is None:
         raise HTTPException(status_code=503, detail={"code": "service_unavailable"})
@@ -69,9 +67,7 @@ async def update_strm_sync_task(
 
 
 @router.post("/tasks/{task_id}/auto", response_model=StrmSyncTaskResponse)
-async def set_strm_sync_auto(
-    task_id: str, req: StrmSyncAutoRequest, runtime: RuntimeDep
-) -> StrmSyncTaskResponse:
+async def set_strm_sync_auto(task_id: str, req: StrmSyncAutoRequest, runtime: RuntimeDep) -> StrmSyncTaskResponse:
     service = runtime.strm_sync_service
     if service is None:
         raise HTTPException(status_code=503, detail={"code": "service_unavailable"})

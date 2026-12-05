@@ -49,8 +49,11 @@ def _minute_key(path: Path) -> int:
 
 
 def _minute_iso(timestamp_minute: int) -> str:
-    return datetime.fromtimestamp(timestamp_minute * 60).astimezone().replace(second=0, microsecond=0).isoformat(
-        timespec="minutes"
+    return (
+        datetime.fromtimestamp(timestamp_minute * 60)
+        .astimezone()
+        .replace(second=0, microsecond=0)
+        .isoformat(timespec="minutes")
     )
 
 
@@ -112,7 +115,7 @@ class StrmSyncService:
                         item["error_code"] = "legacy_failure"
                         item["error_params"] = {}
                     self._tasks[item["id"]] = item
-            except (OSError, json.JSONDecodeError):
+            except OSError, json.JSONDecodeError:
                 logger.exception("failed to load STRM sync task store", path=str(self._store_path))
         self._worker = asyncio.create_task(self._worker_loop())
         for task in self._tasks.values():
@@ -240,12 +243,16 @@ class StrmSyncService:
         for root in task["source_paths"]:
             directory = Path(root)
             try:
-                for path in directory.iterdir():
-                    if path.is_file() and path.suffix.casefold() == ".strm":
-                        if last_minute is None or _minute_key(path) >= last_minute:
-                            files.append(path)
+                files.extend(
+                    path
+                    for path in directory.iterdir()
+                    if path.is_file()
+                    and path.suffix.casefold() == ".strm"
+                    and (last_minute is None or _minute_key(path) >= last_minute)
+                )
             except OSError as exc:
                 raise StrmSyncError("source_read_failed", path=root) from exc
+
         await self._enqueue_run(task_id, files)
 
     def notify_file(self, task_id: str, path: str) -> None:
@@ -359,15 +366,16 @@ class StrmSyncService:
                 continue
 
             remaining = any(
-                queued["task_id"] == job["task_id"] and queued["run_id"] == job["run_id"]
-                for queued in self._queue
+                queued["task_id"] == job["task_id"] and queued["run_id"] == job["run_id"] for queued in self._queue
             )
             if not remaining:
                 task["last_file_timestamp"] = _minute_iso(job["minute"])
                 task["error"] = None
                 task["error_code"] = None
                 task["error_params"] = {}
-                task["status"] = "queued" if any(queued["task_id"] == job["task_id"] for queued in self._queue) else "idle"
+                task["status"] = (
+                    "queued" if any(queued["task_id"] == job["task_id"] for queued in self._queue) else "idle"
+                )
             self._persist()
 
     async def _copy_batch(self, task: dict[str, Any], files: list[str]) -> None:
