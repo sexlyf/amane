@@ -245,7 +245,9 @@
       "validation_failed": "The submitted information is invalid. Check the task name, source and target directories, quiet period, and execution mode",
       "request_failed": "The request failed. Check the input and service status",
       "unknown": "The task encountered an error. Check the service logs",
-      "legacy_failure": "This task has an older saved error that cannot be translated. Run it again to receive a localized error message"
+      "legacy_failure": "This task has an older saved error that cannot be translated. Run it again to receive a localized error message",
+      "service_unavailable": "The STRM sync service is not initialized. Please try again later",
+      "task_not_found": "The STRM sync task does not exist; it may have been deleted"
     }
   }
 }
