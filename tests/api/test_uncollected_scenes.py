@@ -109,7 +109,6 @@ def test_manual_scene_matching_uses_only_filled_and_conditions() -> None:
     assert not _matches_manual_scene(scene, title="scene title", studio="Exact Studio", studio_id=12, date="2026-12-02")
 
 
-
 def test_scene_tags_are_names_only() -> None:
     assert _tag_names({"tags": [{"name": "Anal"}, {"name": "Creampie"}, "Amateur"]}) == [
         "Anal",
@@ -749,6 +748,7 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
     assert existing_item.image_url == "https://img.example/new.jpg"
     assert session.added == [existing_item]
 
+
 @pytest.mark.asyncio
 async def test_full_actor_build_skips_scene_uuid_already_in_local_metadata() -> None:
     existing_item = SimpleNamespace(
@@ -824,4 +824,3 @@ async def test_full_actor_build_skips_scene_uuid_already_in_local_metadata() -> 
     assert session.added == []
     assert existing_item.title == "Old title"
     assert existing_item.image_url == "https://img.example/old.jpg"
-
