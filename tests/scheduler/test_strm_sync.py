@@ -72,3 +72,97 @@ async def test_failed_run_disables_automatic_mode_and_keeps_error(tmp_path: Path
         assert state["last_file_timestamp"] is None
     finally:
         await service.stop()
+
+
+
+@pytest.mark.asyncio
+async def test_files_are_grouped_by_full_minute_and_sorted_oldest_first(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    same_minute_a = source / "A.strm"
+    same_minute_b = source / "B.strm"
+    next_minute = source / "C.strm"
+    for path in (same_minute_a, same_minute_b, next_minute):
+        path.write_text(path.name, encoding="utf-8")
+    base = 1_800_000_000
+    os.utime(same_minute_a, (base + 2, base + 2))
+    os.utime(same_minute_b, (base + 55, base + 55))
+    os.utime(next_minute, (base + 61, base + 61))
+
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    try:
+        task = await service.create_task(
+            name="minute groups",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="manual",
+        )
+        await service._enqueue_run(task["id"], [next_minute, same_minute_b, same_minute_a])
+        assert len(service._queue) == 2
+        assert service._queue[0]["minute"] < service._queue[1]["minute"]
+        assert len(service._queue[0]["files"]) == 2
+        assert len(service._queue[1]["files"]) == 1
+    finally:
+        await service.stop()
+
+
+@pytest.mark.asyncio
+async def test_failed_batch_skips_remaining_batches_but_keeps_other_tasks_running(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    first = source / "A-first.strm"
+    second = source / "A-second.strm"
+    other = source / "B-other.strm"
+    for path in (first, second, other):
+        path.write_text(path.name, encoding="utf-8")
+    base = 1_800_000_000
+    os.utime(first, (base, base))
+    os.utime(second, (base + 120, base + 120))
+    os.utime(other, (base + 60, base + 60))
+
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    calls: list[str] = []
+
+    async def fake_copy(task: dict, files: list[str]) -> None:
+        name = Path(files[0]).name
+        calls.append(name)
+        if name == first.name:
+            raise RuntimeError("expected batch failure")
+
+    service._copy_batch = fake_copy
+    try:
+        failed_task = await service.create_task(
+            name="will fail",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="manual",
+        )
+        other_task = await service.create_task(
+            name="other task",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="manual",
+        )
+        await service._enqueue_run(failed_task["id"], [first, second])
+        await service._enqueue_run(other_task["id"], [other])
+        for _ in range(100):
+            if (
+                service._tasks[failed_task["id"]]["status"] == "failed"
+                and service._tasks[other_task["id"]]["status"] == "idle"
+            ):
+                break
+            await asyncio.sleep(0.01)
+        assert calls == [first.name, other.name]
+        assert service._tasks[failed_task["id"]]["last_file_timestamp"] is None
+        assert service._tasks[failed_task["id"]]["error"] == "expected batch failure"
+    finally:
+        await service.stop()
