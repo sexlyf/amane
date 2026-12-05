@@ -29,6 +29,8 @@ interface FileBrowserProps {
   selectionType?: "file" | "directory" | "mixed";
   /** Show the path input field. */
   showPathInput?: boolean;
+  /** Select directory rows by clicking them instead of using checkboxes. */
+  selectDirectoryOnClick?: boolean;
 }
 
 export function FileBrowser({
@@ -37,6 +39,7 @@ export function FileBrowser({
   allowMultiple = false,
   selectionType = "mixed",
   showPathInput = true,
+  selectDirectoryOnClick = false,
 }: FileBrowserProps) {
   const { t } = useTranslation(["fileBrowser", "common"]);
   const [path, setPath] = useState(initialPath);
@@ -70,11 +73,23 @@ export function FileBrowser({
     return item.type === selectionType;
   };
 
+  const handleNavigateDirectory = (item: FileItem) => {
+    setPath(item.path);
+    setPathInputValue(item.path);
+    setBase(null);
+  };
+
   const handleItemClick = (item: FileItem) => {
     if (item.type === "directory") {
-      setPath(item.path);
-      setPathInputValue(item.path);
-      setBase(null);
+      if (selectDirectoryOnClick && isItemSelectable(item)) {
+        if (allowMultiple) {
+          handleToggleSelection(item.path);
+        } else {
+          setSelectedPaths(new Set([item.path]));
+        }
+      } else {
+        handleNavigateDirectory(item);
+      }
       return;
     }
     if (isItemSelectable(item)) {
@@ -369,7 +384,7 @@ export function FileBrowser({
                         cursor: disabled ? "not-allowed" : "pointer",
                       }}
                     >
-                      {allowMultiple && selectable && (
+                      {allowMultiple && selectable && !selectDirectoryOnClick && (
                         <Checkbox
                           checked={isSelected}
                           onChange={() => handleToggleSelection(item.path)}
@@ -402,13 +417,28 @@ export function FileBrowser({
                       >
                         {item.name}
                       </Text>
-                      {item.type === "directory" && (
-                        <IconChevronRight
-                          size={14}
-                          color="var(--mantine-color-dimmed)"
-                          style={{ flexShrink: 0 }}
-                        />
-                      )}
+                      {item.type === "directory" &&
+                        (selectDirectoryOnClick ? (
+                          <UnstyledButton
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleNavigateDirectory(item);
+                            }}
+                            aria-label={t("openDirectory", { name: item.name })}
+                            style={{ display: "flex", flexShrink: 0 }}
+                          >
+                            <IconChevronRight
+                              size={14}
+                              color="var(--mantine-color-dimmed)"
+                            />
+                          </UnstyledButton>
+                        ) : (
+                          <IconChevronRight
+                            size={14}
+                            color="var(--mantine-color-dimmed)"
+                            style={{ flexShrink: 0 }}
+                          />
+                        ))}
                     </UnstyledButton>
                   );
                 })
