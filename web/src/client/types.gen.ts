@@ -5486,6 +5486,108 @@ export type SrConfig = {
 export type SrPreset = 'realesr-photo-4x' | 'waifu-photo-2x';
 
 /**
+ * StrmSyncAutoRequest
+ */
+export type StrmSyncAutoRequest = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
+ * StrmSyncTaskInput
+ */
+export type StrmSyncTaskInput = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Source Paths
+     */
+    source_paths: Array<string>;
+    /**
+     * Target Path
+     */
+    target_path: string;
+    /**
+     * Quiet Time
+     */
+    quiet_time: string;
+    /**
+     * Mode
+     */
+    mode: 'manual' | 'auto';
+};
+
+/**
+ * StrmSyncTaskListResponse
+ */
+export type StrmSyncTaskListResponse = {
+    /**
+     * Items
+     */
+    items: Array<StrmSyncTaskResponse>;
+};
+
+/**
+ * StrmSyncTaskResponse
+ */
+export type StrmSyncTaskResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Source Paths
+     */
+    source_paths: Array<string>;
+    /**
+     * Target Path
+     */
+    target_path: string;
+    /**
+     * Quiet Time
+     */
+    quiet_time: string;
+    /**
+     * Mode
+     */
+    mode: 'manual' | 'auto';
+    /**
+     * Auto Enabled
+     */
+    auto_enabled: boolean;
+    /**
+     * Last File Timestamp
+     */
+    last_file_timestamp?: string | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Error Code
+     */
+    error_code?: string | null;
+    /**
+     * Error Params
+     */
+    error_params?: {
+        [key: string]: string;
+    };
+    /**
+     * Status
+     */
+    status?: 'idle' | 'queued' | 'running' | 'failed';
+};
+
+/**
  * SuggestRequest
  */
 export type SuggestRequest = {
@@ -9616,6 +9718,213 @@ export type TriggerScheduleResponses = {
 
 export type TriggerScheduleResponse = TriggerScheduleResponses[keyof TriggerScheduleResponses];
 
+export type SemanticStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/semantic/status';
+};
+
+export type SemanticStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: SemanticStatusResponse;
+};
+
+export type SemanticStatusResponse2 = SemanticStatusResponses[keyof SemanticStatusResponses];
+
+export type SemanticDiagnosticsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/semantic/diagnostics';
+};
+
+export type SemanticDiagnosticsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SemanticDiagnosticsResponse;
+};
+
+export type SemanticDiagnosticsResponse2 = SemanticDiagnosticsResponses[keyof SemanticDiagnosticsResponses];
+
+export type ReleaseSemanticData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/semantic/release';
+};
+
+export type ReleaseSemanticResponses = {
+    /**
+     * Successful Response
+     */
+    200: SemanticStatusResponse;
+};
+
+export type ReleaseSemanticResponse = ReleaseSemanticResponses[keyof ReleaseSemanticResponses];
+
+export type ListStrmSyncTasksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/strm-sync/tasks';
+};
+
+export type ListStrmSyncTasksResponses = {
+    /**
+     * Successful Response
+     */
+    200: StrmSyncTaskListResponse;
+};
+
+export type ListStrmSyncTasksResponse = ListStrmSyncTasksResponses[keyof ListStrmSyncTasksResponses];
+
+export type CreateStrmSyncTaskData = {
+    body: StrmSyncTaskInput;
+    path?: never;
+    query?: never;
+    url: '/api/strm-sync/tasks';
+};
+
+export type CreateStrmSyncTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateStrmSyncTaskError = CreateStrmSyncTaskErrors[keyof CreateStrmSyncTaskErrors];
+
+export type CreateStrmSyncTaskResponses = {
+    /**
+     * Successful Response
+     */
+    201: StrmSyncTaskResponse;
+};
+
+export type CreateStrmSyncTaskResponse = CreateStrmSyncTaskResponses[keyof CreateStrmSyncTaskResponses];
+
+export type DeleteStrmSyncTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/strm-sync/tasks/{task_id}';
+};
+
+export type DeleteStrmSyncTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteStrmSyncTaskError = DeleteStrmSyncTaskErrors[keyof DeleteStrmSyncTaskErrors];
+
+export type DeleteStrmSyncTaskResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteStrmSyncTaskResponse = DeleteStrmSyncTaskResponses[keyof DeleteStrmSyncTaskResponses];
+
+export type UpdateStrmSyncTaskData = {
+    body: StrmSyncTaskInput;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/strm-sync/tasks/{task_id}';
+};
+
+export type UpdateStrmSyncTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateStrmSyncTaskError = UpdateStrmSyncTaskErrors[keyof UpdateStrmSyncTaskErrors];
+
+export type UpdateStrmSyncTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: StrmSyncTaskResponse;
+};
+
+export type UpdateStrmSyncTaskResponse = UpdateStrmSyncTaskResponses[keyof UpdateStrmSyncTaskResponses];
+
+export type SetStrmSyncAutoData = {
+    body: StrmSyncAutoRequest;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/strm-sync/tasks/{task_id}/auto';
+};
+
+export type SetStrmSyncAutoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetStrmSyncAutoError = SetStrmSyncAutoErrors[keyof SetStrmSyncAutoErrors];
+
+export type SetStrmSyncAutoResponses = {
+    /**
+     * Successful Response
+     */
+    200: StrmSyncTaskResponse;
+};
+
+export type SetStrmSyncAutoResponse = SetStrmSyncAutoResponses[keyof SetStrmSyncAutoResponses];
+
+export type RunStrmSyncTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/strm-sync/tasks/{task_id}/run';
+};
+
+export type RunStrmSyncTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RunStrmSyncTaskError = RunStrmSyncTaskErrors[keyof RunStrmSyncTaskErrors];
+
+export type RunStrmSyncTaskResponses = {
+    /**
+     * Successful Response
+     */
+    202: unknown;
+};
+
 export type DesktopInfoData = {
     body?: never;
     path?: never;
@@ -11904,51 +12213,3 @@ export type GetSavedQueryResultResponses = {
 };
 
 export type GetSavedQueryResultResponse = GetSavedQueryResultResponses[keyof GetSavedQueryResultResponses];
-
-export type SemanticStatusData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/semantic/status';
-};
-
-export type SemanticStatusResponses = {
-    /**
-     * Successful Response
-     */
-    200: SemanticStatusResponse;
-};
-
-export type SemanticStatusResponse2 = SemanticStatusResponses[keyof SemanticStatusResponses];
-
-export type SemanticDiagnosticsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/semantic/diagnostics';
-};
-
-export type SemanticDiagnosticsResponses = {
-    /**
-     * Successful Response
-     */
-    200: SemanticDiagnosticsResponse;
-};
-
-export type SemanticDiagnosticsResponse2 = SemanticDiagnosticsResponses[keyof SemanticDiagnosticsResponses];
-
-export type ReleaseSemanticData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/semantic/release';
-};
-
-export type ReleaseSemanticResponses = {
-    /**
-     * Successful Response
-     */
-    200: SemanticStatusResponse;
-};
-
-export type ReleaseSemanticResponse = ReleaseSemanticResponses[keyof ReleaseSemanticResponses];

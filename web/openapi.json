@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Amane API",
-    "version": "0.31.3"
+    "version": "0.31.4"
   },
   "paths": {
     "/api/health": {
@@ -5515,6 +5515,307 @@
         }
       }
     },
+    "/api/semantic/status": {
+      "get": {
+        "tags": [
+          "semantic"
+        ],
+        "summary": "Semantic Status",
+        "operationId": "semantic_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/semantic/diagnostics": {
+      "get": {
+        "tags": [
+          "semantic"
+        ],
+        "summary": "Semantic Diagnostics",
+        "operationId": "semantic_diagnostics",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticDiagnosticsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/semantic/release": {
+      "post": {
+        "tags": [
+          "semantic"
+        ],
+        "summary": "Release Semantic",
+        "description": "释放内存里的向量索引与两个塔; 下次检索重新装载. 内存紧张时手动触发, 不影响库内向量.",
+        "operationId": "release_semantic",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strm-sync/tasks": {
+      "get": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "List Strm Sync Tasks",
+        "operationId": "list_strm_sync_tasks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrmSyncTaskListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "Create Strm Sync Task",
+        "operationId": "create_strm_sync_task",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrmSyncTaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrmSyncTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strm-sync/tasks/{task_id}": {
+      "patch": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "Update Strm Sync Task",
+        "operationId": "update_strm_sync_task",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrmSyncTaskInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrmSyncTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "Delete Strm Sync Task",
+        "operationId": "delete_strm_sync_task",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strm-sync/tasks/{task_id}/auto": {
+      "post": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "Set Strm Sync Auto",
+        "operationId": "set_strm_sync_auto",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrmSyncAutoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrmSyncTaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strm-sync/tasks/{task_id}/run": {
+      "post": {
+        "tags": [
+          "strm-sync"
+        ],
+        "summary": "Run Strm Sync Task",
+        "operationId": "run_strm_sync_task",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/desktop": {
       "get": {
         "tags": [
@@ -9212,70 +9513,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/semantic/status": {
-      "get": {
-        "tags": [
-          "semantic"
-        ],
-        "summary": "Semantic Status",
-        "operationId": "semantic_status",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SemanticStatusResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/semantic/diagnostics": {
-      "get": {
-        "tags": [
-          "semantic"
-        ],
-        "summary": "Semantic Diagnostics",
-        "operationId": "semantic_diagnostics",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SemanticDiagnosticsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/semantic/release": {
-      "post": {
-        "tags": [
-          "semantic"
-        ],
-        "summary": "Release Semantic",
-        "description": "释放内存里的向量索引与两个塔; 下次检索重新装载. 内存紧张时手动触发, 不影响库内向量.",
-        "operationId": "release_semantic",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SemanticStatusResponse"
                 }
               }
             }
@@ -19463,6 +19700,180 @@
           "waifu-photo-2x"
         ],
         "title": "SrPreset"
+      },
+      "StrmSyncAutoRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "StrmSyncAutoRequest"
+      },
+      "StrmSyncTaskInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "source_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Source Paths"
+          },
+          "target_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Path"
+          },
+          "quiet_time": {
+            "type": "string",
+            "title": "Quiet Time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "source_paths",
+          "target_path",
+          "quiet_time",
+          "mode"
+        ],
+        "title": "StrmSyncTaskInput"
+      },
+      "StrmSyncTaskListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StrmSyncTaskResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "StrmSyncTaskListResponse"
+      },
+      "StrmSyncTaskResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Paths"
+          },
+          "target_path": {
+            "type": "string",
+            "title": "Target Path"
+          },
+          "quiet_time": {
+            "type": "string",
+            "title": "Quiet Time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Mode"
+          },
+          "auto_enabled": {
+            "type": "boolean",
+            "title": "Auto Enabled"
+          },
+          "last_file_timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last File Timestamp"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Error Params"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "queued",
+              "running",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "idle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source_paths",
+          "target_path",
+          "quiet_time",
+          "mode",
+          "auto_enabled"
+        ],
+        "title": "StrmSyncTaskResponse"
       },
       "SuggestRequest": {
         "properties": {
