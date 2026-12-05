@@ -108,6 +108,9 @@ class StrmSyncService:
                     if not isinstance(item, dict) or not isinstance(item.get("id"), str):
                         continue
                     item["status"] = "idle"
+                    if item.get("error") and not item.get("error_code"):
+                        item["error_code"] = "legacy_failure"
+                        item["error_params"] = {}
                     self._tasks[item["id"]] = item
             except (OSError, json.JSONDecodeError):
                 logger.exception("failed to load STRM sync task store", path=str(self._store_path))
@@ -435,7 +438,7 @@ class StrmSyncService:
                     raise StrmSyncError("source_directory_unavailable", path=root)
                 watches.append(observer.schedule(handler, str(path), recursive=False))
             self._watches[task["id"]] = watches
-        except Exception:
+        except Exception as exc:
             if observer is not None:
                 for watch in watches:
                     try:
@@ -443,9 +446,13 @@ class StrmSyncService:
                     except Exception:
                         logger.debug("failed to roll back STRM sync watch", task_id=task["id"], exc_info=True)
             logger.exception("failed to watch STRM sync task", task_id=task["id"])
-            task["error"] = "无法启动源目录文件监听，请检查目录权限或监控资源限制"
-            task["error_code"] = "watch_start_failed"
-            task["error_params"] = {}
+            if isinstance(exc, StrmSyncError):
+                task["error_code"] = exc.code
+                task["error_params"] = exc.params
+            else:
+                task["error_code"] = "watch_start_failed"
+                task["error_params"] = {}
+            task["error"] = str(exc) or type(exc).__name__
             task["auto_enabled"] = False
             task["status"] = "failed"
             self._persist()
