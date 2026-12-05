@@ -58,7 +58,8 @@
       "browse": "Browse",
       "manage": "Manage",
       "ops": "Run"
-    }
+    },
+    "strmSyncTasks": "STRM sync tasks"
   },
   "defaults": {
     "set": "Set as default",
@@ -192,5 +193,36 @@
   "detail": {
     "commentSeek": "Seek to {{time}}",
     "playbackUnavailable": "Playback source unavailable"
+  },
+  "strmSync": {
+    "title": "STRM sync tasks",
+    "addTask": "Add task",
+    "editTask": "Edit task",
+    "taskName": "Task name",
+    "sourceDirectory": "Source directories",
+    "targetDirectory": "Target directory",
+    "lastScan": "Last scan",
+    "quietTime": "Quiet period",
+    "quietTimeDescription": "Starts counting after the latest source-directory change notification",
+    "quietTimePlaceholder": "e.g. 30s",
+    "executionMode": "Execution mode",
+    "manual": "Manual",
+    "auto": "Automatic",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enableAuto": "Enable automatic execution",
+    "disableAuto": "Disable automatic execution",
+    "runNow": "Run",
+    "addSourceDirectory": "Add source directory",
+    "noSourceDirectory": "No source directories added",
+    "chooseTargetDirectory": "Choose target directory",
+    "chooseSourceDirectories": "Choose source directories (multiple)",
+    "deleteTask": "Delete task",
+    "deleteConfirm": "Delete task “{{name}}”?",
+    "requiredFields": "Enter a task name, source directories, target directory, and quiet period",
+    "emptyTitle": "No STRM sync tasks",
+    "emptyDescription": "Select “Add task” in the upper-right corner to create one",
+    "prototypeNote": "This prototype validates the page layout and configuration flow; persistence, file watching, and synchronization will be connected next",
+    "runNotConnected": "This UI prototype is not connected to synchronization yet"
   }
 }
