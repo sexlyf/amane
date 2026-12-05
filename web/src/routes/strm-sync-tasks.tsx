@@ -50,6 +50,8 @@ interface StrmSyncTask {
   auto_enabled: boolean;
   last_file_timestamp: string | null;
   error: string | null;
+  error_code?: string | null;
+  error_params?: Record<string, string>;
   status: TaskStatus;
 }
 
@@ -72,11 +74,20 @@ const EMPTY_FORM: TaskForm = {
 const CARD_HEIGHT = 78;
 const CARD_GAP = 8;
 
+class StrmSyncApiError extends Error {
+  detail: unknown;
+
+  constructor(detail: unknown, fallback: string) {
+    super(fallback);
+    this.detail = detail;
+  }
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(extractErrorMessage({ detail: body?.detail }, response.statusText));
+    throw new StrmSyncApiError(body?.detail, response.statusText);
   }
   if (response.status === 204 || response.status === 202) return undefined as T;
   return (await response.json()) as T;
@@ -146,9 +157,16 @@ function TaskCard({
     : "—";
   const statusLabel =
     task.status === "queued" ? t("strmSync.queued") : task.status === "running" ? t("strmSync.running") : null;
+  const errorMessage = task.error_code
+    ? t(`strmSync.errors.${task.error_code}`, {
+        ...(task.error_params ?? {}),
+        defaultValue: task.error ?? t("strmSync.errors.unknown"),
+      })
+    : task.error;
 
   return (
-    <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "center" }}>
+    <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "flex-start" }}>
+      <Stack gap={6} style={{ width: "100%" }}>
       <Box
         style={{
           display: "grid",
@@ -174,13 +192,6 @@ function TaskCard({
               <Badge size="xs" variant="light" color={task.status === "running" ? "blue" : "yellow"}>
                 {statusLabel}
               </Badge>
-            )}
-            {task.error && (
-              <Tooltip label={task.error} multiline maw={600}>
-                <Text size="xs" c="red" lineClamp={1} style={{ minWidth: 0 }}>
-                  {task.error}
-                </Text>
-              </Tooltip>
             )}
           </Group>
         </Stack>
@@ -219,6 +230,12 @@ function TaskCard({
           </Tooltip>
         </Group>
       </Box>
+      {errorMessage && (
+        <Text size="sm" c="red" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {errorMessage}
+        </Text>
+      )}
+      </Stack>
     </Paper>
   );
 }
@@ -226,6 +243,23 @@ function TaskCard({
 function StrmSyncTasksPage() {
   const { t } = useTranslation(["common"]);
   const queryClient = useQueryClient();
+  const apiErrorMessage = (err: unknown, fallback: string): string => {
+    if (err instanceof StrmSyncApiError) {
+      const detail = err.detail;
+      if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+        const value = detail as { code?: unknown; params?: Record<string, string> };
+        if (typeof value.code === "string") {
+          return t(`strmSync.errors.${value.code}`, {
+            ...(value.params ?? {}),
+            defaultValue: fallback,
+          });
+        }
+      }
+      if (Array.isArray(detail)) return t("strmSync.errors.validation_failed");
+      if (typeof detail === "string") return t("strmSync.errors.request_failed");
+    }
+    return extractErrorMessage(err, fallback);
+  };
   const { ref, height } = useElementSize();
   const [form, setForm] = useState<TaskForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -264,7 +298,7 @@ function StrmSyncTasksPage() {
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskSaved") });
     },
-    onError: (err) => notifications.show({ color: "red", message: extractErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) =>
@@ -278,7 +312,7 @@ function StrmSyncTasksPage() {
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskSaved") });
     },
-    onError: (err) => notifications.show({ color: "red", message: extractErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
   });
   const toggleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -288,12 +322,12 @@ function StrmSyncTasksPage() {
         body: JSON.stringify({ enabled }),
       }),
     onSuccess: invalidate,
-    onError: (err) => notifications.show({ color: "red", message: extractErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
   });
   const runMutation = useMutation({
     mutationFn: (id: string) => requestJson<void>(`/api/strm-sync/tasks/${id}/run`, { method: "POST" }),
     onSuccess: invalidate,
-    onError: (err) => notifications.show({ color: "red", message: extractErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => requestJson<void>(`/api/strm-sync/tasks/${id}`, { method: "DELETE" }),
@@ -301,7 +335,7 @@ function StrmSyncTasksPage() {
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskDeleted") });
     },
-    onError: (err) => notifications.show({ color: "red", message: extractErrorMessage(err, t("strmSync.operationFailed")) }),
+    onError: (err) => notifications.show({ color: "red", message: apiErrorMessage(err, t("strmSync.operationFailed")) }),
   });
 
   const busy = createMutation.isPending || updateMutation.isPending || toggleMutation.isPending || runMutation.isPending || deleteMutation.isPending;
@@ -365,7 +399,7 @@ function StrmSyncTasksPage() {
 
       {isError && (
         <Alert color="red" title={t("strmSync.loadFailed")}>
-          {extractErrorMessage(error, t("strmSync.operationFailed"))}
+          {apiErrorMessage(error, t("strmSync.operationFailed"))}
         </Alert>
       )}
 
