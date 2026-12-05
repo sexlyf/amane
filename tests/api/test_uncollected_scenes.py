@@ -390,7 +390,12 @@ async def test_uncollected_search_trusts_official_filters_and_overrides_studio(m
 
     result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
 
-    assert result == {"items": [{"id": "matched"}]}
+    assert result == {
+        "items": [
+            {"id": "matched", "studio": "Studio X"},
+            {"id": "mismatch", "studio": "Studio X"},
+        ]
+    }
     assert captured["params"] == {
         "orderBy": "most_relevant",
         "performers[42]": "Canonical Performer",
@@ -400,7 +405,7 @@ async def test_uncollected_search_trusts_official_filters_and_overrides_studio(m
         "tag_and": "0",
     }
     assert "q" not in captured["params"]
-    assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
+    assert [scene["id"] for scene in captured["scenes"]] == ["matched", "mismatch"]
 
 
 @pytest.mark.asyncio
