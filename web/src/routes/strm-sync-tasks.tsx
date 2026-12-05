@@ -359,7 +359,7 @@ function StrmSyncTasksPage() {
             <SegmentedControl
               fullWidth
               value={form.mode}
-              onChange={(value) => updateForm("mode", value as ExecutionMode)}
+              onChange={(value) => updateForm("mode", value === "auto" ? "auto" : "manual")}
               data={[
                 { label: t("strmSync.manual"), value: "manual" },
                 { label: t("strmSync.auto"), value: "auto" },
