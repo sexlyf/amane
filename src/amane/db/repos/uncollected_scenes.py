@@ -137,7 +137,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                 if uuid in collected:
                     already_collected += 1
                 elif uuid in existing:
-                    already_listed += 1
                     if full_update:
                         existing_item = (
                             await session.exec(
@@ -155,6 +154,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                             existing_item.image_url = incoming_image_url
                             session.add(existing_item)
                             updated += 1
+                    else:
+                        already_listed += 1
                 else:
                     session.add(
                         UncollectedScene(
