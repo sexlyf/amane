@@ -58,7 +58,8 @@
       "browse": "浏览",
       "manage": "管理",
       "ops": "运行"
-    }
+    },
+    "strmSyncTasks": "STRM同步任务"
   },
   "defaults": {
     "set": "设为默认",
@@ -182,5 +183,36 @@
   "detail": {
     "commentSeek": "跳转到 {{time}}",
     "playbackUnavailable": "播放源不可用"
+  },
+  "strmSync": {
+    "title": "STRM同步任务",
+    "addTask": "添加任务",
+    "editTask": "编辑任务",
+    "taskName": "任务名称",
+    "sourceDirectory": "源目录",
+    "targetDirectory": "目标目录",
+    "lastScan": "最后扫描",
+    "quietTime": "静默时间",
+    "quietTimeDescription": "收到源目录变化通知后，从最后一次通知开始计算静默时间",
+    "quietTimePlaceholder": "例如 30s",
+    "executionMode": "执行方式",
+    "manual": "手动",
+    "auto": "自动",
+    "enabled": "启动",
+    "disabled": "禁止",
+    "enableAuto": "启用自动执行",
+    "disableAuto": "禁止自动执行",
+    "runNow": "执行",
+    "addSourceDirectory": "添加源目录",
+    "noSourceDirectory": "尚未添加源目录",
+    "chooseTargetDirectory": "选择目标目录",
+    "chooseSourceDirectories": "选择源目录（可多选）",
+    "deleteTask": "删除任务",
+    "deleteConfirm": "确定删除任务「{{name}}」吗？",
+    "requiredFields": "请填写任务名称、源目录、目标目录和静默时间",
+    "emptyTitle": "暂无 STRM同步任务",
+    "emptyDescription": "点击右上角「添加任务」创建第一个同步任务",
+    "prototypeNote": "当前先验证页面布局与配置交互；任务持久化、文件监听和同步执行将在后续接入",
+    "runNotConnected": "当前为界面原型，尚未接入实际同步执行"
   }
 }
