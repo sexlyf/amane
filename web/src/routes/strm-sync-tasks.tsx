@@ -4,7 +4,6 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Group,
   Modal,
   Pagination,
@@ -17,7 +16,6 @@ import {
 } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import {
-  IconAlertCircle,
   IconEdit,
   IconFolderPlus,
   IconPlayerPlay,
@@ -98,14 +96,16 @@ function formatFileTimestamp(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-CN", {
+  const parts = new Intl.DateTimeFormat("zh-CN", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
-  }).format(date).replace(/-/g, "/");
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}/${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
 function Field({ label, value, title }: { label: string; value: string; title?: string }) {
