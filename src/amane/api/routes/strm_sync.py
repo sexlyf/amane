@@ -62,8 +62,10 @@ async def update_strm_sync_task(
         )
     except KeyError:
         raise HTTPException(status_code=404, detail="STRM 同步任务不存在") from None
+    except StrmSyncError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "params": exc.params}) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail={"code": "directory_validation_failed"}) from exc
 
 
 @router.post("/tasks/{task_id}/auto", response_model=StrmSyncTaskResponse)
