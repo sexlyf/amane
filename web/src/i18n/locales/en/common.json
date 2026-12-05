@@ -205,6 +205,7 @@
     "quietTime": "Quiet period",
     "quietTimeDescription": "Starts counting after the latest source-directory change notification",
     "quietTimePlaceholder": "e.g. 30s",
+    "quietTimeTooShort": "Quiet period must be at least 2 characters, e.g. 30s, 2m, or 1h",
     "executionMode": "Execution mode",
     "manual": "Manual",
     "auto": "Automatic",
