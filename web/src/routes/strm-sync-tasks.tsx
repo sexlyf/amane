@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { notifications } from "@mantine/notifications";
 import { FileBrowser } from "@/components/path-picker/file-browser";
 import { PathPicker } from "@/components/path-picker/path-picker";
+import { APP_SHELL_MAIN_HEIGHT } from "@/components/layout/app-shell-metrics";
 import { apiFetch } from "@/lib/api-token";
 import { confirm } from "@/lib/confirm";
 import { extractErrorMessage } from "@/lib/api-error";
@@ -377,9 +378,10 @@ function StrmSyncTasksPage() {
           <Box
             ref={ref}
             style={{
-              height: "calc(100dvh - 300px)",
-              minHeight: 180,
-              overflow: "hidden",
+              height: `calc(${APP_SHELL_MAIN_HEIGHT} - 150px)`,
+              minHeight: 140,
+              overflowX: "auto",
+              overflowY: "hidden",
             }}
           >
             <Stack gap={CARD_GAP}>

@@ -25,6 +25,7 @@ HTTP 宿主与 DI 在 `app.py` / `deps.py` / `middleware.py` / `spa.py`; `routes
 | `comments` | `/comments` | 评论修改与删除; 新建经由 metadata |
 | `tasks` | `/tasks` | 队列 + `POST /batch`(操作既有) + `POST /batch/submit`(批量入队) + worker 暂停领队 + 终态 `record` |
 | `schedules` | `/schedules` | cron CRUD + trigger |
+| `strm-sync` | `/strm-sync` | STRM 同步任务 CRUD、自动监听开关与手动入队; 见 [strm-sync.md](strm-sync.md) |
 | `config` | `/config` | HotSettings + schema |
 | `plugins` | `/plugins` | 插件目录、安装 / 卸载 / 热扫描、配置 schema 与启用状态 |
 | `network` | `/network` | 刮削来源连通性探测 / 浏览器后端可用性 |
