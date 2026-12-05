@@ -54,7 +54,8 @@ class _SyncHandler(FileSystemEventHandler):
         self._service = service
         self._task_id = task_id
 
-    def _notify(self, path: str, is_directory: bool) -> None:
+    def _notify(self, path: str | bytes, is_directory: bool) -> None:
+        path = os.fsdecode(path)
         if is_directory or Path(path).suffix.casefold() != ".strm":
             return
         self._service.notify_file(self._task_id, path)
@@ -394,10 +395,11 @@ class StrmSyncService:
         return self._observer
 
     def _watch_task(self, task: dict[str, Any]) -> None:
+        watches: list[Any] = []
+        observer = None
         try:
             observer = self._ensure_observer()
             handler = _SyncHandler(self, task["id"])
-            watches = []
             for root in task["source_paths"]:
                 path = Path(root)
                 if not path.is_dir():
@@ -405,6 +407,12 @@ class StrmSyncService:
                 watches.append(observer.schedule(handler, str(path), recursive=False))
             self._watches[task["id"]] = watches
         except Exception:
+            if observer is not None:
+                for watch in watches:
+                    try:
+                        observer.unschedule(watch)
+                    except Exception:
+                        logger.debug("failed to roll back STRM sync watch", task_id=task["id"], exc_info=True)
             logger.exception("failed to watch STRM sync task", task_id=task["id"])
             task["error"] = "无法启动源目录文件监听，请检查目录权限或监控资源限制"
             task["auto_enabled"] = False

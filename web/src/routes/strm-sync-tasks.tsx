@@ -152,7 +152,7 @@ function TaskCard({
         style={{
           display: "grid",
           gridTemplateColumns:
-            "minmax(135px, 1.15fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(145px, 1fr) minmax(76px, 0.55fr) minmax(150px, 1.15fr) auto",
+            "minmax(135px, 1.15fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(145px, 1fr) minmax(76px, 0.55fr) auto",
           alignItems: "center",
           gap: 12,
           width: "100%",
@@ -188,14 +188,6 @@ function TaskCard({
         <Field label={t("strmSync.targetDirectory")} value={pathSummary(task.target_path)} title={task.target_path} />
         <Field label={t("strmSync.lastScan")} value={formatFileTimestamp(task.last_file_timestamp)} />
         <Field label={t("strmSync.quietTime")} value={task.quiet_time} />
-
-        <Group gap={4} wrap="nowrap" justify="center">
-          {task.error ? (
-            <Tooltip label={task.error} multiline maw={600}>
-              <IconAlertCircle size={16} color="var(--mantine-color-red-6)" />
-            </Tooltip>
-          ) : null}
-        </Group>
 
         <Group gap={4} wrap="nowrap" justify="center" align="center">
           <Tooltip label={task.auto_enabled ? t("strmSync.disableAuto") : t("strmSync.enableAuto")}>
@@ -267,7 +259,7 @@ function StrmSyncTasksPage() {
     }),
     onSuccess: () => {
       setFormOpen(false);
-      setPage(pageCount);
+      setPage(Math.ceil((tasks.length + 1) / perPage));
       invalidate();
       notifications.show({ color: "blue", message: t("strmSync.taskSaved") });
     },
