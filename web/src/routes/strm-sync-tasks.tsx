@@ -26,12 +26,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notifications } from "@mantine/notifications";
+import { APP_SHELL_MAIN_HEIGHT } from "@/components/layout/app-shell-metrics";
 import { FileBrowser } from "@/components/path-picker/file-browser";
 import { PathPicker } from "@/components/path-picker/path-picker";
-import { APP_SHELL_MAIN_HEIGHT } from "@/components/layout/app-shell-metrics";
+import { extractErrorMessage } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api-token";
 import { confirm } from "@/lib/confirm";
-import { extractErrorMessage } from "@/lib/api-error";
 
 export const Route = createFileRoute("/strm-sync-tasks")({
   component: StrmSyncTasksPage,
