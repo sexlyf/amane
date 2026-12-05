@@ -10213,6 +10213,62 @@ export type RestoreMappingResponses = {
     200: unknown;
 };
 
+export type DeleteMappingsData = {
+    body: MappingSelection;
+    path?: never;
+    query?: never;
+    url: '/api/tag-mappings/batch';
+};
+
+export type DeleteMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMappingsError = DeleteMappingsErrors[keyof DeleteMappingsErrors];
+
+export type DeleteMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DeleteMappingData = {
+    body?: never;
+    path: {
+        /**
+         * Original
+         */
+        original: string;
+    };
+    query?: {
+        /**
+         * Type
+         */
+        type?: 'tag' | 'maker' | 'publisher' | 'series';
+    };
+    url: '/api/tag-mappings/{original}';
+};
+
+export type DeleteMappingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMappingError = DeleteMappingErrors[keyof DeleteMappingErrors];
+
+export type DeleteMappingResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type ArchiveMappingsData = {
     body: MappingSelection;
     path?: never;

@@ -134,6 +134,90 @@ async def test_typed_mapping_api_uses_one_export_with_distinct_ownership(
 
 
 @pytest.mark.asyncio(loop_scope="function")
+async def test_delete_mapping_reseeds_active_facet_and_preserves_other_types(
+    client: AsyncClient, app: FastAPI, repo: Repository
+) -> None:
+    await repo.upsert_metadata(
+        number="MAP-DELETE-ACTIVE",
+        tags=["Shared"],
+        studio="Shared",
+        publisher="Shared",
+        series_names=["Shared"],
+    )
+    store = app.state.runtime.tag_mappings
+    store.upsert("Shared", "标签译名", "tag")
+    store.upsert("Shared", "制作商译名", "maker")
+    store.upsert("Shared", "发行商译名", "publisher")
+    store.upsert("Shared", "系列译名", "series")
+
+    # 先完成当前类别同步，确保删除时记录的使用次数已来自真实片库关联.
+    initial = await client.get("tag-mappings?type=maker&status=mapped")
+    assert initial.status_code == 200
+    assert next(item for item in initial.json()["items"] if item["original"] == "Shared")["usage_count"] == 1
+
+    deleted = await client.delete("tag-mappings/Shared?type=maker")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+
+    refreshed = await client.get("tag-mappings?type=maker&status=pending")
+    assert refreshed.status_code == 200
+    regenerated = next(item for item in refreshed.json()["items"] if item["original"] == "Shared")
+    assert regenerated["translation"] is None
+    assert regenerated["usage_count"] == 1
+    assert regenerated["archived"] is False
+
+    for kind, translation in (
+        ("tag", "标签译名"),
+        ("publisher", "发行商译名"),
+        ("series", "系列译名"),
+    ):
+        response = await client.get(f"tag-mappings?type={kind}&status=mapped")
+        assert response.status_code == 200
+        item = next(item for item in response.json()["items"] if item["original"] == "Shared")
+        assert item["translation"] == translation
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_delete_zero_usage_mapping_does_not_reseed(client: AsyncClient, app: FastAPI, repo: Repository) -> None:
+    await repo.upsert_metadata(number="MAP-DELETE-ZERO", studio="Unused Studio")
+    await repo.upsert_metadata(number="MAP-DELETE-ZERO", studio="Active Studio")
+    store = app.state.runtime.tag_mappings
+    store.upsert("Unused Studio", "待删除译名", "maker")
+
+    initial = await client.get("tag-mappings?type=maker&status=all")
+    assert initial.status_code == 200
+    unused = next(item for item in initial.json()["items"] if item["original"] == "Unused Studio")
+    assert unused["usage_count"] == 0
+
+    deleted = await client.delete("tag-mappings/Unused%20Studio?type=maker")
+    assert deleted.status_code == 200
+
+    refreshed = await client.get("tag-mappings?type=maker&status=all")
+    assert refreshed.status_code == 200
+    assert all(item["original"] != "Unused Studio" for item in refreshed.json()["items"])
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_batch_delete_is_scoped_to_mapping_type(client: AsyncClient, app: FastAPI) -> None:
+    store = app.state.runtime.tag_mappings
+    store.upsert("Same", "标签译名", "tag")
+    store.upsert("Same", "制作商译名", "maker")
+    store.upsert("Same", "系列译名", "series")
+
+    response = await client.request(
+        "DELETE",
+        "tag-mappings/batch",
+        json={"originals": ["Same", "Missing"], "type": "maker"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"deleted": 1}
+
+    for kind, expected in (("tag", "标签译名"), ("series", "系列译名")):
+        listed = await client.get(f"tag-mappings?type={kind}&status=mapped")
+        assert next(item for item in listed.json()["items"] if item["original"] == "Same")["translation"] == expected
+
+
+@pytest.mark.asyncio(loop_scope="function")
 async def test_merchant_mappings_apply_to_facet_display_metadata_and_filters(
     client: AsyncClient, app: FastAPI, repo: Repository
 ) -> None:

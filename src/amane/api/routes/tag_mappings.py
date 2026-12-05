@@ -130,6 +130,22 @@ async def restore_mapping(
     return {"archived": False}
 
 
+@router.delete("/batch")
+async def delete_mappings(req: MappingSelection, runtime: RuntimeDep):
+    return {"deleted": runtime.tag_mappings.delete_many(req.originals, req.type)}
+
+
+@router.delete("/{original:path}")
+async def delete_mapping(
+    original: str,
+    runtime: RuntimeDep,
+    mapping_type: Annotated[MappingKind, Query(alias="type")] = "tag",
+):
+    if not runtime.tag_mappings.delete(original, mapping_type):
+        raise HTTPException(404, "映射词条不存在")
+    return {"deleted": True}
+
+
 @router.post("/archive")
 async def archive_mappings(req: MappingSelection, runtime: RuntimeDep):
     archived, skipped = runtime.tag_mappings.archive_many(req.originals, req.type)

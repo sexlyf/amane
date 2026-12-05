@@ -121,13 +121,14 @@ class TagMappingStore:
                 temp_path.unlink()
 
     def needs_seed(self, kind: MappingKind = "tag") -> bool:
-        return time.monotonic() - self._last_seed.get(kind, 0.0) > 60
+        last_seed = self._last_seed.get(kind)
+        return last_seed is None or time.monotonic() - last_seed > 60
 
     def _seed(self, kind: MappingKind, values: builtins.list[tuple[str, int]]) -> None:
         with self._lock:
             changed = False
             for original, count in values:
-                if not original:
+                if not original or count <= 0:
                     continue
                 key = self._key(kind, original)
                 entry = self._entries.get(key)
@@ -275,6 +276,27 @@ class TagMappingStore:
             self._entries[key] = entry
             self._save()
             return entry
+
+    def delete(self, original: str, kind: MappingKind = "tag") -> bool:
+        """删除指定类别的映射记录; 下次同步按真实引用次数决定是否重新建档."""
+        with self._lock:
+            if self._entries.pop(self._key(kind, original), None) is None:
+                return False
+            self._last_seed.pop(kind, None)
+            self._save()
+            return True
+
+    def delete_many(self, originals: builtins.list[str], kind: MappingKind = "tag") -> int:
+        """批量删除指定类别的映射记录; 同步失效后由片库引用次数决定是否重新建档."""
+        deleted = 0
+        with self._lock:
+            for original in dict.fromkeys(originals):
+                if self._entries.pop(self._key(kind, original), None) is not None:
+                    deleted += 1
+            if deleted:
+                self._last_seed.pop(kind, None)
+                self._save()
+        return deleted
 
     def archive(self, original: str, kind: MappingKind = "tag") -> bool:
         with self._lock:
