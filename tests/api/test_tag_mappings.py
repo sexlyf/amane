@@ -178,9 +178,7 @@ async def test_delete_mapping_reseeds_active_facet_and_preserves_other_types(
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_delete_zero_usage_mapping_does_not_reseed(
-    client: AsyncClient, app: FastAPI, repo: Repository
-) -> None:
+async def test_delete_zero_usage_mapping_does_not_reseed(client: AsyncClient, app: FastAPI, repo: Repository) -> None:
     await repo.upsert_metadata(number="MAP-DELETE-ZERO", studio="Unused Studio")
     await repo.upsert_metadata(number="MAP-DELETE-ZERO", studio="Active Studio")
     store = app.state.runtime.tag_mappings
