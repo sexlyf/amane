@@ -170,6 +170,8 @@ async def _fetch_api_pages(
         last_page = meta.get("last_page") if isinstance(meta, dict) else None
         if type(last_page) is not int and isinstance(pagination, dict):
             last_page = pagination.get("last_page") or pagination.get("total_pages")
+        if isinstance(last_page, str) and last_page.isdecimal():
+            last_page = int(last_page)
         if type(last_page) is int and last_page > 0:
             if page >= last_page:
                 break
@@ -291,21 +293,6 @@ def _matches_manual_scene(scene: dict[str, Any], *, title: str, studio: str, stu
     return not (date and _normalize_scene_date(scene.get("date")) != date)
 
 
-def _matches_uncollected_scene(
-    scene: dict[str, Any], *, performer: str, studio: str, studio_id: int | None, tag: str
-) -> bool:
-    if performer and not any(item["name"] == performer for item in _performer_entries(scene)):
-        return False
-    if studio:
-        scene_studio = _scene_studio_name(scene)
-        if scene_studio:
-            if scene_studio != studio:
-                return False
-        elif _scene_site_id(scene) != studio_id:
-            return False
-    return not (tag and tag not in _tag_names(scene))
-
-
 async def _format_scene_results(scenes: list[dict[str, Any]], repo: RepoDep) -> dict[str, list[dict[str, Any]]]:
     scenes_by_id: dict[str, dict[str, Any]] = {}
     for scene in scenes:
@@ -394,7 +381,7 @@ async def _search_manual_scenes(
 async def _search_uncollected_scenes(
     req: SceneSearchFilterRequest, runtime: RuntimeDep, repo: RepoDep
 ) -> dict[str, list[dict[str, Any]]]:
-    """未收录建档: 演员、制作商、TAG 仅匹配本次输入值, 已填写条件按 AND 匹配."""
+    """未收录建档: 搜索条件交由 ThePornDB 官方筛选, 本地仅按 UUID 排除已收录作品."""
     studio = req.studio.strip()
     performer = req.performer.strip()
     tag = req.tag.strip()
@@ -438,22 +425,22 @@ async def _search_uncollected_scenes(
             # REST /scenes 的响应已包含演员、TAG、制作商、日期、时长和封面字段.
             # 直接使用筛选后的 REST 记录, 避免为每条场景再调用一次 GraphQL findScene.
             candidates = await _fetch_scene_pages(client, params, headers)
-            matched_by_id: dict[str, dict[str, Any]] = {}
+            scenes_by_id: dict[str, dict[str, Any]] = {}
             for scene in candidates:
-                if not _matches_uncollected_scene(
-                    scene, performer=matched_performer, studio=studio, studio_id=site_id, tag=tag
-                ):
-                    continue
                 scene_id = scene.get("id")
                 if scene_id is not None and str(scene_id):
-                    matched_by_id.setdefault(str(scene_id), scene)
-            rest_scenes = list(matched_by_id.values())
+                    scenes_by_id.setdefault(str(scene_id), scene)
+            rest_scenes = list(scenes_by_id.values())
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(502, detail=f"ThePornDB 搜索请求失败：{exc}") from exc
 
-    return await _format_scene_results(rest_scenes, repo)
+    result = await _format_scene_results(rest_scenes, repo)
+    if studio:
+        for item in result["items"]:
+            item["studio"] = studio
+    return result
 
 
 @router.post("/search")
