@@ -424,7 +424,7 @@ export function FileBrowser({
                               event.stopPropagation();
                               handleNavigateDirectory(item);
                             }}
-                            aria-label={t("openDirectory", { name: item.name })}
+                            aria-label={item.name}
                             style={{ display: "flex", flexShrink: 0 }}
                           >
                             <IconChevronRight
