@@ -177,6 +177,79 @@ async def test_failed_batch_skips_remaining_batches_but_keeps_other_tasks_runnin
 
 
 @pytest.mark.asyncio
+async def test_manual_run_is_allowed_with_a_persisted_error_and_clears_it_on_success(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    (source / "A.strm").write_text("A", encoding="utf-8")
+
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    try:
+        task = await service.create_task(
+            name="retry after error",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="manual",
+        )
+        state = service._tasks[task["id"]]
+        state["error"] = "previous failure"
+        state["error_code"] = "unexpected_failure"
+        state["status"] = "failed"
+
+        await service.run_now(task["id"])
+        for _ in range(100):
+            if state["status"] == "idle":
+                break
+            await asyncio.sleep(0.01)
+
+        assert (target / "A.strm").read_text(encoding="utf-8") == "A"
+        assert state["error"] is None
+        assert state["error_code"] is None
+        assert state["last_file_timestamp"] is not None
+    finally:
+        await service.stop()
+
+
+@pytest.mark.asyncio
+async def test_auto_mode_can_be_reenabled_while_a_persisted_error_is_shown(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    watch_calls: list[str] = []
+    service._watch_task = lambda task: watch_calls.append(task["id"])
+    try:
+        task = await service.create_task(
+            name="reenable after error",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="auto",
+        )
+        state = service._tasks[task["id"]]
+        state["auto_enabled"] = False
+        state["error"] = "previous failure"
+        state["error_code"] = "unexpected_failure"
+        state["status"] = "failed"
+        watch_calls.clear()
+
+        result = await service.set_auto_enabled(task["id"], True)
+
+        assert result["auto_enabled"] is True
+        assert result["error"] == "previous failure"
+        assert result["error_code"] == "unexpected_failure"
+        assert watch_calls == [task["id"]]
+    finally:
+        await service.stop()
+
+
+@pytest.mark.asyncio
 async def test_empty_run_does_not_clear_a_persisted_error(tmp_path: Path) -> None:
     source = tmp_path / "source"
     target = tmp_path / "target"
