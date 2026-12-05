@@ -229,6 +229,22 @@
     "taskDeleted": "Task deleted",
     "operationFailed": "Operation failed",
     "loadFailed": "Failed to load STRM sync tasks",
-    "pageInfo": "Page {{page}} / {{pageCount}}"
+    "pageInfo": "Page {{page}} / {{pageCount}}",
+    "errors": {
+      "quiet_time_invalid": "Invalid quiet period. Use seconds, minutes, or hours, e.g. 30s, 2m, or 1h",
+      "quiet_time_non_positive": "Quiet period must be greater than 0",
+      "source_read_failed": "Could not read source directory: {{path}}",
+      "target_directory_unavailable": "Target directory does not exist or is inaccessible: {{path}}",
+      "source_file_missing": "Source file does not exist: {{path}}",
+      "duplicate_destination": "Duplicate STRM filename in the same batch: {{name}}",
+      "file_copy_failed": "Failed to copy STRM file: {{path}}",
+      "source_directory_unavailable": "Source directory does not exist or is inaccessible: {{path}}",
+      "watch_start_failed": "Could not start directory watching. Check directory permissions and system watcher limits",
+      "unexpected_failure": "An unexpected error occurred while running the task. Check the service logs",
+      "directory_validation_failed": "The directory path is invalid or inaccessible. Check the path and directory permissions",
+      "validation_failed": "The submitted information is invalid. Check the task name, source and target directories, quiet period, and execution mode",
+      "request_failed": "The request failed. Check the input and service status",
+      "unknown": "The task encountered an error. Check the service logs"
+    }
   }
 }
