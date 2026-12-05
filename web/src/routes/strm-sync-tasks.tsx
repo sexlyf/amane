@@ -157,12 +157,30 @@ function TaskCard({
     : "—";
   const statusLabel =
     task.status === "queued" ? t("strmSync.queued") : task.status === "running" ? t("strmSync.running") : null;
-  const errorMessage = task.error_code
-    ? t(`strmSync.errors.${task.error_code}`, {
-        ...(task.error_params ?? {}),
-        defaultValue: task.error ?? t("strmSync.errors.unknown"),
-      })
-    : task.error;
+  const errorMessage = (() => {
+    if (!task.error_code) return task.error;
+    const options = {
+      ...(task.error_params ?? {}),
+      defaultValue: task.error ?? t("strmSync.errors.unknown"),
+    };
+    switch (task.error_code) {
+      case "quiet_time_invalid": return t("strmSync.errors.quiet_time_invalid", options);
+      case "quiet_time_non_positive": return t("strmSync.errors.quiet_time_non_positive", options);
+      case "source_read_failed": return t("strmSync.errors.source_read_failed", options);
+      case "target_directory_unavailable": return t("strmSync.errors.target_directory_unavailable", options);
+      case "source_file_missing": return t("strmSync.errors.source_file_missing", options);
+      case "duplicate_destination": return t("strmSync.errors.duplicate_destination", options);
+      case "file_copy_failed": return t("strmSync.errors.file_copy_failed", options);
+      case "source_directory_unavailable": return t("strmSync.errors.source_directory_unavailable", options);
+      case "watch_start_failed": return t("strmSync.errors.watch_start_failed", options);
+      case "unexpected_failure": return t("strmSync.errors.unexpected_failure", options);
+      case "directory_validation_failed": return t("strmSync.errors.directory_validation_failed", options);
+      case "validation_failed": return t("strmSync.errors.validation_failed", options);
+      case "request_failed": return t("strmSync.errors.request_failed", options);
+      case "legacy_failure": return t("strmSync.errors.legacy_failure", options);
+      default: return t("strmSync.errors.unknown");
+    }
+  })();
 
   return (
     <Paper withBorder radius="md" px="sm" py="xs" style={{ minHeight: CARD_HEIGHT, display: "flex", alignItems: "center" }}>
@@ -251,10 +269,23 @@ function StrmSyncTasksPage() {
       if (detail && typeof detail === "object" && !Array.isArray(detail)) {
         const value = detail as { code?: unknown; params?: Record<string, string> };
         if (typeof value.code === "string") {
-          return t(`strmSync.errors.${value.code}`, {
-            ...(value.params ?? {}),
-            defaultValue: fallback,
-          });
+          const options = { ...(value.params ?? {}), defaultValue: fallback };
+          switch (value.code) {
+            case "quiet_time_invalid": return t("strmSync.errors.quiet_time_invalid", options);
+            case "quiet_time_non_positive": return t("strmSync.errors.quiet_time_non_positive", options);
+            case "source_read_failed": return t("strmSync.errors.source_read_failed", options);
+            case "target_directory_unavailable": return t("strmSync.errors.target_directory_unavailable", options);
+            case "source_file_missing": return t("strmSync.errors.source_file_missing", options);
+            case "duplicate_destination": return t("strmSync.errors.duplicate_destination", options);
+            case "file_copy_failed": return t("strmSync.errors.file_copy_failed", options);
+            case "source_directory_unavailable": return t("strmSync.errors.source_directory_unavailable", options);
+            case "watch_start_failed": return t("strmSync.errors.watch_start_failed", options);
+            case "unexpected_failure": return t("strmSync.errors.unexpected_failure", options);
+            case "directory_validation_failed": return t("strmSync.errors.directory_validation_failed", options);
+            case "validation_failed": return t("strmSync.errors.validation_failed", options);
+            case "request_failed": return t("strmSync.errors.request_failed", options);
+            default: return t("strmSync.errors.unknown");
+          }
         }
       }
       if (Array.isArray(detail)) return t("strmSync.errors.validation_failed");
