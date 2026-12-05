@@ -24,6 +24,7 @@ from .plugins import router as plugins_router
 from .resources import router as resources_router
 from .saved_queries import router as saved_queries_router
 from .schedules import router as schedules_router
+from .strm_sync import router as strm_sync_router
 from .semantic import router as semantic_router
 from .system import router as system_router
 from .tag_mappings import router as tag_mappings_router
@@ -56,6 +57,7 @@ router.include_router(feeds_router)
 router.include_router(comments_router)
 router.include_router(resources_router)
 router.include_router(schedules_router)
+router.include_router(strm_sync_router)
 router.include_router(system_router)
 router.include_router(tasks_router)
 router.include_router(tag_mappings_router)

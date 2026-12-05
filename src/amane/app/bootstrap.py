@@ -30,6 +30,7 @@ from ..release import ReleaseChecker
 from ..scheduler.cron import CronScheduler
 from ..scheduler.feeds import FeedService
 from ..scheduler.service import WatcherService
+from ..scheduler.strm_sync import StrmSyncService
 from ..scheduler.worker import AsyncWorker
 from ..semantic import SemanticService
 from ..utils.random_logging import run_random_logging
@@ -79,6 +80,8 @@ class AppSession:
             self._emitter_task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._emitter_task
+        if self.runtime.strm_sync_service is not None:
+            await self.runtime.strm_sync_service.stop()
         if self.runtime.watcher_service is not None:
             await self.runtime.watcher_service.stop()
         await self._feed_service.stop()
@@ -241,6 +244,9 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         watcher_service = None
         logger.warning("watcher service not started", exc_info=True)
 
+    strm_sync_service = StrmSyncService(cold.data_dir, use_polling=hot.watcher.use_polling)
+    await strm_sync_service.start()
+
     playback_state = PlaybackState()
     runtime = AppRuntime(
         repo=repo,
@@ -255,6 +261,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         proxy_failure_cache=ProxyFailureCache(),
         theporndb_search_images=TemporaryImageCache(cold.data_dir),
         watcher_service=watcher_service,
+        strm_sync_service=strm_sync_service,
         feed_service=feed_service,
         safe_dirs=safe_dirs,
         api_token=api_token,
