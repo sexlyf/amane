@@ -294,11 +294,10 @@ class StrmSyncService:
             for minute, group in sorted(groups.items())
         ]
         if not batches:
-            # 空运行不打断该任务已经排队或正在执行的批次。
+            # 空扫描不算成功同步, 不清除历史错误, 也不改变最后文件时间。
             if task["status"] in {"queued", "running"}:
                 return
-            task["error"] = None
-            task["status"] = "idle"
+            task["status"] = "failed" if task["error"] else "idle"
             self._persist()
             return
         self._queue.extend(batches)

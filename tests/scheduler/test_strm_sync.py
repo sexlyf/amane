@@ -167,3 +167,25 @@ async def test_failed_batch_skips_remaining_batches_but_keeps_other_tasks_runnin
         assert service._tasks[failed_task["id"]]["error"] == "expected batch failure"
     finally:
         await service.stop()
+
+
+
+@pytest.mark.asyncio
+async def test_empty_run_does_not_clear_a_persisted_error(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    try:
+        task = await service.create_task(
+            name="empty", source_paths=[str(source)], target_path=str(target), quiet_time="30s", mode="manual"
+        )
+        service._tasks[task["id"]]["error"] = "previous failure"
+        service._tasks[task["id"]]["status"] = "failed"
+        await service._enqueue_run(task["id"], [])
+        assert service._tasks[task["id"]]["error"] == "previous failure"
+        assert service._tasks[task["id"]]["status"] == "failed"
+    finally:
+        await service.stop()
