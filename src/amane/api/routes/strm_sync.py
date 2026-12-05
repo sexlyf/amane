@@ -18,7 +18,7 @@ async def list_strm_sync_tasks(runtime: RuntimeDep) -> StrmSyncTaskListResponse:
     service = runtime.strm_sync_service
     if service is None:
         raise HTTPException(status_code=503, detail={"code": "service_unavailable"})
-    return StrmSyncTaskListResponse(items=service.list_tasks())
+    return StrmSyncTaskListResponse(items=[StrmSyncTaskResponse.model_validate(task) for task in service.list_tasks()])
 
 
 @router.post("/tasks", status_code=201, response_model=StrmSyncTaskResponse)
@@ -29,12 +29,14 @@ async def create_strm_sync_task(req: StrmSyncTaskInput, runtime: RuntimeDep) -> 
     try:
         sources = [str(await validate_directory_path(path, runtime.safe_dirs)) for path in req.source_paths]
         target = str(await validate_directory_path(req.target_path, runtime.safe_dirs))
-        return await service.create_task(
-            name=req.name,
-            source_paths=sources,
-            target_path=target,
-            quiet_time=req.quiet_time,
-            mode=req.mode,
+        return StrmSyncTaskResponse.model_validate(
+            await service.create_task(
+                name=req.name,
+                source_paths=sources,
+                target_path=target,
+                quiet_time=req.quiet_time,
+                mode=req.mode,
+            )
         )
     except StrmSyncError as exc:
         raise HTTPException(status_code=422, detail={"code": exc.code, "params": exc.params}) from exc
@@ -50,13 +52,15 @@ async def update_strm_sync_task(task_id: str, req: StrmSyncTaskInput, runtime: R
     try:
         sources = [str(await validate_directory_path(path, runtime.safe_dirs)) for path in req.source_paths]
         target = str(await validate_directory_path(req.target_path, runtime.safe_dirs))
-        return await service.update_task(
-            task_id,
-            name=req.name,
-            source_paths=sources,
-            target_path=target,
-            quiet_time=req.quiet_time,
-            mode=req.mode,
+        return StrmSyncTaskResponse.model_validate(
+            await service.update_task(
+                task_id,
+                name=req.name,
+                source_paths=sources,
+                target_path=target,
+                quiet_time=req.quiet_time,
+                mode=req.mode,
+            )
         )
     except KeyError:
         raise HTTPException(status_code=404, detail={"code": "task_not_found"}) from None
@@ -72,7 +76,7 @@ async def set_strm_sync_auto(task_id: str, req: StrmSyncAutoRequest, runtime: Ru
     if service is None:
         raise HTTPException(status_code=503, detail={"code": "service_unavailable"})
     try:
-        return await service.set_auto_enabled(task_id, req.enabled)
+        return StrmSyncTaskResponse.model_validate(await service.set_auto_enabled(task_id, req.enabled))
     except KeyError:
         raise HTTPException(status_code=404, detail={"code": "task_not_found"}) from None
 
