@@ -216,13 +216,18 @@
     "addSourceDirectory": "Add source directory",
     "noSourceDirectory": "No source directories added",
     "chooseTargetDirectory": "Choose target directory",
-    "chooseSourceDirectories": "Choose source directories (multiple)",
+    "chooseSourceDirectories": "Choose one source directory at a time; repeat to add more",
     "deleteTask": "Delete task",
     "deleteConfirm": "Delete task “{{name}}”?",
     "requiredFields": "Enter a task name, source directories, target directory, and quiet period",
     "emptyTitle": "No STRM sync tasks",
     "emptyDescription": "Select “Add task” in the upper-right corner to create one",
-    "prototypeNote": "This prototype validates the page layout and configuration flow; persistence, file watching, and synchronization will be connected next",
-    "runNotConnected": "This UI prototype is not connected to synchronization yet"
+    "queued": "Queued",
+    "running": "Running",
+    "taskSaved": "Task saved",
+    "taskDeleted": "Task deleted",
+    "operationFailed": "Operation failed",
+    "loadFailed": "Failed to load STRM sync tasks",
+    "pageInfo": "Page {{page}} / {{pageCount}}"
   }
 }

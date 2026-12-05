@@ -206,13 +206,18 @@
     "addSourceDirectory": "添加源目录",
     "noSourceDirectory": "尚未添加源目录",
     "chooseTargetDirectory": "选择目标目录",
-    "chooseSourceDirectories": "选择源目录（可多选）",
+    "chooseSourceDirectories": "选择源目录（每次选择一个，可重复添加）",
     "deleteTask": "删除任务",
     "deleteConfirm": "确定删除任务「{{name}}」吗？",
     "requiredFields": "请填写任务名称、源目录、目标目录和静默时间",
     "emptyTitle": "暂无 STRM同步任务",
     "emptyDescription": "点击右上角「添加任务」创建第一个同步任务",
-    "prototypeNote": "当前先验证页面布局与配置交互；任务持久化、文件监听和同步执行将在后续接入",
-    "runNotConnected": "当前为界面原型，尚未接入实际同步执行"
+    "queued": "排队中",
+    "running": "运行中",
+    "taskSaved": "任务已保存",
+    "taskDeleted": "任务已删除",
+    "operationFailed": "操作失败",
+    "loadFailed": "加载 STRM 同步任务失败",
+    "pageInfo": "第 {{page}} / {{pageCount}} 页"
   }
 }
