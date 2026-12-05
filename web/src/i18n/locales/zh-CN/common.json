@@ -219,6 +219,22 @@
     "taskDeleted": "任务已删除",
     "operationFailed": "操作失败",
     "loadFailed": "加载 STRM 同步任务失败",
-    "pageInfo": "第 {{page}} / {{pageCount}} 页"
+    "pageInfo": "第 {{page}} / {{pageCount}} 页",
+    "errors": {
+      "quiet_time_invalid": "静默时间格式不正确，请使用秒、分钟或小时，例如 30s、2m、1h",
+      "quiet_time_non_positive": "静默时间必须大于 0",
+      "source_read_failed": "无法读取源目录：{{path}}",
+      "target_directory_unavailable": "目标目录不存在或不可访问：{{path}}",
+      "source_file_missing": "源文件不存在：{{path}}",
+      "duplicate_destination": "同一批次存在重名 STRM 文件：{{name}}",
+      "file_copy_failed": "复制 STRM 文件失败：{{path}}",
+      "source_directory_unavailable": "源目录不存在或不可访问：{{path}}",
+      "watch_start_failed": "无法启动源目录文件监听，请检查目录权限或监控资源限制",
+      "unexpected_failure": "任务执行时发生未预期的错误，请检查服务日志",
+      "directory_validation_failed": "目录路径无效或不可访问，请检查路径及目录权限",
+      "validation_failed": "提交的信息无效，请检查任务名称、源目录、目标目录、静默时间和执行方式",
+      "request_failed": "请求失败，请检查输入内容和服务状态",
+      "unknown": "任务发生错误，请检查服务日志"
+    }
   }
 }
