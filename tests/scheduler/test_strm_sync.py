@@ -11,10 +11,12 @@ def test_parse_quiet_time() -> None:
     assert parse_quiet_time("30s") == 30
     assert parse_quiet_time("2m") == 120
     assert parse_quiet_time("1h") == 3600
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as non_positive:
         parse_quiet_time("0s")
-    with pytest.raises(ValueError):
+    assert non_positive.value.code == "quiet_time_non_positive"
+    with pytest.raises(ValueError) as invalid:
         parse_quiet_time("30")
+    assert invalid.value.code == "quiet_time_invalid"
 
 
 @pytest.mark.asyncio
@@ -70,6 +72,7 @@ async def test_failed_run_disables_automatic_mode_and_keeps_error(tmp_path: Path
         state = service._tasks[task["id"]]
         assert state["auto_enabled"] is False
         assert state["error"]
+        assert state["error_code"] == "target_directory_unavailable"
         assert state["last_file_timestamp"] is None
     finally:
         await service.stop()
@@ -165,6 +168,7 @@ async def test_failed_batch_skips_remaining_batches_but_keeps_other_tasks_runnin
         assert calls == [first.name, other.name]
         assert service._tasks[failed_task["id"]]["last_file_timestamp"] is None
         assert service._tasks[failed_task["id"]]["error"] == "expected batch failure"
+        assert service._tasks[failed_task["id"]]["error_code"] == "unexpected_failure"
     finally:
         await service.stop()
 
@@ -183,9 +187,11 @@ async def test_empty_run_does_not_clear_a_persisted_error(tmp_path: Path) -> Non
             name="empty", source_paths=[str(source)], target_path=str(target), quiet_time="30s", mode="manual"
         )
         service._tasks[task["id"]]["error"] = "previous failure"
+        service._tasks[task["id"]]["error_code"] = "unexpected_failure"
         service._tasks[task["id"]]["status"] = "failed"
         await service._enqueue_run(task["id"], [])
         assert service._tasks[task["id"]]["error"] == "previous failure"
+        assert service._tasks[task["id"]]["error_code"] == "unexpected_failure"
         assert service._tasks[task["id"]]["status"] == "failed"
     finally:
         await service.stop()
