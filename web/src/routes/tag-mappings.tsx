@@ -175,7 +175,9 @@ function TagMappingsPage() {
       });
       setSelected([]);
       selectionAnchor.current = null;
-      setSuggestError(`批量删除完成：删除 ${result.deleted} 条映射记录；仍被影片使用的项目会重新进入待映射列表`);
+      setSuggestError(
+        `批量删除完成：删除 ${result.deleted} 条映射记录；仍被影片使用的项目会重新进入待映射列表`,
+      );
       void qc.invalidateQueries({ queryKey: ["tag-mappings"] });
     },
     onError: (error) => setSuggestError(String(error)),
@@ -465,7 +467,11 @@ function TagMappingsPage() {
           disabled={!selected.length || deleteSelected.isPending}
           loading={deleteSelected.isPending}
           onClick={() => {
-            if (window.confirm(`确定删除当前类别下选中的 ${selected.length} 条映射记录吗？仍被影片使用的项目会重新生成待映射记录。`)) {
+            if (
+              window.confirm(
+                `确定删除当前类别下选中的 ${selected.length} 条映射记录吗？仍被影片使用的项目会重新生成待映射记录。`,
+              )
+            ) {
               deleteSelected.mutate([...selected]);
             }
           }}
@@ -643,7 +649,11 @@ function TagMappingsPage() {
                       color="red"
                       loading={deleteOne.isPending}
                       onClick={() => {
-                        if (window.confirm(`确定删除“${entry.original}”这条映射记录吗？仍被影片使用时会重新生成待映射记录。`)) {
+                        if (
+                          window.confirm(
+                            `确定删除“${entry.original}”这条映射记录吗？仍被影片使用时会重新生成待映射记录。`,
+                          )
+                        ) {
                           deleteOne.mutate(entry.original);
                         }
                       }}
