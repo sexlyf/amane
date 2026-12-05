@@ -404,7 +404,7 @@ class StrmSyncService:
         if failure is not None:
             if isinstance(failure, StrmSyncError):
                 raise failure
-            raise StrmSyncError("file_copy_failed") from failure
+            raise StrmSyncError("unexpected_failure") from failure
 
     def _cancel_pending(self, task_id: str) -> None:
         debounce = self._debounce.pop(task_id, None)
