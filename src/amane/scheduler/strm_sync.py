@@ -21,7 +21,7 @@ if os.name == "nt":
 
 logger = structlog.get_logger()
 
-_TIME_PATTERN = re.compile(r"^\\s*(\\d+(?:\\.\\d+)?)\\s*([smh])\\s*$", re.IGNORECASE)
+_TIME_PATTERN = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smh])\s*$", re.IGNORECASE)
 
 
 def parse_quiet_time(value: str) -> float:
