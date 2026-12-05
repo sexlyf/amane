@@ -90,6 +90,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/libraries", labelKey: "nav.libraries", icon: IconFolders },
       { to: "/uncollected-scenes", labelKey: "nav.uncollectedScenes", icon: IconMovie },
+      { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
       { to: "/plugins", labelKey: "nav.plugins", icon: IconPuzzle },
       { to: "/feeds/sources", labelKey: "nav.feedSources", icon: IconListTree },
       { to: "/manual", labelKey: "nav.manual", icon: IconBook },
