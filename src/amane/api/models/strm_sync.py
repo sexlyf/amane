@@ -43,6 +43,8 @@ class StrmSyncTaskResponse(BaseModel):
     auto_enabled: bool
     last_file_timestamp: str | None = None
     error: str | None = None
+    error_code: str | None = None
+    error_params: dict[str, str] = Field(default_factory=dict)
     status: Literal["idle", "queued", "running", "failed"] = "idle"
 
 
