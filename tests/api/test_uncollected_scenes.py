@@ -10,7 +10,6 @@ from amane.api.routes.theporndb_scenes import (
     SceneSearchRequest,
     _fetch_scene_pages,
     _matches_manual_scene,
-    _matches_uncollected_scene,
     _official_gender,
     _performer_entries,
     _resolve_exact_performer,
@@ -110,29 +109,6 @@ def test_manual_scene_matching_uses_only_filled_and_conditions() -> None:
     assert not _matches_manual_scene(scene, title="scene title", studio="Exact Studio", studio_id=12, date="2026-12-02")
 
 
-def test_uncollected_scene_matching_uses_only_exact_submitted_performer_name() -> None:
-    scene = {
-        "performers": [
-            {"name": "Display Name"},
-            {"name": "Alias B"},
-        ],
-        "site": {"name": "Exact Studio", "id": 12},
-        "tags": [{"name": "Exact Tag"}],
-    }
-    assert _matches_uncollected_scene(scene, performer="Alias B", studio="Exact Studio", studio_id=12, tag="Exact Tag")
-    assert not _matches_uncollected_scene(
-        scene, performer="Display", studio="Exact Studio", studio_id=12, tag="Exact Tag"
-    )
-    assert not _matches_uncollected_scene(
-        scene, performer="Other Alias", studio="Exact Studio", studio_id=12, tag="Exact Tag"
-    )
-    assert not _matches_uncollected_scene(
-        scene, performer="Alias B", studio="exact studio", studio_id=12, tag="Exact Tag"
-    )
-    assert not _matches_uncollected_scene(
-        scene, performer="Alias B", studio="Exact Studio", studio_id=12, tag="Other Tag"
-    )
-
 
 def test_scene_tags_are_names_only() -> None:
     assert _tag_names({"tags": [{"name": "Anal"}, {"name": "Creampie"}, "Amateur"]}) == [
@@ -223,7 +199,7 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
 
     async def format_results(scenes, _repo):
         captured["scenes"] = scenes
-        return {"items": [{"id": scene["id"]} for scene in scenes]}
+        return {"items": [{"id": scene["id"], "studio": scene.get("site", {}).get("name", "")} for scene in scenes]}
 
     monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
@@ -244,9 +220,14 @@ async def test_manual_search_uses_filtered_rest_scene_details_without_graphql(mo
     )
     result = await _search_manual_scenes(SceneSearchRequest(query="Wanted title"), runtime, cast(Any, object()))
 
-    assert result == {"items": [{"id": "matched"}]}
+    assert result == {
+        "items": [
+            {"id": "matched", "studio": "Studio X"},
+            {"id": "mismatch", "studio": "Studio X"},
+        ]
+    }
     assert captured["params"] == {"orderBy": "most_relevant", "q": "Wanted title"}
-    assert [scene["id"] for scene in captured["scenes"]] == ["matched"]
+    assert [scene["id"] for scene in captured["scenes"]] == ["matched", "mismatch"]
 
 
 @pytest.mark.asyncio
@@ -338,7 +319,7 @@ async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
 
 
 @pytest.mark.asyncio
-async def test_uncollected_search_uses_filtered_rest_scene_details(monkeypatch) -> None:
+async def test_uncollected_search_trusts_official_filters_and_overrides_studio(monkeypatch) -> None:
     from amane.api.routes import theporndb_scenes
 
     captured: dict[str, Any] = {}
@@ -375,8 +356,8 @@ async def test_uncollected_search_uses_filtered_rest_scene_details(monkeypatch) 
             {
                 "id": "mismatch",
                 "performers": [{"name": "Different Performer"}],
-                "site": {"name": "Studio X", "id": 12},
-                "tags": [{"name": "Exact Tag"}],
+                "site": {"name": "Different Studio", "id": 99},
+                "tags": [{"name": "Different Tag"}],
                 "image": "https://img.example/mismatch.jpg",
             },
         ]
