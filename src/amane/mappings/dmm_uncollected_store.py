@@ -9,6 +9,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from ..parsing.actor_name import normalize_actor_name
+
 
 class DmmUncollectedMappingStore:
     """Persist exact DMM actress IDs and user-maintained Chinese TAG mappings."""
@@ -58,7 +60,7 @@ class DmmUncollectedMappingStore:
                 identifier = item.get("id")
                 if not isinstance(name, str) or not name.strip() or identifier is None:
                     continue
-                name = name.strip()
+                name = normalize_actor_name(name)
                 identifier = str(identifier).strip()
                 if not identifier.isdecimal():
                     continue
@@ -76,8 +78,9 @@ class DmmUncollectedMappingStore:
                 self._write(data)
 
     def resolve_actor(self, name: str) -> str | None:
+        normalized_name = normalize_actor_name(name)
         with self._lock:
-            value = self._read()["actors"].get(name.strip())
+            value = self._read()["actors"].get(normalized_name)
         if isinstance(value, str) and value.strip():
             return value.strip()
         if isinstance(value, list):
