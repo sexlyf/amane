@@ -19,6 +19,7 @@ from ..utils.language import needs_llm_translation
 from .cache import TranslationCache
 from .coalescer import TranslationCoalescer
 from .model import build_model
+from .scheduler import LLMRequestScheduler
 
 logger = structlog.get_logger()
 
@@ -126,6 +127,7 @@ class LLMTranslator:
         cache: TranslationCache | None = None,
         *,
         coalescer: TranslationCoalescer | None = None,
+        scheduler: LLMRequestScheduler | None = None,
         rate_limit: float = 2.0,
         system_prompt: str | None = None,
         field_prompts: Mapping[MetadataField, str] | None = None,
@@ -134,9 +136,9 @@ class LLMTranslator:
         self._cache = cache
         # 热重载会重建 translator; 生产环境传入会话级实例, 使过渡期内旧、新 worker 共用请求.
         self._coalescer = coalescer if coalescer is not None else TranslationCoalescer()
-        # LLM 端点独立限速, 与站点 host 限速隔离: 桶容量 1, 严格平滑.
-        # 包住一次翻译调用; 该调用内部的重试由 SDK 客户端承担.
-        self._limiter = AsyncLimiter(1, 1 / rate_limit)
+        self._scheduler = scheduler
+        # 仅供独立构造的测试/调用方兼容; 生产运行时统一注入会话级 scheduler.
+        self._limiter = AsyncLimiter(1, 1 / rate_limit) if scheduler is None else None
         self._system_prompt = system_prompt
         self._field_prompts: Mapping[MetadataField, str] = field_prompts or {}
 
@@ -295,13 +297,20 @@ class LLMTranslator:
         messages: list[ModelMessage] = [
             ModelRequest(parts=[SystemPromptPart(content=system_prompt), UserPromptPart(content=user_prompt)])
         ]
-        async with self._limiter:
-            try:
-                response = await model_request(self._model, messages)
-            except Exception as e:
-                logger.warning("LLM request failed, retries exhausted", error=str(e))
-                return None
-        text = response.text
+        async def request() -> str | None:
+            response = await model_request(self._model, messages)
+            return response.text
+
+        try:
+            if self._scheduler is not None:
+                text = await self._scheduler.run(request)
+            else:
+                assert self._limiter is not None
+                async with self._limiter:
+                    text = await request()
+        except Exception as e:
+            logger.warning("LLM request failed, retries exhausted", error=str(e))
+            return None
         return _THINK.sub("", text).strip() if text else None
 
 
@@ -318,6 +327,7 @@ def build_translator(
     field_prompts: Mapping[MetadataField, str] | None = None,
     cache: TranslationCache | None = None,
     coalescer: TranslationCoalescer | None = None,
+    scheduler: LLMRequestScheduler | None = None,
 ) -> LLMTranslator | None:
     """未启用或缺密钥时返回 ``None``. ``cache`` 与 ``coalescer`` 热重载时复用同一实例."""
     if not enabled or not api_key:
@@ -328,6 +338,7 @@ def build_translator(
         build_model(api_type, base_url=base_url, api_key=api_key, model=model, http_client=http_client),
         cache,
         coalescer=coalescer,
+        scheduler=scheduler,
         rate_limit=rate_limit,
         system_prompt=system_prompt,
         field_prompts=field_prompts,
