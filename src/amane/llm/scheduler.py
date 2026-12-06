@@ -70,7 +70,7 @@ class LLMRequestScheduler:
         """热更新全局每秒请求额度；已在等待旧限速器的请求自然完成。"""
         if rate_limit <= 0:
             raise ValueError("rate_limit must be positive")
-        self._limiter = AsyncLimiter(rate_limit, time_period=1)
+        self._limiter = AsyncLimiter(1, time_period=1 / rate_limit)
 
     async def run(self, operation: Callable[[], Awaitable[T]]) -> T:
         """按 FIFO 顺序提交一次模型调用并返回其结果。"""
@@ -125,7 +125,7 @@ class LLMRequestScheduler:
                         operation = asyncio.create_task(request.operation())
                         try:
                             async with asyncio.timeout(self._request_timeout):
-                                done, _ = await asyncio.wait(
+                                await asyncio.wait(
                                     (operation, request.future),
                                     return_when=asyncio.FIRST_COMPLETED,
                                 )
@@ -138,7 +138,7 @@ class LLMRequestScheduler:
                             if not operation.done():
                                 operation.cancel()
                                 await asyncio.gather(operation, return_exceptions=True)
-                except TimeoutError as exc:
+                except TimeoutError:
                     if not request.future.done():
                         request.future.set_exception(
                             LLMRequestTimeout("LLM model request timed out")
