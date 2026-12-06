@@ -184,7 +184,7 @@ class LLMTranslator:
 
         if needs_llm_translation(text, target):
             system = build_actor_system_prompt(field)
-            # 与普通翻译共用缓存、请求合并器和限速器, 但提示词及缓存键独立.
+            # 与普通翻译共用缓存、请求合并器和应用级请求调度器, 但提示词及缓存键独立.
             return await self._coalescer.run(
                 (text, target, field, system),
                 lambda: self._translate_llm(text, target, field, system, use_cache=use_cache),
