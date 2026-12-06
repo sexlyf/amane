@@ -99,9 +99,9 @@ async def update_saved_query(
 
 @router.post("/saved-queries/batch")
 async def batch_saved_queries(
-    req: SavedQueryBatchRequest, repo: RepoDep, runtime: 
+    req: SavedQueryBatchRequest, repo: RepoDep, service: SavedQueryDep
 ) -> SavedQueryBatchResponse:
-    """不存在的 id 计入 missing; 重复 id 只处理一次. SavedQueryService 未装配时 delete 跳过缓存失效."""
+    """不存在的 id 计入 missing; 重复 id 只处理一次, 删除时同步失效结果缓存."""
     match req.action:
         case SavedQueryBatchAction.DELETE:
             affected, missing = await repo.delete_saved_queries(req.ids)
