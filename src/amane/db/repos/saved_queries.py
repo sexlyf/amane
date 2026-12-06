@@ -18,7 +18,6 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
         sql: str,
         entity: SavedQueryEntity,
         description: str = "",
-        persisted: bool = False,
     ) -> SavedQuery:
         async with self._session() as session:
             row = SavedQuery(
@@ -26,7 +25,6 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
                 sql=sql,
                 entity=entity,
                 description=description,
-                persisted=persisted,
             )
             session.add(row)
             await session.commit()
@@ -37,13 +35,9 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
         async with self._session() as session:
             return await session.get(SavedQuery, query_id)
 
-    async def list_saved_queries(
-        self, *, persisted_only: bool = False
-    ) -> list[SavedQuery]:
+    async def list_saved_queries(self) -> list[SavedQuery]:
         async with self._session() as session:
             stmt = select(SavedQuery)
-            if persisted_only:
-                stmt = stmt.where(col(SavedQuery.persisted).is_(True))
             stmt = stmt.order_by(col(SavedQuery.updated_at).desc())
             result = await session.exec(stmt)
             return list(result.all())
@@ -79,16 +73,3 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
             await session.commit()
             deleted = len(rows)
             return deleted, len(unique) - deleted
-
-    async def persist_saved_queries(self, ids: list[int]) -> tuple[int, int]:
-        """置为已保留; 重复 id 只处理一次; 幂等: 已保留的行不重写."""
-        unique = unique_ids(ids)
-        async with self._session() as session:
-            rows = (await session.exec(select(SavedQuery).where(col(SavedQuery.id).in_(unique)))).all()
-            for row in rows:
-                if not row.persisted:
-                    row.persisted = True
-                    row.updated_at = _utcnow()
-                    session.add(row)
-            await session.commit()
-            return len(rows), len(unique) - len(rows)
