@@ -21,6 +21,8 @@ class DmmIdentityMappingStore:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.file = self.directory / "dmm_uncollected_mappings.json"
         self._lock = threading.RLock()
+        if not self.file.exists():
+            self._write_file(self.file, {"actors": {}, "tags": {}})
         for kind in ("actors", "tags"):
             conflict_file = self._conflict_file(kind)
             if not conflict_file.exists():
