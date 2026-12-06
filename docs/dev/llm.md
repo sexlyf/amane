@@ -7,7 +7,7 @@
 
 翻译与四类中文映射建议经同一 provider 层接入上游: `llm/model.py::build_model` 按 `ApiType` (chat / response / anthropic) 构造 `Model`; 两类调用共用 LLM 配置、HTTP 客户端与请求调度器.
 
-- **单轮调用不使用 Agent**: 请求经 `pydantic_ai.direct.model_request` 发出并取 `ModelResponse.text` — 该属性只拼接文本部分, 推理模型写在 `ThinkingPart` 的思维链天然排除; 写进正文的 `<think>` 块由翻译器剥离.
+- **直接模型请求**: 经 `pydantic_ai.direct.model_request` 发出并取 `ModelResponse.text` — 该属性只拼接文本部分, 推理模型写在 `ThinkingPart` 的思维链天然排除; 写进正文的 `<think>` 块由翻译器剥离.
 - **传输客户端归属**: `AppRuntime` 持有共享 `httpx.AsyncClient` (超时 60 秒, 代理取 `network.proxy`), 翻译器与映射建议请求均通过它访问 provider; 代理热更新时保留仍被在途请求使用的旧客户端, 关闭时统一释放.
 - **重试由 SDK 按其默认策略承担**: Amane 不配置重试次数与退避. SDK 重试结束后仍失败, 或正文为空时, 翻译器返回 `None` 且不抛出 — 调用方保留原值.
 - **`Translator` 协议**是管线唯一依赖的翻译面, `ScrapeHandler` 仅依赖此协议, 测试可用结构兼容的替代实现. 中文映射建议按标签、系列、制作商、发行商分类型组批, 每次请求只处理一种类型, 不改变翻译器的字段语义.
