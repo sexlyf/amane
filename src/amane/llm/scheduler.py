@@ -125,7 +125,7 @@ class LLMRequestScheduler:
                         if request.future.cancelled():
                             continue
                         request.started.set()
-                        operation = asyncio.create_task(request.operation())
+                        operation = asyncio.ensure_future(request.operation())
                         try:
                             async with asyncio.timeout(self._request_timeout):
                                 await asyncio.wait(
