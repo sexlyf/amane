@@ -59,7 +59,11 @@
       "ops": "Run"
     },
     "strmSyncTasks": "STRM sync tasks",
-    "chineseMappings": "Chinese mappings"
+    "chineseMappings": "Chinese mappings",
+    "dmmMappings": "DMM harmony mappings",
+    "numberMappings": "Number mappings",
+    "actorMappings": "Actor mappings",
+    "oshashSubmissions": "OSHASH submissions"
   },
   "defaults": {
     "set": "Set as default",
