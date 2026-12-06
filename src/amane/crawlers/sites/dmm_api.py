@@ -16,7 +16,7 @@ FANZA_TV_QUERY = """query FetchFanzaTvPlusContent($id: ID!, $device: Device!, $i
       startDeliveryAt
       sampleMovie { url }
       samplePictures { imageLarge }
-      actresses { name }
+      actresses { id name }
       directors { name }
       series { name }
       maker { name }
