@@ -56,7 +56,6 @@ nav:
       - 片库与浏览: user/browse.md
       - 网络与站点访问: user/network.md
   - 自动化:
-      - 智能体: user/agent.md
       - 任务与定时任务: user/tasks.md
       - 订阅: user/feeds.md
   - 本地文件:
