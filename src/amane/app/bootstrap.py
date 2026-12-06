@@ -20,7 +20,7 @@ from ..db.repository import Repository
 from ..events import EventBus
 from ..handlers import LibraryTaskLocks
 from ..library import InventoryStore
-from ..llm import TranslationCache, TranslationCoalescer
+from ..llm import LLMRequestScheduler, TranslationCache, TranslationCoalescer
 from ..media import ResourceStore
 from ..media.temporary_image_cache import TemporaryImageCache
 from ..observability import setup_logging
@@ -93,6 +93,8 @@ class AppSession:
         with suppress(asyncio.CancelledError):
             await self._cron_task
         await self.runtime.stop_workers()
+        if self.runtime.llm_scheduler is not None:
+            await self.runtime.llm_scheduler.close()
         self.runtime.theporndb_search_images.close()
         if self.runtime.playback_factory is not None:
             await self.runtime.playback_factory.aclose()
@@ -161,6 +163,9 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
     translation_cache = TranslationCache(cold.data_dir / "translations.db")
     # 同一文本的并发翻译合并为一个请求; 与缓存同属会话级, 热重载时复用.
     translation_coalescer = TranslationCoalescer()
+    # 所有翻译与中文映射模型请求共用一个应用级 FIFO 调度器.
+    llm_scheduler = LLMRequestScheduler(rate_limit=hot.llm.rate_limit)
+    await llm_scheduler.start()
 
     # 会话级 ResultCache; rebuild 只换工厂, 不清除缓存
     agent_service = AgentService(
@@ -205,6 +210,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         library_locks=library_locks,
         inventory_store=inventory_store,
         semantic=semantic_service,
+        llm_scheduler=llm_scheduler,
     )
 
     worker = AsyncWorker(
@@ -268,6 +274,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         image_token=image_token,
         translation_cache=translation_cache,
         translation_coalescer=translation_coalescer,
+        llm_scheduler=llm_scheduler,
         r18_db=r18_db,
         agent_service=agent_service,
         plugin_manager=plugin_manager,
