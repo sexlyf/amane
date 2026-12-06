@@ -825,7 +825,7 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
   return (
     <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
       <Box pos="relative">
-        <AspectRatio ratio={0.72}>
+        <AspectRatio ratio={0.7}>
           <Box
             bg="var(--mantine-color-default-hover)"
             style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
