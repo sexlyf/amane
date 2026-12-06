@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
+import json
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -10,7 +11,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -446,15 +447,28 @@ def _identity_store(runtime: RuntimeDep) -> DmmIdentityMappingStore:
     return DmmIdentityMappingStore(runtime.config.cold.data_dir)
 
 
-def _identity_rows(kind: str, rows: Any) -> list[tuple[Any, Any]]:
-    if not isinstance(rows, list):
-        raise ValueError("JSON 导入内容必须是数组")
-    result: list[tuple[Any, Any]] = []
-    for row in rows:
-        if not isinstance(row, dict):
-            raise ValueError("每条映射必须是对象")
-        result.append((row.get("name"), row.get("id") if kind == "actors" else row.get("ids")))
-    return result
+class JSONObjectPairs(list):
+    """Keep duplicate JSON keys so same-name imports can be reviewed as conflicts."""
+
+
+def _identity_rows(kind: str, payload: Any) -> list[tuple[Any, Any]]:
+    rows = payload
+    if isinstance(payload, JSONObjectPairs):
+        wrapped = next((value for key, value in payload if key == kind), None)
+        if wrapped is not None:
+            rows = wrapped
+    if isinstance(rows, JSONObjectPairs):
+        return list(rows)
+    if isinstance(rows, dict):
+        return list(rows.items())
+    if isinstance(rows, list):
+        result: list[tuple[Any, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("JSON 数组中的每条映射必须是对象")
+            result.append((row.get("name"), row.get("id") if kind == "actors" else row.get("ids")))
+        return result
+    raise ValueError("JSON 导入内容必须是映射对象或映射数组")
 
 
 def _read_dmm_mapping_xlsx(raw: bytes) -> list[tuple[str, str]]:
@@ -578,10 +592,17 @@ async def export_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime:
 
 
 @router.post("/mapping-admin/{kind}/import", include_in_schema=False)
-async def import_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep, payload: list[dict[str, Any]], mode: Literal["merge", "replace"] = Query(default="merge")):
+async def import_dmm_identity_mappings(
+    kind: Literal["actors", "tags"],
+    request: Request,
+    runtime: RuntimeDep,
+    mode: Literal["merge", "replace"] = Query(default="merge"),
+):
     try:
+        raw = await request.body()
+        payload = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=JSONObjectPairs)
         return _identity_store(runtime).import_rows(kind, _identity_rows(kind, payload), mode)
-    except ValueError as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise HTTPException(400, detail=f"JSON 导入失败：{exc}") from exc
 
 
