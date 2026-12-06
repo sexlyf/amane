@@ -110,6 +110,11 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                 current = existing.get(number)
                 if current is not None:
                     if not full_update:
+                        incoming_path = scene.get("poster_path")
+                        if current.poster_path is None and incoming_path:
+                            current.poster_path = incoming_path
+                            current.updated_at = datetime.now(UTC)
+                            session.add(current)
                         already_listed += 1
                         continue
                     incoming_path = scene.get("poster_path")
