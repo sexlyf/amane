@@ -25,10 +25,9 @@ router = APIRouter(tags=["saved-queries"])
 @router.get("/saved-queries")
 async def list_saved_queries(
     repo: RepoDep,
-    session_id: Annotated[int | None, Query(description="仅该会话下的预设")] = None,
     persisted_only: Annotated[bool, Query(description="仅已保留 (persisted) 的预设")] = False,
 ) -> SavedQueryListResponse:
-    items = await repo.list_saved_queries(session_id=session_id, persisted_only=persisted_only)
+    items = await repo.list_saved_queries(persisted_only=persisted_only)
     return SavedQueryListResponse(items=[to_resp(SavedQueryResponse, q) for q in items if q.id is not None])
 
 
