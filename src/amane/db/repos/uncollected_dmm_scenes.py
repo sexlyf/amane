@@ -51,8 +51,12 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
     ) -> tuple[list[UncollectedDmmScene], int]:
         conditions = []
         if query.strip():
-            pattern = f"%{query.strip()}%"
-            conditions.append(col(UncollectedDmmScene.number).ilike(pattern))
+            normalized_query = query.strip().upper()
+            number_column = func.upper(col(UncollectedDmmScene.number))
+            if normalized_query[-1].isdigit():
+                conditions.append(number_column == normalized_query)
+            else:
+                conditions.append(number_column.like(f"{normalized_query}%"))
         if number_prefix.strip():
             conditions.append(col(UncollectedDmmScene.number).ilike(number_prefix.strip().upper() + "-%"))
         async with self._session() as session:
