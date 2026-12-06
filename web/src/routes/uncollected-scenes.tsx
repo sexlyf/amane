@@ -344,15 +344,11 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
     }
     const hasSearchCondition = isWestern
       ? Boolean(studio.trim() || actor.trim() || tag.trim())
-      : config.kind === "japanese-streaming"
-        ? Boolean(actor.trim() || tag.trim())
-        : Boolean(prefix.trim() || actor.trim() || tag.trim());
+      : Boolean(actor.trim() || tag.trim() || (config.kind === "japanese-dvd" && prefix.trim()));
     if (!hasSearchCondition) {
       const message = isWestern
         ? "制作商、演员、TAG 至少填写一项"
-        : config.kind === "japanese-streaming"
-          ? "演员、TAG 至少填写一项"
-          : "番号前缀、演员、TAG 至少填写一项";
+        : "演员、TAG 至少填写一项";
       notifications.show({ color: "yellow", message });
       return;
     }
@@ -414,7 +410,7 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
                     onChange={(event) => setTag(event.currentTarget.value)}
                   />
                 </>
-              ) : config.kind === "japanese-streaming" ? (
+              ) : config.kind === "japanese-streaming" || config.kind === "japanese-censored" ? (
                 <>
                   <TextInput
                     label="演员"
@@ -424,9 +420,10 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
                   />
                   <TextInput
                     label="TAG"
-                    placeholder="输入 TAG"
+                    placeholder={config.kind === "japanese-censored" ? "逗号表示 OR 空格表示 AND" : "输入 TAG"}
                     value={tag}
                     onChange={(event) => setTag(event.currentTarget.value)}
+                    style={config.kind === "japanese-censored" ? { flex: "1 1 260px" } : undefined}
                   />
                 </>
               ) : (
