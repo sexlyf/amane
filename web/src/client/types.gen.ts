@@ -1942,7 +1942,7 @@ export type HotSettings = {
     scraping?: ScrapingConfig;
     media_server?: MediaServerConfig;
     actor_scraping?: ActorScrapingConfig;
-    agent?: AgentConfig;
+    saved_queries?: SavedQueryConfig;
     network?: NetworkConfig;
     sr?: SrConfig;
     semantic?: SemanticConfig;
@@ -4420,6 +4420,12 @@ export type RuntimePaths = {
 /**
  * SavedQueryBatchAction
  */
+export type SavedQueryConfig = {
+    sql_timeout_ms?: number;
+    result_cache_ttl_s?: number;
+    result_cache_max_entries?: number;
+};
+
 export type SavedQueryBatchAction = 'delete' | 'persist';
 
 /**
@@ -4512,10 +4518,6 @@ export type SavedQueryResponse = {
      */
     sql: string;
     entity: SavedQueryEntity;
-    /**
-     * Session Id
-     */
-    session_id: number | null;
     /**
      * Persisted
      */
@@ -12031,12 +12033,6 @@ export type ListSavedQueriesData = {
     body?: never;
     path?: never;
     query?: {
-        /**
-         * Session Id
-         *
-         * 仅该会话下的预设
-         */
-        session_id?: number | null;
         /**
          * Persisted Only
          *
