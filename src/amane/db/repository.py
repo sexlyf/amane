@@ -26,6 +26,7 @@ class Repository(
     repos.MediaRepoMixin,
     repos.MetadataRepoMixin,
     repos.OshashRepoMixin,
+    repos.SavedQueriesRepoMixin,
     repos.SchedulesRepoMixin,
     repos.TasksRepoMixin,
     repos.UncollectedScenesRepoMixin,
