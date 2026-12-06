@@ -21,7 +21,13 @@ def upgrade() -> None:
     op.execute(sa.text("DELETE FROM saved_queries WHERE persisted = 0"))
 
     # Saved Query is now a standalone feature and no longer references Agent sessions.
-    with op.batch_alter_table("saved_queries") as batch_op:
+    with op.batch_alter_table(
+        "saved_queries",
+        naming_convention={
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+        },
+    ) as batch_op:
+        batch_op.drop_constraint("fk_saved_queries_session_id_agent_sessions", type_="foreignkey")
         batch_op.drop_index("ix_saved_queries_session_id")
         batch_op.drop_column("session_id")
 
