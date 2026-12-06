@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 import structlog
 from httpx2 import AsyncClient, Timeout
 
-from ..agent import AgentService
 from ..config import SAFE_DIRS_ALLOW_ALL, ColdSettings, ConfigManager
 from ..config.token import resolve_api_token, resolve_image_token
 from ..db.embeddings import EmbeddingStore
