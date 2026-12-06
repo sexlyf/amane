@@ -187,9 +187,20 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     if not originals:
         raise HTTPException(400, "没有有效的原始名称")
     subject = {"tag": "影片标签", "maker": "制作商", "publisher": "发行商", "series": "系列"}[req.type]
+    originals_json = json.dumps(originals, ensure_ascii=False)
+    example_json = json.dumps({originals[0]: "中文译名"}, ensure_ascii=False)
+    system_prompt = (
+        "你是影视中文映射助手。必须严格按照用户要求输出合法 JSON 对象。"
+        "JSON 的每个键都必须是用户提供的某个原文，且必须逐字保留原文。"
+        "禁止使用 JSON、结果、翻译结果、data 等包装键；禁止输出数组、代码围栏或任何解释文字。"
+    )
     prompt = (
-        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。"
-        "只返回 JSON 对象，键为原文，值为中文译名。\n" + json.dumps(originals, ensure_ascii=False)
+        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。\\n"
+        "输出规则：只输出一个 JSON 对象；每个键必须逐字复制输入中的原文；"
+        "每个值是该原文对应的简体中文译名；不要省略原文键，不要翻译或改写键名。\\n"
+        f"输入原文：{originals_json}\\n"
+        f"输出结构示例：{example_json}\\n"
+        "示例中的键名必须替换为本次输入中的真实原文，不得照抄示例占位内容。"
     )
     scheduler = runtime.llm_scheduler
     http_client = runtime.llm_http_client
@@ -211,7 +222,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             [
                 ModelRequest(
                     parts=[
-                        SystemPromptPart(content="你是影视中文映射助手。输出必须是合法 JSON 对象。"),
+                        SystemPromptPart(content=system_prompt),
                         UserPromptPart(content=prompt),
                     ]
                 )
@@ -219,7 +230,33 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             scheduler=scheduler,
         )
         stage = "parse"
-        suggestions = parse_mapping_suggestions(result or "", originals)
+        try:
+            suggestions = parse_mapping_suggestions(result or "", originals)
+        except ValueError as parse_error:
+            # 仅在模型输出无法解析或无法关联原文时重试一次，不放宽映射匹配规则。
+            stage = "retry_request"
+            correction_prompt = (
+                f"上一次输出未通过校验：{parse_error}。请重新翻译并严格修正输出格式。\\n"
+                f"本次{subject}原文：{originals_json}\\n"
+                "只输出一个合法 JSON 对象。每个键必须逐字复制本次输入中的某个原文，"
+                "每个值是对应的简体中文译名。禁止输出 JSON、结果等包装键，"
+                "禁止数组、代码围栏、解释文字或其他额外内容。\\n"
+                f"正确结构示例：{example_json}"
+            )
+            retry_result = await run_model_text_request(
+                model,
+                [
+                    ModelRequest(
+                        parts=[
+                            SystemPromptPart(content=system_prompt),
+                            UserPromptPart(content=correction_prompt),
+                        ]
+                    )
+                ],
+                scheduler=scheduler,
+            )
+            stage = "retry_parse"
+            suggestions = parse_mapping_suggestions(retry_result or "", originals)
     except Exception as exc:
         logger.warning(
             "tag mapping suggestion failed",
