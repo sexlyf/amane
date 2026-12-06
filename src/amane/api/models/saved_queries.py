@@ -13,7 +13,6 @@ class SavedQueryResponse(BaseModel):
     description: str
     sql: str
     entity: SavedQueryEntity
-    session_id: int | None
     persisted: bool
     created_at: datetime
     updated_at: datetime
