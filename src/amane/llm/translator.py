@@ -8,7 +8,6 @@ from collections.abc import Mapping
 
 import structlog
 from httpx2 import AsyncClient
-from pydantic_ai.direct import model_request
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart, UserPromptPart
 from pydantic_ai.models import Model
 
@@ -18,6 +17,7 @@ from ..utils.language import needs_llm_translation
 from .cache import TranslationCache
 from .coalescer import TranslationCoalescer
 from .model import build_model
+from .request import run_model_request
 from .scheduler import LLMRequestScheduler
 
 logger = structlog.get_logger()
@@ -291,18 +291,12 @@ class LLMTranslator:
             ModelRequest(parts=[SystemPromptPart(content=system_prompt), UserPromptPart(content=user_prompt)])
         ]
 
-        async def request() -> str | None:
-            response = await model_request(self._model, messages)
-            return response.text
-
         try:
-            if self._scheduler is not None:
-                text = await self._scheduler.run(request)
-            else:
-                text = await request()
+            response = await run_model_request(self._model, messages, scheduler=self._scheduler)
         except Exception as e:
             logger.warning("LLM request failed, retries exhausted", error=str(e))
             return None
+        text = response.text
         return _THINK.sub("", text).strip() if text else None
 
 

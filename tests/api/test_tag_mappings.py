@@ -287,6 +287,7 @@ async def test_mapping_suggestions_use_the_shared_llm_scheduler_and_client(
     runtime.config.hot.llm.model = "test-model"
 
     expected_client = runtime.llm_http_client
+    expected_scheduler = runtime.llm_scheduler
     model_sentinel = object()
     calls: list[tuple[object, list[object]]] = []
 
@@ -294,12 +295,14 @@ async def test_mapping_suggestions_use_the_shared_llm_scheduler_and_client(
         assert kwargs["http_client"] is expected_client
         return model_sentinel
 
-    async def model_request(model, messages):
+    async def run_model_request(model, messages, *, scheduler, timeout=None):
+        assert scheduler is expected_scheduler
+        assert timeout == 45
         calls.append((model, messages))
         return SimpleNamespace(text='{"Original": "中文译名"}')
 
     monkeypatch.setattr(route, "build_model", build_model)
-    monkeypatch.setattr(route, "model_request", model_request)
+    monkeypatch.setattr(route, "run_model_request", run_model_request)
 
     response = await client.post(
         "tag-mappings/suggest",

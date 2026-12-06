@@ -1,4 +1,3 @@
-import asyncio
 import json
 import re
 from typing import Annotated, Literal
@@ -7,11 +6,11 @@ import structlog
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictBool
-from pydantic_ai.direct import model_request
 from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
 
 from ...db.models import FacetKind, FacetSortField, SortOrder
 from ...llm.model import build_model
+from ...llm.request import run_model_request
 from ...tags.mapping import MappingKind
 from ..deps import RepoDep, RuntimeDep
 
@@ -263,21 +262,19 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             http_client=http_client,
         )
 
-        async def request():
-            async with asyncio.timeout(45):
-                return await model_request(
-                    model,
-                    [
-                        ModelRequest(
-                            parts=[
-                                SystemPromptPart(content="你是影视中文映射助手。输出必须是合法 JSON 对象。"),
-                                UserPromptPart(content=prompt),
-                            ]
-                        )
-                    ],
+        result = await run_model_request(
+            model,
+            [
+                ModelRequest(
+                    parts=[
+                        SystemPromptPart(content="你是影视中文映射助手。输出必须是合法 JSON 对象。"),
+                        UserPromptPart(content=prompt),
+                    ]
                 )
-
-        result = await scheduler.run(request)
+            ],
+            scheduler=scheduler,
+            timeout=45,
+        )
         stage = "parse"
         suggestions = parse_mapping_suggestions(result.text or "", originals)
     except Exception as exc:
