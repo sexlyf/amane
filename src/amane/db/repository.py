@@ -28,6 +28,7 @@ class Repository(
     repos.SavedQueriesRepoMixin,
     repos.SchedulesRepoMixin,
     repos.TasksRepoMixin,
+    repos.UncollectedDmmScenesRepoMixin,
     repos.UncollectedScenesRepoMixin,
 ):
     def __init__(self, engine: AsyncEngine, *, embeddings: EmbeddingStore | None = None):
