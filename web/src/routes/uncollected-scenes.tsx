@@ -206,7 +206,7 @@ function DemoSceneCard({
           }}
         >
           {visibleActors.map((name) => {
-            const gender = scene.actorGenders?.[name] ?? "female";
+            const gender = scene.actorGenders?.[name] ?? "unknown";
             const GenderIcon =
               gender === "female"
                 ? IconGenderFemale
@@ -928,7 +928,6 @@ function WesternUncollectedModule() {
       <Title order={2}>建档检索</Title>
       <Card withBorder radius="md" padding="md">
         <Stack gap="sm">
-          <Title order={4}>建档检索</Title>
           <Group grow align="end" wrap="nowrap">
             <TextInput
               label="制作商"
