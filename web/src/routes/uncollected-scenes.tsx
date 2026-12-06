@@ -800,15 +800,6 @@ type DmmSceneList = {
   per_page: number;
 };
 
-type DmmTagMapping = {
-  name: string;
-  ids: string[];
-};
-
-type DmmTagMappings = {
-  items: DmmTagMapping[];
-};
-
 type DmmBuildResult = {
   matched: number;
   added: number;
@@ -904,16 +895,12 @@ function DmmUncollectedModule() {
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [tagMappingsOpen, setTagMappingsOpen] = useState(false);
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
   const [performerFilter, setPerformerFilter] = useState<string | null>(null);
   const [numberPrefixFilter, setNumberPrefixFilter] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [newTagName, setNewTagName] = useState("");
-  const [newTagIds, setNewTagIds] = useState("");
-  const [tagEdits, setTagEdits] = useState<Record<string, { name: string; ids: string }>>({});
 
   const listQuery = useQuery({
     queryKey: ["uncollected-dmm-scenes", page, searchFilters, performerFilter, numberPrefixFilter],
@@ -937,13 +924,7 @@ function DmmUncollectedModule() {
     refetchOnWindowFocus: "always",
   });
 
-  const tagMappingsQuery = useQuery({
-    queryKey: ["dmm-uncollected-tag-mappings"],
-    queryFn: () => requestJson<DmmTagMappings>("/api/uncollected-dmm-scenes/tag-mappings"),
-    enabled: tagMappingsOpen,
-  });
-
-  const buildMutation = useMutation({
+ = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
       requestJson<DmmBuildResult>("/api/uncollected-dmm-scenes/build", {
         method: "POST",
@@ -991,37 +972,7 @@ function DmmUncollectedModule() {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
-  const saveTagMapping = useMutation({
-    mutationFn: (mapping: { name: string; ids: string[]; original_name?: string }) =>
-      requestJson<DmmTagMapping>("/api/uncollected-dmm-scenes/tag-mappings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mapping),
-      }),
-    onSuccess: () => {
-      notifications.show({ message: "DMM TAG 映射已保存", color: "blue" });
-      setNewTagName("");
-      setNewTagIds("");
-      setTagEdits({});
-      void queryClient.invalidateQueries({ queryKey: ["dmm-uncollected-tag-mappings"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
 
-  const deleteTagMapping = useMutation({
-    mutationFn: (name: string) =>
-      requestJson<{ deleted: boolean }>(
-        "/api/uncollected-dmm-scenes/tag-mappings/" + encodeURIComponent(name),
-        { method: "DELETE" },
-      ),
-    onSuccess: () => {
-      notifications.show({ message: "DMM TAG 映射已删除", color: "blue" });
-      void queryClient.invalidateQueries({ queryKey: ["dmm-uncollected-tag-mappings"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
-
-  const list = listQuery.data;
   const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
   const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({ value: name, label: name }));
 
@@ -1044,11 +995,7 @@ function DmmUncollectedModule() {
     setPage(1);
   }
 
-  function mappingEdit(mapping: DmmTagMapping) {
-    return tagEdits[mapping.name] ?? { name: mapping.name, ids: mapping.ids.join(", ") };
-  }
 
-  return (
     <Stack gap="md">
       <Title order={2}>建档检索</Title>
       <Card withBorder radius="md" padding="md">
@@ -1075,9 +1022,6 @@ function DmmUncollectedModule() {
             />
           </Group>
           <Group justify="space-between">
-            <Button variant="default" onClick={() => setTagMappingsOpen((open) => !open)}>
-              {tagMappingsOpen ? "收起 TAG 映射" : "TAG 映射管理"}
-            </Button>
             <Group gap="xs">
               <Button
                 variant="default"
@@ -1096,69 +1040,7 @@ function DmmUncollectedModule() {
               </Button>
             </Group>
           </Group>
-          <Collapse expanded={tagMappingsOpen}>
-            <Stack gap="sm" p="xs">
-              <Text size="xs" c="dimmed">中文 TAG 映射到一个或多个 DMM 数字 ID；多个 ID 用逗号分隔。</Text>
-              <Group grow align="end">
-                <TextInput label="中文 TAG" value={newTagName} onChange={(event) => setNewTagName(event.currentTarget.value)} />
-                <TextInput label="DMM TAG ID" placeholder="例如 4025, 5005" value={newTagIds} onChange={(event) => setNewTagIds(event.currentTarget.value)} />
-                <Button
-                  disabled={!newTagName.trim() || !newTagIds.trim()}
-                  loading={saveTagMapping.isPending}
-                  onClick={() => saveTagMapping.mutate({
-                    name: newTagName.trim(),
-                    ids: newTagIds.split(/[，,\s]+/).filter(Boolean),
-                  })}
-                >
-                  新增映射
-                </Button>
-              </Group>
-              {tagMappingsQuery.isError && <Text size="xs" c="red">{(tagMappingsQuery.error as Error).message}</Text>}
-              {(tagMappingsQuery.data?.items ?? []).map((mapping) => {
-                const edit = mappingEdit(mapping);
-                return (
-                  <Group key={mapping.name} grow align="end" wrap="nowrap">
-                    <TextInput
-                      aria-label="编辑中文 TAG"
-                      value={edit.name}
-                      onChange={(event) => setTagEdits((old) => ({
-                        ...old,
-                        [mapping.name]: { ...edit, name: event.currentTarget.value },
-                      }))}
-                    />
-                    <TextInput
-                      aria-label="编辑 DMM TAG ID"
-                      value={edit.ids}
-                      onChange={(event) => setTagEdits((old) => ({
-                        ...old,
-                        [mapping.name]: { ...edit, ids: event.currentTarget.value },
-                      }))}
-                    />
-                    <Button
-                      size="xs"
-                      loading={saveTagMapping.isPending}
-                      onClick={() => saveTagMapping.mutate({
-                        name: edit.name.trim(),
-                        ids: edit.ids.split(/[，,\s]+/).filter(Boolean),
-                        original_name: mapping.name,
-                      })}
-                    >
-                      保存
-                    </Button>
-                    <Button
-                      size="xs"
-                      color="red"
-                      variant="light"
-                      loading={deleteTagMapping.isPending}
-                      onClick={() => deleteTagMapping.mutate(mapping.name)}
-                    >
-                      删除
-                    </Button>
-                  </Group>
-                );
-              })}
-            </Stack>
-          </Collapse>
+
         </Stack>
       </Card>
 
