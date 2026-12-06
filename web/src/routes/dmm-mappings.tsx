@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-token";
+import { DmmIdentityMappings } from "@/components/dmm-identity-mappings";
 
 export const Route = createFileRoute("/dmm-mappings")({ component: DmmMappingsPage });
 type Entry = { source: string; target: string };
@@ -47,7 +48,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function DmmMappingsPage() {
+function HarmonyMappingPanel() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -229,7 +230,7 @@ function DmmMappingsPage() {
   return (
     <Stack gap="md" pb={100}>
       <div>
-        <Title order={2}>DMM和谐映射表</Title>
+        <Title order={2}>和谐词映射表</Title>
         <Text c="dimmed" size="sm">
           将 DMM
           标题、剧情中的和谐词替换为修正文字；原和谐词必须唯一，修正后的文字允许重复。搜索按原和谐词或修正后文字完整精确匹配。
@@ -624,6 +625,34 @@ function DmmMappingsPage() {
               </Group>
             </Stack>
           </Paper>
+        </Tabs.Panel>
+      </Tabs>
+    </Stack>
+  );
+}
+
+
+function DmmMappingsPage() {
+  return (
+    <Stack gap="md" pb={80}>
+      <div>
+        <Title order={2}>DMM映射</Title>
+        <Text c="dimmed" size="sm">集中管理 DMM 刮削与未收录作品检索使用的映射关系。</Text>
+      </div>
+      <Tabs defaultValue="harmony" keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="harmony">和谐词映射</Tabs.Tab>
+          <Tabs.Tab value="actors">演员映射</Tabs.Tab>
+          <Tabs.Tab value="tags">TAG映射</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="harmony" pt="md">
+          <HarmonyMappingPanel />
+        </Tabs.Panel>
+        <Tabs.Panel value="actors" pt="md">
+          <DmmIdentityMappings kind="actors" />
+        </Tabs.Panel>
+        <Tabs.Panel value="tags" pt="md">
+          <DmmIdentityMappings kind="tags" />
         </Tabs.Panel>
       </Tabs>
     </Stack>
