@@ -85,6 +85,10 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/uncollected-scenes", labelKey: "nav.uncollectedScenes", icon: IconMovie },
       { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
       { to: "/tag-mappings", labelKey: "nav.chineseMappings", icon: IconTags },
+      { to: "/dmm-mappings", label: "DMM和谐映射表", icon: IconListDetails },
+      { to: "/number-mappings", label: "番号映射管理", icon: IconListDetails },
+      { to: "/actor-mappings", label: "演员映射管理", icon: IconListDetails },
+      { to: "/oshash-submissions", label: "OSHASH 提交管理", icon: IconCloudUpload },
       { to: "/plugins", labelKey: "nav.plugins", icon: IconPuzzle },
     ],
   },
@@ -456,34 +460,6 @@ export function AppShellLayout(): ReactNode {
         <NavItemLink
           item={{ to: "/saved-queries", labelKey: "nav.savedQueries", icon: IconBookmark }}
           onNavigate={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/number-mappings"
-          label="番号映射管理"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/actor-mappings"
-          label="演员映射管理"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/dmm-mappings"
-          label="DMM和谐映射表"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/oshash-submissions"
-          label="OSHASH 提交管理"
-          leftSection={<IconCloudUpload size={18} />}
-          onClick={closeMobile}
         />
         <Divider my="sm" />
         <NavItemLink
