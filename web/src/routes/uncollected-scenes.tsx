@@ -33,6 +33,7 @@ type DemoScene = {
   number: string;
   actors: string[];
   studio?: string;
+  source?: string;
   title?: string;
   date?: string;
 };
@@ -78,10 +79,10 @@ const modules: ModuleConfig[] = [
     sources: ["10musume", "1pondo", "Caribbeancom", "Pacopacomama", "Heyzo", "Tokyo-Hot"],
     poster: "landscape",
     scenes: [
-      { id: "s1", number: "一本道-062426_001", actors: ["美咲かんな"] },
-      { id: "s2", number: "加勒比-062526_002", actors: ["小宵こなん", "美咲かんな"] },
-      { id: "s3", number: "HEYZO-4128", actors: ["小宵こなん"] },
-      { id: "s4", number: "10MUSUME-240626_01", actors: ["七ツ森りり"] },
+      { id: "s1", number: "一本道-062426_001", source: "1pondo", actors: ["美咲かんな"] },
+      { id: "s2", number: "加勒比-062526_002", source: "Caribbeancom", actors: ["小宵こなん", "美咲かんな"] },
+      { id: "s3", number: "HEYZO-4128", source: "Heyzo", actors: ["小宵こなん"] },
+      { id: "s4", number: "10MUSUME-240626_01", source: "10musume", actors: ["七ツ森りり"] },
     ],
   },
   {
@@ -186,14 +187,13 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
   const [tag, setTag] = useState("");
   const [studio, setStudio] = useState("");
   const [numberQuery, setNumberQuery] = useState("");
-  const [numberMode, setNumberMode] = useState<"prefix" | "exact">("prefix");
   const [actorQuery, setActorQuery] = useState("");
   const [studioQuery, setStudioQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actorFilter, setActorFilter] = useState<string | null>(null);
   const [numberFilter, setNumberFilter] = useState("");
-  const [numberFilterMode, setNumberFilterMode] = useState<"prefix" | "exact">("prefix");
   const [studioFilter, setStudioFilter] = useState<string | null>(null);
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [removed, setRemoved] = useState<string[]>([]);
 
@@ -211,16 +211,20 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
       }
       if (actorQuery && !scene.actors.some((name) => name.includes(actorQuery))) return false;
       if (numberQuery) {
-        const matched = numberMode === "exact"
+        const matched = /\d$/.test(numberQuery)
           ? scene.number === numberQuery
           : scene.number.startsWith(numberQuery);
         if (!matched) return false;
       }
       if (actorFilter && !scene.actors.includes(actorFilter)) return false;
-      if (numberFilter && !(numberFilterMode === "exact" ? scene.number === numberFilter : scene.number.startsWith(numberFilter))) return false;
+      if (config.kind === "japanese-streaming" && sourceFilter && scene.source !== sourceFilter) return false;
+      if ((config.kind === "japanese-censored" || config.kind === "japanese-dvd") && numberFilter) {
+        const prefixValue = scene.number.replace(/\d+$/, "");
+        if (prefixValue !== numberFilter) return false;
+      }
       return true;
     });
-  }, [config.scenes, removed, isWestern, actorQuery, studioQuery, actorFilter, studioFilter, numberQuery, numberMode, numberFilter, numberFilterMode]);
+  }, [config.kind, config.scenes, removed, isWestern, actorQuery, studioQuery, actorFilter, studioFilter, sourceFilter, numberQuery, numberFilter]);
 
   const actorOptions = Array.from(new Set(config.scenes.flatMap((scene) => scene.actors))).map((name) => ({
     value: name,
@@ -230,6 +234,8 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
     value: name as string,
     label: name as string,
   }));
+  const numberPrefixOptions = Array.from(new Set(config.scenes.map((scene) => scene.number.replace(/\d+$/, "")))).map((value) => ({ value, label: value }));
+  const sourceOptions = config.sources.map((value) => ({ value, label: value }));
   const totalPages = Math.max(1, Math.ceil(scenes.length / pageSize));
   const pageItems = scenes.slice((page - 1) * pageSize, page * pageSize);
 
@@ -260,14 +266,10 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
   }
 
   return (
-    <Card withBorder radius="lg" padding="md">
-      <Stack gap="md">
-        <Group justify="space-between" align="center">
-          <Title order={3}>{config.title}</Title>
-          <Badge variant="light" color="gray">独立模块</Badge>
-        </Group>
+    <Stack gap="md">
+      <Title order={2}>未收录影片</Title>
 
-        <Card withBorder radius="md" padding="md" bg="var(--mantine-color-body)">
+      <Card withBorder radius="md" padding="md">
           <Stack gap="sm">
             <Group justify="space-between">
               <Title order={5}>建档检索</Title>
@@ -358,26 +360,14 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 style={{ flex: "1 1 200px" }}
               />
             ) : (
-              <Stack gap={4} style={{ flex: "1 1 260px" }}>
-                <Text size="xs" fw={500}>番号检索</Text>
-                <Group gap={0} wrap="nowrap">
-                  <Select
-                    size="sm"
-                    data={[{ value: "prefix", label: "前缀" }, { value: "exact", label: "精确" }]}
-                    value={numberMode}
-                    onChange={(value) => setNumberMode(value === "exact" ? "exact" : "prefix")}
-                    w={94}
-                    allowDeselect={false}
-                  />
-                  <TextInput
-                    size="sm"
-                    placeholder={numberMode === "prefix" ? "输入番号前缀" : "输入完整番号"}
-                    value={numberQuery}
-                    onChange={(event) => setNumberQuery(event.currentTarget.value)}
-                    style={{ flex: 1 }}
-                  />
-                </Group>
-              </Stack>
+              <TextInput
+                size="sm"
+                label="番号"
+                placeholder="输入番号或番号前缀"
+                value={numberQuery}
+                onChange={(event) => setNumberQuery(event.currentTarget.value)}
+                style={{ flex: "1 1 220px" }}
+              />
             )}
             <Button size="sm" onClick={runListSearch}>搜索</Button>
             <Button size="sm" variant="default" onClick={clearListSearch}>清空检索</Button>
@@ -415,35 +405,39 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                   onChange={(value) => { setStudioFilter(value); setPage(1); }}
                   w={220}
                 />
+              ) : config.kind === "japanese-streaming" ? (
+                <Select
+                  label="来源"
+                  placeholder="选择来源"
+                  searchable
+                  clearable
+                  data={sourceOptions}
+                  value={sourceFilter}
+                  onChange={(value) => { setSourceFilter(value); setPage(1); }}
+                  w={220}
+                />
               ) : (
-                <Stack gap={4}>
-                  <Text size="xs" fw={500}>番号筛选</Text>
-                  <Group gap={0} wrap="nowrap">
-                    <Select
-                      data={[{ value: "prefix", label: "前缀" }, { value: "exact", label: "精确" }]}
-                      value={numberFilterMode}
-                      onChange={(value) => { setNumberFilterMode(value === "exact" ? "exact" : "prefix"); setPage(1); }}
-                      w={94}
-                      allowDeselect={false}
-                    />
-                    <TextInput
-                      placeholder={numberFilterMode === "prefix" ? "输入番号前缀" : "输入完整番号"}
-                      value={numberFilter}
-                      onChange={(event) => { setNumberFilter(event.currentTarget.value); setPage(1); }}
-                      w={190}
-                    />
-                  </Group>
-                </Stack>
+                <Select
+                  label="番号"
+                  placeholder="选择番号前缀"
+                  searchable
+                  clearable
+                  data={numberPrefixOptions}
+                  value={numberFilter || null}
+                  onChange={(value) => { setNumberFilter(value ?? ""); setPage(1); }}
+                  w={220}
+                />
               )}
             </Group>
           </Collapse>
 
           <Group gap="xs">
             {actorQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" onClick={() => setActorQuery("")}><IconX size={12} /></ActionIcon>}>演员检索：{actorQuery}</Badge>}
-            {numberQuery && <Badge variant="light">番号{numberMode === "exact" ? "精确" : "前缀"}：{numberQuery}</Badge>}
+            {numberQuery && <Badge variant="light">番号检索：{numberQuery}</Badge>}
             {studioQuery && <Badge variant="light">制作商检索：{studioQuery}</Badge>}
             {actorFilter && <Badge variant="light">演员筛选：{actorFilter}</Badge>}
-            {numberFilter && <Badge variant="light">番号{numberFilterMode === "exact" ? "精确" : "前缀"}筛选：{numberFilter}</Badge>}
+            {numberFilter && <Badge variant="light">番号筛选：{numberFilter}</Badge>}
+            {sourceFilter && <Badge variant="light">来源筛选：{sourceFilter}</Badge>}
             {studioFilter && <Badge variant="light">制作商筛选：{studioFilter}</Badge>}
           </Group>
 
@@ -468,7 +462,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
           )}
         </Stack>
       </Stack>
-    </Card>
+    </Stack>
   );
 }
 
