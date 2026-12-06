@@ -240,6 +240,9 @@ class AppRuntime:
     translation_cache: TranslationCache | None = None
     translation_coalescer: TranslationCoalescer | None = None
     llm_scheduler: LLMRequestScheduler | None = None
+    llm_http_client: httpx.AsyncClient | None = None
+    llm_http_clients: list[httpx.AsyncClient] = field(default_factory=list, repr=False)
+    _llm_proxy: str | None = field(default=None, repr=False)
     r18_db: R18Database | None = None
     agent_service: AgentService | None = None
     plugin_manager: PluginManager | None = None
@@ -282,6 +285,8 @@ class AppRuntime:
             )
         self.repo.set_media_hook(self.semantic)
         self._bind_semantic_bridge()
+        if self.llm_http_client is not None and not self.llm_http_clients:
+            self.llm_http_clients.append(self.llm_http_client)
 
     def _bind_semantic_bridge(self) -> None:
         """Agent 的语义工具只经 bridge 获取检索能力, 不直接依赖运行时. 热重载替换服务后须重新绑定."""
@@ -350,6 +355,17 @@ class AppRuntime:
         if self.llm_scheduler is not None:
             self.llm_scheduler.set_rate_limit(hot.llm.rate_limit)
 
+        # 代理变化时为新 worker / API 请求创建新客户端; 旧客户端保留到应用关闭,
+        # 避免仍在执行的旧 worker 使用已关闭的连接池.
+        if self.llm_http_client is not None and self._llm_proxy != hot.network.proxy:
+            self.llm_http_client = httpx.AsyncClient(
+                proxy=hot.network.proxy,
+                timeout=httpx.Timeout(60.0),
+                follow_redirects=True,
+            )
+            self.llm_http_clients.append(self.llm_http_client)
+            self._llm_proxy = hot.network.proxy
+
         # 使用新处理器与并发数重建 worker
         self.worker = AsyncWorker(
             repo=self.repo,
@@ -369,6 +385,7 @@ class AppRuntime:
                 semantic=self.semantic,
                 tag_mappings=self.tag_mappings,
                 llm_scheduler=self.llm_scheduler,
+                llm_http_client=self.llm_http_client,
             ),
             concurrency=hot.worker.concurrency,
             poll_interval=hot.worker.poll_interval,
@@ -578,6 +595,7 @@ def build_handlers(
     inventory_store: InventoryStore | None = None,
     tag_mappings: TagMappingStore | None = None,
     llm_scheduler: LLMRequestScheduler | None = None,
+    llm_http_client: httpx.AsyncClient | None = None,
 ) -> dict[TaskType, TaskHandler[Any, Any]]:
     # 未启用/缺密钥时 translator 为 None, ScrapeHandler 跳过翻译.
     # 经 _rebuild() 热重载; 代理沿用 network.proxy.
@@ -595,6 +613,7 @@ def build_handlers(
         cache=translation_cache,
         coalescer=translation_coalescer,
         scheduler=llm_scheduler,
+        http_client=llm_http_client,
     )
     factory.set_actor_translator(translator)
 
