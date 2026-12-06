@@ -106,7 +106,7 @@ def _translator(
     field_prompts: Mapping[MetadataField, str] | None = None,
 ) -> LLMTranslator:
     """rate_limit 拉高: 用例内的连续调用不等待限速."""
-    return LLMTranslator(model, cache, rate_limit=100.0, system_prompt=system_prompt, field_prompts=field_prompts)
+    return LLMTranslator(model, cache, system_prompt=system_prompt, field_prompts=field_prompts)
 
 
 @pytest.mark.asyncio
@@ -199,30 +199,27 @@ async def test_empty_model_result_returns_none():
 
 
 @pytest.mark.asyncio
-async def test_request_failure_returns_none(monkeypatch):
+async def test_request_failure_returns_none():
     """请求持续失败时 translate 返回 None (调用方保留原值), 不向上抛异常."""
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         # retry-after 让 SDK 不需要真实退避等待.
         return httpx2.Response(500, json={"error": {"message": "blocked"}}, headers={"retry-after": "0.01"})
 
-    def mock_client(
-        *, proxy: str | None = None, timeout: httpx2.Timeout | None = None, follow_redirects: bool = False
-    ) -> httpx2.AsyncClient:
-        """顶替翻译自建的传输客户端: 请求由 MockTransport 承载, 不触网."""
-        return httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
-
-    monkeypatch.setattr(translator_module, "AsyncClient", mock_client)
+    http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     t = build_translator(
         enabled=True,
         api_type=ApiType.CHAT,
         api_key="test-key",
         base_url="https://api.example/v1",
         model="test-model",
-        rate_limit=100.0,
+        http_client=http_client,
     )
     assert t is not None
-    assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) is None
+    try:
+        assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) is None
+    finally:
+        await http_client.aclose()
 
 
 @pytest.mark.asyncio
@@ -232,6 +229,7 @@ async def test_think_block_stripped():
     assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) == "译文"
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "enabled,api_key,expected_none",
     [
@@ -241,30 +239,27 @@ async def test_think_block_stripped():
         (True, "key", False),  # 正常装配
     ],
 )
-def test_build_translator_gating(enabled, api_key, expected_none):
-    t = build_translator(
-        enabled=enabled,
-        api_type=ApiType.CHAT,
-        api_key=api_key,
-        base_url="https://api.openai.com/v1",
-        model="gpt-4o-mini",
-        rate_limit=2.0,
-    )
-    assert (t is None) == expected_none
+async def test_build_translator_gating(enabled, api_key, expected_none):
+    http_client = httpx2.AsyncClient()
+    try:
+        t = build_translator(
+            enabled=enabled,
+            api_type=ApiType.CHAT,
+            api_key=api_key,
+            base_url="https://api.openai.com/v1",
+            model="gpt-4o-mini",
+            http_client=http_client,
+        )
+        assert (t is None) == expected_none
+    finally:
+        await http_client.aclose()
 
 
 @pytest.mark.asyncio
-async def test_build_translator_builds_proxy_client(monkeypatch):
-    """proxy 与超时进入翻译自建的传输客户端, 并作为 ``http_client`` 交给共享 model 工厂."""
+async def test_build_translator_uses_shared_http_client(monkeypatch):
+    """模型工厂复用应用持有的客户端, 不在翻译器内另建连接池."""
     captured: dict[str, object] = {}
-    real_client = httpx2.AsyncClient
-
-    def recording_client(
-        *, proxy: str | None = None, timeout: httpx2.Timeout | None = None, follow_redirects: bool = False
-    ) -> httpx2.AsyncClient:
-        client = real_client(proxy=proxy, timeout=timeout, follow_redirects=follow_redirects)
-        captured.update(proxy=proxy, client=client)
-        return client
+    http_client = httpx2.AsyncClient()
 
     def fake_build_model(
         api_type: ApiType,
@@ -277,25 +272,21 @@ async def test_build_translator_builds_proxy_client(monkeypatch):
         captured.update(api_type=api_type, http_client=http_client)
         return _recording_model()[0]
 
-    monkeypatch.setattr(translator_module, "AsyncClient", recording_client)
     monkeypatch.setattr(translator_module, "build_model", fake_build_model)
-    t = build_translator(
-        enabled=True,
-        api_type=ApiType.ANTHROPIC,
-        api_key="key",
-        base_url="https://api.example/v1",
-        model="test-model",
-        rate_limit=2.0,
-        proxy="http://proxy.example:8080",
-    )
-    assert t is not None
-    client = captured["client"]
-    assert isinstance(client, httpx2.AsyncClient)
-    assert captured["proxy"] == "http://proxy.example:8080"
-    assert client.timeout == httpx2.Timeout(60.0)
-    assert captured["api_type"] is ApiType.ANTHROPIC
-    assert captured["http_client"] is client
-    await client.aclose()
+    try:
+        t = build_translator(
+            enabled=True,
+            api_type=ApiType.ANTHROPIC,
+            api_key="key",
+            base_url="https://api.example/v1",
+            model="test-model",
+            http_client=http_client,
+        )
+        assert t is not None
+        assert captured["api_type"] is ApiType.ANTHROPIC
+        assert captured["http_client"] is http_client
+    finally:
+        await http_client.aclose()
 
 
 # --- 译文缓存 ---
