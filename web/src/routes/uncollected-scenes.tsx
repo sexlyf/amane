@@ -202,8 +202,8 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
     return config.scenes.filter((scene) => {
       if (removed.includes(scene.id)) return false;
       if (isWestern) {
-        if (actorQuery && !scene.actors.some((name) => name.includes(actorQuery))) return false;
-        if (studioQuery && !(scene.studio ?? "").includes(studioQuery)) return false;
+        if (actorQuery && !scene.actors.includes(actorQuery)) return false;
+        if (studioQuery && scene.studio !== studioQuery) return false;
         if (actorFilter && !scene.actors.includes(actorFilter)) return false;
         if (studioFilter && scene.studio !== studioFilter) return false;
         return true;
@@ -342,7 +342,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
             <TextInput
               size="sm"
               label="演员"
-              placeholder="输入演员名称检索"
+              placeholder="输入演员完整名称，精确检索"
               value={actorQuery}
               onChange={(event) => setActorQuery(event.currentTarget.value)}
               style={{ flex: "1 1 200px" }}
@@ -351,7 +351,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
               <TextInput
                 size="sm"
                 label="制作商"
-                placeholder="输入制作商名称检索"
+                placeholder="输入制作商完整名称，精确检索"
                 value={studioQuery}
                 onChange={(event) => setStudioQuery(event.currentTarget.value)}
                 style={{ flex: "1 1 200px" }}
