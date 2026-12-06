@@ -10,7 +10,7 @@ from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
 
 from ...db.models import FacetKind, FacetSortField, SortOrder
 from ...llm.model import build_model
-from ...llm.request import run_model_request
+from ...llm.request import run_model_text_request
 from ...tags.mapping import MappingKind
 from ..deps import RepoDep, RuntimeDep
 
@@ -262,7 +262,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             http_client=http_client,
         )
 
-        result = await run_model_request(
+        result = await run_model_text_request(
             model,
             [
                 ModelRequest(
@@ -273,10 +273,9 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
                 )
             ],
             scheduler=scheduler,
-            timeout=45,
         )
         stage = "parse"
-        suggestions = parse_mapping_suggestions(result.text or "", originals)
+        suggestions = parse_mapping_suggestions(result or "", originals)
     except Exception as exc:
         # 只写一条精简异常日志；不记录成功请求、原文列表或模型原始响应.
         logger.warning(
