@@ -297,6 +297,7 @@ class LLMTranslator:
         messages: list[ModelMessage] = [
             ModelRequest(parts=[SystemPromptPart(content=system_prompt), UserPromptPart(content=user_prompt)])
         ]
+
         async def request() -> str | None:
             response = await model_request(self._model, messages)
             return response.text
