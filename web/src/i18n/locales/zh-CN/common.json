@@ -59,7 +59,11 @@
       "ops": "运行"
     },
     "strmSyncTasks": "STRM同步任务",
-    "chineseMappings": "中文映射"
+    "chineseMappings": "中文映射",
+    "dmmMappings": "DMM和谐映射表",
+    "numberMappings": "番号映射管理",
+    "actorMappings": "演员映射管理",
+    "oshashSubmissions": "OSHASH 提交管理"
   },
   "defaults": {
     "set": "设为默认",
