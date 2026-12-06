@@ -44,7 +44,21 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    const responseText = await response.text();
+    let message = responseText;
+
+    try {
+      const payload = JSON.parse(responseText) as { detail?: unknown };
+      if (typeof payload?.detail === "string") {
+        message = payload.detail;
+      }
+    } catch {
+      // 非 JSON 响应时，保留原始错误文本
+    }
+
+    throw new Error(message || `HTTP ${response.status}`);
+  }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
@@ -114,7 +128,7 @@ function TagMappingsPage() {
       setEdits((old) => ({ ...old, ...result.suggestions }));
       setSuggestError(null);
     },
-    onError: (error) => setSuggestError(String(error)),
+    onError: (error) => setSuggestError(error instanceof Error ? error.message : String(error)),
   });
   const importDictionary = useMutation({
     mutationFn: async (file: File) =>
@@ -334,12 +348,7 @@ function TagMappingsPage() {
       <Tabs
         value={mappingType}
         onChange={(value) => {
-          if (
-            value !== "tag" &&
-            value !== "series" &&
-            value !== "maker" &&
-            value !== "publisher"
-          )
+          if (value !== "tag" && value !== "series" && value !== "maker" && value !== "publisher")
             return;
           setMappingType(value);
           setPage(1);
