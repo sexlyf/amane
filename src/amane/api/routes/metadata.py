@@ -617,12 +617,12 @@ async def _translate_selected_text(updates: dict[str, object], runtime: RuntimeD
         api_key=hot.llm.api_key,
         base_url=hot.llm.base_url,
         model=hot.llm.model,
-        rate_limit=hot.llm.rate_limit,
-        proxy=hot.network.proxy,
         system_prompt=hot.llm.system_prompt,
         field_prompts=hot.llm.field_prompts,
         cache=runtime.translation_cache,
         coalescer=runtime.translation_coalescer,
+        scheduler=runtime.llm_scheduler,
+        http_client=runtime.llm_http_client,
     )
     if translator is None:
         return
