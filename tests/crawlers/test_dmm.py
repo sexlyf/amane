@@ -190,6 +190,9 @@ def test_extrafanart_urls(html: str, expected: list[str]) -> None:
         ("ssis00497", False, "SSIS-497"),
         ("sora00652a", False, "SORA-652"),
         ("adn00431", False, "ADN-431"),
+        ("jufe00095", False, "JUFE-095"),
+        ("mism00001", False, "MISM-001"),
+        ("abc12345", False, "ABC-12345"),
         # 数字开头的番号只出现在配信柜台.
         ("13dsvr01968", False, "13DSVR-1968"),
         # 无法判定时返回 cid 大写.
