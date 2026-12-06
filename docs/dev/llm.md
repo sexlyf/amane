@@ -7,9 +7,10 @@
 
 翻译与四类中文映射建议经同一 provider 层接入上游: `llm/model.py::build_model` 按 `ApiType` (chat / response / anthropic) 构造 `Model`; 两类调用共用 LLM 配置、HTTP 客户端与请求调度器.
 
-- **直接模型请求**: 经 `pydantic_ai.direct.model_request` 发出并取 `ModelResponse.text` — 该属性只拼接文本部分, 推理模型写在 `ThinkingPart` 的思维链天然排除; 写进正文的 `<think>` 块由翻译器剥离.
-- **传输客户端归属**: `AppRuntime` 持有共享 `httpx.AsyncClient` (超时 60 秒, 代理取 `network.proxy`), 翻译器与映射建议请求均通过它访问 provider; 代理热更新时保留仍被在途请求使用的旧客户端, 关闭时统一释放.
-- **重试由 SDK 按其默认策略承担**: Amane 不配置重试次数与退避. SDK 重试结束后仍失败, 或正文为空时, 翻译器返回 `None` 且不抛出 — 调用方保留原值.
+- **统一模型请求**: 标题翻译与四类中文映射均经 `llm/request.py::run_model_text_request` 调用 `run_model_request`, 再由 `pydantic_ai.direct.model_request` 发出请求. 共用 `ModelResponse.text` 提取与正文 `<think>` 块清理; `ThinkingPart` 中的推理内容不会进入文本结果. 各业务层仍分别负责提示词、缓存或 JSON 解析.
+- **传输客户端归属**: `AppRuntime` 持有共享 `httpx.AsyncClient` (单次 HTTP 请求超时 60 秒, 代理取 `network.proxy`), 标题翻译与映射建议均通过它访问 provider; 代理热更新时保留仍被在途请求使用的旧客户端, 关闭时统一释放.
+- **统一调度超时**: `LLMRequestScheduler` 默认队列等待超时 60 秒、模型调用执行超时 180 秒. 执行超时覆盖 SDK 内部自动重试; 60 秒 HTTP 超时仍约束每次底层传输请求. 中文映射不再另设 45 秒业务超时, 与标题翻译使用相同的调度规则.
+- **重试与失败处理**: Amane 不配置 SDK 重试次数与退避. 标题翻译在请求失败或正文为空时返回 `None`, 调用方保留原值; 中文映射保留自身的错误响应与 JSON 解析逻辑.
 - **`Translator` 协议**是管线唯一依赖的翻译面, `ScrapeHandler` 仅依赖此协议, 测试可用结构兼容的替代实现. 中文映射建议按标签、系列、制作商、发行商分类型组批, 每次请求只处理一种类型, 不改变翻译器的字段语义.
 
 ### dspy 边界
