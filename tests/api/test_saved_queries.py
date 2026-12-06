@@ -6,14 +6,14 @@ import pytest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 
-from amane.agent.service import AgentService
+from amane.saved_queries import SavedQueryService
 from amane.db.models import SavedQueryEntity
 from amane.db.repository import Repository
 
 
 @pytest.mark.asyncio
 async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: Repository) -> None:
-    """Agent 交付路径的预设: 改名 / 保留 / 筛选深链 / 结果 / 批量删除."""
+    """查询预设的改名 / 保留 / 筛选深链 / 结果 / 批量删除."""
     session = await repo.create_agent_session(title="t")
     assert session.id is not None
 
@@ -242,8 +242,8 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
 @pytest.mark.asyncio
 async def test_batch_delete_saved_queries(app: FastAPI, client: AsyncClient, repo: Repository) -> None:
     """批量删除: 不去重, 结果 + missing == len(ids); 缓存同步失效."""
-    service = app.state.runtime.agent_service
-    assert isinstance(service, AgentService)
+    service = app.state.runtime.saved_query_service
+    assert isinstance(service, SavedQueryService)
 
     async def make(name: str) -> int:
         row = await repo.create_saved_query(
