@@ -116,7 +116,7 @@ function HarmonyMappingPanel() {
       }),
     onSuccess: () => {
       setDraft(emptyEntry());
-      setMessage("新增 DMM和谐映射成功");
+      setMessage("新增 和谐词映射成功");
       refresh();
     },
     onError: (error) => setMessage(`新增失败：${errorText(error)}`),
@@ -130,7 +130,7 @@ function HarmonyMappingPanel() {
     onSuccess: () => {
       setEditingSource(null);
       setEditDraft(emptyEntry());
-      setMessage("DMM和谐映射修改已保存");
+      setMessage("和谐词映射修改已保存");
       refresh();
     },
     onError: (error) => setMessage(`保存失败：${errorText(error)}`),
@@ -270,7 +270,7 @@ function HarmonyMappingPanel() {
               onClick={() => {
                 if (
                   mode === "replace" &&
-                  !window.confirm("整体替换会覆盖全部 DMM和谐映射，确定继续？")
+                  !window.confirm("整体替换会覆盖全部 和谐词映射，确定继续？")
                 )
                   return;
                 jsonRef.current?.click();
@@ -338,7 +338,7 @@ function HarmonyMappingPanel() {
           <Paper p="md" withBorder>
             <Stack gap="sm">
               <Group justify="space-between">
-                <Title order={4}>现有 DMM和谐映射</Title>
+                <Title order={4}>现有 和谐词映射</Title>
                 <Group>
                   <Text size="sm">已选 {selected.length} 条</Text>
                   <Button
