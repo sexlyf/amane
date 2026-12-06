@@ -273,6 +273,11 @@ class DmmCrawler(Crawler):
         cid = cid_match.group(1)
 
         response = await self.client.post_json("https://api.video.dmm.co.jp/graphql", json=digital_payload(cid))
+        if isinstance(response, dict) and response.get("errors"):
+            response = await self.client.post_json(
+                "https://api.video.dmm.co.jp/graphql",
+                json=digital_payload(cid, include_actor_ids=False),
+            )
 
         try:
             resp = DigitalResponse.model_validate(response)
