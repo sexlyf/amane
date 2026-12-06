@@ -924,7 +924,7 @@ function DmmUncollectedModule() {
     refetchOnWindowFocus: "always",
   });
 
- = useMutation({
+  const buildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
       requestJson<DmmBuildResult>("/api/uncollected-dmm-scenes/build", {
         method: "POST",
@@ -973,6 +973,7 @@ function DmmUncollectedModule() {
   });
 
 
+  const list = listQuery.data;
   const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
   const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({ value: name, label: name }));
 
