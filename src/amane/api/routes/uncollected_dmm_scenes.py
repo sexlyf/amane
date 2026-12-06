@@ -455,7 +455,7 @@ def _identity_rows(kind: str, payload: Any) -> list[tuple[Any, Any]]:
     rows = payload
     if isinstance(payload, JSONObjectPairs):
         wrapped = next((value for key, value in payload if key == kind), None)
-        if wrapped is not None:
+        if isinstance(wrapped, (dict, JSONObjectPairs)):
             rows = wrapped
     if isinstance(rows, JSONObjectPairs):
         return list(rows)
