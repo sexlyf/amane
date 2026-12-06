@@ -9,7 +9,6 @@ import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 // English namespaces
-import enAgent from "./locales/en/agent.json";
 import enCommon from "./locales/en/common.json";
 import enManual from "./locales/en/manual.json";
 import enNetworkCheck from "./locales/en/networkCheck.json";
@@ -24,7 +23,6 @@ import enSchedules from "./locales/en/schedules.json";
 import enSettings from "./locales/en/settings.json";
 import enTasks from "./locales/en/tasks.json";
 // Chinese (Simplified) namespaces - source language
-import zhCNAgent from "./locales/zh-CN/agent.json";
 import zhCNCommon from "./locales/zh-CN/common.json";
 import zhCNManual from "./locales/zh-CN/manual.json";
 import zhCNNetworkCheck from "./locales/zh-CN/networkCheck.json";
@@ -57,7 +55,6 @@ export const resources = {
     schedules: zhCNSchedules,
     savedQueries: zhCNSavedQueries,
     logs: zhCNLogs,
-    agent: zhCNAgent,
   },
   en: {
     common: enCommon,
@@ -73,7 +70,6 @@ export const resources = {
     schedules: enSchedules,
     savedQueries: enSavedQueries,
     logs: enLogs,
-    agent: enAgent,
   },
 } as const;
 
