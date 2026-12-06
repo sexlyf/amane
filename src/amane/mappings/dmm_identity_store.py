@@ -192,7 +192,7 @@ class DmmIdentityMappingStore:
             grouped.setdefault(entry["name"], []).append(entry)
         with self._lock:
             data = self._read()
-            current = data[kind]
+            current = {} if mode == "replace" else data[kind]
             conflicts: list[dict[str, Any]] = []
             added: list[str] = []
             for name, incoming in grouped.items():
@@ -222,5 +222,13 @@ class DmmIdentityMappingStore:
             return {"added": added, "conflicts": conflicts}
 
     def export_data(self, kind: str) -> list[dict[str, Any]]:
-        entries = self.list_entries(kind, limit=200000, offset=0)["items"]
-        return entries
+        with self._lock:
+            raw = self._read()[kind]
+        entries: list[dict[str, Any]] = []
+        for name, value in raw.items():
+            ids = self._ids(value)
+            if kind == "actors":
+                entries.extend({"name": name, "id": identifier} for identifier in ids)
+            else:
+                entries.append({"name": name, "ids": ids})
+        return sorted(entries, key=lambda item: item["name"].casefold())
