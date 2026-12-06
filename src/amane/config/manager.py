@@ -903,55 +903,6 @@ class SavedQueryConfig(BaseModel):
     result_cache_max_entries: int = Field(default=64, ge=1, le=1000, json_schema_extra={"x-hidden": True})
 
 
-class AgentThinkingMode(StrEnum):
-    """会话可覆盖; 全局为新建会话的回退默认."""
-
-    OFF = "off"
-    MINIMAL = "minimal"
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    XHIGH = "xhigh"
-
-
-class AgentConfig(BaseModel):
-    """与 llm 翻译 section 分离: 凭据/模型/限速各自独立."""
-
-    api_type: ApiType = ApiType.RESPONSE
-    api_key: str | None = None
-    base_url: str = "https://api.openai.com/v1"
-    """可指向自建/第三方代理; anthropic 须填 Anthropic 端点."""
-
-    model: str = "gpt-4o-mini"
-    thinking: AgentThinkingMode | None = None
-    """新建会话的回退默认; None 表示不传 thinking. 会话可在 meta 覆盖."""
-
-    max_tokens: int = Field(default=128_000, ge=1)
-    """单次回复的输出上限. 超过模型上限时上游拒绝请求."""
-
-    rate_limit: float = Field(default=2.0, ge=0.1, le=100)
-    sql_timeout_ms: int = Field(default=1000, ge=50, le=60_000, json_schema_extra={"x-hidden": True})
-    """只读 SQL 默认超时 (毫秒). 超过须用户批准放宽."""
-
-    result_cache_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
-    """过期后按 SQL 重新执行."""
-
-    result_cache_max_entries: int = Field(default=64, ge=1, le=1000, json_schema_extra={"x-hidden": True})
-    history_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
-    """逐出后可从 data_dir messages.json 装回."""
-
-    history_max_sessions: int = Field(default=32, ge=1, le=500, json_schema_extra={"x-hidden": True})
-
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_legacy_fields(cls, data: Any) -> Any:
-        """丢弃已移除的 enabled / max_retries."""
-        if isinstance(data, dict):
-            data.pop("enabled", None)
-            data.pop("max_retries", None)
-        return data
-
-
 class MediaServerConfig(BaseModel):
     """Emby / Jellyfin 人物推送; url 与 api_key 齐备才启用."""
 
@@ -1172,6 +1123,8 @@ class HotSettings(BaseModel):
         for key in ("sql_timeout_ms", "result_cache_ttl_s", "result_cache_max_entries"):
             if key in agent:
                 saved_queries.setdefault(key, agent[key])
+        # The Agent section no longer exists; retain only settings owned by Saved Queries.
+        data.pop("agent", None)
         return data
 
     @model_validator(mode="before")
@@ -1195,7 +1148,6 @@ class HotSettings(BaseModel):
     scraping: ScrapingConfig = ScrapingConfig()
     media_server: MediaServerConfig = MediaServerConfig()
     actor_scraping: ActorScrapingConfig = ActorScrapingConfig()
-    agent: AgentConfig = AgentConfig()
     network: NetworkConfig = NetworkConfig()
     sr: SrConfig = SrConfig()
     semantic: SemanticConfig = SemanticConfig()
