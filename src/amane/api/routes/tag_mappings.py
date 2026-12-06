@@ -221,14 +221,6 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         stage = "parse"
         suggestions = parse_mapping_suggestions(result or "", originals)
     except Exception as exc:
-        if stage == "parse":
-            # TEMPORARY DIAGNOSTIC: remove after capturing the malformed model response.
-            logger.warning(
-                "tag mapping suggestion raw response (temporary diagnostic)",
-                mapping_type=req.type,
-                originals=originals,
-                raw_response=result,
-            )
         logger.warning(
             "tag mapping suggestion failed",
             stage=stage,
