@@ -437,7 +437,12 @@ async def build_dmm_uncollected_scenes(
     downloadable = {
         number: scene
         for number, scene in results.items()
-        if number not in collected_numbers and (req.build_mode == "full" or number not in existing_numbers)
+        if number not in collected_numbers
+        and (
+            req.build_mode == "full"
+            or number not in existing_numbers
+            or not existing_paths.get(number)
+        )
     }
     downloaded = await _download_posters(
         downloadable,
