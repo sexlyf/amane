@@ -34,7 +34,6 @@ from ..scheduler.service import WatcherService
 from ..scheduler.strm_sync import StrmSyncService
 from ..scheduler.worker import AsyncWorker
 from ..semantic import SemanticService
-from ..saved_queries import SavedQueryService
 from ..utils.random_logging import run_random_logging
 from .proxy_failure_cache import ProxyFailureCache
 from .runtime import AppRuntime, build_handlers, build_network_stack, build_r18_db
@@ -176,16 +175,6 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         timeout=Timeout(60.0),
         follow_redirects=True,
     )
-    saved_query_service = SavedQueryService(cold.db_path, hot.saved_queries)
-
-    # 会话级 ResultCache; rebuild 只换工厂, 不清除缓存
-    agent_service = AgentService(
-        db_path=cold.db_path,
-        data_dir=cold.data_dir,
-        repo=repo,
-        cache=saved_query_service.cache,
-        config=hot.agent,
-    )
 
     # 信任边界: 安全目录 + API token
     safe_dirs = build_safe_dirs(
@@ -290,9 +279,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         llm_http_client=llm_http_client,
         llm_http_clients=[llm_http_client],
         _llm_proxy=hot.network.proxy,
-        saved_query_service=saved_query_service,
         r18_db=r18_db,
-        agent_service=agent_service,
         plugin_manager=plugin_manager,
         playback_state=playback_state,
         library_locks=library_locks,
@@ -309,10 +296,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         ),
         browser=stack.browser,
     )
-    agent_service.bridge.safe_dirs = None if safe_dirs is None else list(safe_dirs)
-    agent_service.bridge.watcher = watcher_service
-    agent_service.bridge.cancel_running_task = runtime.cancel_task
-    agent_service.bridge.poll_feed = feed_service.poll_one
+
 
     logger.info("amane service ready")
     return AppSession(
