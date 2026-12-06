@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -82,7 +83,7 @@ def _delivery_date(value: Any) -> str:
     if not match:
         return ""
     try:
-        return datetime.strptime(match.group(1), "%Y-%m-%d").date().isoformat()
+        return date.fromisoformat(match.group(1)).isoformat()
     except ValueError:
         return ""
 
@@ -91,7 +92,7 @@ def _tag_expression(value: str) -> list[list[str]]:
     """逗号分隔 OR 组; 每组内空格分隔 AND 项."""
     return [
         [token.strip() for token in group.split() if token.strip()]
-        for group in value.split(",")
+        for group in value.replace("，", ",").split(",")
         if group.strip()
     ]
 
