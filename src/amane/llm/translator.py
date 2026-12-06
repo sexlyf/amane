@@ -17,16 +17,13 @@ from ..utils.language import needs_llm_translation
 from .cache import TranslationCache
 from .coalescer import TranslationCoalescer
 from .model import build_model
-from .request import run_model_request
+from .request import run_model_text_request
 from .scheduler import LLMRequestScheduler
 
 logger = structlog.get_logger()
 
 _PLOT_PARAGRAPH_THRESHOLD = 1000
 """简介达到此字符数时，按自然段逐段翻译。仅控制翻译模式，不截断文本。"""
-
-_THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
-"""去除提供商写进正文的思维链, 仅保留最终答案. ``ModelResponse.text`` 已排除 ``ThinkingPart``."""
 
 # Language 枚举 → zhconv locale 代码 (仅中文变体).
 _ZHCONV_LOCALE: dict[Language, str] = {
@@ -292,12 +289,10 @@ class LLMTranslator:
         ]
 
         try:
-            response = await run_model_request(self._model, messages, scheduler=self._scheduler)
+            return await run_model_text_request(self._model, messages, scheduler=self._scheduler)
         except Exception as e:
             logger.warning("LLM request failed, retries exhausted", error=str(e))
             return None
-        text = response.text
-        return _THINK.sub("", text).strip() if text else None
 
 
 def build_translator(
