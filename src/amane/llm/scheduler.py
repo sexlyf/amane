@@ -137,6 +137,14 @@ class LLMRequestScheduler:
                                     await asyncio.gather(operation, return_exceptions=True)
                                     continue
                                 result = await operation
+                        except asyncio.CancelledError:
+                            if request.future.cancelled():
+                                continue
+                            if not request.future.done():
+                                request.future.set_exception(
+                                    RuntimeError("LLM model operation was cancelled")
+                                )
+                            continue
                         finally:
                             if not operation.done():
                                 operation.cancel()
