@@ -22,6 +22,11 @@
 | **Manage** | `/plugins` | `routes/plugins.tsx` | `components/plugins/`, `components/path-picker/` |
 | **Manage** | `/uncollected-scenes` | `routes/uncollected-scenes.tsx` | `components/media/facet-badge.tsx`, `components/media/poster-grid.tsx` |
 | **Manage** | `/strm-sync-tasks` | `routes/strm-sync-tasks.tsx` | `components/path-picker/` (源目录单选重复添加与目标目录单选) |
+| **Manage** | `/tag-mappings` | `routes/tag-mappings.tsx` | 四类中文映射共用的入口与批量建议界面 |
+| **Manage** | `/dmm-mappings` | `routes/dmm-mappings.tsx` | DMM 和谐映射表 |
+| **Manage** | `/number-mappings` | `routes/number-mappings.tsx` | 番号映射管理 |
+| **Manage** | `/actor-mappings` | `routes/actor-mappings.tsx` | 演员映射管理 |
+| **Manage** | `/oshash-submissions` | `routes/oshash-submissions.tsx` | OSHASH 提交队列与状态 |
 | **Manage** | `/feeds/sources` | `routes/feeds.sources.tsx` | `components/feeds/feed-sources-table.tsx`, `lib/feeds/opml.ts` |
 | **Ops** | `/tasks` | `routes/tasks.tsx` | `components/task/task-tree.tsx`, `lib/task/` |
 | **Ops** | `/schedules` | `routes/schedules.tsx` | `components/cron-picker/`, `lib/cron.ts` |
