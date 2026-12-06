@@ -153,11 +153,9 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
       let result: { added?: string[]; conflicts?: Conflict[] };
       if (format === "json") {
         const raw = await file.text();
-        const payload = JSON.parse(raw) as unknown;
-        if (!Array.isArray(payload)) throw new Error("JSON 格式应为映射数组");
         result = await request<{ added?: string[]; conflicts?: Conflict[] }>(
           `/api/uncollected-dmm-scenes/mapping-admin/${kind}/import?mode=${mode}`,
-          { method: "POST", body: JSON.stringify(payload) },
+          { method: "POST", body: raw },
         );
       } else {
         const form = new FormData();
