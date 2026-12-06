@@ -2,13 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from ...agent import AgentService
-from ...agent.sql import SqlSandboxError, as_id_subquery_sql
+from ...saved_queries import SavedQueryService, SqlSandboxError, as_id_subquery_sql
 from ...db.models import SavedQueryEntity
 from ...db.repo_types import SavedQueryUpdates
 from ...db.repository import Repository
 from ...utils.model import to_resp
-from ..deps import AgentDep, RepoDep, RuntimeDep
+from ..deps import RepoDep, SavedQueryDep
 from ..models.saved_queries import (
     SavedQueryBatchAction,
     SavedQueryBatchRequest,
@@ -41,7 +40,7 @@ async def get_saved_query(query_id: int, repo: RepoDep) -> SavedQueryResponse:
     return to_resp(SavedQueryResponse, query)
 
 
-async def _validate_saved_query(service: AgentService, sql: str, entity: SavedQueryEntity) -> None:
+async def _validate_saved_query(service: SavedQueryService, sql: str, entity: SavedQueryEntity) -> None:
     try:
         await service.executor.validate_saved_query(sql, entity=entity, timeout_ms=service.config.sql_timeout_ms)
     except ValueError as exc:
@@ -51,7 +50,7 @@ async def _validate_saved_query(service: AgentService, sql: str, entity: SavedQu
 
 
 @router.post("/saved-queries", status_code=201)
-async def create_saved_query(req: SavedQueryCreateRequest, repo: RepoDep, service: AgentDep) -> SavedQueryResponse:
+async def create_saved_query(req: SavedQueryCreateRequest, repo: RepoDep, service: SavedQueryDep) -> SavedQueryResponse:
     """手动创建: 无会话归属, 直接已保留."""
     await _validate_saved_query(service, req.sql, req.entity)
     query = await repo.create_saved_query(
@@ -66,7 +65,7 @@ async def create_saved_query(req: SavedQueryCreateRequest, repo: RepoDep, servic
 
 @router.patch("/saved-queries/{query_id}")
 async def update_saved_query(
-    query_id: int, req: SavedQueryUpdateRequest, repo: RepoDep, service: AgentDep
+    query_id: int, req: SavedQueryUpdateRequest, repo: RepoDep, service: SavedQueryDep
 ) -> SavedQueryResponse:
     """SQL 变化才重校验并失效缓存."""
     if not req.model_fields_set:
@@ -100,17 +99,15 @@ async def update_saved_query(
 
 @router.post("/saved-queries/batch")
 async def batch_saved_queries(
-    req: SavedQueryBatchRequest, repo: RepoDep, runtime: RuntimeDep
+    req: SavedQueryBatchRequest, repo: RepoDep, runtime: 
 ) -> SavedQueryBatchResponse:
-    """不存在的 id 计入 missing; 重复 id 只处理一次. AgentService 未装配时 delete 跳过缓存失效."""
+    """不存在的 id 计入 missing; 重复 id 只处理一次. SavedQueryService 未装配时 delete 跳过缓存失效."""
     match req.action:
         case SavedQueryBatchAction.DELETE:
             affected, missing = await repo.delete_saved_queries(req.ids)
-            service = runtime.agent_service
-            if service is not None:
-                # 对请求中的全部 id 失效: 未命中的键是 no-op
-                for query_id in req.ids:
-                    service.cache.invalidate(query_id)
+            # 对请求中的全部 id 失效: 未命中的键是 no-op
+            for query_id in req.ids:
+                service.cache.invalidate(query_id)
         case SavedQueryBatchAction.PERSIST:
             affected, missing = await repo.persist_saved_queries(req.ids)
     return SavedQueryBatchResponse(affected=affected, missing=missing)
@@ -119,7 +116,7 @@ async def batch_saved_queries(
 @router.get("/saved-queries/{query_id}/result")
 async def get_saved_query_result(
     query_id: int,
-    service: AgentDep,
+    service: SavedQueryDep,
     repo: RepoDep,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=5000)] = 100,
