@@ -899,18 +899,20 @@ function DmmUncollectedModule() {
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
   const [performerFilter, setPerformerFilter] = useState<string | null>(null);
+  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [newTagName, setNewTagName] = useState("");
   const [newTagIds, setNewTagIds] = useState("");
   const [tagEdits, setTagEdits] = useState<Record<string, { name: string; ids: string }>>({});
 
   const listQuery = useQuery({
-    queryKey: ["uncollected-dmm-scenes", page, searchFilters, performerFilter],
+    queryKey: ["uncollected-dmm-scenes", page, searchFilters, performerFilter, numberPrefixFilter],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (searchFilters.number) params.set("query", searchFilters.number);
       if (searchFilters.performer) params.set("performer", searchFilters.performer);
       if (performerFilter) params.set("performer", performerFilter);
+      if (numberPrefixFilter) params.set("number_prefix", numberPrefixFilter);
       return requestJson<DmmSceneList>("/api/uncollected-dmm-scenes?" + params.toString());
     },
     refetchInterval: 30_000,
@@ -919,7 +921,8 @@ function DmmUncollectedModule() {
 
   const facetsQuery = useQuery({
     queryKey: ["uncollected-dmm-scene-facets"],
-    queryFn: () => requestJson<{ performers: string[] }>("/api/uncollected-dmm-scenes/facets"),
+    queryFn: () =>
+      requestJson<{ performers: string[]; number_prefixes: string[] }>("/api/uncollected-dmm-scenes/facets"),
     refetchInterval: 30_000,
     refetchOnWindowFocus: "always",
   });
@@ -1014,6 +1017,7 @@ function DmmUncollectedModule() {
 
   function searchExistingScenes() {
     setPerformerFilter(null);
+    setNumberPrefixFilter(null);
     setSearchFilters({
       number: numberSearchInput.trim(),
       performer: performerSearchInput.trim(),
@@ -1026,6 +1030,7 @@ function DmmUncollectedModule() {
     setPerformerSearchInput("");
     setSearchFilters({ number: "", performer: "" });
     setPerformerFilter(null);
+    setNumberPrefixFilter(null);
     setPage(1);
   }
 
@@ -1205,7 +1210,27 @@ function DmmUncollectedModule() {
               clearable
               data={performerOptions}
               value={performerFilter}
-              onChange={(value) => { setPerformerFilter(value); setSearchFilters({ number: "", performer: "" }); setPage(1); }}
+              onChange={(value) => {
+                setPerformerFilter(value);
+                setNumberPrefixFilter(null);
+                setSearchFilters({ number: "", performer: "" });
+                setPage(1);
+              }}
+              w={220}
+            />
+            <Select
+              label="番号筛选"
+              placeholder="选择番号前缀"
+              searchable
+              clearable
+              data={(facetsQuery.data?.number_prefixes ?? []).map((value) => ({ value, label: value }))}
+              value={numberPrefixFilter}
+              onChange={(value) => {
+                setNumberPrefixFilter(value);
+                setPerformerFilter(null);
+                setSearchFilters({ number: "", performer: "" });
+                setPage(1);
+              }}
               w={220}
             />
           </Group>
