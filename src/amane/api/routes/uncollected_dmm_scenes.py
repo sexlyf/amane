@@ -101,7 +101,8 @@ def _graphql_query(offset: int, actress_id: str | None, genre_ids: list[str] | N
     if actress_id:
         filters.append(f'actressIds: {{ ids: [{{ id: "{actress_id}" }}], op: AND }}')
     if genre_ids:
-        ids = ", ".join(f'{{ id: "{identifier}" }}' for identifier in genre_ids)
+        ordered_ids = sorted(dict.fromkeys(genre_ids), key=int)
+        ids = ", ".join(f'{{ id: "{identifier}" }}' for identifier in ordered_ids)
         filters.append(f"genreIds: {{ ids: [{ids}], op: OR }}")
     filter_arg = f", filter: {{ {', '.join(filters)} }}" if filters else ""
     query = f"""
@@ -287,16 +288,18 @@ async def _download_posters(
             return {**scene, "poster_path": existing_path}
         filename = hashlib.sha256(number.encode("utf-8")).hexdigest() + ".jpg"
         destination = poster_dir / filename
+        temporary = poster_dir / (filename + ".download")
         async with semaphore:
             ok = await runtime.web_client.download(
                 image_url,
-                destination,
+                temporary,
                 max_bytes=20 * 1024 * 1024,
                 source="dmm",
             )
         if not ok:
-            destination.unlink(missing_ok=True)
+            temporary.unlink(missing_ok=True)
             return {**scene, "poster_path": existing_path}
+        temporary.replace(destination)
         return {
             **scene,
             "poster_path": str(destination.relative_to(data_dir)),
