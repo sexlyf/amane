@@ -18,9 +18,6 @@
     "deps:update": "ncu -u --target minor && pnpm install"
   },
   "dependencies": {
-    "@ag-ui/client": "^1.0.3",
-    "@assistant-ui/react": "^0.15.31",
-    "@assistant-ui/react-ag-ui": "^0.1.0",
     "@mantine/core": "^9.7.3",
     "@mantine/hooks": "^9.7.3",
     "@mantine/notifications": "^9.7.3",
