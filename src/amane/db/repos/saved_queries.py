@@ -18,7 +18,6 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
         sql: str,
         entity: SavedQueryEntity,
         description: str = "",
-        session_id: int | None = None,
         persisted: bool = False,
     ) -> SavedQuery:
         async with self._session() as session:
@@ -27,7 +26,6 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
                 sql=sql,
                 entity=entity,
                 description=description,
-                session_id=session_id,
                 persisted=persisted,
             )
             session.add(row)
@@ -40,12 +38,10 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
             return await session.get(SavedQuery, query_id)
 
     async def list_saved_queries(
-        self, *, session_id: int | None = None, persisted_only: bool = False
+        self, *, persisted_only: bool = False
     ) -> list[SavedQuery]:
         async with self._session() as session:
             stmt = select(SavedQuery)
-            if session_id is not None:
-                stmt = stmt.where(col(SavedQuery.session_id) == session_id)
             if persisted_only:
                 stmt = stmt.where(col(SavedQuery.persisted).is_(True))
             stmt = stmt.order_by(col(SavedQuery.updated_at).desc())
@@ -85,14 +81,13 @@ class SavedQueriesRepoMixin(RepositoryMixinBase):
             return deleted, len(unique) - deleted
 
     async def persist_saved_queries(self, ids: list[int]) -> tuple[int, int]:
-        """置为已保留并解绑会话; 重复 id 只处理一次; 幂等: 已保留的行计入 persisted 且不重写."""
+        """置为已保留; 重复 id 只处理一次; 幂等: 已保留的行不重写."""
         unique = unique_ids(ids)
         async with self._session() as session:
             rows = (await session.exec(select(SavedQuery).where(col(SavedQuery.id).in_(unique)))).all()
             for row in rows:
-                if not row.persisted or row.session_id is not None:
+                if not row.persisted:
                     row.persisted = True
-                    row.session_id = None
                     row.updated_at = _utcnow()
                     session.add(row)
             await session.commit()
