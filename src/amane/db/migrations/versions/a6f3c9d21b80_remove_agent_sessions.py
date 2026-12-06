@@ -52,6 +52,7 @@ def downgrade() -> None:
     with op.batch_alter_table("saved_queries") as batch_op:
         batch_op.add_column(sa.Column("session_id", sa.Integer(), nullable=True))
         batch_op.add_column(sa.Column("persisted", sa.Boolean(), nullable=False, server_default=sa.true()))
+        batch_op.alter_column("persisted", existing_type=sa.Boolean(), server_default=None)
         batch_op.create_foreign_key(
             "fk_saved_queries_session_id_agent_sessions",
             "agent_sessions",
