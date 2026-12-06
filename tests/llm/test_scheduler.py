@@ -137,7 +137,6 @@ async def test_scheduler_can_update_shared_rate_limit():
         await scheduler.close()
 
 
-
 @pytest.mark.asyncio
 async def test_cancelling_a_queued_request_prevents_model_execution():
     scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1, queue_timeout=5)
