@@ -830,7 +830,17 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
             bg="var(--mantine-color-default-hover)"
             style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
           >
-            <Image src={scene.poster_url ?? undefined} alt={scene.number} w="100%" h="100%" fit="cover" />
+            {scene.poster_url ? (
+              <Image src={scene.poster_url} alt={scene.number} w="100%" h="100%" fit="cover" />
+            ) : (
+              <Box
+                w="100%"
+                h="100%"
+                style={{ display: "grid", placeItems: "center", color: "var(--mantine-color-dimmed)" }}
+              >
+                <Text size="xs">暂无海报</Text>
+              </Box>
+            )}
           </Box>
         </AspectRatio>
         <Tooltip label="从未收录名单移除">
