@@ -137,7 +137,7 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
             if is_record:
                 add(original_field, translation_field)
             has_direct_mapping = any(
-                isinstance(key, str) and key in requested and isinstance(item, str) and item.strip()
+                isinstance(key, str) and key.strip() in requested and isinstance(item, str) and item.strip()
                 for key, item in value.items()
             )
 
