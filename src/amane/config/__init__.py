@@ -1,8 +1,6 @@
 from .manager import (
     SAFE_DIRS_ALLOW_ALL,
     ActorScrapingConfig,
-    AgentConfig,
-    AgentThinkingMode,
     BrowserConfig,
     ColdSettings,
     ConfigManager,
@@ -28,8 +26,6 @@ from .manager import (
 __all__ = [
     "SAFE_DIRS_ALLOW_ALL",
     "ActorScrapingConfig",
-    "AgentConfig",
-    "AgentThinkingMode",
     "BrowserConfig",
     "ColdSettings",
     "ConfigManager",
