@@ -65,6 +65,16 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
             rows = (await session.exec(select(UncollectedDmmScene.number))).all()
         return {str(value).upper() for value in rows if value}
 
+    async def list_collected_dmm_numbers(self, numbers: list[str]) -> set[str]:
+        normalized = list(dict.fromkeys(value.strip().upper() for value in numbers if value.strip()))
+        if not normalized:
+            return set()
+        async with self._session() as session:
+            rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(func.upper(col(Metadata.number)).in_(normalized))
+            )
+            return {str(value) for value in rows.all() if value}
+
     async def add_uncollected_dmm_scenes(
         self,
         scenes: list[dict[str, Any]],
