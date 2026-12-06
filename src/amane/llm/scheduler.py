@@ -29,6 +29,7 @@ class LLMRequestScheduler:
     """以固定数量 worker 消费 FIFO 队列，所有 LLM 调用共享同一限速器。
 
     调用方在请求开始前等待队列超时；worker 在模型调用期间施加执行超时。
+    执行时限覆盖 SDK 内部的自动重试；底层 HTTP 单次请求仍使用共享客户端的 60 秒超时。
     调度器由应用生命周期持有，配置热重载时只更新限速，不替换队列或 worker。
     """
 
@@ -38,7 +39,7 @@ class LLMRequestScheduler:
         rate_limit: float = 2.0,
         concurrency: int = 2,
         queue_timeout: float = 60.0,
-        request_timeout: float = 60.0,
+        request_timeout: float = 180.0,
     ) -> None:
         if rate_limit <= 0:
             raise ValueError("rate_limit must be positive")
