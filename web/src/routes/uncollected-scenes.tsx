@@ -219,7 +219,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
       if (actorFilter && !scene.actors.includes(actorFilter)) return false;
       if (config.kind === "japanese-streaming" && sourceFilter && scene.source !== sourceFilter) return false;
       if ((config.kind === "japanese-censored" || config.kind === "japanese-dvd") && numberFilter) {
-        const prefixValue = scene.number.replace(/\d+$/, "");
+        const prefixValue = scene.number.replace(/\d+$/, "").replace(/-$/, "");
         if (prefixValue !== numberFilter) return false;
       }
       return true;
@@ -234,7 +234,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
     value: name as string,
     label: name as string,
   }));
-  const numberPrefixOptions = Array.from(new Set(config.scenes.map((scene) => scene.number.replace(/\d+$/, "")))).map((value) => ({ value, label: value }));
+  const numberPrefixOptions = Array.from(new Set(config.scenes.map((scene) => scene.number.replace(/\d+$/, "").replace(/-$/, "")))).map((value) => ({ value, label: value }));
   const sourceOptions = Array.from(new Set(config.scenes.map((scene) => scene.source).filter(Boolean))).map((value) => ({
     value: value as string,
     label: value as string,
@@ -247,8 +247,18 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
       notifications.show({ color: "yellow", message: "请先选择刮削源" });
       return;
     }
-    if (isWestern ? !studio.trim() : !prefix.trim() && !actor.trim() && !tag.trim()) {
-      notifications.show({ color: "yellow", message: isWestern ? "请输入制作商" : "番号前缀、演员、TAG 至少填写一项" });
+    const hasSearchCondition = isWestern
+      ? Boolean(studio.trim() || actor.trim() || tag.trim())
+      : config.kind === "japanese-streaming"
+        ? Boolean(actor.trim() || tag.trim())
+        : Boolean(prefix.trim() || actor.trim() || tag.trim());
+    if (!hasSearchCondition) {
+      const message = isWestern
+        ? "制作商、演员、TAG 至少填写一项"
+        : config.kind === "japanese-streaming"
+          ? "演员、TAG 至少填写一项"
+          : "番号前缀、演员、TAG 至少填写一项";
+      notifications.show({ color: "yellow", message });
       return;
     }
     notifications.show({
@@ -270,12 +280,11 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
 
   return (
     <Stack gap="md">
-      <Title order={2}>未收录影片</Title>
+      <Title order={2}>建档检索</Title>
 
       <Card withBorder radius="md" padding="md">
           <Stack gap="sm">
-            <Group justify="space-between">
-              <Title order={5}>建档检索</Title>
+            <Group justify="flex-end">
               <Text size="xs" c="dimmed">先选择来源，再填写检索条件</Text>
             </Group>
             <Group grow align="end" wrap="wrap">
@@ -290,12 +299,41 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 nothingFoundMessage="没有可用来源"
               />
               {isWestern ? (
-                <TextInput
-                  label="制作商"
-                  placeholder="输入制作商名称"
-                  value={studio}
-                  onChange={(event) => setStudio(event.currentTarget.value)}
-                />
+                <>
+                  <TextInput
+                    label="制作商"
+                    placeholder="输入制作商名称"
+                    value={studio}
+                    onChange={(event) => setStudio(event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="演员"
+                    placeholder="输入演员名称"
+                    value={actor}
+                    onChange={(event) => setActor(event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="TAG"
+                    placeholder="输入 TAG"
+                    value={tag}
+                    onChange={(event) => setTag(event.currentTarget.value)}
+                  />
+                </>
+              ) : config.kind === "japanese-streaming" ? (
+                <>
+                  <TextInput
+                    label="演员"
+                    placeholder="输入演员名称"
+                    value={actor}
+                    onChange={(event) => setActor(event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="TAG"
+                    placeholder="输入 TAG"
+                    value={tag}
+                    onChange={(event) => setTag(event.currentTarget.value)}
+                  />
+                </>
               ) : (
                 <>
                   <TextInput
@@ -438,13 +476,13 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
           )}
 
           <Group gap="xs">
-            {actorQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" onClick={() => setActorQuery("")}><IconX size={12} /></ActionIcon>}>演员检索：{actorQuery}</Badge>}
-            {numberQuery && <Badge variant="light">番号检索：{numberQuery}</Badge>}
-            {studioQuery && <Badge variant="light">制作商检索：{studioQuery}</Badge>}
-            {actorFilter && <Badge variant="light">演员筛选：{actorFilter}</Badge>}
-            {numberFilter && <Badge variant="light">番号筛选：{numberFilter}</Badge>}
-            {sourceFilter && <Badge variant="light">来源筛选：{sourceFilter}</Badge>}
-            {studioFilter && <Badge variant="light">制作商筛选：{studioFilter}</Badge>}
+            {actorQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除演员检索" onClick={() => { setActorQuery(""); setPage(1); }}><IconX size={12} /></ActionIcon>}>演员检索：{actorQuery}</Badge>}
+            {numberQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除番号检索" onClick={() => { setNumberQuery(""); setPage(1); }}><IconX size={12} /></ActionIcon>}>番号检索：{numberQuery}</Badge>}
+            {studioQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除制作商检索" onClick={() => { setStudioQuery(""); setPage(1); }}><IconX size={12} /></ActionIcon>}>制作商检索：{studioQuery}</Badge>}
+            {actorFilter && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除演员筛选" onClick={() => { setActorFilter(null); setPage(1); }}><IconX size={12} /></ActionIcon>}>演员筛选：{actorFilter}</Badge>}
+            {numberFilter && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除番号筛选" onClick={() => { setNumberFilter(""); setPage(1); }}><IconX size={12} /></ActionIcon>}>番号筛选：{numberFilter}</Badge>}
+            {sourceFilter && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除来源筛选" onClick={() => { setSourceFilter(null); setPage(1); }}><IconX size={12} /></ActionIcon>}>来源筛选：{sourceFilter}</Badge>}
+            {studioFilter && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" aria-label="清除制作商筛选" onClick={() => { setStudioFilter(null); setPage(1); }}><IconX size={12} /></ActionIcon>}>制作商筛选：{studioFilter}</Badge>}
           </Group>
 
           {pageItems.length === 0 ? (
