@@ -31,7 +31,7 @@ def test_tag_mapping_rejects_duplicate_names_and_non_numeric_ids(tmp_path: Path)
 
 def test_actor_mapping_is_exact_and_ambiguous_names_are_rejected(tmp_path: Path) -> None:
     store = DmmUncollectedMappingStore(tmp_path)
-    store.remember_actors([{"id": "1068671", "name": "北野未奈"}])
+    store.remember_actors([{"id": "1068671", "name": "北野 未奈"}])
 
     assert store.resolve_actor("北野未奈") == "1068671"
     assert store.resolve_actor("北野") is None
