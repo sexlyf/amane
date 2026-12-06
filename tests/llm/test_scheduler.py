@@ -128,7 +128,10 @@ async def test_scheduler_can_update_shared_rate_limit():
     scheduler.set_rate_limit(5)
     await scheduler.start()
 
+    async def noop() -> None:
+        return None
+
     try:
-        assert await scheduler.run(asyncio.sleep) is None
+        assert await scheduler.run(noop) is None
     finally:
         await scheduler.close()
