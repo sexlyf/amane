@@ -1,7 +1,6 @@
 """标签中文映射全局开关 API 测试。"""
 
 import json
-from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
