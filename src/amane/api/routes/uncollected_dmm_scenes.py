@@ -464,6 +464,8 @@ def _identity_rows(kind: str, payload: Any) -> list[tuple[Any, Any]]:
     if isinstance(rows, list):
         result: list[tuple[Any, Any]] = []
         for row in rows:
+            if isinstance(row, JSONObjectPairs):
+                row = dict(row)
             if not isinstance(row, dict):
                 raise ValueError("JSON 数组中的每条映射必须是对象")
             result.append((row.get("name"), row.get("id") if kind == "actors" else row.get("ids")))
