@@ -545,6 +545,14 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
             searchable
             clearable
           />
+        ) : mode === "western" ? (
+          <TextInput
+            size="xs"
+            placeholder="制作商"
+            aria-label="制作商"
+            value={numberQuery}
+            onChange={(event) => setNumberQuery(event.currentTarget.value)}
+          />
         ) : (
           <TextInput
             size="xs"
