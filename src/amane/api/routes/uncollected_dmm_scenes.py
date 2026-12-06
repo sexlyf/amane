@@ -2,17 +2,21 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
 from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
+from ...mappings.dmm_identity_store import DmmIdentityMappingStore
 from ...parsing.actor_name import normalize_actor_name
 from ..deps import RepoDep, RuntimeDep
 
@@ -26,6 +30,19 @@ class DmmBuildRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=500)
     build_mode: Literal["incremental", "full"] = "incremental"
+
+
+class DmmIdentityMappingRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    id: str | None = Field(default=None, max_length=40)
+    ids: list[str] = Field(default_factory=list, max_length=30)
+    original_name: str | None = Field(default=None, max_length=200)
+
+
+class DmmIdentityConflictRequest(BaseModel):
+    group_id: int
+    side: Literal["old", "new"]
+    entry: dict[str, Any] | None = None
 
 
 class DmmTagMappingRequest(BaseModel):
@@ -422,6 +439,151 @@ async def delete_dmm_tag_mapping(name: str, runtime: RuntimeDep) -> dict[str, bo
     if not _mapping_store(runtime).delete_tag(name):
         raise HTTPException(404, detail="DMM TAG 映射不存在")
     return {"deleted": True}
+
+
+
+def _identity_store(runtime: RuntimeDep) -> DmmIdentityMappingStore:
+    return DmmIdentityMappingStore(runtime.config.cold.data_dir)
+
+
+def _identity_rows(kind: str, rows: Any) -> list[tuple[Any, Any]]:
+    if not isinstance(rows, list):
+        raise ValueError("JSON 导入内容必须是数组")
+    result: list[tuple[Any, Any]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("每条映射必须是对象")
+        result.append((row.get("name"), row.get("id") if kind == "actors" else row.get("ids")))
+    return result
+
+
+def _read_dmm_mapping_xlsx(raw: bytes) -> list[tuple[str, str]]:
+    ns = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    try:
+        with zipfile.ZipFile(__import__("io").BytesIO(raw)) as archive:
+            workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+            rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+            rel_ns = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
+            first_sheet = workbook.find("a:sheets/a:sheet", ns)
+            if first_sheet is None:
+                raise ValueError("Excel 文件没有工作表")
+            rel_id = first_sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+            target = next((item.attrib.get("Target", "") for item in rels.findall("r:Relationship", rel_ns) if item.attrib.get("Id") == rel_id), "worksheets/sheet1.xml")
+            sheet_path = target.lstrip("/") if target.startswith("/") else "xl/" + target
+            shared: list[str] = []
+            if "xl/sharedStrings.xml" in archive.namelist():
+                shared_root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+                shared = ["".join(node.itertext()) for node in shared_root.findall("a:si", ns)]
+            sheet = ET.fromstring(archive.read(sheet_path))
+            rows: list[tuple[str, str]] = []
+            for row in sheet.findall(".//a:sheetData/a:row", ns):
+                values: dict[int, str] = {}
+                for cell in row.findall("a:c", ns):
+                    ref = cell.attrib.get("r", "")
+                    column = 0
+                    for char in ref:
+                        if not char.isalpha():
+                            break
+                        column = column * 26 + ord(char.upper()) - 64
+                    column -= 1
+                    if column not in (0, 1):
+                        continue
+                    value_node = cell.find("a:v", ns)
+                    value = "" if value_node is None else value_node.text or ""
+                    if cell.attrib.get("t") == "s" and value:
+                        value = shared[int(value)]
+                    elif cell.attrib.get("t") == "inlineStr":
+                        inline = cell.find("a:is", ns)
+                        value = "".join(inline.itertext()) if inline is not None else ""
+                    values[column] = value.strip()
+                if values.get(0) and values.get(1):
+                    rows.append((values[0], values[1]))
+            # Ignore a conventional first-row header when present.
+            if rows and rows[0][0] in {"演员名称", "演员", "name"} and rows[0][1].lower() in {"id", "编号"}:
+                rows = rows[1:]
+            return rows
+    except (KeyError, zipfile.BadZipFile, ET.ParseError, ValueError, IndexError) as exc:
+        raise ValueError(f"Excel 文件解析失败：{exc}") from exc
+
+
+@router.get("/mapping-admin/{kind}", include_in_schema=False)
+async def list_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep, search: str = "", limit: int = 30, offset: int = 0):
+    try:
+        return _identity_store(runtime).list_entries(kind, search, limit, offset)
+    except ValueError as exc:
+        raise HTTPException(500, detail=str(exc)) from exc
+
+
+@router.put("/mapping-admin/{kind}", include_in_schema=False)
+async def save_dmm_identity_mapping(kind: Literal["actors", "tags"], req: DmmIdentityMappingRequest, runtime: RuntimeDep):
+    try:
+        return _identity_store(runtime).save(kind, req.name, [req.id] if kind == "actors" else req.ids, req.original_name)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.delete("/mapping-admin/{kind}/{name}", include_in_schema=False)
+async def delete_dmm_identity_mapping(kind: Literal["actors", "tags"], name: str, runtime: RuntimeDep, identifier: str | None = Query(default=None)):
+    if not _identity_store(runtime).delete(kind, name, identifier):
+        raise HTTPException(404, detail="映射不存在")
+    return {"deleted": True}
+
+
+@router.get("/mapping-admin/{kind}/conflicts", include_in_schema=False)
+async def list_dmm_identity_conflicts(kind: Literal["actors", "tags"], runtime: RuntimeDep):
+    return _identity_store(runtime).list_conflicts(kind)
+
+
+@router.put("/mapping-admin/{kind}/conflicts", include_in_schema=False)
+async def update_dmm_identity_conflict(kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep):
+    try:
+        return _identity_store(runtime).update_conflict(kind, req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/mapping-admin/{kind}/conflicts/save", include_in_schema=False)
+async def save_dmm_identity_conflict(kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep):
+    if req.entry is None:
+        raise HTTPException(400, detail="冲突记录不能为空")
+    try:
+        return _identity_store(runtime).save_conflict(kind, req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/mapping-admin/{kind}/conflicts/clear", include_in_schema=False)
+async def clear_dmm_identity_conflicts(kind: Literal["actors", "tags"], runtime: RuntimeDep):
+    _identity_store(runtime).clear_conflicts(kind)
+    return {"cleared": True}
+
+
+@router.get("/mapping-admin/{kind}/export", include_in_schema=False)
+async def export_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep):
+    filename = f"dmm_{kind}_mappings.json"
+    return JSONResponse(
+        _identity_store(runtime).export_data(kind),
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/mapping-admin/{kind}/import", include_in_schema=False)
+async def import_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep, payload: list[dict[str, Any]], mode: Literal["merge", "replace"] = Query(default="merge")):
+    try:
+        return _identity_store(runtime).import_rows(kind, _identity_rows(kind, payload), mode)
+    except ValueError as exc:
+        raise HTTPException(400, detail=f"JSON 导入失败：{exc}") from exc
+
+
+@router.post("/mapping-admin/actors/import-excel", include_in_schema=False)
+async def import_dmm_actor_mappings_excel(runtime: RuntimeDep, file: UploadFile = File(...), mode: Literal["merge", "replace"] = Query(default="merge")):
+    try:
+        if not file.filename or not file.filename.lower().endswith(".xlsx"):
+            raise ValueError("请选择 .xlsx 格式的 Excel 文件")
+        rows = _read_dmm_mapping_xlsx(await file.read())
+        return _identity_store(runtime).import_rows("actors", rows, mode)
+    except ValueError as exc:
+        raise HTTPException(400, detail=f"Excel 导入失败：{exc}") from exc
 
 
 @router.get("/images/{filename}", include_in_schema=False)
