@@ -112,7 +112,9 @@ query DmmUncollectedScenes {{
     floor: AV,
     sort: RECOMMENDED,
     limit: {_DMM_PAGE_SIZE},
-    offset: {offset}{filter_arg}
+    offset: {offset},
+    includeExplicit: true,
+    excludeUndelivered: false{filter_arg}
   ) {{
     result {{
       contents {{
@@ -144,6 +146,7 @@ async def _fetch_dmm_pages(
             _DMM_GRAPHQL_URL,
             json=_graphql_query(offset, actress_id, genre_ids),
             headers={"Content-Type": "application/json", "Origin": "https://video.dmm.co.jp"},
+            cookies={"age_check_done": "1"},
             source="dmm",
         )
         try:
