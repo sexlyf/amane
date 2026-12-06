@@ -28,6 +28,13 @@ def get_plugin_manager(request: Request) -> PluginManager:
     return manager
 
 
+def get_saved_query_service(request: Request) -> SavedQueryService:
+    service = request.app.state.runtime.saved_query_service
+    if service is None:
+        raise HTTPException(503, detail="查询预设服务未初始化")
+    return service
+
+
 ConfigDep = Annotated[ConfigManager, Depends(get_config_manager)]
 RepoDep = Annotated[Repository, Depends(get_repository)]
 RuntimeDep = Annotated[AppRuntime, Depends(get_runtime)]
