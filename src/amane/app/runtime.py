@@ -48,13 +48,11 @@ from ..plugins.manager import PluginManager
 from ..plugins.packaging import install_plugin_path, install_plugin_zip, uninstall_plugin_tree
 from ..scheduler.worker import MAIN_LOOP_STOP_TIMEOUT, AsyncWorker
 from ..semantic import SemanticService
-from ..saved_queries import SavedQueryService
 from ..tags.mapping import TagMappingStore
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from ..agent import AgentService
     from ..config import BrowserConfig, ConfigManager, HotSettings
     from ..db.embeddings import EmbeddingStore
     from ..db.repository import Repository
@@ -243,9 +241,7 @@ class AppRuntime:
     llm_http_client: httpx.AsyncClient | None = None
     llm_http_clients: list[httpx.AsyncClient] = field(default_factory=list, repr=False)
     _llm_proxy: str | None = field(default=None, repr=False)
-    saved_query_service: SavedQueryService | None = None
     r18_db: R18Database | None = None
-    agent_service: AgentService | None = None
     plugin_manager: PluginManager | None = None
     playback_factory: PlaybackFactory | None = None
     playback_state: PlaybackState = field(default_factory=PlaybackState)
@@ -285,14 +281,8 @@ class AppRuntime:
                 self.repo, self.resource_store, self.config.cold.data_dir, self.config.hot.semantic
             )
         self.repo.set_media_hook(self.semantic)
-        self._bind_semantic_bridge()
         if self.llm_http_client is not None and not self.llm_http_clients:
             self.llm_http_clients.append(self.llm_http_client)
-
-    def _bind_semantic_bridge(self) -> None:
-        """Agent 的语义工具只经 bridge 获取检索能力, 不直接依赖运行时. 热重载替换服务后须重新绑定."""
-        if self.agent_service is not None and self.semantic is not None:
-            self.agent_service.bridge.semantic_search = self.semantic.search
 
     @property
     def embeddings(self) -> EmbeddingStore | None:
@@ -355,8 +345,6 @@ class AppRuntime:
         # LLM 配置热更新只调整共享调度器的全局限速, 不替换队列与在途请求.
         if self.llm_scheduler is not None:
             self.llm_scheduler.set_rate_limit(hot.llm.rate_limit)
-        if self.saved_query_service is not None:
-            self.saved_query_service.configure(hot.saved_queries)
 
         # 代理变化时为新 worker / API 请求创建新客户端; 旧客户端保留到应用关闭,
         # 避免仍在执行的旧 worker 使用已关闭的连接池.
@@ -399,8 +387,6 @@ class AppRuntime:
         )
         self.worker.set_paused(paused)
 
-        if self.agent_service is not None:
-            self.agent_service.rebuild(hot.agent)
 
         previous_playback = self.playback_factory
         # 新的 Factory 构造时丢弃解析结果缓存 (配置改动可能更换凭据); token 表与探测缓存仍在
