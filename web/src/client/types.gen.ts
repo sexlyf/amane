@@ -501,32 +501,6 @@ export type ActorUserTagsRequest = {
 export type ApiType = 'chat' | 'response' | 'anthropic';
 
 /**
- * ApprovalsRow
- *
- * 未决审批快照. 每个回合结束发一条, **空列表表示已无未决**, 后者覆盖前者.
- *
- * 原样携带 AG-UI 中断: 前端既用它渲染审批入口, 也把它交给 runtime 完成 `resume`.
- */
-export type ApprovalsRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'approvals';
-    /**
-     * Interrupts
-     */
-    interrupts: Array<Interrupt>;
-};
-
-/**
  * BatchDelete
  */
 export type BatchDelete = {
@@ -716,26 +690,6 @@ export type BrowserMode = 'off' | 'auto' | 'always';
  * 刮削可复用的缓存种类. use_cache 为其集合: 含某项 = 该缓存生效, 不含 = 强制刷新该项.
  */
 export type CacheKind = 'metadata' | 'trans';
-
-/**
- * CancelledRow
- *
- * 回合被显式终止.
- */
-export type CancelledRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'cancelled';
-};
 
 /**
  * CleanupResult
@@ -1121,30 +1075,6 @@ export type DownloadableResource = 'thumb' | 'poster' | 'extrafanart' | 'trailer
  * EmbeddingKind
  */
 export type EmbeddingKind = 'cover' | 'still';
-
-/**
- * ErrorRow
- *
- * 回合异常; 文案直接进助手气泡.
- */
-export type ErrorRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'error';
-    /**
-     * Message
-     */
-    message: string;
-};
 
 /**
  * ExceptionUpdate
@@ -1802,53 +1732,6 @@ export type ImportRequest = {
 };
 
 /**
- * Interrupt
- *
- * A pause carried inside ``RunFinishedEvent.outcome`` when the outcome is
- * ``RunFinishedInterruptOutcome``. The client resumes
- * by addressing this interrupt in the resume array of the next RunAgentInput.
- */
-export type Interrupt = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Reason
-     */
-    reason: string;
-    /**
-     * Message
-     */
-    message?: string | null;
-    /**
-     * Toolcallid
-     */
-    toolCallId?: string | null;
-    /**
-     * Responseschema
-     */
-    responseSchema?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Expiresat
-     */
-    expiresAt?: string | null;
-    /**
-     * Metadata
-     */
-    metadata?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Subagentrunid
-     */
-    subagentRunId?: string | null;
-    [key: string]: unknown;
-};
-
-/**
  * InventoryEntryKind
  */
 export type InventoryEntryKind = 'file' | 'dir' | 'symlink';
@@ -2001,7 +1884,7 @@ export type JsonValue = unknown;
 /**
  * LLMConfig
  *
- * 凭据放 Hot, 可在 UI 修改并热生效. 与 agent section 隔离.
+ * 凭据放 Hot, 可在 UI 修改并热生效; 翻译与中文映射建议共用请求调度器.
  */
 export type LlmConfig = {
     /**
@@ -3974,34 +3857,6 @@ export type R18ImportSubmission = {
 };
 
 /**
- * ReasoningDeltaRow
- *
- * 思考增量; `block_id` 取自协议的消息 id, 前端据此归块而不靠相邻关系.
- */
-export type ReasoningDeltaRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'reasoning_delta';
-    /**
-     * Block Id
-     */
-    block_id: string;
-    /**
-     * Text
-     */
-    text: string;
-};
-
-/**
  * RefreshResult
  */
 export type RefreshResult = {
@@ -4132,27 +3987,6 @@ export type RequestTokenUsage = {
 };
 
 /**
- * RequestUsageRow
- *
- * 单次模型请求的用量; 该次响应一到即写行, 到达顺序即它在回合里的位置 (这次响应的正文与工具调用之后).
- */
-export type RequestUsageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'request_usage';
-    usage: RequestTokenUsage;
-};
-
-/**
  * RescrapeResult
  */
 export type RescrapeResult = {
@@ -4215,7 +4049,7 @@ export type RescrapeTarget = 'metadata' | 'actor';
 export type RoutineType = 'cleanup' | 'upscale' | 'r18_import' | 'rescrape' | 'semantic_index';
 
 /**
- * SavedQueryBatchAction
+ * SavedQueryConfig
  */
 export type SavedQueryConfig = {
     sql_timeout_ms?: number;
@@ -4223,7 +4057,7 @@ export type SavedQueryConfig = {
     result_cache_max_entries?: number;
 };
 
-export type SavedQueryBatchAction = 'delete' | 'persist';
+export type SavedQueryBatchAction = 'delete';
 
 /**
  * SavedQueryBatchRequest
@@ -4245,7 +4079,7 @@ export type SavedQueryBatchResponse = {
     /**
      * Affected
      *
-     * 成功处理的数量; delete 为实际删除的数量, persist 为找到并置为已保留的数量 (幂等, 已保留的也计入)
+     * 实际删除的查询预设数量
      */
     affected: number;
     /**
@@ -4259,7 +4093,7 @@ export type SavedQueryBatchResponse = {
 /**
  * SavedQueryCreateRequest
  *
- * 手动创建: 名称 / 描述 / SQL 与类型; 归属与保留态由服务端固定 (无会话, 已保留).
+ * 创建独立查询预设: 名称 / 描述 / SQL 与实体类型.
  */
 export type SavedQueryCreateRequest = {
     /**
@@ -4315,10 +4149,6 @@ export type SavedQueryResponse = {
      */
     sql: string;
     entity: SavedQueryEntity;
-    /**
-     * Persisted
-     */
-    persisted: boolean;
     /**
      * Created At
      */
@@ -5797,91 +5627,6 @@ export type TaskWorkerResponse = {
 };
 
 /**
- * TextDeltaRow
- *
- * 正文增量; 归块同 `ReasoningDeltaRow`.
- */
-export type TextDeltaRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'text_delta';
-    /**
-     * Block Id
-     */
-    block_id: string;
-    /**
-     * Text
-     */
-    text: string;
-};
-
-/**
- * ToolCallRow
- *
- * 工具调用成形 (协议按增量传参, 这里已解析). 卡片的名字与参数由此行给出.
- *
- * `args` 在生成的 TS 类型里退化为 `unknown` (pydantic 的 `JsonValue` 无法表达到 schema),
- * 类型层面的保证到后端为止.
- */
-export type ToolCallRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'tool_call';
-    /**
-     * Tool Call Id
-     */
-    tool_call_id: string;
-    /**
-     * Name
-     */
-    name: string;
-    args: JsonValue;
-};
-
-/**
- * ToolResultRow
- *
- * 工具回执. 名字与参数在同 id 的 `ToolCallRow`, 故本行只带结果 (续批的回合不会再报调用名).
- */
-export type ToolResultRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'tool_result';
-    /**
-     * Tool Call Id
-     */
-    tool_call_id: string;
-    result: JsonValue;
-};
-
-/**
  * TranslationField
  *
  * LLM 通用翻译字段; 标题按作品类型由独立开关控制.
@@ -5947,30 +5692,6 @@ export type TurnTokenUsage = {
 };
 
 /**
- * TurnUsageRow
- *
- * 回合收尾: 聚合用量归属当前助手消息, 同时标志本轮结束.
- *
- * 正文不在此行重复: 适配器对每段正文都发 `TEXT_MESSAGE_CONTENT`, 故正文必然已由
- * `TextDeltaRow` 落盘, 无须回退到整段文本.
- */
-export type TurnUsageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'turn_usage';
-    usage: TurnTokenUsage;
-};
-
-/**
  * UpscaleResult
  */
 export type UpscaleResult = {
@@ -6016,34 +5737,6 @@ export type UpscaleSubmission = {
      * Type
      */
     type: 'upscale';
-};
-
-/**
- * UserMessageRow
- *
- * 用户输入. 批准 / 拒绝只以 tool return 进模型上下文, 不产生此行的附加说明.
- */
-export type UserMessageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'user_message';
-    /**
-     * Text
-     */
-    text: string;
-    /**
-     * Message Id
-     */
-    message_id?: string | null;
 };
 
 /**
