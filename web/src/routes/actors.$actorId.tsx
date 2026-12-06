@@ -444,6 +444,14 @@ function ActorDetailPage() {
   );
 }
 
+type ActorUncollectedBuildResult = {
+  matched: number;
+  added: number;
+  updated: number;
+  already_in_list: number;
+  already_collected: number;
+};
+
 type ActorBuildMode = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
 
 const ACTOR_BUILD_MODES = [
@@ -472,6 +480,7 @@ async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promi
 }
 
 function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<ActorBuildMode>("western");
   const [numberQuery, setNumberQuery] = useState("");
   const [source, setSource] = useState<string | null>(null);
@@ -485,12 +494,45 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       ),
     enabled: Boolean(actorName),
   });
+  const westernBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>(
+        "/api/theporndb-scenes/build-uncollected",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            performer,
+            studio: numberQuery.trim(),
+            tag: tag.trim(),
+            record_actor_name: performer,
+            build_mode: buildMode,
+          }),
+        },
+      ),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
 
   function handleBuild(modeType: "incremental" | "full") {
+    if (mode === "western") {
+      westernBuildMutation.mutate(modeType);
+      return;
+    }
     const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
     notifications.show({
       color: "blue",
-      message: `${modeLabel}界面已就绪；各刮削源的数据检索接口将在字段核对后接入`,
+      message: `${modeLabel}界面已就绪；当前模块的检索接口将在字段核对后接入`,
     });
   }
 
@@ -575,6 +617,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           size="xs"
           variant="default"
           onClick={() => handleBuild("incremental")}
+          loading={mode === "western" && westernBuildMutation.isPending}
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           增量建档
@@ -582,6 +625,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         <Button
           size="xs"
           onClick={() => handleBuild("full")}
+          loading={mode === "western" && westernBuildMutation.isPending}
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           完整建档
