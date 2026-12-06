@@ -42,6 +42,7 @@ def fanza_tv_payload(cid: str) -> dict:
 
 
 class _NameItem(ResponseModel):
+    id: str | None = None
     name: str = ""
 
 
