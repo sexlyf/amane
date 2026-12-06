@@ -49,7 +49,7 @@ type ModuleConfig = {
 const modules: ModuleConfig[] = [
   {
     kind: "japanese-censored",
-    title: "日本有码",
+    title: "有码",
     sources: ["DMM"],
     poster: "portrait",
     scenes: [
@@ -63,7 +63,7 @@ const modules: ModuleConfig[] = [
   },
   {
     kind: "japanese-dvd",
-    title: "日本无码 DVD",
+    title: "无码DVD",
     sources: ["AVEntertainments"],
     poster: "portrait",
     scenes: [
@@ -75,7 +75,7 @@ const modules: ModuleConfig[] = [
   },
   {
     kind: "japanese-streaming",
-    title: "日本无码流媒体",
+    title: "无码流媒体",
     sources: ["10musume", "1pondo", "Caribbeancom", "Pacopacomama", "Heyzo", "Tokyo-Hot"],
     poster: "landscape",
     scenes: [
@@ -389,7 +389,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
               placeholder="输入演员完整名称，精确检索"
               value={actorQuery}
               onChange={(event) => setActorQuery(event.currentTarget.value)}
-              style={{ flex: "1 1 200px" }}
+              style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
             />
             {isWestern ? (
               <TextInput
@@ -398,7 +398,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 placeholder="输入制作商完整名称，精确检索"
                 value={studioQuery}
                 onChange={(event) => setStudioQuery(event.currentTarget.value)}
-                style={{ flex: "1 1 200px" }}
+                style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
               />
             ) : (
               <TextInput
@@ -407,7 +407,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 placeholder="输入番号或番号前缀"
                 value={numberQuery}
                 onChange={(event) => setNumberQuery(event.currentTarget.value)}
-                style={{ flex: "1 1 220px" }}
+                style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
               />
             )}
             <Button size="sm" onClick={runListSearch}>搜索</Button>
@@ -513,9 +513,9 @@ function UncollectedScenesPage() {
   const [activeModule, setActiveModule] = useState<ModuleKind>("japanese-censored");
 
   const descriptions: Record<ModuleKind, string> = {
-    "japanese-censored": "日本有码作品",
-    "japanese-dvd": "日本无码 DVD 作品",
-    "japanese-streaming": "日本无码流媒体作品",
+    "japanese-censored": "有码作品",
+    "japanese-dvd": "无码DVD作品",
+    "japanese-streaming": "无码流媒体作品",
     western: "欧美作品",
   };
 
