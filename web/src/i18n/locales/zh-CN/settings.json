@@ -991,6 +991,16 @@
         "label": "每秒请求上限",
         "description": "参考供应商说明, 过高可能触发限流"
       },
+      "history_ttl_s": {
+        "label": "会话历史内存时长 (秒)",
+        "description": "会话历史的内存缓存存活时长; 逐出后按需从磁盘装回"
+      },
+      "history_max_sessions": {
+        "label": "会话历史内存容量",
+        "description": "同时保留的会话历史上限 (LRU)"
+      }
+    },
+    "saved_queries": {
       "sql_timeout_ms": {
         "label": "查询默认超时 (毫秒)",
         "description": "无需批准即可执行的查询默认超时; 超时查询需用户批准后执行"
@@ -1002,14 +1012,6 @@
       "result_cache_max_entries": {
         "label": "结果缓存容量",
         "description": "内存结果缓存最大条目数 (LRU)"
-      },
-      "history_ttl_s": {
-        "label": "会话历史内存时长 (秒)",
-        "description": "会话历史的内存缓存存活时长; 逐出后按需从磁盘装回"
-      },
-      "history_max_sessions": {
-        "label": "会话历史内存容量",
-        "description": "同时保留的会话历史上限 (LRU)"
       }
     },
     "r18": {
