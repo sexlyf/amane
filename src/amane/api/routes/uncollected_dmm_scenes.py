@@ -249,7 +249,7 @@ async def _search_dmm_scenes(
         except ValueError as exc:
             raise HTTPException(409, detail=str(exc)) from exc
         if actress_id is None:
-            raise HTTPException(422, detail=f"演员尚未建立 DMM ID 映射：{performer}；请先通过 DMM 正常刮削建立映射")
+            raise HTTPException(422, detail=f"演员尚未建立 DMM ID 映射：{performer}；请先通过 DMM 正常刮削或 TAG 检索建立映射")
 
     if not tag_text:
         return await _fetch_dmm_pages(runtime, store, actress_id=actress_id, genre_ids=None)
