@@ -492,7 +492,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       requestUncollectedJson<{ exists: boolean }>(
         "/api/uncollected-scenes/status?actor_name=" + encodeURIComponent(actorName),
       ),
-    enabled: Boolean(actorName),
+    enabled: Boolean(actorName) && mode === "western",
   });
   const westernBuildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
