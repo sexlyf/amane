@@ -420,6 +420,9 @@ async def build_dmm_uncollected_scenes(
     _ensure_dmm_enabled(runtime)
     store = _mapping_store(runtime)
     results = await _search_dmm_scenes(req, runtime, store)
+    _, stale_paths = await repo.prune_collected_uncollected_dmm_scenes()
+    if stale_paths:
+        _remove_poster_paths(runtime, stale_paths)
     existing_numbers = await repo.list_uncollected_dmm_numbers()
     existing_paths = {
         item.number.upper(): item.poster_path
@@ -430,10 +433,11 @@ async def build_dmm_uncollected_scenes(
             )
         )[0]
     } if existing_numbers else {}
+    collected_numbers = await repo.list_collected_dmm_numbers(list(results))
     downloadable = {
         number: scene
         for number, scene in results.items()
-        if req.build_mode == "full" or number not in existing_numbers
+        if number not in collected_numbers and (req.build_mode == "full" or number not in existing_numbers)
     }
     downloaded = await _download_posters(
         downloadable,
@@ -445,7 +449,7 @@ async def build_dmm_uncollected_scenes(
     saved = [
         downloaded_by_number.get(
             number,
-            {**scene, "poster_path": existing_paths.get(number)},
+            {**scene, "poster_path": None if number in collected_numbers else existing_paths.get(number)},
         )
         for number, scene in results.items()
     ]
