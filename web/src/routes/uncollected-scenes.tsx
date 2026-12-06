@@ -18,7 +18,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconFilter, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { notifications } from "@mantine/notifications";
 
@@ -139,6 +139,9 @@ function DemoSceneCard({
   onDelete: () => void;
 }) {
   const isWestern = config.kind === "western";
+  const isStreaming = config.kind === "japanese-streaming";
+  const actorsLabel = scene.actors.join("、");
+
   return (
     <Card withBorder padding="sm" radius="md">
       <Box pos="relative">
@@ -161,19 +164,74 @@ function DemoSceneCard({
       <Stack gap={5} mt="sm">
         {isWestern ? (
           <>
-            <Text fw={600} size="sm" lineClamp={1}>{scene.title}</Text>
-            <Text size="xs" c="dimmed">制作商：{scene.studio}</Text>
+            <Text fw={600} size="sm" lineClamp={1} title={scene.title}>{scene.title}</Text>
+            <Text size="xs" c="dimmed" lineClamp={1} title={scene.studio}>制作商：{scene.studio}</Text>
             <Text size="xs" c="dimmed">日期：{scene.date}</Text>
-            <Text size="xs" c="dimmed" lineClamp={1}>UUID：{scene.number}</Text>
-            <Text size="xs" c="dimmed" lineClamp={1}>演员：{scene.actors.join("、")}</Text>
+            <Text size="xs" c="dimmed" lineClamp={1} title={scene.number}>UUID：{scene.number}</Text>
           </>
         ) : (
           <>
             <Text fw={700} size="sm" lineClamp={1} title={scene.number}>{scene.number}</Text>
-            <Text size="xs" c="dimmed" lineClamp={2} title={scene.actors.join("、")}>
-              演员：{scene.actors.join("、") || "—"}
-            </Text>
+            {isStreaming && (
+              <Text size="xs" c="dimmed" lineClamp={1} title={scene.source}>
+                刮削源：{scene.source ?? "—"}
+              </Text>
+            )}
           </>
+        )}
+        <Box
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 4,
+            minWidth: 0,
+          }}
+        >
+          {scene.actors.map((name) => (
+            <Tooltip key={name} label={name} openDelay={250}>
+              <Box
+                component={scene.actorIds?.[name] ? Link : "span"}
+                {...(scene.actorIds?.[name]
+                  ? {
+                      to: "/actors/$actorId" as const,
+                      params: { actorId: String(scene.actorIds[name]) },
+                    }
+                  : {})}
+                style={{
+                  minWidth: 0,
+                  width: "100%",
+                  height: 20,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  padding: "0 6px",
+                  borderRadius: 999,
+                  background: "var(--mantine-color-default-hover)",
+                  overflow: "hidden",
+                  color: "inherit",
+                  textDecoration: "none",
+                  cursor: scene.actorIds?.[name] ? "pointer" : "default",
+                }}
+              >
+                <Box
+                  style={{
+                    width: 12,
+                    flex: "0 0 12px",
+                    display: "flex",
+                    justifyContent: "flex-start",
+                  }}
+                >
+                  <IconGenderFemale size={12} color="var(--mantine-color-pink-5)" />
+                </Box>
+                <Text size="xs" fw={500} c="grape" lineClamp={1} style={{ minWidth: 0, flex: 1 }}>
+                  {name}
+                </Text>
+              </Box>
+            </Tooltip>
+          ))}
+        </Box>
+        {!isWestern && !isStreaming && actorsLabel === "" && (
+          <Text size="xs" c="dimmed">—</Text>
         )}
       </Stack>
     </Card>
@@ -389,7 +447,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
               placeholder="输入演员完整名称，精确检索"
               value={actorQuery}
               onChange={(event) => setActorQuery(event.currentTarget.value)}
-              style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
             />
             {isWestern ? (
               <TextInput
