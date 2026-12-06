@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -406,12 +405,20 @@ async def build_dmm_uncollected_scenes(
         for number, scene in results.items()
         if req.build_mode == "full" or number not in existing_numbers
     }
-    saved = await _download_posters(
+    downloaded = await _download_posters(
         downloadable,
         runtime,
         existing_paths,
         full_update=req.build_mode == "full",
     )
+    downloaded_by_number = {scene["number"]: scene for scene in downloaded}
+    saved = [
+        downloaded_by_number.get(
+            number,
+            {**scene, "poster_path": existing_paths.get(number)},
+        )
+        for number, scene in results.items()
+    ]
     added, updated, already_listed, already_collected, replaced_paths = await repo.add_uncollected_dmm_scenes(
         saved,
         full_update=req.build_mode == "full",
