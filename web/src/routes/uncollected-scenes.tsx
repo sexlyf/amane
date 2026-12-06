@@ -348,7 +348,9 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
     if (!hasSearchCondition) {
       const message = isWestern
         ? "制作商、演员、TAG 至少填写一项"
-        : "演员、TAG 至少填写一项";
+        : config.kind === "japanese-dvd"
+          ? "番号前缀、演员、TAG 至少填写一项"
+          : "演员、TAG 至少填写一项";
       notifications.show({ color: "yellow", message });
       return;
     }
