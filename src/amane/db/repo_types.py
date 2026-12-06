@@ -426,7 +426,7 @@ class CommentUpdates(TypedDict, total=False):
 
 
 class SavedQueryUpdates(TypedDict, total=False):
-    """查询预设的内容字段; 类型 / 归属 / 保留态不经此更新."""
+    """查询预设的名称、描述与 SQL 内容字段."""
 
     name: str
     description: str
@@ -438,7 +438,7 @@ class UserTagUpdates(TypedDict, total=False):
 
 
 class WriteMode(StrEnum):
-    """Metadata / Actor 字段写入策略: ``AUTO`` 供自动刮削, ``MANUAL`` 供手动与助理写入.
+    """Metadata / Actor 字段写入策略: ``AUTO`` 供自动刮削, ``MANUAL`` 供手动写入.
 
     默认 ``AUTO``: 自动写入者漏传策略时只会未加锁, 不会误加锁.
     语义见 docs/dev/data-model.md「字段锁定」.
