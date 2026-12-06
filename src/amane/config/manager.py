@@ -1201,7 +1201,7 @@ class HotSettings(BaseModel):
     semantic: SemanticConfig = SemanticConfig()
     watermark: WatermarkConfig = WatermarkConfig()
     llm: LLMConfig = LLMConfig()
-    saved_queries: SavedQueryConfig = SavedQueryConfig()
+    saved_queries: SavedQueryConfig = Field(default_factory=SavedQueryConfig, json_schema_extra={"x-hidden": True})
     r18: R18Config = R18Config()
     watcher: WatcherConfig = WatcherConfig()
     worker: WorkerConfig = WorkerConfig()
