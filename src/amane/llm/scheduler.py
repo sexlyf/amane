@@ -93,6 +93,9 @@ class LLMRequestScheduler:
         except TimeoutError as exc:
             future.cancel()
             raise LLMQueueTimeout("LLM request queue wait timed out") from exc
+        except asyncio.CancelledError:
+            future.cancel()
+            raise
 
         return cast(T, await future)
 
