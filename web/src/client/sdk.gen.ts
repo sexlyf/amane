@@ -24,7 +24,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 export const healthCheck = <ThrowOnError extends boolean = false>(options?: Options<HealthCheckData, ThrowOnError>): RequestResult<HealthCheckResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthCheckResponses, unknown, ThrowOnError>({ url: '/api/health', ...options });
 
 /**
- * Get Agent Guide
+ * Test Media Server Connection
  */
 export const testMediaServerConnection = <ThrowOnError extends boolean = false>(options: Options<TestMediaServerConnectionData, ThrowOnError>): RequestResult<TestMediaServerConnectionResponses, TestMediaServerConnectionErrors, ThrowOnError> => (options.client ?? client).post<TestMediaServerConnectionResponses, TestMediaServerConnectionErrors, ThrowOnError>({
     url: '/api/config/media-server/test',
@@ -1489,14 +1489,14 @@ export const clouddriveNotify = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * List Agent Sessions
+ * List Saved Queries
  */
 export const listSavedQueries = <ThrowOnError extends boolean = false>(options?: Options<ListSavedQueriesData, ThrowOnError>): RequestResult<ListSavedQueriesResponses, ListSavedQueriesErrors, ThrowOnError> => (options?.client ?? client).get<ListSavedQueriesResponses, ListSavedQueriesErrors, ThrowOnError>({ url: '/api/saved-queries', ...options });
 
 /**
  * Create Saved Query
  *
- * 手动创建: 无会话归属, 直接已保留.
+ * 创建独立查询预设.
  */
 export const createSavedQuery = <ThrowOnError extends boolean = false>(options: Options<CreateSavedQueryData, ThrowOnError>): RequestResult<CreateSavedQueryResponses, CreateSavedQueryErrors, ThrowOnError> => (options.client ?? client).post<CreateSavedQueryResponses, CreateSavedQueryErrors, ThrowOnError>({
     url: '/api/saved-queries',
@@ -1529,7 +1529,7 @@ export const updateSavedQuery = <ThrowOnError extends boolean = false>(options: 
 /**
  * Batch Saved Queries
  *
- * 不存在的 id 计入 missing; 重复 id 只处理一次. AgentService 未装配时 delete 跳过缓存失效.
+ * 不存在的 id 计入 missing; 重复 id 只处理一次, 删除时同步失效结果缓存.
  */
 export const batchSavedQueries = <ThrowOnError extends boolean = false>(options: Options<BatchSavedQueriesData, ThrowOnError>): RequestResult<BatchSavedQueriesResponses, BatchSavedQueriesErrors, ThrowOnError> => (options.client ?? client).post<BatchSavedQueriesResponses, BatchSavedQueriesErrors, ThrowOnError>({
     url: '/api/saved-queries/batch',
