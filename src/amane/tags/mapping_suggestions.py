@@ -17,6 +17,7 @@ _ORIGINAL_FIELDS = frozenset(
         "sourceterm",
         "name",
         "term",
+        "word",
         "原文",
         "原始名称",
         "原始词条",
@@ -28,6 +29,7 @@ _TRANSLATION_FIELDS = frozenset(
         "translated",
         "target",
         "value",
+        "meaning",
         "chinese",
         "zh",
         "translationzh",
@@ -37,6 +39,7 @@ _TRANSLATION_FIELDS = frozenset(
         "chinesetranslation",
         "zhtranslation",
         "zhname",
+        "zhcn",
         "result",
         "译文",
         "译名",
@@ -145,6 +148,8 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
                 # 标准字典：原文作为键，译文作为值。
                 if isinstance(key, str):
                     add(key, item)
+                    if key.strip() in requested and isinstance(item, dict):
+                        add(key, _field_value(item, _TRANSLATION_FIELDS))
 
                 # 部分模型会把键和值颠倒；只在非结构字段上尝试反向识别。
                 normalized_key = (
