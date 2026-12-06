@@ -113,9 +113,7 @@ query DmmUncollectedScenes {{
     floor: AV,
     sort: RECOMMENDED,
     limit: {_DMM_PAGE_SIZE},
-    offset: {offset},
-    includeExplicit: true,
-    excludeUndelivered: false{filter_arg}
+    offset: {offset}{filter_arg}
   ) {{
     result {{
       contents {{
