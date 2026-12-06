@@ -19,7 +19,7 @@ import {
 } from "@mantine/core";
 import { IconFilter, IconGenderFemale, IconGenderMale, IconGenderTransgender, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { notifications } from "@mantine/notifications";
 
 export const Route = createFileRoute("/uncollected-scenes")({
@@ -223,7 +223,7 @@ function DemoSceneCard({
                 </Text>
               </>
             );
-            const chipStyle = {
+            const chipStyle: CSSProperties = {
               minWidth: 0,
               width: "100%",
               height: 20,
