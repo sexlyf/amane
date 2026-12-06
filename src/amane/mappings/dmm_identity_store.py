@@ -194,6 +194,13 @@ class DmmIdentityMappingStore:
             if group_id < 1 or group_id > len(items):
                 raise ValueError("冲突组不存在")
             mappings = self._read()[kind]
+            conflict_names = {
+                item.get("name")
+                for item in (items[group_id - 1].get("old"), items[group_id - 1].get("new"))
+                if isinstance(item, dict)
+            }
+            if validated["name"] in mappings and validated["name"] not in conflict_names:
+                raise ValueError(f"同名映射已存在：{validated['name']}")
             mappings[validated["name"]] = validated["ids"] if kind == "tags" else validated["ids"][0]
             data = self._read()
             data[kind] = mappings
