@@ -15,6 +15,8 @@ from amane.tags.mapping_suggestions import parse_mapping_suggestions
         '[{"original": "Fisting", "translation": "拳交"}, {"original": "Airtight", "translation": "密不透风"}]',
         '[{"source": "Fisting", "translated": "拳交"}, {"source": "Airtight", "translated": "密不透风"}]',
         '[{"name": " Fisting ", "result": " 拳交 "}, {"name": "Airtight", "result": "密不透风"}]',
+        '[{"word": "Fisting", "meaning": "拳交"}, {"word": "Airtight", "meaning": "密不透风"}]',
+        '{"Fisting": {"translation": "拳交"}, "Airtight": {"zh_cn": "密不透风"}},
         '{"拳交": "Fisting", "密不透风": "Airtight"}',
         '[["Fisting", "拳交"], ["Airtight", "密不透风"]]',
         '模型输出如下：\n```json\n{"Fisting": "拳交", "Airtight": "密不透风"}\n```\n翻译完成。',
