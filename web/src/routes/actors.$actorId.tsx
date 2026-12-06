@@ -524,7 +524,38 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
+  const dmmBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>(
+        "/api/uncollected-dmm-scenes/build",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            performer,
+            tag: tag.trim(),
+            build_mode: buildMode,
+          }),
+        },
+      ),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `DMM 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
   function handleBuild(modeType: "incremental" | "full") {
+    if (mode === "japanese-censored") {
+      dmmBuildMutation.mutate(modeType);
+      return;
+    }
     if (mode === "western") {
       westernBuildMutation.mutate(modeType);
       return;
@@ -538,27 +569,29 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
 
   return (
     <Stack gap={5} mt="xs" w="100%">
-      <Group gap={6} justify="space-between">
-        <Badge
-          size="sm"
-          color={
-            statusQuery.isLoading || statusQuery.isError
-              ? "gray"
-              : statusQuery.data?.exists
-                ? "green"
-                : "yellow"
-          }
-          variant="light"
-        >
-          {statusQuery.isLoading
-            ? "检查建档状态…"
-            : statusQuery.isError
-              ? "状态读取失败"
-              : statusQuery.data?.exists
-                ? "已建档"
-                : "未建档"}
-        </Badge>
-      </Group>
+      {mode === "western" && (
+        <Group gap={6} justify="space-between">
+          <Badge
+            size="sm"
+            color={
+              statusQuery.isLoading || statusQuery.isError
+                ? "gray"
+                : statusQuery.data?.exists
+                  ? "green"
+                  : "yellow"
+            }
+            variant="light"
+          >
+            {statusQuery.isLoading
+              ? "检查建档状态…"
+              : statusQuery.isError
+                ? "状态读取失败"
+                : statusQuery.data?.exists
+                  ? "已建档"
+                  : "未建档"}
+          </Badge>
+        </Group>
+      )}
       <Select
         size="xs"
         placeholder="选择建档模式"
@@ -630,7 +663,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           size="xs"
           variant="default"
           onClick={() => handleBuild("incremental")}
-          loading={mode === "western" && westernBuildMutation.isPending}
+          loading={mode === "western" ? westernBuildMutation.isPending : mode === "japanese-censored" && dmmBuildMutation.isPending}
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           增量建档
