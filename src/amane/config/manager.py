@@ -832,7 +832,7 @@ class TranslationField(StrEnum):
 
 
 class LLMConfig(BaseModel):
-    """凭据放 Hot, 可在 UI 修改并热生效. 与 agent section 隔离."""
+    """凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离."""
 
     enabled: bool = False
     """关闭时刮削管线跳过翻译步骤."""
@@ -896,7 +896,7 @@ class LLMConfig(BaseModel):
 
 
 class SavedQueryConfig(BaseModel):
-    """查询预设 SQL 执行与结果缓存策略; 与 Agent 生命周期无关."""
+    """查询预设 SQL 执行与结果缓存策略."""
 
     sql_timeout_ms: int = Field(default=1000, ge=50, le=60_000, json_schema_extra={"x-hidden": True})
     result_cache_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
