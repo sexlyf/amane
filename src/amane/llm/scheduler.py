@@ -47,7 +47,7 @@ class LLMRequestScheduler:
         if queue_timeout <= 0 or request_timeout <= 0:
             raise ValueError("timeouts must be positive")
 
-        self._limiter = AsyncLimiter(rate_limit, time_period=1)
+        self._limiter = AsyncLimiter(1, time_period=1 / rate_limit)
         self._concurrency = concurrency
         self._queue_timeout = queue_timeout
         self._request_timeout = request_timeout
@@ -122,8 +122,22 @@ class LLMRequestScheduler:
                         if request.future.cancelled():
                             continue
                         request.started.set()
-                        async with asyncio.timeout(self._request_timeout):
-                            result = await request.operation()
+                        operation = asyncio.create_task(request.operation())
+                        try:
+                            async with asyncio.timeout(self._request_timeout):
+                                done, _ = await asyncio.wait(
+                                    (operation, request.future),
+                                    return_when=asyncio.FIRST_COMPLETED,
+                                )
+                                if request.future.cancelled():
+                                    operation.cancel()
+                                    await asyncio.gather(operation, return_exceptions=True)
+                                    continue
+                                result = await operation
+                        finally:
+                            if not operation.done():
+                                operation.cancel()
+                                await asyncio.gather(operation, return_exceptions=True)
                 except TimeoutError as exc:
                     if not request.future.done():
                         request.future.set_exception(
