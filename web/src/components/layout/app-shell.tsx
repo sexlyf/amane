@@ -29,7 +29,6 @@ import {
   IconLayoutSidebarLeftExpand,
   IconListDetails,
   IconListTree,
-  IconMessageChatbot,
   IconMoonStars,
   IconMovie,
   IconPuzzle,
@@ -76,7 +75,6 @@ const NAV_GROUPS: NavGroup[] = [
     key: "browse",
     labelKey: "nav.groups.browse",
     items: [
-      { to: "/", labelKey: "nav.agent", icon: IconMessageChatbot },
       { to: "/meta", labelKey: "nav.meta", icon: IconMovie },
       { to: "/actors", labelKey: "nav.actors", icon: IconUsers },
       { to: "/catalog", labelKey: "nav.catalog", icon: IconCategory },
@@ -128,7 +126,7 @@ function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
     variant: "filled" as const,
     style: { borderRadius: "var(--mantine-radius-md)" },
   };
-  // 列表条目携带该页的默认参数: 入口地址不残留搜索词、页码与 agent 深链.
+  // 列表条目携带该页的默认参数: 入口地址不残留搜索词与页码.
   // 路由的参数类型各不相同, 因此按 `to` 分支给字面量目标. 分类入口是种类索引页, 没有可承载的参数.
   if (item.to === "/meta") {
     return (
