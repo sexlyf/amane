@@ -6,7 +6,7 @@
 
 **AI 时代的私人影库**
 
-多源刮削 · 元数据管理 · 字段级择优 · 数据私有 · 自托管服务 · 智能体协同 · 多端覆盖 · 开放扩展 · Emby / Jellyfin 适配
+多源刮削 · 元数据管理 · 字段级择优 · 数据私有 · 自托管服务 · LLM 辅助翻译 · 多端覆盖 · 开放扩展 · Emby / Jellyfin 适配
 
 [![Release](https://img.shields.io/github/v/release/lingmeng12345/amane?label=Release)](https://github.com/lingmeng12345/amane/releases)
 [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/lingmeng12345/amane/pkgs/container/amane)
@@ -35,8 +35,8 @@ Amane 不是 Emby / Jellyfin 的替代品, 而是它们的元数据补充: 媒�
 | **多源字段择优** | 内置 25 个影片站点, 按内容类型配置站点顺序, 每个字段可单独调整优先级或排除站点. |
 | **完全数据所有权** | 各站点的原始结果、图片与译文都保存在本地 SQLite 与资源目录中; 来源站点下线后数据仍然可用, 重新刮削只请求缺失的站点. |
 | **为管理而设计的界面** | 海报墙与多维筛选、对比来源、字段锁定、分类治理、评论与用户标签, 刮削结果可以逐字段审阅与修订. |
-| **AI Native 设计** | 通过内置智能体使用自然语言检索片库、批量整理标签、发起刮削; 也可让外部智能体经 CLI 操作 Amane. |
-| **多种番号来源** | 单个番号、模板批量生成、RSS 订阅、智能体、定时重新刮削, 以及可选的媒体库扫描. |
+| **LLM 辅助翻译** | 统一管理影片字段翻译与标签、系列、制作商、发行商中文映射, 保留原始元数据. |
+| **多种番号来源** | 单个番号、模板批量生成、RSS 订阅、定时重新刮削, 以及可选的媒体库扫描. |
 | **与媒体服务器互补** | 需要时把元数据整理为 NFO、海报、封面、剧照与字幕写到视频旁, Emby / Jellyfin 直接识别. |
 | **多端适配** | 桌面版、Docker 与 Android 三种形态; 设置保存后立即生效; 升级时自动迁移数据库, 迁移前自动备份. |
 
