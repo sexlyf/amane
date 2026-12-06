@@ -1212,7 +1212,6 @@ function DmmUncollectedModule() {
               value={performerFilter}
               onChange={(value) => {
                 setPerformerFilter(value);
-                setNumberPrefixFilter(null);
                 setSearchFilters({ number: "", performer: "" });
                 setPage(1);
               }}
@@ -1227,7 +1226,6 @@ function DmmUncollectedModule() {
               value={numberPrefixFilter}
               onChange={(value) => {
                 setNumberPrefixFilter(value);
-                setPerformerFilter(null);
                 setSearchFilters({ number: "", performer: "" });
                 setPage(1);
               }}
