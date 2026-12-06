@@ -10,8 +10,16 @@ _ORIGINAL_FIELDS = frozenset(
         "input",
         "key",
         "raw",
+        "originaltext",
+        "originalname",
+        "originalterm",
+        "sourcetext",
+        "sourceterm",
+        "name",
+        "term",
         "原文",
         "原始名称",
+        "原始词条",
     }
 )
 _TRANSLATION_FIELDS = frozenset(
@@ -23,8 +31,17 @@ _TRANSLATION_FIELDS = frozenset(
         "chinese",
         "zh",
         "translationzh",
+        "translatedtext",
+        "translatedname",
+        "translationtext",
+        "chinesetranslation",
+        "zhtranslation",
+        "zhname",
+        "result",
         "译文",
+        "译名",
         "中文译名",
+        "中文名称",
         "中文",
     }
 )
@@ -32,6 +49,7 @@ _STRUCTURAL_FIELDS = _ORIGINAL_FIELDS | _TRANSLATION_FIELDS | frozenset(
     {
         "suggestion",
         "suggestions",
+        "translations",
         "result",
         "results",
         "data",
@@ -102,11 +120,11 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
     def add(original: object, translation: object) -> None:
         if (
             isinstance(original, str)
-            and original in requested
+            and original.strip() in requested
             and isinstance(translation, str)
             and translation.strip()
         ):
-            candidates.setdefault(original, set()).add(translation.strip())
+            candidates.setdefault(original.strip(), set()).add(translation.strip())
 
     def collect(value: object, depth: int = 0) -> None:
         if depth > 8:
