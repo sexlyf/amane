@@ -878,6 +878,5 @@ class SavedQuery(SQLModel, table=True):
     description: str = Field(default="", nullable=False)
     sql: str = Field(nullable=False)
     entity: SavedQueryEntity = Field(index=True)
-    persisted: bool = Field(default=False, index=True)
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
