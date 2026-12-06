@@ -110,8 +110,8 @@ function CoverPlaceholder({ kind, landscape }: { kind: ModuleKind; landscape: bo
     <Box
       h="100%"
       w="100%"
-      bg="linear-gradient(145deg, var(--mantine-color-dark-6), var(--mantine-color-dark-4))"
       style={{
+        background: "linear-gradient(145deg, var(--mantine-color-dark-6), var(--mantine-color-dark-4))",
         display: "grid",
         placeItems: "center",
         color: "var(--mantine-color-gray-4)",
@@ -191,6 +191,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actorFilter, setActorFilter] = useState<string | null>(null);
   const [numberFilter, setNumberFilter] = useState("");
+  const [numberFilterMode, setNumberFilterMode] = useState<"prefix" | "exact">("prefix");
   const [studioFilter, setStudioFilter] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -215,10 +216,10 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
         if (!matched) return false;
       }
       if (actorFilter && !scene.actors.includes(actorFilter)) return false;
-      if (numberFilter && !scene.number.startsWith(numberFilter)) return false;
+      if (numberFilter && !(numberFilterMode === "exact" ? scene.number === numberFilter : scene.number.startsWith(numberFilter))) return false;
       return true;
     });
-  }, [config.scenes, removed, isWestern, actorQuery, studioQuery, actorFilter, studioFilter, numberQuery, numberMode, numberFilter]);
+  }, [config.scenes, removed, isWestern, actorQuery, studioQuery, actorFilter, studioFilter, numberQuery, numberMode, numberFilter, numberFilterMode]);
 
   const actorOptions = Array.from(new Set(config.scenes.flatMap((scene) => scene.actors))).map((name) => ({
     value: name,
@@ -390,7 +391,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
             </ActionIcon>
           </Group>
 
-          <Collapse in={filtersOpen}>
+          <Collapse expanded={filtersOpen}>
             <Group gap="sm" align="end" wrap="wrap">
               <Select
                 label="演员筛选"
@@ -414,13 +415,24 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                   w={220}
                 />
               ) : (
-                <TextInput
-                  label="番号前缀筛选"
-                  placeholder="输入番号前缀"
-                  value={numberFilter}
-                  onChange={(event) => { setNumberFilter(event.currentTarget.value); setPage(1); }}
-                  w={220}
-                />
+                <Stack gap={4}>
+                  <Text size="xs" fw={500}>番号筛选</Text>
+                  <Group gap={0} wrap="nowrap">
+                    <Select
+                      data={[{ value: "prefix", label: "前缀" }, { value: "exact", label: "精确" }]}
+                      value={numberFilterMode}
+                      onChange={(value) => { setNumberFilterMode(value === "exact" ? "exact" : "prefix"); setPage(1); }}
+                      w={94}
+                      allowDeselect={false}
+                    />
+                    <TextInput
+                      placeholder={numberFilterMode === "prefix" ? "输入番号前缀" : "输入完整番号"}
+                      value={numberFilter}
+                      onChange={(event) => { setNumberFilter(event.currentTarget.value); setPage(1); }}
+                      w={190}
+                    />
+                  </Group>
+                </Stack>
               )}
             </Group>
           </Collapse>
@@ -430,7 +442,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
             {numberQuery && <Badge variant="light">番号{numberMode === "exact" ? "精确" : "前缀"}：{numberQuery}</Badge>}
             {studioQuery && <Badge variant="light">制作商检索：{studioQuery}</Badge>}
             {actorFilter && <Badge variant="light">演员筛选：{actorFilter}</Badge>}
-            {numberFilter && <Badge variant="light">番号前缀筛选：{numberFilter}</Badge>}
+            {numberFilter && <Badge variant="light">番号{numberFilterMode === "exact" ? "精确" : "前缀"}筛选：{numberFilter}</Badge>}
             {studioFilter && <Badge variant="light">制作商筛选：{studioFilter}</Badge>}
           </Group>
 
