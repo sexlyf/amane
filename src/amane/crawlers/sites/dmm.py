@@ -667,7 +667,8 @@ class DmmCrawler(Crawler):
 
         ``retail`` 为通販 / レンタル cid: 番号前带厂商代码 (118abf295) 或限定版标记 (d2gvh891),
         番号按原位数保留 (1sods098 → SODS-098). 配信与月額柜台的 cid 无前缀, 编号是 5 位补零,
-        去掉补零 (ssis00497 → SSIS-497); 数字开头的番号也只在这里出现 (13dsvr01968 → 13DSVR-1968).
+        去掉前导零后至少保留三位 (ssis00497 → SSIS-497, abc00095 → ABC-095); 数字开头的番号也只在这里出现
+        (13dsvr01968 → 13DSVR-1968).
         """
         cleaned = DmmCrawler._strip_store_prefix(cid) if retail else cid
         # 去掉 n_709 / h_068 一类前缀与 so/sp 等后缀, 再拆出 PREFIX-数字.
