@@ -246,14 +246,7 @@ class DmmIdentityMappingStore:
                 self._write_conflicts(kind, previous + conflicts)
             return {"added": added, "conflicts": conflicts}
 
-    def export_data(self, kind: str) -> list[dict[str, Any]]:
+    def export_data(self, kind: str) -> dict[str, Any]:
         with self._lock:
-            raw = self._read()[kind]
-        entries: list[dict[str, Any]] = []
-        for name, value in raw.items():
-            ids = self._ids(value)
-            if kind == "actors":
-                entries.extend({"name": name, "id": identifier} for identifier in ids)
-            else:
-                entries.append({"name": name, "ids": ids})
-        return sorted(entries, key=lambda item: item["name"].casefold())
+            data = self._read()
+        return {"actors": dict(sorted(data["actors"].items())), "tags": dict(sorted(data["tags"].items()))}
