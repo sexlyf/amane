@@ -224,7 +224,6 @@ async def test_batch_delete_saved_queries(app: FastAPI, client: AsyncClient, rep
             name=name,
             sql="SELECT 1 AS n",
             entity=SavedQueryEntity.DATA,
-            persisted=True,
         )
         assert row.id is not None
         return row.id
