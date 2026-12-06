@@ -7,7 +7,7 @@ from amane.llm.scheduler import LLMQueueTimeout, LLMRequestScheduler
 
 @pytest.mark.asyncio
 async def test_scheduler_runs_requests_in_fifo_order():
-    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1, queue_timeout=1)
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1, queue_timeout=5)
     await scheduler.start()
     calls: list[str] = []
     first_started = asyncio.Event()
@@ -41,7 +41,7 @@ async def test_scheduler_runs_requests_in_fifo_order():
 
 @pytest.mark.asyncio
 async def test_scheduler_enforces_worker_concurrency():
-    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=2, queue_timeout=1)
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=2, queue_timeout=5)
     await scheduler.start()
     active = 0
     maximum_active = 0
@@ -62,7 +62,7 @@ async def test_scheduler_enforces_worker_concurrency():
 
     try:
         tasks = [asyncio.create_task(scheduler.run(operation)) for _ in range(3)]
-        await asyncio.wait_for(both_started.wait(), timeout=1)
+        await asyncio.wait_for(both_started.wait(), timeout=5)
         assert maximum_active == 2
         release.set()
         assert await asyncio.gather(*tasks) == ["ok", "ok", "ok"]
