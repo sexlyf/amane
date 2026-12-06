@@ -177,7 +177,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
       setMessage(`${format === "excel" ? "Excel" : "JSON"} 导入失败：${errorText(error)}`);
     }
   }
-  function updateConflictDraft(groupId: number, side: "old" | "new", entry: Entry, value: Entry) {
+  function updateConflictDraft(groupId: number, side: "old" | "new", value: Entry) {
     setConflictDrafts((current) => ({ ...current, [`${groupId}:${side}`]: value }));
   }
   async function saveConflict(groupId: number, side: "old" | "new", entry: Entry) {
@@ -454,8 +454,8 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                             <Stack gap="xs">
                               <Text fw={600}>{side === "old" ? "原有映射" : "导入映射"}</Text>
                               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
-                                <TextInput size="sm" label={nameLabel} value={current.name} onChange={(event) => updateConflictDraft(item.group_id, side, entry, { ...current, name: event.currentTarget.value } as Entry)} />
-                                <TextInput size="sm" label="ID" value={entryValue(current)} onChange={(event) => updateConflictDraft(item.group_id, side, entry, entryPayload(kind, current.name, event.currentTarget.value) as Entry)} />
+                                <TextInput size="sm" label={nameLabel} value={current.name} onChange={(event) => updateConflictDraft(item.group_id, side, { ...current, name: event.currentTarget.value } as Entry)} />
+                                <TextInput size="sm" label="ID" value={entryValue(current)} onChange={(event) => updateConflictDraft(item.group_id, side, entryPayload(kind, current.name, event.currentTarget.value) as Entry)} />
                               </div>
                               <Group justify="flex-end">
                                 <Button size="xs" onClick={() => void saveConflict(item.group_id, side, current)}>保存并加入映射</Button>
