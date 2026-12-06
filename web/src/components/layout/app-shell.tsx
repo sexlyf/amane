@@ -15,7 +15,6 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
-  IconBook,
   IconBookmark,
   IconBrandGithub,
   IconCategory,
@@ -28,11 +27,9 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconListDetails,
-  IconListTree,
   IconMoonStars,
   IconMovie,
   IconPuzzle,
-  IconRss,
   IconSearch,
   IconSettings,
   IconTags,
@@ -78,8 +75,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/meta", labelKey: "nav.meta", icon: IconMovie },
       { to: "/actors", labelKey: "nav.actors", icon: IconUsers },
       { to: "/catalog", labelKey: "nav.catalog", icon: IconCategory },
-      { to: "/feeds", labelKey: "nav.feeds", icon: IconRss, end: true },
-      { to: "/saved-queries", labelKey: "nav.savedQueries", icon: IconBookmark },
     ],
   },
   {
@@ -89,9 +84,8 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/libraries", labelKey: "nav.libraries", icon: IconFolders },
       { to: "/uncollected-scenes", labelKey: "nav.uncollectedScenes", icon: IconMovie },
       { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
+      { to: "/tag-mappings", labelKey: "nav.chineseMappings", icon: IconTags },
       { to: "/plugins", labelKey: "nav.plugins", icon: IconPuzzle },
-      { to: "/feeds/sources", labelKey: "nav.feedSources", icon: IconListTree },
-      { to: "/manual", labelKey: "nav.manual", icon: IconBook },
     ],
   },
   {
@@ -460,15 +454,8 @@ export function AppShellLayout(): ReactNode {
         </ScrollArea>
         <Divider mb="sm" />
         <NavItemLink
-          item={{ to: "/settings", labelKey: "nav.settings", icon: IconSettings }}
+          item={{ to: "/saved-queries", labelKey: "nav.savedQueries", icon: IconBookmark }}
           onNavigate={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/tag-mappings"
-          label="中文映射"
-          leftSection={<IconTags size={18} />}
-          onClick={closeMobile}
         />
         <NavLink
           component={Link}
@@ -497,6 +484,11 @@ export function AppShellLayout(): ReactNode {
           label="OSHASH 提交管理"
           leftSection={<IconCloudUpload size={18} />}
           onClick={closeMobile}
+        />
+        <Divider my="sm" />
+        <NavItemLink
+          item={{ to: "/settings", labelKey: "nav.settings", icon: IconSettings }}
+          onNavigate={closeMobile}
         />
         {/* 窄屏顶栏放不下版本与外链, 收进侧栏底部. */}
         <Group hiddenFrom="sm" gap="xs" px="xs" pt="sm" wrap="nowrap">
