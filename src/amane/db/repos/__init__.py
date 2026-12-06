@@ -1,6 +1,5 @@
 """包外从 ``amane.db`` 导入 ``Repository`` / ``FacetItem``. ``facet_helpers`` 不在本包导出面."""
 
-from .agent import AgentRepoMixin
 from .base import RepositoryMixinBase
 from .facets import FacetsRepoMixin
 from .feeds import FeedsRepoMixin
@@ -14,7 +13,6 @@ from .tasks import TasksRepoMixin
 from .uncollected_scenes import UncollectedScenesRepoMixin
 
 __all__ = [
-    "AgentRepoMixin",
     "FacetsRepoMixin",
     "FeedsRepoMixin",
     "LibrariesRepoMixin",
