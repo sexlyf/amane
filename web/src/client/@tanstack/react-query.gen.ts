@@ -3661,7 +3661,7 @@ export const updateSavedQueryMutation = (options?: Partial<Options<UpdateSavedQu
 /**
  * Batch Saved Queries
  *
- * 不存在的 id 计入 missing; 重复 id 只处理一次. AgentService 未装配时 delete 跳过缓存失效.
+ * 不存在的 id 计入 missing; 重复 id 只处理一次, 删除时同步失效结果缓存.
  */
 export const batchSavedQueriesMutation = (options?: Partial<Options<BatchSavedQueriesData>>): UseMutationOptions<BatchSavedQueriesResponse, BatchSavedQueriesError, Options<BatchSavedQueriesData>> => {
     const mutationOptions: UseMutationOptions<BatchSavedQueriesResponse, BatchSavedQueriesError, Options<BatchSavedQueriesData>> = {
