@@ -10,6 +10,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from ..parsing.actor_name import normalize_actor_name
+
 
 class DmmIdentityMappingStore:
     """Manage actor/TAG mappings while preserving the crawler's existing JSON format."""
@@ -23,6 +25,7 @@ class DmmIdentityMappingStore:
             conflict_file = self._conflict_file(kind)
             if not conflict_file.exists():
                 self._write_file(conflict_file, [])
+        self._migrate_ambiguous_actors()
 
     def _conflict_file(self, kind: str) -> Path:
         return self.directory / f"dmm_uncollected_{kind}_exceptions.json"
@@ -54,10 +57,32 @@ class DmmIdentityMappingStore:
         values = value if isinstance(value, list) else [value]
         return list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
 
+    def _migrate_ambiguous_actors(self) -> None:
+        with self._lock:
+            data = self._read()
+            actors = data["actors"]
+            conflicts = self.list_conflicts("actors")
+            added = []
+            for name, raw_ids in list(actors.items()):
+                ids = self._ids(raw_ids)
+                if len(ids) > 1:
+                    actors.pop(name, None)
+                    candidates = [{"name": name, "id": identifier} for identifier in ids]
+                    for old, new in pairwise(candidates):
+                        added.append({"reason": "name", "old": old, "new": new})
+                elif len(ids) == 1:
+                    actors[name] = ids[0]
+            if added:
+                data["actors"] = actors
+                self._write_file(self.file, data)
+                self._write_conflicts("actors", conflicts + added)
+
     @staticmethod
     def _validate(kind: str, name: Any, ids: Any) -> dict[str, Any]:
         label = "演员名称" if kind == "actors" else "中文 TAG"
         normalized_name = str(name).strip() if name is not None else ""
+        if kind == "actors":
+            normalized_name = normalize_actor_name(normalized_name)
         if not normalized_name:
             raise ValueError(f"{label}不能为空")
         values = DmmIdentityMappingStore._ids(ids)
