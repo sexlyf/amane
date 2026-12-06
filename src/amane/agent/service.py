@@ -51,7 +51,6 @@ class AgentService:
 
     def rebuild(self, config: AgentConfig) -> None:
         self.config = config
-        self.cache.configure(ttl_s=config.result_cache_ttl_s, max_entries=config.result_cache_max_entries)
         self.agent = build_agent(config)
         self.naming_model = build_model(config) if config.api_key else None
 
