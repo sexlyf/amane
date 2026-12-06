@@ -231,6 +231,21 @@ class UncollectedScene(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
+class UncollectedDmmScene(SQLModel, table=True):
+    """DMM 有码未收录作品; 与 ThePornDB 未收录表及正式片库 Metadata 独立。"""
+
+    __tablename__ = "uncollected_dmm_scenes"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("number", name="uq_uncollected_dmm_scenes_number"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    number: str = Field(nullable=False, index=True)
+    delivery_date: str = Field(default="", index=True)
+    performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
 class UncollectedSceneActorBuild(SQLModel, table=True):
     """演员详情页主动发起成功建档的记录; 与场景名单中的出演者独立."""
 
