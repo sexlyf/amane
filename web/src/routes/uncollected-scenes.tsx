@@ -167,8 +167,8 @@ function DemoSceneCard({
         {isWestern ? (
           <>
             <Text fw={600} size="sm" lineClamp={1} title={scene.title}>{scene.title}</Text>
-            <Text size="xs" c="dimmed" lineClamp={1} title={scene.studio}>制作商：{scene.studio}</Text>
             <Text size="xs" c="dimmed">日期：{scene.date}</Text>
+            <Text size="xs" c="dimmed" lineClamp={1} title={scene.studio}>制作商：{scene.studio}</Text>
             <Text size="xs" c="dimmed" lineClamp={1} title={scene.number}>UUID：{scene.number}</Text>
           </>
         ) : (
