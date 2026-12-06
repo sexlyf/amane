@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from sqlmodel import col, select
 
-from ..models import DEFAULT_SESSION_TITLE, AgentSession, AgentSessionStatus
+from ..models import DEFAULT_SESSION_TITLE, AgentSession, AgentSessionStatus, SavedQuery
 from ..repo_types import _utcnow
 from .base import RepositoryMixinBase
 
