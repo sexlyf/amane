@@ -29,7 +29,9 @@ def upgrade() -> None:
     ) as batch_op:
         batch_op.drop_constraint("fk_saved_queries_session_id_agent_sessions", type_="foreignkey")
         batch_op.drop_index("ix_saved_queries_session_id")
+        batch_op.drop_index("ix_saved_queries_persisted")
         batch_op.drop_column("session_id")
+        batch_op.drop_column("persisted")
 
     op.drop_index(op.f("ix_agent_sessions_status"), table_name="agent_sessions")
     op.drop_table("agent_sessions")
@@ -49,6 +51,7 @@ def downgrade() -> None:
 
     with op.batch_alter_table("saved_queries") as batch_op:
         batch_op.add_column(sa.Column("session_id", sa.Integer(), nullable=True))
+        batch_op.add_column(sa.Column("persisted", sa.Boolean(), nullable=False, server_default=sa.false()))
         batch_op.create_foreign_key(
             "fk_saved_queries_session_id_agent_sessions",
             "agent_sessions",
@@ -56,3 +59,4 @@ def downgrade() -> None:
             ["id"],
         )
         batch_op.create_index("ix_saved_queries_session_id", ["session_id"], unique=False)
+        batch_op.create_index("ix_saved_queries_persisted", ["persisted"], unique=False)
