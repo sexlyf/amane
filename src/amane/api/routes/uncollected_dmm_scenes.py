@@ -224,6 +224,8 @@ async def _search_dmm_scenes(
     tag_text = req.tag.strip()
     if not performer and not tag_text:
         raise HTTPException(422, detail="演员、TAG 至少填写一项")
+    if any(separator in performer for separator in (",", "，", "、")):
+        raise HTTPException(422, detail="一次只能检索一位演员")
 
     actress_id: str | None = None
     if performer:
