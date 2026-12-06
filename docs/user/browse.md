@@ -282,7 +282,7 @@
 
 ## 查询预设 {#saved-queries}
 
-查询预设是一条保存下来的只读 SQL 查询, 用作片库或演员的筛选条件, 或单独查看结果. 预设通常由 [智能体](agent.md) 在对话中生成; 对话中点击「保留预设」后出现在「查询预设」页. 也可以在该页点击「新建预设」手动编写.
+查询预设是一条保存下来的只读 SQL 查询, 用作片库或演员的筛选条件, 或单独查看结果. 预设可在「查询预设」页手动新建、编辑和管理, 使用只读 SQL 保存筛选条件或单独查看查询结果.
 
 ![查询预设页](../assets/screenshots/saved-queries.webp#only-light){ loading=lazy }
 ![查询预设页](../assets/screenshots/saved-queries-dark.webp#only-dark){ loading=lazy }
