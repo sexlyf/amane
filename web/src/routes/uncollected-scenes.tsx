@@ -211,7 +211,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
       }
       if (actorQuery && !scene.actors.some((name) => name.includes(actorQuery))) return false;
       if (numberQuery) {
-        const matched = /\d$/.test(numberQuery)
+        const matched = config.kind === "japanese-streaming" || /\d$/.test(numberQuery)
           ? scene.number === numberQuery
           : scene.number.startsWith(numberQuery);
         if (!matched) return false;
@@ -235,7 +235,10 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
     label: name as string,
   }));
   const numberPrefixOptions = Array.from(new Set(config.scenes.map((scene) => scene.number.replace(/\d+$/, "")))).map((value) => ({ value, label: value }));
-  const sourceOptions = config.sources.map((value) => ({ value, label: value }));
+  const sourceOptions = Array.from(new Set(config.scenes.map((scene) => scene.source).filter(Boolean))).map((value) => ({
+    value: value as string,
+    label: value as string,
+  }));
   const totalPages = Math.max(1, Math.ceil(scenes.length / pageSize));
   const pageItems = scenes.slice((page - 1) * pageSize, page * pageSize);
 
@@ -430,6 +433,9 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
               )}
             </Group>
           </Collapse>
+          {config.kind === "japanese-streaming" && (
+            <Text size="xs" c="dimmed">来源筛选按作品实际返回的刮削源区分。</Text>
+          )}
 
           <Group gap="xs">
             {actorQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" onClick={() => setActorQuery("")}><IconX size={12} /></ActionIcon>}>演员检索：{actorQuery}</Badge>}
