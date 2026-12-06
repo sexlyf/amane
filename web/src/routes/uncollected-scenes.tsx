@@ -778,6 +778,470 @@ function WesternSceneCard({
   );
 }
 
+type DmmPerformer = {
+  name: string;
+  gender: SceneGender;
+  actor_id: number | null;
+};
+
+type DmmScene = {
+  id: number;
+  number: string;
+  delivery_date: string;
+  performers: DmmPerformer[];
+  poster_url: string | null;
+  created_at: string;
+};
+
+type DmmSceneList = {
+  items: DmmScene[];
+  total: number;
+  page: number;
+  per_page: number;
+};
+
+type DmmTagMapping = {
+  name: string;
+  ids: string[];
+};
+
+type DmmTagMappings = {
+  items: DmmTagMapping[];
+};
+
+type DmmBuildResult = {
+  matched: number;
+  added: number;
+  updated: number;
+  already_in_list: number;
+  already_collected: number;
+};
+
+function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => void }) {
+  const actors = [...scene.performers]
+    .sort((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+    .slice(0, 2);
+
+  return (
+    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+      <Box pos="relative">
+        <AspectRatio ratio={0.72}>
+          <Box
+            bg="var(--mantine-color-default-hover)"
+            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
+          >
+            <Image src={scene.poster_url ?? undefined} alt={scene.number} w="100%" h="100%" fit="cover" />
+          </Box>
+        </AspectRatio>
+        <Tooltip label="从未收录名单移除">
+          <ActionIcon
+            color="red"
+            variant="filled"
+            size="sm"
+            aria-label="删除未收录记录"
+            onClick={onDelete}
+            style={{ position: "absolute", right: 8, bottom: 8, zIndex: 1 }}
+          >
+            <IconTrash size={15} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
+      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
+        <Text fw={700} size="sm" lineClamp={1} title={scene.number}>{scene.number}</Text>
+        <Text size="xs" c="dimmed">配信日期：{scene.delivery_date || "—"}</Text>
+        <Box
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            columnGap: 6,
+            rowGap: 5,
+            minWidth: 0,
+          }}
+        >
+          {actors.map((actor) => (
+            <Box key={actor.actor_id ?? actor.name} style={{ minWidth: 0, width: "100%" }}>
+              <FacetBadge
+                kind="actor"
+                id={actor.actor_id}
+                name={actor.name}
+                gender={actor.gender}
+                size="sm"
+                variant="light"
+                fullWidth
+                style={{
+                  display: "flex",
+                  width: "100%",
+                  maxWidth: "100%",
+                  minWidth: 0,
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                  textOverflow: "ellipsis",
+                  boxSizing: "border-box",
+                }}
+              />
+            </Box>
+          ))}
+        </Box>
+      </Stack>
+    </Card>
+  );
+}
+
+function DmmUncollectedModule() {
+  const cardSize = useUIStore((state) => state.cardSizes.metaGrid);
+  const minCardWidth = getPosterGridMinCardWidth(cardSize);
+  const queryClient = useQueryClient();
+  const [performerInput, setPerformerInput] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [tagMappingsOpen, setTagMappingsOpen] = useState(false);
+  const [numberSearchInput, setNumberSearchInput] = useState("");
+  const [performerSearchInput, setPerformerSearchInput] = useState("");
+  const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
+  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [newTagName, setNewTagName] = useState("");
+  const [newTagIds, setNewTagIds] = useState("");
+  const [tagEdits, setTagEdits] = useState<Record<string, { name: string; ids: string }>>({});
+
+  const listQuery = useQuery({
+    queryKey: ["uncollected-dmm-scenes", page, searchFilters, performerFilter],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), per_page: "30" });
+      if (searchFilters.number) params.set("query", searchFilters.number);
+      if (searchFilters.performer) params.set("performer", searchFilters.performer);
+      if (performerFilter) params.set("performer", performerFilter);
+      return requestJson<DmmSceneList>("/api/uncollected-dmm-scenes?" + params.toString());
+    },
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const facetsQuery = useQuery({
+    queryKey: ["uncollected-dmm-scene-facets"],
+    queryFn: () => requestJson<{ performers: string[] }>("/api/uncollected-dmm-scenes/facets"),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const tagMappingsQuery = useQuery({
+    queryKey: ["dmm-uncollected-tag-mappings"],
+    queryFn: () => requestJson<DmmTagMappings>("/api/uncollected-dmm-scenes/tag-mappings"),
+    enabled: tagMappingsOpen,
+  });
+
+  const buildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestJson<DmmBuildResult>("/api/uncollected-dmm-scenes/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer: performerInput.trim(),
+          tag: tagInput.trim(),
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+      });
+      setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (number: string) =>
+      requestJson<{ deleted: boolean }>("/api/uncollected-dmm-scenes/" + encodeURIComponent(number), {
+        method: "DELETE",
+      }),
+    onSuccess: () => {
+      notifications.show({ message: "已从未收录名单移除", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: () => requestJson<{ deleted: number }>("/api/uncollected-dmm-scenes/refresh", { method: "POST" }),
+    onSuccess: (result) => {
+      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const saveTagMapping = useMutation({
+    mutationFn: (mapping: { name: string; ids: string[] }) =>
+      requestJson<DmmTagMapping>("/api/uncollected-dmm-scenes/tag-mappings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(mapping),
+      }),
+    onSuccess: () => {
+      notifications.show({ message: "DMM TAG 映射已保存", color: "blue" });
+      setNewTagName("");
+      setNewTagIds("");
+      setTagEdits({});
+      void queryClient.invalidateQueries({ queryKey: ["dmm-uncollected-tag-mappings"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const deleteTagMapping = useMutation({
+    mutationFn: (name: string) =>
+      requestJson<{ deleted: boolean }>(
+        "/api/uncollected-dmm-scenes/tag-mappings/" + encodeURIComponent(name),
+        { method: "DELETE" },
+      ),
+    onSuccess: () => {
+      notifications.show({ message: "DMM TAG 映射已删除", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["dmm-uncollected-tag-mappings"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const list = listQuery.data;
+  const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
+  const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({ value: name, label: name }));
+
+  function searchExistingScenes() {
+    setPerformerFilter(null);
+    setSearchFilters({
+      number: numberSearchInput.trim(),
+      performer: performerSearchInput.trim(),
+    });
+    setPage(1);
+  }
+
+  function clearExistingSearch() {
+    setNumberSearchInput("");
+    setPerformerSearchInput("");
+    setSearchFilters({ number: "", performer: "" });
+    setPerformerFilter(null);
+    setPage(1);
+  }
+
+  function mappingEdit(mapping: DmmTagMapping) {
+    return tagEdits[mapping.name] ?? { name: mapping.name, ids: mapping.ids.join(", ") };
+  }
+
+  return (
+    <Stack gap="md">
+      <Title order={2}>建档检索</Title>
+      <Card withBorder radius="md" padding="md">
+        <Stack gap="sm">
+          <Group grow align="end" wrap="nowrap">
+            <TextInput
+              label="刮削源"
+              value="DMM"
+              readOnly
+              aria-label="刮削源"
+            />
+            <TextInput
+              label="演员"
+              placeholder="输入演员名称（可留空）"
+              value={performerInput}
+              onChange={(event) => setPerformerInput(event.currentTarget.value)}
+            />
+            <TextInput
+              label="TAG"
+              placeholder="逗号表示 OR 空格表示 AND"
+              value={tagInput}
+              onChange={(event) => setTagInput(event.currentTarget.value)}
+              style={{ flex: "1 1 280px" }}
+            />
+          </Group>
+          <Group justify="space-between">
+            <Button variant="default" onClick={() => setTagMappingsOpen((open) => !open)}>
+              {tagMappingsOpen ? "收起 TAG 映射" : "TAG 映射管理"}
+            </Button>
+            <Group gap="xs">
+              <Button
+                variant="default"
+                loading={buildMutation.isPending}
+                disabled={!performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("incremental")}
+              >
+                增量建档
+              </Button>
+              <Button
+                loading={buildMutation.isPending}
+                disabled={!performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("full")}
+              >
+                完整建档
+              </Button>
+            </Group>
+          </Group>
+          <Collapse expanded={tagMappingsOpen}>
+            <Stack gap="sm" p="xs">
+              <Text size="xs" c="dimmed">中文 TAG 映射到一个或多个 DMM 数字 ID；多个 ID 用逗号分隔。</Text>
+              <Group grow align="end">
+                <TextInput label="中文 TAG" value={newTagName} onChange={(event) => setNewTagName(event.currentTarget.value)} />
+                <TextInput label="DMM TAG ID" placeholder="例如 4025, 5005" value={newTagIds} onChange={(event) => setNewTagIds(event.currentTarget.value)} />
+                <Button
+                  disabled={!newTagName.trim() || !newTagIds.trim()}
+                  loading={saveTagMapping.isPending}
+                  onClick={() => saveTagMapping.mutate({
+                    name: newTagName.trim(),
+                    ids: newTagIds.split(/[，,\s]+/).filter(Boolean),
+                  })}
+                >
+                  新增映射
+                </Button>
+              </Group>
+              {tagMappingsQuery.isError && <Text size="xs" c="red">{(tagMappingsQuery.error as Error).message}</Text>}
+              {(tagMappingsQuery.data?.items ?? []).map((mapping) => {
+                const edit = mappingEdit(mapping);
+                return (
+                  <Group key={mapping.name} grow align="end" wrap="nowrap">
+                    <TextInput
+                      aria-label="编辑中文 TAG"
+                      value={edit.name}
+                      onChange={(event) => setTagEdits((old) => ({
+                        ...old,
+                        [mapping.name]: { ...edit, name: event.currentTarget.value },
+                      }))}
+                    />
+                    <TextInput
+                      aria-label="编辑 DMM TAG ID"
+                      value={edit.ids}
+                      onChange={(event) => setTagEdits((old) => ({
+                        ...old,
+                        [mapping.name]: { ...edit, ids: event.currentTarget.value },
+                      }))}
+                    />
+                    <Button
+                      size="xs"
+                      loading={saveTagMapping.isPending}
+                      onClick={() => saveTagMapping.mutate({
+                        name: edit.name.trim(),
+                        ids: edit.ids.split(/[，,\s]+/).filter(Boolean),
+                      })}
+                    >
+                      保存
+                    </Button>
+                    <Button
+                      size="xs"
+                      color="red"
+                      variant="light"
+                      loading={deleteTagMapping.isPending}
+                      onClick={() => deleteTagMapping.mutate(mapping.name)}
+                    >
+                      删除
+                    </Button>
+                  </Group>
+                );
+              })}
+            </Stack>
+          </Collapse>
+        </Stack>
+      </Card>
+
+      <Stack gap="sm">
+        <Group justify="space-between" align="center">
+          <Box>
+            <Title order={4}>未收录名单</Title>
+            <Text size="xs" c="dimmed">当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条</Text>
+          </Box>
+          <Button
+            size="sm"
+            variant="default"
+            leftSection={<IconRefresh size={15} />}
+            loading={refreshMutation.isPending}
+            onClick={() => refreshMutation.mutate()}
+          >
+            刷新并清理已收录
+          </Button>
+        </Group>
+
+        <Group gap="xs" align="end" wrap="wrap">
+          <TextInput
+            size="sm"
+            label="演员"
+            placeholder="输入演员完整名称，精确检索"
+            value={performerSearchInput}
+            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") searchExistingScenes(); }}
+            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+          />
+          <TextInput
+            size="sm"
+            label="番号"
+            placeholder="输入番号或番号前缀"
+            value={numberSearchInput}
+            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") searchExistingScenes(); }}
+            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+          />
+          <Button size="sm" onClick={searchExistingScenes}>搜索</Button>
+          <Button size="sm" variant="default" onClick={clearExistingSearch}>清空检索</Button>
+          <ActionIcon
+            size="lg"
+            variant={filtersOpen ? "light" : "default"}
+            color={filtersOpen ? "blue" : "gray"}
+            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <IconFilter size={18} />
+          </ActionIcon>
+        </Group>
+
+        <Collapse expanded={filtersOpen}>
+          <Group gap="sm" align="end" wrap="wrap">
+            <Select
+              label="演员筛选"
+              placeholder="选择演员"
+              searchable
+              clearable
+              data={performerOptions}
+              value={performerFilter}
+              onChange={(value) => { setPerformerFilter(value); setSearchFilters({ number: "", performer: "" }); setPage(1); }}
+              w={220}
+            />
+          </Group>
+        </Collapse>
+
+        {listQuery.isError && <Text size="sm" c="red">{(listQuery.error as Error).message}</Text>}
+        {listQuery.isLoading ? (
+          <Text size="sm" c="dimmed">加载中…</Text>
+        ) : (list?.items.length ?? 0) === 0 ? (
+          <Text size="sm" c="dimmed" ta="center" py="xl">暂无未收录作品</Text>
+        ) : (
+          <SimpleGrid
+            cols={1}
+            spacing="md"
+            style={{
+              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
+            }}
+          >
+            {list?.items.map((scene) => (
+              <DmmSceneCard
+                key={scene.id}
+                scene={scene}
+                onDelete={() => deleteMutation.mutate(scene.number)}
+              />
+            ))}
+          </SimpleGrid>
+        )}
+        {totalPages > 1 && (
+          <Group justify="center">
+            <Pagination total={totalPages} value={page} onChange={setPage} />
+          </Group>
+        )}
+      </Stack>
+    </Stack>
+  );
+}
+
 function WesternUncollectedModule() {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
@@ -1143,7 +1607,9 @@ function WesternUncollectedModule() {
 
 
 function UncollectedModule({ config }: { config: ModuleConfig }) {
-  return config.kind === "western" ? <WesternUncollectedModule /> : <DemoUncollectedModule config={config} />;
+  if (config.kind === "western") return <WesternUncollectedModule />;
+  if (config.kind === "japanese-censored") return <DmmUncollectedModule />;
+  return <DemoUncollectedModule config={config} />;
 }
 
 function UncollectedScenesPage() {
