@@ -248,20 +248,25 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。"
         "只返回 JSON 对象，键为原文，值为中文译名。\n" + json.dumps(originals, ensure_ascii=False)
     )
+    scheduler = runtime.llm_scheduler
+    if scheduler is None:
+        raise HTTPException(503, "LLM 请求调度器尚未启动")
+
     stage = "request"
     try:
-        # 复用现有 LLM 的 API 类型、地址、密钥、模型、代理和速率配置；不依赖标题/剧情翻译开关.
-        async with AsyncClient(
-            proxy=runtime.config.hot.network.proxy, timeout=Timeout(45), follow_redirects=True
-        ) as http_client:
-            model = build_model(
-                llm.api_type, base_url=llm.base_url, api_key=llm.api_key, model=llm.model, http_client=http_client
-            )
-            scheduler = runtime.llm_scheduler
-            if scheduler is None:
-                raise HTTPException(503, "LLM 请求调度器尚未启动")
-            result = await scheduler.run(
-                lambda: model_request(
+        async def request():
+            # 在请求真正出队执行时才创建传输客户端，避免排队期间占用连接资源.
+            async with AsyncClient(
+                proxy=runtime.config.hot.network.proxy, timeout=Timeout(45), follow_redirects=True
+            ) as http_client:
+                model = build_model(
+                    llm.api_type,
+                    base_url=llm.base_url,
+                    api_key=llm.api_key,
+                    model=llm.model,
+                    http_client=http_client,
+                )
+                return await model_request(
                     model,
                     [
                         ModelRequest(
@@ -272,7 +277,8 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
                         )
                     ],
                 )
-            )
+
+        result = await scheduler.run(request)
         stage = "parse"
         suggestions = parse_mapping_suggestions(result.text or "", originals)
     except Exception as exc:
