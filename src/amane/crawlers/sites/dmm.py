@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from ...enums import ActorGender, SiteName
 from ...mappings.dmm_text_store import DmmTextMappingStore
+from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
 from ...net.errors import FailureReason, SourceError, parse_detail
 from ...utils.dates import normalize_calendar_date
 from ...utils.text import normalize_long_text
@@ -136,6 +137,7 @@ class DmmCrawler(Crawler):
     def __init__(self, client, config=None, *, mapping_path: Path | None = None):
         super().__init__(client=client, config=config)
         self._text_mappings = DmmTextMappingStore(mapping_path.parent.parent) if mapping_path is not None else None
+        self._uncollected_mappings = DmmUncollectedMappingStore(mapping_path.parent.parent) if mapping_path is not None else None
 
     @classmethod
     def profile(cls) -> CrawlerProfile:
@@ -279,6 +281,11 @@ class DmmCrawler(Crawler):
         data = resp.data.ppvContent
         if data is None or not data.title:
             return None
+
+        if self._uncollected_mappings is not None:
+            self._uncollected_mappings.remember_actors(
+                [{"id": actress.id, "name": actress.name} for actress in data.actresses]
+            )
 
         runtime = int(data.duration / 60) if data.duration else None
 
