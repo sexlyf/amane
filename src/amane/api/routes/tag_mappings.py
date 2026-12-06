@@ -3,7 +3,6 @@ import re
 from typing import Annotated, Literal
 
 import structlog
-from aiolimiter import AsyncLimiter
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 from httpx2 import AsyncClient, Timeout
@@ -258,8 +257,11 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             model = build_model(
                 llm.api_type, base_url=llm.base_url, api_key=llm.api_key, model=llm.model, http_client=http_client
             )
-            async with AsyncLimiter(llm.rate_limit, time_period=1):
-                result = await model_request(
+            scheduler = runtime.llm_scheduler
+            if scheduler is None:
+                raise HTTPException(503, "LLM 请求调度器尚未启动")
+            result = await scheduler.run(
+                lambda: model_request(
                     model,
                     [
                         ModelRequest(
@@ -270,6 +272,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
                         )
                     ],
                 )
+            )
         stage = "parse"
         suggestions = parse_mapping_suggestions(result.text or "", originals)
     except Exception as exc:
