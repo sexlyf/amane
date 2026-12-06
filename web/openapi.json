@@ -8683,38 +8683,7 @@
         ],
         "summary": "List Saved Queries",
         "operationId": "list_saved_queries",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "仅该会话下的预设",
-              "title": "Session Id"
-            },
-            "description": "仅该会话下的预设"
-          },
-          {
-            "name": "persisted_only",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "仅已保留 (persisted) 的预设",
-              "default": false,
-              "title": "Persisted Only"
-            },
-            "description": "仅已保留 (persisted) 的预设"
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -16830,8 +16799,7 @@
       "SavedQueryBatchAction": {
         "type": "string",
         "enum": [
-          "delete",
-          "persist"
+          "delete"
         ],
         "title": "SavedQueryBatchAction"
       },
@@ -16863,7 +16831,7 @@
           "affected": {
             "type": "integer",
             "title": "Affected",
-            "description": "成功处理的数量; delete 为实际删除的数量, persist 为找到并置为已保留的数量 (幂等, 已保留的也计入)"
+            "description": "实际删除的查询预设数量"
           },
           "missing": {
             "type": "integer",
@@ -16957,21 +16925,6 @@
           "entity": {
             "$ref": "#/components/schemas/SavedQueryEntity"
           },
-          "session_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Session Id"
-          },
-          "persisted": {
-            "type": "boolean",
-            "title": "Persisted"
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -16990,8 +16943,6 @@
           "description",
           "sql",
           "entity",
-          "session_id",
-          "persisted",
           "created_at",
           "updated_at"
         ],
