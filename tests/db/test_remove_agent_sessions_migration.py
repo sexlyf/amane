@@ -48,6 +48,7 @@ def test_saved_queries_survive_without_agent_session_dependency(cfg: Config) -> 
         assert "agent_sessions" not in inspector.get_table_names()
         columns = {column["name"] for column in inspector.get_columns("saved_queries")}
         assert "session_id" not in columns
+        assert "persisted" not in columns
         rows = conn.execute(
             text("SELECT name, description FROM saved_queries ORDER BY name")
         ).all()
