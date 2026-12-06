@@ -142,12 +142,19 @@ async def _fetch_dmm_pages(
     offset = 0
     scenes: dict[str, dict[str, Any]] = {}
     while True:
+        site_config = runtime.config.hot.scraping.site_config.get("dmm")
+        cookies = {"age_check_done": "1", **(site_config.cookie if site_config is not None else {})}
         response = await runtime.web_client.request(
             "POST",
             _DMM_GRAPHQL_URL,
             json=_graphql_query(offset, actress_id, genre_ids),
-            headers={"Content-Type": "application/json", "Origin": "https://video.dmm.co.jp"},
-            cookies={"age_check_done": "1"},
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "https://video.dmm.co.jp",
+                "Referer": "https://video.dmm.co.jp/av/list/",
+                "Accept-Language": "ja-JP,ja;q=0.9",
+            },
+            cookies=cookies,
             source="dmm",
         )
         try:
