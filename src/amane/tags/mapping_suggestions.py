@@ -118,6 +118,10 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
             is_record = isinstance(original_field, str) and isinstance(translation_field, str)
             if is_record:
                 add(original_field, translation_field)
+            has_direct_mapping = any(
+                isinstance(key, str) and key in requested and isinstance(item, str) and item.strip()
+                for key, item in value.items()
+            )
 
             for key, item in value.items():
                 # 标准字典：原文作为键，译文作为值。
@@ -165,5 +169,5 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
         if candidates.get(original)
     }
     if not suggestions:
-        raise ValueError("模型返回内容中没有可与本次请求原文匹配的译名")
+        raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
     return suggestions
