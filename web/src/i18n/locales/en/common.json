@@ -58,7 +58,8 @@
       "manage": "Manage",
       "ops": "Run"
     },
-    "strmSyncTasks": "STRM sync tasks"
+    "strmSyncTasks": "STRM sync tasks",
+    "chineseMappings": "Chinese mappings"
   },
   "defaults": {
     "set": "Set as default",
