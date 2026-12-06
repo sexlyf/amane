@@ -9,13 +9,11 @@ from typing import TYPE_CHECKING
 from ..config import AgentConfig, AgentThinkingMode
 from ..db.models import DEFAULT_SESSION_TITLE, AgentSession, AgentSessionStatus
 from .bridge import AgentRuntimeBridge
-from .cache import ResultCache
-from .executor import QueryExecutor
+from ..saved_queries import QueryExecutor, ReadonlySqlSandbox, ResultCache
 from .external import ToolSpec, build_registry
 from .naming import generate_title
 from .rows import CancelledRow, no_approvals
 from .runtime import build_agent, build_model, parse_session_thinking
-from .sql import ReadonlySqlSandbox
 from .tools import AgentDeps
 from .trace import SessionStore, delete_session_dir, session_dir
 
