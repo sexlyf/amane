@@ -1,6 +1,7 @@
 """标签中文映射全局开关 API 测试。"""
 
 import json
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -272,3 +273,40 @@ async def test_merchant_mappings_apply_to_facet_display_metadata_and_filters(
     assert body["publisher_id"] is not None
     assert body["series_id"] is not None
     assert body["series_ids"] == {"中文系列": body["series_id"]}
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_mapping_suggestions_use_the_shared_llm_scheduler_and_client(
+    client: AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib
+
+    route = importlib.import_module("amane.api.routes.tag_mappings")
+    runtime = app.state.runtime
+    runtime.config.hot.llm.api_key = "test-key"
+    runtime.config.hot.llm.model = "test-model"
+
+    expected_client = runtime.llm_http_client
+    model_sentinel = object()
+    calls: list[tuple[object, list[object]]] = []
+
+    def build_model(*args, **kwargs):
+        assert kwargs["http_client"] is expected_client
+        return model_sentinel
+
+    async def model_request(model, messages):
+        calls.append((model, messages))
+        return SimpleNamespace(text='{"Original": "中文译名"}')
+
+    monkeypatch.setattr(route, "build_model", build_model)
+    monkeypatch.setattr(route, "model_request", model_request)
+
+    response = await client.post(
+        "tag-mappings/suggest",
+        json={"originals": ["Original"], "type": "maker"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"suggestions": {"Original": "中文译名"}}
+    assert len(calls) == 1
+    assert calls[0][0] is model_sentinel
