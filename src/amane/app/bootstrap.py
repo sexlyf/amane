@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import structlog
+from httpx2 import AsyncClient, Timeout
 
 from ..agent import AgentService, ResultCache
 from ..config import SAFE_DIRS_ALLOW_ALL, ColdSettings, ConfigManager
@@ -95,6 +96,9 @@ class AppSession:
         await self.runtime.stop_workers()
         if self.runtime.llm_scheduler is not None:
             await self.runtime.llm_scheduler.close()
+        for client in self.runtime.llm_http_clients:
+            await client.aclose()
+        self.runtime.llm_http_clients.clear()
         self.runtime.theporndb_search_images.close()
         if self.runtime.playback_factory is not None:
             await self.runtime.playback_factory.aclose()
@@ -166,6 +170,11 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
     # 所有翻译与中文映射模型请求共用一个应用级 FIFO 调度器.
     llm_scheduler = LLMRequestScheduler(rate_limit=hot.llm.rate_limit)
     await llm_scheduler.start()
+    llm_http_client = AsyncClient(
+        proxy=hot.network.proxy,
+        timeout=Timeout(60.0),
+        follow_redirects=True,
+    )
 
     # 会话级 ResultCache; rebuild 只换工厂, 不清除缓存
     agent_service = AgentService(
@@ -211,6 +220,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         inventory_store=inventory_store,
         semantic=semantic_service,
         llm_scheduler=llm_scheduler,
+        llm_http_client=llm_http_client,
     )
 
     worker = AsyncWorker(
@@ -275,6 +285,9 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         translation_cache=translation_cache,
         translation_coalescer=translation_coalescer,
         llm_scheduler=llm_scheduler,
+        llm_http_client=llm_http_client,
+        llm_http_clients=[llm_http_client],
+        _llm_proxy=hot.network.proxy,
         r18_db=r18_db,
         agent_service=agent_service,
         plugin_manager=plugin_manager,
