@@ -25,9 +25,8 @@ router = APIRouter(tags=["saved-queries"])
 @router.get("/saved-queries")
 async def list_saved_queries(
     repo: RepoDep,
-    persisted_only: Annotated[bool, Query(description="仅已保留 (persisted) 的预设")] = False,
 ) -> SavedQueryListResponse:
-    items = await repo.list_saved_queries(persisted_only=persisted_only)
+    items = await repo.list_saved_queries()
     return SavedQueryListResponse(items=[to_resp(SavedQueryResponse, q) for q in items if q.id is not None])
 
 
@@ -50,14 +49,13 @@ async def _validate_saved_query(service: SavedQueryService, sql: str, entity: Sa
 
 @router.post("/saved-queries", status_code=201)
 async def create_saved_query(req: SavedQueryCreateRequest, repo: RepoDep, service: SavedQueryDep) -> SavedQueryResponse:
-    """手动创建: 无会话归属, 直接已保留."""
+    """创建独立查询预设."""
     await _validate_saved_query(service, req.sql, req.entity)
     query = await repo.create_saved_query(
         name=req.name,
         sql=req.sql,
         entity=req.entity,
         description=req.description,
-        persisted=True,
     )
     return to_resp(SavedQueryResponse, query)
 
@@ -107,8 +105,7 @@ async def batch_saved_queries(
             # 对请求中的全部 id 失效: 未命中的键是 no-op
             for query_id in req.ids:
                 service.cache.invalidate(query_id)
-        case SavedQueryBatchAction.PERSIST:
-            affected, missing = await repo.persist_saved_queries(req.ids)
+
     return SavedQueryBatchResponse(affected=affected, missing=missing)
 
 
