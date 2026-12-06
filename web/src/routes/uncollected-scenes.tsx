@@ -7,7 +7,6 @@ import {
   Card,
   Collapse,
   Group,
-  Image,
   Pagination,
   Select,
   SimpleGrid,
@@ -18,124 +17,138 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { IconFilter, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { notifications } from "@mantine/notifications";
-import { FacetBadge } from "@/components/media/facet-badge";
-import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
-import { apiFetch } from "@/lib/api-token";
-import { proxyImageUrl } from "@/lib/utils";
-import { useUIStore } from "@/stores/ui";
 
 export const Route = createFileRoute("/uncollected-scenes")({
   component: UncollectedScenesPage,
 });
 
-type SceneGender =
-  | "female"
-  | "intersex"
-  | "male"
-  | "non_binary"
-  | "transgender_female"
-  | "transgender_male"
-  | "unknown";
+type ModuleKind = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
 
-type Performer = {
-  name: string;
-  gender: SceneGender;
-  actor_id: number | null;
-  official_gender?: SceneGender | null;
+type DemoScene = {
+  id: string;
+  number: string;
+  actors: string[];
+  studio?: string;
+  title?: string;
+  date?: string;
 };
 
-type SavedScene = {
-  id: number;
-  theporndb_uuid: string;
+type ModuleConfig = {
+  kind: ModuleKind;
   title: string;
-  date: string;
-  studio: string;
-  performers: Performer[];
-  image_url: string | null;
-  created_at: string;
+  sources: string[];
+  poster: "portrait" | "landscape";
+  scenes: DemoScene[];
 };
 
-type SceneList = {
-  items: SavedScene[];
-  total: number;
-  page: number;
-  per_page: number;
-};
+const modules: ModuleConfig[] = [
+  {
+    kind: "japanese-censored",
+    title: "日本有码",
+    sources: ["DMM"],
+    poster: "portrait",
+    scenes: [
+      { id: "c1", number: "IPX-612", actors: ["河北彩花", "楓カレン"] },
+      { id: "c2", number: "SSIS-945", actors: ["三上悠亜"] },
+      { id: "c3", number: "FSDSS-812", actors: ["石川澪", "八木奈々"] },
+      { id: "c4", number: "IPZZ-044", actors: ["河北彩花"] },
+      { id: "c5", number: "SONE-221", actors: ["楓カレン"] },
+      { id: "c6", number: "MIDV-118", actors: ["石川澪", "三上悠亜"] },
+    ],
+  },
+  {
+    kind: "japanese-dvd",
+    title: "日本无码 DVD",
+    sources: ["AVEntertainments"],
+    poster: "portrait",
+    scenes: [
+      { id: "d1", number: "VENX-0421", actors: ["葵つかさ"] },
+      { id: "d2", number: "JUQ-812", actors: ["相沢みなみ", "葵つかさ"] },
+      { id: "d3", number: "DASS-119", actors: ["相沢みなみ"] },
+      { id: "d4", number: "SSNI-998", actors: ["深田えいみ"] },
+    ],
+  },
+  {
+    kind: "japanese-streaming",
+    title: "日本无码流媒体",
+    sources: ["10musume", "1pondo", "Caribbeancom", "Pacopacomama", "Heyzo", "Tokyo-Hot"],
+    poster: "landscape",
+    scenes: [
+      { id: "s1", number: "一本道-062426_001", actors: ["美咲かんな"] },
+      { id: "s2", number: "加勒比-062526_002", actors: ["小宵こなん", "美咲かんな"] },
+      { id: "s3", number: "HEYZO-4128", actors: ["小宵こなん"] },
+      { id: "s4", number: "10MUSUME-240626_01", actors: ["七ツ森りり"] },
+    ],
+  },
+  {
+    kind: "western",
+    title: "欧美",
+    sources: ["ThePornDB"],
+    poster: "landscape",
+    scenes: [
+      { id: "w1", number: "TPDB-8f2a", title: "A New Chapter", studio: "Example Studio", date: "2026-11-18", actors: ["Alexis Crystal", "Mia Malkova"] },
+      { id: "w2", number: "TPDB-91bc", title: "Private Session", studio: "Another Studio", date: "2026-10-02", actors: ["Emily Willis"] },
+      { id: "w3", number: "TPDB-32de", title: "Late Arrival", studio: "Example Studio", date: "2026-09-14", actors: ["Mia Malkova"] },
+      { id: "w4", number: "TPDB-77af", title: "After Hours", studio: "Studio North", date: "2026-08-21", actors: ["Alexis Crystal"] },
+    ],
+  },
+];
 
-type SceneFacets = {
-  performers: string[];
-  studios: string[];
-};
-
-type Filters = {
-  performer: string;
-  studio: string;
-};
-
-type BuildResult = {
-  matched: number;
-  added: number;
-  updated: number;
-  already_in_list: number;
-  already_collected: number;
-};
-
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await apiFetch(url, init);
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? response.statusText);
-  }
-  return (await response.json()) as T;
-}
-
-function genderOrder(gender: SceneGender): number {
-  if (gender === "female") return 0;
-  if (
-    gender === "intersex" ||
-    gender === "non_binary" ||
-    gender === "transgender_female" ||
-    gender === "transgender_male"
-  ) {
-    return 1;
-  }
-  if (gender === "male") return 2;
-  return 3;
-}
-
-function SceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: () => void }) {
-  const actors = [...scene.performers]
-    .sort((a, b) => genderOrder(a.gender) - genderOrder(b.gender))
-    .slice(0, 3);
+function CoverPlaceholder({ kind, landscape }: { kind: ModuleKind; landscape: boolean }) {
+  const label = kind === "japanese-censored"
+    ? "有码封面示意"
+    : kind === "japanese-dvd"
+      ? "DVD 海报示意"
+      : kind === "japanese-streaming"
+        ? "流媒体封面示意"
+        : "欧美封面示意";
 
   return (
-    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+    <Box
+      h="100%"
+      w="100%"
+      bg="linear-gradient(145deg, var(--mantine-color-dark-6), var(--mantine-color-dark-4))"
+      style={{
+        display: "grid",
+        placeItems: "center",
+        color: "var(--mantine-color-gray-4)",
+        borderRadius: "var(--mantine-radius-sm)",
+        border: "1px solid var(--mantine-color-default-border)",
+      }}
+    >
+      <Stack align="center" gap={4}>
+        <Text size="xs" fw={700} c="gray.3">{landscape ? "COVER" : "POSTER"}</Text>
+        <Text size="xs" c="gray.5">{label}</Text>
+      </Stack>
+    </Box>
+  );
+}
+
+function DemoSceneCard({
+  scene,
+  config,
+  onDelete,
+}: {
+  scene: DemoScene;
+  config: ModuleConfig;
+  onDelete: () => void;
+}) {
+  const isWestern = config.kind === "western";
+  return (
+    <Card withBorder padding="sm" radius="md">
       <Box pos="relative">
-        <AspectRatio ratio={1.5}>
-          <Box
-            bg="var(--mantine-color-default-hover)"
-            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
-          >
-            <Image
-              src={scene.image_url ? proxyImageUrl(scene.image_url, "theporndb") : undefined}
-              alt={scene.title}
-              w="100%"
-              h="100%"
-              fit="cover"
-              fallbackSrc=""
-            />
-          </Box>
+        <AspectRatio ratio={config.poster === "portrait" ? 0.72 : 1.5}>
+          <CoverPlaceholder kind={config.kind} landscape={config.poster === "landscape"} />
         </AspectRatio>
-        <Tooltip label="从未收录名单移除">
+        <Tooltip label="从当前模块名单移除（原型演示）">
           <ActionIcon
             color="red"
             variant="filled"
             size="sm"
-            aria-label="删除未收录记录"
+            aria-label="移除记录"
             onClick={onDelete}
             style={{ position: "absolute", right: 8, bottom: 8, zIndex: 1 }}
           >
@@ -143,428 +156,321 @@ function SceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: () => voi
           </ActionIcon>
         </Tooltip>
       </Box>
+      <Stack gap={5} mt="sm">
+        {isWestern ? (
+          <>
+            <Text fw={600} size="sm" lineClamp={1}>{scene.title}</Text>
+            <Text size="xs" c="dimmed">制作商：{scene.studio}</Text>
+            <Text size="xs" c="dimmed">日期：{scene.date}</Text>
+            <Text size="xs" c="dimmed" lineClamp={1}>UUID：{scene.number}</Text>
+            <Text size="xs" c="dimmed" lineClamp={1}>演员：{scene.actors.join("、")}</Text>
+          </>
+        ) : (
+          <>
+            <Text fw={700} size="sm" lineClamp={1} title={scene.number}>{scene.number}</Text>
+            <Text size="xs" c="dimmed" lineClamp={2} title={scene.actors.join("、")}>
+              演员：{scene.actors.join("、") || "—"}
+            </Text>
+          </>
+        )}
+      </Stack>
+    </Card>
+  );
+}
 
-      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
-        <Text fw={600} size="sm" lineClamp={1} title={scene.title}>
-          {scene.title || "—"}
-        </Text>
-        <Text size="xs" c="dimmed">
-          日期：{scene.date || "—"}
-        </Text>
-        <Text size="xs" c="dimmed" lineClamp={1} title={scene.studio}>
-          制作商：{scene.studio || "—"}
-        </Text>
-        <Text
-          size="xs"
-          c="dimmed"
-          title={scene.theporndb_uuid}
-          style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}
-        >
-          UUID：{scene.theporndb_uuid}
-        </Text>
-        <Box
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            columnGap: 8,
-            rowGap: 5,
-            paddingRight: 4,
-          }}
-        >
-          {actors.map((actor) => (
-            <Box key={actor.actor_id ?? actor.name} style={{ minWidth: 0, width: "100%" }}>
-              <FacetBadge
-                kind="actor"
-                id={actor.actor_id}
-                name={actor.name}
-                gender={actor.gender}
-                size="sm"
-                variant="light"
-                fullWidth
-                style={{
-                  display: "flex",
-                  width: "100%",
-                  maxWidth: "100%",
-                  minWidth: 0,
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                  textOverflow: "ellipsis",
-                  boxSizing: "border-box",
-                }}
+function UncollectedModule({ config }: { config: ModuleConfig }) {
+  const [source, setSource] = useState<string | null>(null);
+  const [prefix, setPrefix] = useState("");
+  const [actor, setActor] = useState("");
+  const [tag, setTag] = useState("");
+  const [studio, setStudio] = useState("");
+  const [numberQuery, setNumberQuery] = useState("");
+  const [numberMode, setNumberMode] = useState<"prefix" | "exact">("prefix");
+  const [actorQuery, setActorQuery] = useState("");
+  const [studioQuery, setStudioQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [actorFilter, setActorFilter] = useState<string | null>(null);
+  const [numberFilter, setNumberFilter] = useState("");
+  const [studioFilter, setStudioFilter] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [removed, setRemoved] = useState<string[]>([]);
+
+  const isWestern = config.kind === "western";
+  const pageSize = 12;
+  const scenes = useMemo(() => {
+    return config.scenes.filter((scene) => {
+      if (removed.includes(scene.id)) return false;
+      if (isWestern) {
+        if (actorQuery && !scene.actors.some((name) => name.includes(actorQuery))) return false;
+        if (studioQuery && !(scene.studio ?? "").includes(studioQuery)) return false;
+        if (actorFilter && !scene.actors.includes(actorFilter)) return false;
+        if (studioFilter && scene.studio !== studioFilter) return false;
+        return true;
+      }
+      if (actorQuery && !scene.actors.some((name) => name.includes(actorQuery))) return false;
+      if (numberQuery) {
+        const matched = numberMode === "exact"
+          ? scene.number === numberQuery
+          : scene.number.startsWith(numberQuery);
+        if (!matched) return false;
+      }
+      if (actorFilter && !scene.actors.includes(actorFilter)) return false;
+      if (numberFilter && !scene.number.startsWith(numberFilter)) return false;
+      return true;
+    });
+  }, [config.scenes, removed, isWestern, actorQuery, studioQuery, actorFilter, studioFilter, numberQuery, numberMode, numberFilter]);
+
+  const actorOptions = Array.from(new Set(config.scenes.flatMap((scene) => scene.actors))).map((name) => ({
+    value: name,
+    label: name,
+  }));
+  const studioOptions = Array.from(new Set(config.scenes.map((scene) => scene.studio).filter(Boolean))).map((name) => ({
+    value: name as string,
+    label: name as string,
+  }));
+  const totalPages = Math.max(1, Math.ceil(scenes.length / pageSize));
+  const pageItems = scenes.slice((page - 1) * pageSize, page * pageSize);
+
+  function runDemoSearch() {
+    if (!source) {
+      notifications.show({ color: "yellow", message: "请先选择刮削源" });
+      return;
+    }
+    if (isWestern ? !studio.trim() : !prefix.trim() && !actor.trim() && !tag.trim()) {
+      notifications.show({ color: "yellow", message: isWestern ? "请输入制作商" : "番号前缀、演员、TAG 至少填写一项" });
+      return;
+    }
+    notifications.show({
+      color: "blue",
+      message: "前端原型：检索条件已就绪，当前尚未连接后端数据接口",
+    });
+  }
+
+  function runListSearch() {
+    setPage(1);
+  }
+
+  function clearListSearch() {
+    setNumberQuery("");
+    setActorQuery("");
+    setStudioQuery("");
+    setPage(1);
+  }
+
+  return (
+    <Card withBorder radius="lg" padding="md">
+      <Stack gap="md">
+        <Group justify="space-between" align="center">
+          <Title order={3}>{config.title}</Title>
+          <Badge variant="light" color="gray">独立模块</Badge>
+        </Group>
+
+        <Card withBorder radius="md" padding="md" bg="var(--mantine-color-body)">
+          <Stack gap="sm">
+            <Group justify="space-between">
+              <Title order={5}>建档检索</Title>
+              <Text size="xs" c="dimmed">先选择来源，再填写检索条件</Text>
+            </Group>
+            <Group grow align="end" wrap="wrap">
+              <Select
+                label="刮削源"
+                placeholder="请选择刮削源"
+                data={config.sources}
+                value={source}
+                onChange={setSource}
+                searchable={config.sources.length > 4}
+                clearable
+                nothingFoundMessage="没有可用来源"
               />
+              {isWestern ? (
+                <TextInput
+                  label="制作商"
+                  placeholder="输入制作商名称"
+                  value={studio}
+                  onChange={(event) => setStudio(event.currentTarget.value)}
+                />
+              ) : (
+                <>
+                  <TextInput
+                    label="番号前缀"
+                    placeholder="输入番号前缀"
+                    value={prefix}
+                    onChange={(event) => setPrefix(event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="演员"
+                    placeholder="输入演员名称"
+                    value={actor}
+                    onChange={(event) => setActor(event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label="TAG"
+                    placeholder="输入 TAG"
+                    value={tag}
+                    onChange={(event) => setTag(event.currentTarget.value)}
+                  />
+                </>
+              )}
+            </Group>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={runDemoSearch}>增量建档</Button>
+              <Button onClick={runDemoSearch}>完整建档</Button>
+            </Group>
+          </Stack>
+        </Card>
+
+        <Stack gap="sm">
+          <Group justify="space-between" align="center">
+            <Box>
+              <Title order={5}>未收录名单</Title>
+              <Text size="xs" c="dimmed">
+                当前显示 {pageItems.length} / 全部 {scenes.length} 条 · 原型演示数据
+              </Text>
             </Box>
-          ))}
-        </Box>
+            <Button
+              size="sm"
+              variant="default"
+              leftSection={<IconRefresh size={15} />}
+              onClick={() => notifications.show({ color: "blue", message: "前端原型：刷新清理按钮已就位，尚未连接接口" })}
+            >
+              刷新并清理已收录
+            </Button>
+          </Group>
+
+          <Group gap="xs" align="end" wrap="wrap">
+            <TextInput
+              size="sm"
+              label="演员"
+              placeholder="输入演员名称检索"
+              value={actorQuery}
+              onChange={(event) => setActorQuery(event.currentTarget.value)}
+              style={{ flex: "1 1 200px" }}
+            />
+            {isWestern ? (
+              <TextInput
+                size="sm"
+                label="制作商"
+                placeholder="输入制作商名称检索"
+                value={studioQuery}
+                onChange={(event) => setStudioQuery(event.currentTarget.value)}
+                style={{ flex: "1 1 200px" }}
+              />
+            ) : (
+              <Stack gap={4} style={{ flex: "1 1 260px" }}>
+                <Text size="xs" fw={500}>番号检索</Text>
+                <Group gap={0} wrap="nowrap">
+                  <Select
+                    size="sm"
+                    data={[{ value: "prefix", label: "前缀" }, { value: "exact", label: "精确" }]}
+                    value={numberMode}
+                    onChange={(value) => setNumberMode(value === "exact" ? "exact" : "prefix")}
+                    w={94}
+                    allowDeselect={false}
+                  />
+                  <TextInput
+                    size="sm"
+                    placeholder={numberMode === "prefix" ? "输入番号前缀" : "输入完整番号"}
+                    value={numberQuery}
+                    onChange={(event) => setNumberQuery(event.currentTarget.value)}
+                    style={{ flex: 1 }}
+                  />
+                </Group>
+              </Stack>
+            )}
+            <Button size="sm" onClick={runListSearch}>搜索</Button>
+            <Button size="sm" variant="default" onClick={clearListSearch}>清空检索</Button>
+            <ActionIcon
+              size="lg"
+              variant={filtersOpen ? "light" : "default"}
+              color={filtersOpen ? "blue" : "gray"}
+              aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <IconFilter size={18} />
+            </ActionIcon>
+          </Group>
+
+          <Collapse in={filtersOpen}>
+            <Group gap="sm" align="end" wrap="wrap">
+              <Select
+                label="演员筛选"
+                placeholder="选择演员"
+                searchable
+                clearable
+                data={actorOptions}
+                value={actorFilter}
+                onChange={(value) => { setActorFilter(value); setPage(1); }}
+                w={220}
+              />
+              {isWestern ? (
+                <Select
+                  label="制作商筛选"
+                  placeholder="选择制作商"
+                  searchable
+                  clearable
+                  data={studioOptions}
+                  value={studioFilter}
+                  onChange={(value) => { setStudioFilter(value); setPage(1); }}
+                  w={220}
+                />
+              ) : (
+                <TextInput
+                  label="番号前缀筛选"
+                  placeholder="输入番号前缀"
+                  value={numberFilter}
+                  onChange={(event) => { setNumberFilter(event.currentTarget.value); setPage(1); }}
+                  w={220}
+                />
+              )}
+            </Group>
+          </Collapse>
+
+          <Group gap="xs">
+            {actorQuery && <Badge variant="light" rightSection={<ActionIcon size="xs" variant="transparent" onClick={() => setActorQuery("")}><IconX size={12} /></ActionIcon>}>演员检索：{actorQuery}</Badge>}
+            {numberQuery && <Badge variant="light">番号{numberMode === "exact" ? "精确" : "前缀"}：{numberQuery}</Badge>}
+            {studioQuery && <Badge variant="light">制作商检索：{studioQuery}</Badge>}
+            {actorFilter && <Badge variant="light">演员筛选：{actorFilter}</Badge>}
+            {numberFilter && <Badge variant="light">番号前缀筛选：{numberFilter}</Badge>}
+            {studioFilter && <Badge variant="light">制作商筛选：{studioFilter}</Badge>}
+          </Group>
+
+          {pageItems.length === 0 ? (
+            <Text size="sm" c="dimmed" ta="center" py="xl">没有符合条件的未收录作品</Text>
+          ) : (
+            <SimpleGrid cols={{ base: 2, xs: 3, sm: 4, md: 5, lg: 6 }} spacing="sm">
+              {pageItems.map((scene) => (
+                <DemoSceneCard
+                  key={scene.id}
+                  scene={scene}
+                  config={config}
+                  onDelete={() => setRemoved((current) => [...current, scene.id])}
+                />
+              ))}
+            </SimpleGrid>
+          )}
+          {totalPages > 1 && (
+            <Group justify="center">
+              <Pagination total={totalPages} value={page} onChange={setPage} />
+            </Group>
+          )}
+        </Stack>
       </Stack>
     </Card>
   );
 }
 
 function UncollectedScenesPage() {
-  const coverCardSize = useUIStore((s) => s.cardSizes.metaCover);
-  const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
-  const queryClient = useQueryClient();
-  const [studioInput, setStudioInput] = useState("");
-  const [performerInput, setPerformerInput] = useState("");
-  const [tagInput, setTagInput] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [performerSearchInput, setPerformerSearchInput] = useState("");
-  const [studioSearchInput, setStudioSearchInput] = useState("");
-  const [searchFilters, setSearchFilters] = useState({ performer: "", studio: "" });
-  const [filters, setFilters] = useState<Filters>({ performer: "", studio: "" });
-  const [page, setPage] = useState(1);
-
-  const listQuery = useQuery({
-    queryKey: ["uncollected-scenes", page, filters, searchFilters],
-    queryFn: () => {
-      const params = new URLSearchParams({ page: String(page), per_page: "30" });
-      if (filters.performer) params.set("performer", filters.performer);
-      if (filters.studio) params.set("studio", filters.studio);
-      if (searchFilters.performer) params.set("performer_name", searchFilters.performer);
-      if (searchFilters.studio) params.set("studio_name", searchFilters.studio);
-      return requestJson<SceneList>("/api/uncollected-scenes?" + params.toString());
-    },
-    // 演员档案可能在未收录记录创建之后才建立; 定期重新请求, 让当前卡片自动取得新 ID.
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: "always",
-  });
-
-  const facetsQuery = useQuery({
-    queryKey: ["uncollected-scene-facets"],
-    queryFn: () => requestJson<SceneFacets>("/api/uncollected-scenes/facets"),
-    // 演员档案创建或修改后, 定期刷新筛选项以同步最新性别.
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: "always",
-  });
-
-  const buildMutation = useMutation({
-    mutationFn: (buildMode: "incremental" | "full") =>
-      requestJson<BuildResult>("/api/theporndb-scenes/build-uncollected", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studio: studioInput.trim(),
-          performer: performerInput.trim(),
-          tag: tagInput.trim(),
-          build_mode: buildMode,
-        }),
-      }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
-      });
-      setPage(1);
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (uuid: string) =>
-      requestJson<{ deleted: boolean }>("/api/uncollected-scenes/" + encodeURIComponent(uuid), {
-        method: "DELETE",
-      }),
-    onSuccess: () => {
-      notifications.show({ message: "已从未收录名单移除", color: "blue" });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
-
-  const refreshMutation = useMutation({
-    mutationFn: () =>
-      requestJson<{ deleted: number }>("/api/uncollected-scenes/refresh", { method: "POST" }),
-    onSuccess: (result) => {
-      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
-
-  const list = listQuery.data;
-  const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
-  const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({
-    value: name,
-    label: name,
-  }));
-  const studioOptions = (facetsQuery.data?.studios ?? []).map((name) => ({
-    value: name,
-    label: name,
-  }));
-  const activeFilters = [
-    filters.performer ? { key: "performer" as const, label: "演员：" + filters.performer } : null,
-    filters.studio ? { key: "studio" as const, label: "制作商：" + filters.studio } : null,
-    searchFilters.performer
-      ? { key: "performerQuery" as const, label: "演员精确检索：" + searchFilters.performer }
-      : null,
-    searchFilters.studio
-      ? { key: "studioQuery" as const, label: "制作商精确检索：" + searchFilters.studio }
-      : null,
-  ].filter(
-    (
-      item,
-    ): item is {
-      key: "performer" | "studio" | "performerQuery" | "studioQuery";
-      label: string;
-    } => item !== null,
-  );
-
-  function searchExistingScenes() {
-    setFilters({ performer: "", studio: "" });
-    setSearchFilters({
-      performer: performerSearchInput.trim(),
-      studio: studioSearchInput.trim(),
-    });
-    setPage(1);
-  }
-
-  function updateFilter(key: keyof Filters, value: string | null) {
-    setFilters((current) => ({ ...current, [key]: value ?? "" }));
-    setSearchFilters((current) => ({ ...current, [key]: "" }));
-    if (key === "performer") setPerformerSearchInput("");
-    if (key === "studio") setStudioSearchInput("");
-    setPage(1);
-  }
-
-  function removeFilter(key: "performer" | "studio" | "performerQuery" | "studioQuery") {
-    if (key === "performer" || key === "studio") {
-      setFilters((current) => ({ ...current, [key]: "" }));
-    } else {
-      const field = key === "performerQuery" ? "performer" : "studio";
-      setSearchFilters((current) => ({ ...current, [field]: "" }));
-      if (field === "performer") setPerformerSearchInput("");
-      if (field === "studio") setStudioSearchInput("");
-    }
-    setPage(1);
-  }
-
-  function clearExistingSearch() {
-    setPerformerSearchInput("");
-    setStudioSearchInput("");
-    setSearchFilters({ performer: "", studio: "" });
-    setPage(1);
-  }
-
   return (
-    <Stack gap="md">
-      <Title order={2}>未收录影片</Title>
-
-      <Card withBorder radius="md" padding="md">
-        <Stack gap="sm">
-          <Title order={4}>建档检索</Title>
-          <Group grow align="end" wrap="nowrap">
-            <TextInput
-              label="制作商"
-              placeholder="输入 ThePornDB 制作商名称"
-              value={studioInput}
-              onChange={(event) => setStudioInput(event.currentTarget.value)}
-            />
-            <TextInput
-              label="演员"
-              placeholder="展示名或别名，完全匹配"
-              value={performerInput}
-              onChange={(event) => setPerformerInput(event.currentTarget.value)}
-            />
-            <TextInput
-              label="TAG"
-              placeholder="输入 ThePornDB TAG，完全匹配"
-              value={tagInput}
-              onChange={(event) => setTagInput(event.currentTarget.value)}
-            />
-          </Group>
-          <Group justify="flex-end">
-            <Button
-              variant="default"
-              loading={buildMutation.isPending}
-              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate("incremental")}
-            >
-              增量建档
-            </Button>
-            <Button
-              loading={buildMutation.isPending}
-              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate("full")}
-            >
-              完整建档
-            </Button>
-          </Group>
-        </Stack>
-      </Card>
-
-      <Stack gap="sm">
-        <Group justify="space-between" align="center">
-          <Box>
-            <Title order={4}>未收录名单</Title>
-            <Text size="xs" c="dimmed">
-              当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
-            </Text>
-          </Box>
-          <Button
-            size="sm"
-            variant="default"
-            leftSection={<IconRefresh size={15} />}
-            loading={refreshMutation.isPending}
-            onClick={() => refreshMutation.mutate()}
-          >
-            刷新并清理已收录
-          </Button>
-        </Group>
-
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="演员"
-            placeholder="输入演员完整名称，精确检索已有作品"
-            aria-label="搜索已建档作品演员"
-            value={performerSearchInput}
-            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "1 1 220px" }}
-          />
-          <TextInput
-            size="sm"
-            label="制作商"
-            placeholder="输入制作商完整名称，精确检索已有作品"
-            aria-label="搜索已建档作品制作商"
-            value={studioSearchInput}
-            onChange={(event) => setStudioSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "1 1 220px" }}
-          />
-          <Button
-            size="sm"
-            onClick={searchExistingScenes}
-            disabled={!performerSearchInput.trim() && !studioSearchInput.trim()}
-          >
-            搜索
-          </Button>
-          <Button
-            size="sm"
-            variant="default"
-            onClick={clearExistingSearch}
-            disabled={
-              !searchFilters.performer &&
-              !searchFilters.studio &&
-              !performerSearchInput &&
-              !studioSearchInput
-            }
-          >
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
-        </Group>
-
-        <Collapse expanded={filtersOpen}>
-          <Group gap="sm" align="end" wrap="wrap">
-            <Select
-              label="演员"
-              placeholder="选择演员"
-              searchable
-              clearable
-              nothingFoundMessage="名单中没有匹配演员"
-              data={performerOptions}
-              value={filters.performer || null}
-              onChange={(value) => updateFilter("performer", value)}
-              w={240}
-            />
-            <Select
-              label="制作商"
-              placeholder="选择制作商"
-              searchable
-              clearable
-              nothingFoundMessage="名单中没有匹配制作商"
-              data={studioOptions}
-              value={filters.studio || null}
-              onChange={(value) => updateFilter("studio", value)}
-              w={240}
-            />
-          </Group>
-        </Collapse>
-
-        {activeFilters.length > 0 && (
-          <Group gap="xs">
-            {activeFilters.map((filter) => (
-              <Badge
-                key={filter.key}
-                variant="light"
-                rightSection={
-                  <ActionIcon
-                    size="xs"
-                    variant="transparent"
-                    color="gray"
-                    aria-label={"移除" + filter.label}
-                    onClick={() => removeFilter(filter.key)}
-                  >
-                    <IconX size={12} />
-                  </ActionIcon>
-                }
-              >
-                {filter.label}
-              </Badge>
-            ))}
-          </Group>
-        )}
-
-        {listQuery.isError && (
-          <Text size="sm" c="red">
-            {(listQuery.error as Error).message}
-          </Text>
-        )}
-
-        {listQuery.isLoading ? (
-          <Text size="sm" c="dimmed">
-            加载中…
-          </Text>
-        ) : (list?.items.length ?? 0) === 0 ? (
-          <Text size="sm" c="dimmed" ta="center" py="xl">
-            {activeFilters.length > 0 ? "没有符合筛选条件的未收录影片" : "暂无未收录影片"}
-          </Text>
-        ) : (
-          <SimpleGrid
-            cols={1}
-            spacing="md"
-            style={{
-              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
-            }}
-          >
-            {list?.items.map((scene) => (
-              <SceneCard
-                key={scene.id}
-                scene={scene}
-                onDelete={() => deleteMutation.mutate(scene.theporndb_uuid)}
-              />
-            ))}
-          </SimpleGrid>
-        )}
-
-        {totalPages > 1 && (
-          <Group justify="center">
-            <Pagination total={totalPages} value={page} onChange={setPage} />
-          </Group>
-        )}
-      </Stack>
+    <Stack gap="lg">
+      <Box>
+        <Title order={2}>未收录影片管理</Title>
+        <Text size="sm" c="dimmed" mt={4}>
+          四个模块分别管理未收录作品。当前为前端交互原型，展示数据仅用于界面预览。
+        </Text>
+      </Box>
+      {modules.map((config) => (
+        <UncollectedModule key={config.kind} config={config} />
+      ))}
     </Stack>
   );
 }
