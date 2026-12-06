@@ -108,7 +108,7 @@ class DmmIdentityMappingStore:
                 entries.extend({"name": name, "id": identifier} for identifier in ids)
             else:
                 entries.append({"name": name, "ids": ids})
-        needle = search.strip().casefold()
+        needle = (normalize_actor_name(search) if kind == "actors" else search.strip()).casefold()
         if needle:
             entries = [
                 entry for entry in entries
