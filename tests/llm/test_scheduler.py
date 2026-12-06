@@ -135,3 +135,63 @@ async def test_scheduler_can_update_shared_rate_limit():
         assert await scheduler.run(noop) is None
     finally:
         await scheduler.close()
+
+
+
+@pytest.mark.asyncio
+async def test_cancelling_a_queued_request_prevents_model_execution():
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1, queue_timeout=5)
+    await scheduler.start()
+    first_started = asyncio.Event()
+    release_first = asyncio.Event()
+    second_calls = 0
+
+    async def first() -> None:
+        first_started.set()
+        await release_first.wait()
+
+    async def second() -> None:
+        nonlocal second_calls
+        second_calls += 1
+
+    try:
+        first_task = asyncio.create_task(scheduler.run(first))
+        await first_started.wait()
+        second_task = asyncio.create_task(scheduler.run(second))
+        await asyncio.sleep(0)
+        second_task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await second_task
+
+        release_first.set()
+        await first_task
+        await asyncio.sleep(0)
+        assert second_calls == 0
+    finally:
+        release_first.set()
+        await scheduler.close()
+
+
+@pytest.mark.asyncio
+async def test_cancelling_a_running_request_cancels_the_model_operation():
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1, queue_timeout=5)
+    await scheduler.start()
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def operation() -> None:
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    try:
+        task = asyncio.create_task(scheduler.run(operation))
+        await started.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await asyncio.wait_for(cancelled.wait(), timeout=1)
+    finally:
+        await scheduler.close()
