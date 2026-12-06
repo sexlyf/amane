@@ -25,12 +25,11 @@ flowchart LR
     subgraph IN[番号来源]
         A1[手工输入 / 批量生成]
         A2[RSS 订阅]
-        A3[智能体]
-        A4[媒体库扫描 · 可选]
+        A3[媒体库扫描 · 可选]
     end
     IN -->|番号| C[多源刮削]
     C -->|逐字段聚合 · 翻译 · 超分| D[(本地元数据库)]
-    D --> G[海报墙 · 筛选 · 编辑 · 智能体]
+    D --> G[海报墙 · 筛选 · 编辑]
     D -.->|可选: 整理| E[NFO · 图片 · 字幕]
     E -.-> F[Emby / Jellyfin]
 ```
@@ -62,14 +61,6 @@ flowchart LR
     海报墙与多维筛选、对比来源、字段锁定、分类合并与重命名、演员页、评论与用户标签.
 
     [:octicons-arrow-right-24: 片库与浏览](user/browse.md)
-
--   :material-robot-outline:{ .lg .middle } **智能体**
-
-    ---
-
-    用自然语言检索片库、批量修订、发起刮削; 外部智能体可经 CLI 接入.
-
-    [:octicons-arrow-right-24: 智能体](user/agent.md)
 
 -   :material-format-list-numbered:{ .lg .middle } **多种番号来源**
 
