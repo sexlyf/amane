@@ -276,7 +276,7 @@ async def test_merchant_mappings_apply_to_facet_display_metadata_and_filters(
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_mapping_suggestions_use_the_shared_llm_scheduler_and_client(
+async def test_mapping_suggestions_use_the_shared_llm_text_request_and_client(
     client: AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import importlib
@@ -295,14 +295,14 @@ async def test_mapping_suggestions_use_the_shared_llm_scheduler_and_client(
         assert kwargs["http_client"] is expected_client
         return model_sentinel
 
-    async def run_model_request(model, messages, *, scheduler, timeout=None):
+    async def run_model_text_request(model, messages, *, scheduler, timeout=None):
         assert scheduler is expected_scheduler
-        assert timeout == 45
+        assert timeout is None
         calls.append((model, messages))
-        return SimpleNamespace(text='{"Original": "中文译名"}')
+        return '{"Original": "中文译名"}'
 
     monkeypatch.setattr(route, "build_model", build_model)
-    monkeypatch.setattr(route, "run_model_request", run_model_request)
+    monkeypatch.setattr(route, "run_model_text_request", run_model_text_request)
 
     response = await client.post(
         "tag-mappings/suggest",
