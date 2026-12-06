@@ -979,7 +979,7 @@ function DmmUncollectedModule() {
   });
 
   const saveTagMapping = useMutation({
-    mutationFn: (mapping: { name: string; ids: string[] }) =>
+    mutationFn: (mapping: { name: string; ids: string[]; original_name?: string }) =>
       requestJson<DmmTagMapping>("/api/uncollected-dmm-scenes/tag-mappings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1125,6 +1125,7 @@ function DmmUncollectedModule() {
                       onClick={() => saveTagMapping.mutate({
                         name: edit.name.trim(),
                         ids: edit.ids.split(/[，,\s]+/).filter(Boolean),
+                        original_name: mapping.name,
                       })}
                     >
                       保存
