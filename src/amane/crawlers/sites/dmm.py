@@ -676,7 +676,8 @@ class DmmCrawler(Crawler):
         if not match:
             return cid.upper()
         prefix, zeros, digits = match.groups()
-        return f"{prefix.upper()}-{zeros + digits if retail else digits}"
+        normalized_digits = zeros + digits if retail else digits.zfill(3)
+        return f"{prefix.upper()}-{normalized_digits}"
 
     @staticmethod
     def _parse_runtime(text: str) -> int | None:
