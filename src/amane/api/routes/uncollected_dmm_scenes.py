@@ -29,6 +29,7 @@ class DmmBuildRequest(BaseModel):
 class DmmTagMappingRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     ids: list[str] = Field(min_length=1, max_length=30)
+    original_name: str | None = Field(default=None, max_length=200)
 
 
 class DmmPerformerResponse(BaseModel):
@@ -383,7 +384,7 @@ async def list_dmm_tag_mappings(runtime: RuntimeDep) -> dict[str, Any]:
 @router.put("/tag-mappings", include_in_schema=False)
 async def save_dmm_tag_mapping(req: DmmTagMappingRequest, runtime: RuntimeDep) -> dict[str, Any]:
     try:
-        _mapping_store(runtime).save_tag(req.name, req.ids)
+        _mapping_store(runtime).save_tag(req.name, req.ids, req.original_name)
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
     return {"name": req.name.strip(), "ids": list(dict.fromkeys(value.strip() for value in req.ids))}
