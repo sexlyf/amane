@@ -2,8 +2,6 @@ from fastapi import APIRouter
 
 from .actor_mappings import router as actor_mappings_router
 from .actors import router as actors_router
-from .agent import router as agent_router
-from .agent_agui import router as agent_agui_router
 from .bootstrap import router as bootstrap_router
 from .cleanup import router as cleanup_router
 from .comments import router as comments_router
@@ -30,7 +28,6 @@ from .system import router as system_router
 from .tag_mappings import router as tag_mappings_router
 from .tasks import router as tasks_router
 from .theporndb_scenes import router as theporndb_scenes_router
-from .tools import router as tools_router
 from .uncollected_scenes import router as uncollected_scenes_router
 from .webhooks import router as webhooks_router
 from .ws import router as ws_router
@@ -65,11 +62,8 @@ router.include_router(tag_mappings_router)
 router.include_router(number_mappings_router)
 router.include_router(actor_mappings_router)
 router.include_router(dmm_mappings_router)
-router.include_router(tools_router)
 router.include_router(libraries_router)
 router.include_router(webhooks_router)
-router.include_router(agent_router)
-router.include_router(agent_agui_router)
 router.include_router(saved_queries_router)
 router.include_router(semantic_router)
 router.include_router(ws_router)
