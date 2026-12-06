@@ -274,9 +274,10 @@ async def test_merchant_mappings_apply_to_facet_display_metadata_and_filters(
     assert body["series_ids"] == {"中文系列": body["series_id"]}
 
 
+@pytest.mark.parametrize("mapping_type", ["tag", "maker", "publisher", "series"])
 @pytest.mark.asyncio(loop_scope="function")
 async def test_mapping_suggestions_use_the_shared_llm_text_request_and_client(
-    client: AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    mapping_type: str, client: AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import importlib
 
@@ -305,7 +306,7 @@ async def test_mapping_suggestions_use_the_shared_llm_text_request_and_client(
 
     response = await client.post(
         "tag-mappings/suggest",
-        json={"originals": ["Original"], "type": "maker"},
+        json={"originals": ["Original"], "type": mapping_type},
     )
 
     assert response.status_code == 200
