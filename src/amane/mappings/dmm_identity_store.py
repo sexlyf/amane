@@ -247,6 +247,8 @@ class DmmIdentityMappingStore:
             return {"added": added, "conflicts": conflicts}
 
     def export_data(self, kind: str) -> dict[str, Any]:
+        if kind not in {"actors", "tags"}:
+            raise ValueError("映射类型无效")
         with self._lock:
             data = self._read()
         return {"actors": dict(sorted(data["actors"].items())), "tags": dict(sorted(data["tags"].items()))}
