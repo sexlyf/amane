@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
 from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
+from ...parsing.actor_name import normalize_actor_name
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/uncollected-dmm-scenes", tags=["uncollected-dmm-scenes"])
@@ -189,9 +190,9 @@ async def _fetch_dmm_pages(
                     "delivery_date": _delivery_date(item.get("deliveryStartAt")),
                     "performers": list(
                         dict.fromkeys(
-                            actor["name"].strip()
+                            normalize_actor_name(actor["name"])
                             for actor in normalized_actresses
-                            if isinstance(actor.get("name"), str) and actor["name"].strip()
+                            if isinstance(actor.get("name"), str) and normalize_actor_name(actor["name"])
                         )
                     ),
                     "poster_url": medium_url if isinstance(medium_url, str) and medium_url.strip() else None,
