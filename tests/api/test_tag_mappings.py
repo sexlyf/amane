@@ -374,3 +374,38 @@ async def test_mapping_suggestions_retry_once_when_model_output_cannot_be_matche
     assert "上一次输出未通过校验" in retry_prompt
     assert "Fishnet" in retry_prompt
 
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_mapping_suggestions_still_reject_unmatched_output_after_one_retry(
+    client: AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib
+
+    route = importlib.import_module("amane.api.routes.tag_mappings")
+    runtime = app.state.runtime
+    runtime.config.hot.llm.api_key = "test-key"
+    runtime.config.hot.llm.model = "test-model"
+    calls = 0
+
+    def build_model(*args, **kwargs):
+        return object()
+
+    async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+        nonlocal calls
+        calls += 1
+        return '{"JSON": "{\\"结果\\": \\"鱼网\\"}"}'
+
+    monkeypatch.setattr(route, "build_model", build_model)
+    monkeypatch.setattr(route, "run_model_text_request", run_model_text_request)
+
+    response = await client.post(
+        "tag-mappings/suggest",
+        json={"originals": ["Fishnet"], "type": "tag"},
+    )
+
+    assert response.status_code == 502
+    assert "没有与本次请求原文匹配" in response.json()["detail"]
+    assert calls == 2
+
