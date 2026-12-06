@@ -216,7 +216,11 @@ async def _fetch_dmm_pages(
             total_count = page_info.get("totalCount")
             next_offset = page_info.get("offset")
             current_limit = page_info.get("limit") or _DMM_PAGE_SIZE
-            if isinstance(total_count, int) and isinstance(next_offset, int) and next_offset + current_limit >= total_count:
+            if (
+                isinstance(total_count, int)
+                and isinstance(next_offset, int)
+                and next_offset + current_limit >= total_count
+            ):
                 break
             if len(contents) < _DMM_PAGE_SIZE:
                 break
