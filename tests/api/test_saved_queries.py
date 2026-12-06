@@ -14,9 +14,6 @@ from amane.db.repository import Repository
 @pytest.mark.asyncio
 async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: Repository) -> None:
     """查询预设的改名 / 保留 / 筛选深链 / 结果 / 批量删除."""
-    session = await repo.create_agent_session(title="t")
-    assert session.id is not None
-
     m1 = await repo.upsert_metadata(number="ABC-001", title="First")
     m2 = await repo.upsert_metadata(number="ABC-002", title="Second")
     assert m1.id is not None and m2.id is not None
@@ -25,7 +22,6 @@ async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: R
         name="两部片子",
         sql=f"SELECT id FROM metadata WHERE id IN ({m1.id}, {m2.id})",
         entity=SavedQueryEntity.METADATA,
-        session_id=session.id,
     )
     assert sq.id is not None
 
@@ -39,13 +35,12 @@ async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: R
     assert r.status_code == 200
     assert r.json()["name"] == "改名"
 
-    # 保留: 批量端点置 persisted 并解绑会话; 已保留行重复调用幂等
+    # 保留: 批量端点置 persisted; 已保留行重复调用幂等
     r = await client.post("/saved-queries/batch", json={"action": "persist", "ids": [sq.id, 999999]})
     assert r.status_code == 200
     assert r.json() == {"affected": 1, "missing": 1}
     r = await client.get(f"/saved-queries/{sq.id}")
     assert r.json()["persisted"] is True
-    assert r.json()["session_id"] is None
 
     r = await client.get("/metadata", params={"saved_query_id": sq.id})
     assert r.status_code == 200
@@ -87,7 +82,7 @@ _CREATE_VALID_CASES = [
 
 @pytest.mark.asyncio
 async def test_create_saved_query_manual(client: AsyncClient) -> None:
-    """手动创建: strip 落库, 无会话归属且直接已保留; 请求外键被忽略."""
+    """手动创建: strip 落库并直接已保留."""
     for entity, sql in _CREATE_VALID_CASES:
         r = await client.post(
             "/saved-queries",
@@ -97,7 +92,6 @@ async def test_create_saved_query_manual(client: AsyncClient) -> None:
                 "sql": f"  {sql}  ",
                 "entity": entity,
                 "persisted": False,
-                "session_id": 999,
             },
         )
         assert r.status_code == 201, entity
