@@ -331,12 +331,14 @@ async def list_dmm_uncollected_scenes(
     per_page: int = Query(default=30, ge=1, le=100),
     query: str = Query(default="", max_length=200),
     performer: str = Query(default="", max_length=200),
+    number_prefix: str = Query(default="", max_length=40),
 ) -> DmmSceneListResponse:
     items, total = await repo.list_uncollected_dmm_scenes(
         offset=(page - 1) * per_page,
         limit=per_page,
         query=query,
         performer=performer,
+        number_prefix=number_prefix,
     )
     names = list(dict.fromkeys(name for item in items for name in item.performers or []))
     local_actor_by_name = await repo.get_actor_profiles_by_names_or_aliases(names) if names else {}
@@ -380,7 +382,8 @@ async def list_dmm_uncollected_scenes(
 
 @router.get("/facets", include_in_schema=False)
 async def dmm_uncollected_facets(repo: RepoDep) -> dict[str, list[str]]:
-    return {"performers": await repo.list_uncollected_dmm_facets()}
+    performers, number_prefixes = await repo.list_uncollected_dmm_facets()
+    return {"performers": performers, "number_prefixes": number_prefixes}
 
 
 @router.get("/tag-mappings", include_in_schema=False)
