@@ -60,7 +60,7 @@ class DmmUncollectedMappingStore:
                     continue
                 name = name.strip()
                 identifier = str(identifier).strip()
-                if not identifier:
+                if not identifier.isdecimal():
                     continue
                 current = actors.get(name, [])
                 if isinstance(current, str):
