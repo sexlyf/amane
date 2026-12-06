@@ -7,8 +7,7 @@ import re
 from collections.abc import Mapping
 
 import structlog
-from aiolimiter import AsyncLimiter
-from httpx2 import AsyncClient, Timeout
+from httpx2 import AsyncClient
 from pydantic_ai.direct import model_request
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart, UserPromptPart
 from pydantic_ai.models import Model
@@ -22,9 +21,6 @@ from .model import build_model
 from .scheduler import LLMRequestScheduler
 
 logger = structlog.get_logger()
-
-_TIMEOUT = 60.0
-"""LLM 请求超时 (秒). 重试由 SDK 按其默认策略承担, 翻译器不配置次数."""
 
 _PLOT_PARAGRAPH_THRESHOLD = 1000
 """简介达到此字符数时，按自然段逐段翻译。仅控制翻译模式，不截断文本。"""
@@ -128,7 +124,6 @@ class LLMTranslator:
         *,
         coalescer: TranslationCoalescer | None = None,
         scheduler: LLMRequestScheduler | None = None,
-        rate_limit: float = 2.0,
         system_prompt: str | None = None,
         field_prompts: Mapping[MetadataField, str] | None = None,
     ) -> None:
@@ -137,8 +132,6 @@ class LLMTranslator:
         # 热重载会重建 translator; 生产环境传入会话级实例, 使过渡期内旧、新 worker 共用请求.
         self._coalescer = coalescer if coalescer is not None else TranslationCoalescer()
         self._scheduler = scheduler
-        # 仅供独立构造的测试/调用方兼容; 生产运行时统一注入会话级 scheduler.
-        self._limiter = AsyncLimiter(1, 1 / rate_limit) if scheduler is None else None
         self._system_prompt = system_prompt
         self._field_prompts: Mapping[MetadataField, str] = field_prompts or {}
 
@@ -306,9 +299,7 @@ class LLMTranslator:
             if self._scheduler is not None:
                 text = await self._scheduler.run(request)
             else:
-                assert self._limiter is not None
-                async with self._limiter:
-                    text = await request()
+                text = await request()
         except Exception as e:
             logger.warning("LLM request failed, retries exhausted", error=str(e))
             return None
@@ -322,8 +313,6 @@ def build_translator(
     api_key: str | None,
     base_url: str,
     model: str,
-    rate_limit: float,
-    proxy: str | None = None,
     system_prompt: str | None = None,
     field_prompts: Mapping[MetadataField, str] | None = None,
     cache: TranslationCache | None = None,
@@ -331,17 +320,16 @@ def build_translator(
     scheduler: LLMRequestScheduler | None = None,
     http_client: AsyncClient | None = None,
 ) -> LLMTranslator | None:
-    """未启用或缺密钥时返回 ``None``. ``cache`` 与 ``coalescer`` 热重载时复用同一实例."""
+    """未启用或缺密钥时返回 ``None``; 启用时必须注入应用级共享 HTTP 客户端."""
     if not enabled or not api_key:
         return None
-    # 生产环境注入应用级共享客户端; 独立构造时保留原有默认客户端行为.
-    client = http_client or AsyncClient(proxy=proxy, timeout=Timeout(_TIMEOUT), follow_redirects=True)
+    if http_client is None:
+        raise ValueError("http_client must be provided for an enabled translator")
     return LLMTranslator(
-        build_model(api_type, base_url=base_url, api_key=api_key, model=model, http_client=client),
+        build_model(api_type, base_url=base_url, api_key=api_key, model=model, http_client=http_client),
         cache,
         coalescer=coalescer,
         scheduler=scheduler,
-        rate_limit=rate_limit,
         system_prompt=system_prompt,
         field_prompts=field_prompts,
     )
