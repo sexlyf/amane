@@ -18,7 +18,13 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from amane.enums import ApiType, Language, MetadataField
-from amane.llm import LLMRequestScheduler, LLMTranslator, TranslationCache, build_system_prompt, build_translator
+from amane.llm import (
+    LLMRequestScheduler,
+    LLMTranslator,
+    TranslationCache,
+    build_system_prompt,
+    build_translator,
+)
 from amane.llm import translator as translator_module
 
 _SYSTEM_ZH = build_system_prompt(Language.ZH_CN, MetadataField.TITLE)
