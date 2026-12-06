@@ -13,7 +13,7 @@ from amane.db.repository import Repository
 
 @pytest.mark.asyncio
 async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: Repository) -> None:
-    """查询预设的改名 / 保留 / 筛选深链 / 结果 / 批量删除."""
+    """查询预设的改名 / 筛选深链 / 结果 / 批量删除."""
     m1 = await repo.upsert_metadata(number="ABC-001", title="First")
     m2 = await repo.upsert_metadata(number="ABC-002", title="Second")
     assert m1.id is not None and m2.id is not None
@@ -29,18 +29,10 @@ async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: R
     assert r.status_code == 200
     assert r.json()["name"] == "两部片子"
     assert r.json()["description"] == ""
-    assert r.json()["persisted"] is False
 
     r = await client.patch(f"/saved-queries/{sq.id}", json={"name": "改名"})
     assert r.status_code == 200
     assert r.json()["name"] == "改名"
-
-    # 保留: 批量端点置 persisted; 已保留行重复调用幂等
-    r = await client.post("/saved-queries/batch", json={"action": "persist", "ids": [sq.id, 999999]})
-    assert r.status_code == 200
-    assert r.json() == {"affected": 1, "missing": 1}
-    r = await client.get(f"/saved-queries/{sq.id}")
-    assert r.json()["persisted"] is True
 
     r = await client.get("/metadata", params={"saved_query_id": sq.id})
     assert r.status_code == 200
@@ -61,10 +53,6 @@ async def test_saved_query_crud_and_metadata_filter(client: AsyncClient, repo: R
     assert result["total"] == 2
     assert len(result["rows"]) == 2
     assert "entity_ids" not in result
-
-    r = await client.get("/saved-queries", params={"persisted_only": True})
-    assert r.status_code == 200
-    assert any(i["id"] == sq.id for i in r.json()["items"])
 
     r = await client.post("/saved-queries/batch", json={"action": "delete", "ids": [sq.id]})
     assert r.status_code == 200
@@ -91,7 +79,6 @@ async def test_create_saved_query_manual(client: AsyncClient) -> None:
                 "description": "  说明  ",
                 "sql": f"  {sql}  ",
                 "entity": entity,
-                "persisted": False,
             },
         )
         assert r.status_code == 201, entity
@@ -100,7 +87,6 @@ async def test_create_saved_query_manual(client: AsyncClient) -> None:
         assert body["description"] == "说明"
         assert body["sql"] == sql
         assert body["entity"] == entity
-        assert body["persisted"] is True
     
         r = await client.get(f"/saved-queries/{body['id']}")
         assert r.status_code == 200
@@ -148,7 +134,7 @@ async def test_saved_query_content_length_limits(client: AsyncClient, repo: Repo
         r = await client.post("/saved-queries", json=body)
         assert r.status_code == 422, field
 
-    sq = await repo.create_saved_query(name="合法", sql="SELECT 1 AS n", entity=SavedQueryEntity.DATA, persisted=True)
+    sq = await repo.create_saved_query(name="合法", sql="SELECT 1 AS n", entity=SavedQueryEntity.DATA)
     assert sq.id is not None
     for field, value in _CONTENT_OVER_MAX:
         r = await client.patch(f"/saved-queries/{sq.id}", json={field: value})
@@ -170,8 +156,7 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
         name="旧名",
         description="旧描述",
         sql=f"SELECT id FROM metadata WHERE id = {m1.id}",
-        entity=SavedQueryEntity.METADATA,
-        persisted=True,
+        entity=SavedQueryEntity.METADATA
     )
     assert sq.id is not None
     path = f"/saved-queries/{sq.id}"
@@ -188,7 +173,6 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
             "description": "新描述",
             "sql": f"SELECT id FROM metadata WHERE id IN ({m1.id}, {m2.id})",
             "entity": "data",
-            "persisted": False,
             },
     )
     assert r.status_code == 200
@@ -196,7 +180,6 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
     assert body["name"] == "新名"
     assert body["description"] == "新描述"
     assert body["entity"] == "metadata"  # 类型不可改, 多余键被忽略
-    assert body["persisted"] is True
 
     # SQL 变更失效缓存: 重新执行得到两行
     r = await client.get(f"{path}/result")
@@ -289,29 +272,6 @@ async def test_batch_saved_queries_rejects_invalid(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_batch_persist_saved_queries(client: AsyncClient, repo: Repository) -> None:
-    """批量保留: 幂等."""
-    ephemeral = await repo.create_saved_query(
-        name="tmp",
-        sql="SELECT 1 AS n",
-        entity=SavedQueryEntity.DATA,
-        persisted=False,
-    )
-    assert ephemeral.id is not None
-
-    r = await client.post("/saved-queries/batch", json={"action": "persist", "ids": [ephemeral.id, 999999]})
-    assert r.status_code == 200
-    assert r.json() == {"affected": 1, "missing": 1}
-
-    row = await repo.get_saved_query(ephemeral.id)
-    assert row is not None
-    assert row.persisted is True
-
-    r = await client.post("/saved-queries/batch", json={"action": "persist", "ids": [ephemeral.id]})
-    assert r.json() == {"affected": 1, "missing": 0}
-
-
-@pytest.mark.asyncio
 async def test_data_saved_query_result_and_filter_rejection(client: AsyncClient, repo: Repository) -> None:
     """data 交付: 全列结果可分页; 不可作 /meta /actors 筛选 (400)."""
     await repo.upsert_metadata(number="ABC-001", title="First")
@@ -337,29 +297,20 @@ async def test_data_saved_query_result_and_filter_rejection(client: AsyncClient,
 
 
 @pytest.mark.asyncio
-async def test_list_saved_queries_filters(client: AsyncClient, repo: Repository) -> None:
-    ephemeral = await repo.create_saved_query(
-        name="ephemeral",
+async def test_list_saved_queries_returns_all(client: AsyncClient, repo: Repository) -> None:
+    first = await repo.create_saved_query(
+        name="first",
         sql="SELECT id FROM metadata WHERE 0",
         entity=SavedQueryEntity.METADATA,
-        persisted=False,
     )
-    kept = await repo.create_saved_query(
-        name="kept",
+    second = await repo.create_saved_query(
+        name="second",
         sql="SELECT id FROM metadata WHERE 0",
         entity=SavedQueryEntity.ACTOR,
-        persisted=True,
     )
-    assert ephemeral.id is not None and kept.id is not None
+    assert first.id is not None and second.id is not None
 
     r = await client.get("/saved-queries")
     assert r.status_code == 200
-    all_ids = {i["id"] for i in r.json()["items"]}
-    assert ephemeral.id in all_ids
-    assert kept.id in all_ids
-
-    r = await client.get("/saved-queries", params={"persisted_only": True})
-    assert r.status_code == 200
-    persisted_ids = {i["id"] for i in r.json()["items"]}
-    assert kept.id in persisted_ids
-    assert ephemeral.id not in persisted_ids
+    ids = {item["id"] for item in r.json()["items"]}
+    assert ids == {first.id, second.id}
