@@ -477,7 +477,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 placeholder="输入制作商完整名称，精确检索"
                 value={studioQuery}
                 onChange={(event) => setStudioQuery(event.currentTarget.value)}
-                style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
+                style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
               />
             ) : (
               <TextInput
@@ -486,7 +486,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
                 placeholder="输入番号或番号前缀"
                 value={numberQuery}
                 onChange={(event) => setNumberQuery(event.currentTarget.value)}
-                style={{ flex: "0 1 200px", width: 200, maxWidth: "100%" }}
+                style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
               />
             )}
             <Button size="sm" onClick={runListSearch}>搜索</Button>
