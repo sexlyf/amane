@@ -43,7 +43,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
-function entryPayload(kind: Kind, name: string, value: string): Record<string, unknown> {
+function entryPayload(kind: Kind, name: string, value: string): Entry {
   return kind === "actors"
     ? { name, id: value.trim() }
     : { name, ids: value.split(/[,，]/).map((item) => item.trim()).filter(Boolean) };
@@ -155,14 +155,14 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
         const raw = await file.text();
         const payload = JSON.parse(raw) as unknown;
         if (!Array.isArray(payload)) throw new Error("JSON 格式应为映射数组");
-        result = await request(
+        result = await request<{ added?: string[]; conflicts?: Conflict[] }>(
           `/api/uncollected-dmm-scenes/mapping-admin/${kind}/import?mode=${mode}`,
           { method: "POST", body: JSON.stringify(payload) },
         );
       } else {
         const form = new FormData();
         form.append("file", file);
-        result = await request(
+        result = await request<{ added?: string[]; conflicts?: Conflict[] }>(
           `/api/uncollected-dmm-scenes/mapping-admin/actors/import-excel?mode=${mode}`,
           { method: "POST", body: form },
         );
@@ -455,7 +455,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                               <Text fw={600}>{side === "old" ? "原有映射" : "导入映射"}</Text>
                               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
                                 <TextInput size="sm" label={nameLabel} value={current.name} onChange={(event) => updateConflictDraft(item.group_id, side, { ...current, name: event.currentTarget.value } as Entry)} />
-                                <TextInput size="sm" label="ID" value={entryValue(current)} onChange={(event) => updateConflictDraft(item.group_id, side, entryPayload(kind, current.name, event.currentTarget.value) as Entry)} />
+                                <TextInput size="sm" label="ID" value={entryValue(current)} onChange={(event) => updateConflictDraft(item.group_id, side, entryPayload(kind, current.name, event.currentTarget.value))} />
                               </div>
                               <Group justify="flex-end">
                                 <Button size="xs" onClick={() => void saveConflict(item.group_id, side, current)}>保存并加入映射</Button>
