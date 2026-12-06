@@ -1,5 +1,4 @@
 import json
-import re
 from typing import Annotated, Literal
 
 import structlog
@@ -12,6 +11,7 @@ from ...db.models import FacetKind, FacetSortField, SortOrder
 from ...llm.model import build_model
 from ...llm.request import run_model_text_request
 from ...tags.mapping import MappingKind
+from ...tags.mapping_suggestions import parse_mapping_suggestions
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/tag-mappings", tags=["tag-mappings"])
@@ -177,62 +177,6 @@ class SuggestRequest(BaseModel):
     type: MappingKind = "tag"
 
 
-def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, str]:
-    """解析模型建议，只接受本次请求原文作为键的译名。"""
-    if not raw_text or not raw_text.strip():
-        raise ValueError("模型返回内容为空")
-
-    text = raw_text.strip()
-    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
-    if fenced:
-        text = fenced.group(1).strip()
-
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"模型返回的 JSON 无法解析：{exc.msg}") from exc
-
-    requested = set(originals)
-    candidates: dict[str, set[str]] = {}
-
-    def collect(value: object, depth: int = 0) -> None:
-        if depth > 5:
-            return
-        if isinstance(value, dict):
-            for key, item in value.items():
-                if key in requested and isinstance(item, str) and item.strip():
-                    candidates.setdefault(key, set()).add(item.strip())
-                if isinstance(item, (dict, list)):
-                    collect(item, depth + 1)
-                elif isinstance(item, str):
-                    nested = item.strip()
-                    if nested.startswith(("{", "[")):
-                        try:
-                            collect(json.loads(nested), depth + 1)
-                        except json.JSONDecodeError:
-                            continue
-        elif isinstance(value, list):
-            for item in value:
-                collect(item, depth + 1)
-        elif isinstance(value, str):
-            nested = value.strip()
-            if nested.startswith(("{", "[")):
-                try:
-                    collect(json.loads(nested), depth + 1)
-                except json.JSONDecodeError:
-                    return
-
-    collect(payload)
-    conflicts = sorted(key for key, values in candidates.items() if len(values) > 1)
-    if conflicts:
-        raise ValueError(f"模型对以下原文返回了互相冲突的译名：{', '.join(conflicts)}")
-
-    suggestions = {original: next(iter(candidates[original])) for original in originals if candidates.get(original)}
-    if not suggestions:
-        raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
-    return suggestions
-
-
 @router.post("/suggest")
 async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     """只返回候选译名，不写入词典；人工确认仍由 PUT 接口完成."""
@@ -253,7 +197,6 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         raise HTTPException(503, "LLM 请求服务尚未启动")
 
     stage = "request"
-    result: str | None = None
     try:
         model = build_model(
             llm.api_type,
@@ -278,17 +221,12 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         stage = "parse"
         suggestions = parse_mapping_suggestions(result or "", originals)
     except Exception as exc:
-        # 临时诊断：仅解析失败时记录有限长度的模型响应预览，定位后移除此字段.
-        diagnostic_fields = {}
-        if stage == "parse" and isinstance(result, str):
-            diagnostic_fields["model_response_preview"] = result[:1200]
         logger.warning(
             "tag mapping suggestion failed",
             stage=stage,
             mapping_type=req.type,
             error_type=type(exc).__name__,
             error=str(exc)[:240],
-            **diagnostic_fields,
         )
         raise HTTPException(502, f"LLM 建议生成失败：{exc}") from exc
     return {"suggestions": suggestions}
