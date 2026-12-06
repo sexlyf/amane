@@ -34,6 +34,7 @@ from ..scheduler.service import WatcherService
 from ..scheduler.strm_sync import StrmSyncService
 from ..scheduler.worker import AsyncWorker
 from ..semantic import SemanticService
+from ..saved_queries import SavedQueryService
 from ..utils.random_logging import run_random_logging
 from .proxy_failure_cache import ProxyFailureCache
 from .runtime import AppRuntime, build_handlers, build_network_stack, build_r18_db
@@ -175,6 +176,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         timeout=Timeout(60.0),
         follow_redirects=True,
     )
+    saved_query_service = SavedQueryService(cold.db_path, hot.saved_queries)
 
     # 会话级 ResultCache; rebuild 只换工厂, 不清除缓存
     agent_service = AgentService(
@@ -288,6 +290,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         llm_http_client=llm_http_client,
         llm_http_clients=[llm_http_client],
         _llm_proxy=hot.network.proxy,
+        saved_query_service=saved_query_service,
         r18_db=r18_db,
         agent_service=agent_service,
         plugin_manager=plugin_manager,
