@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 from typing import Annotated, Literal
@@ -5,7 +6,6 @@ from typing import Annotated, Literal
 import structlog
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
-from httpx2 import AsyncClient, Timeout
 from pydantic import BaseModel, Field, StrictBool
 from pydantic_ai.direct import model_request
 from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
@@ -249,23 +249,21 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         "只返回 JSON 对象，键为原文，值为中文译名。\n" + json.dumps(originals, ensure_ascii=False)
     )
     scheduler = runtime.llm_scheduler
-    if scheduler is None:
-        raise HTTPException(503, "LLM 请求调度器尚未启动")
+    http_client = runtime.llm_http_client
+    if scheduler is None or http_client is None:
+        raise HTTPException(503, "LLM 请求服务尚未启动")
 
+    model = build_model(
+        llm.api_type,
+        base_url=llm.base_url,
+        api_key=llm.api_key,
+        model=llm.model,
+        http_client=http_client,
+    )
     stage = "request"
     try:
         async def request():
-            # 在请求真正出队执行时才创建传输客户端，避免排队期间占用连接资源.
-            async with AsyncClient(
-                proxy=runtime.config.hot.network.proxy, timeout=Timeout(45), follow_redirects=True
-            ) as http_client:
-                model = build_model(
-                    llm.api_type,
-                    base_url=llm.base_url,
-                    api_key=llm.api_key,
-                    model=llm.model,
-                    http_client=http_client,
-                )
+            async with asyncio.timeout(45):
                 return await model_request(
                     model,
                     [
