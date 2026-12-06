@@ -11,6 +11,7 @@ import {
   rem,
   Stack,
   Text,
+  Select,
   TextInput,
   Title,
 } from "@mantine/core";
@@ -443,13 +444,23 @@ function ActorDetailPage() {
   );
 }
 
-type ActorUncollectedBuildResult = {
-  matched: number;
-  added: number;
-  updated: number;
-  already_in_list: number;
-  already_collected: number;
-};
+type ActorBuildMode = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
+
+const ACTOR_BUILD_MODES = [
+  { value: "japanese-censored", label: "有码" },
+  { value: "japanese-dvd", label: "无码DVD" },
+  { value: "japanese-streaming", label: "无码流媒体" },
+  { value: "western", label: "欧美" },
+];
+
+const STREAMING_BUILD_SOURCES = [
+  "10musume",
+  "1pondo",
+  "Caribbeancom",
+  "Pacopacomama",
+  "Heyzo",
+  "Tokyo-Hot",
+];
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -461,8 +472,9 @@ async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promi
 }
 
 function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
-  const queryClient = useQueryClient();
-  const [studio, setStudio] = useState("");
+  const [mode, setMode] = useState<ActorBuildMode>("western");
+  const [numberQuery, setNumberQuery] = useState("");
+  const [source, setSource] = useState<string | null>(null);
   const [tag, setTag] = useState("");
   const performer = actorName.trim();
   const statusQuery = useQuery({
@@ -473,35 +485,14 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       ),
     enabled: Boolean(actorName),
   });
-  const buildMutation = useMutation({
-    mutationFn: (buildMode: "incremental" | "full") =>
-      requestUncollectedJson<ActorUncollectedBuildResult>(
-        "/api/theporndb-scenes/build-uncollected",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            performer,
-            studio: studio.trim(),
-            tag: tag.trim(),
-            record_actor_name: performer,
-            build_mode: buildMode,
-          }),
-        },
-      ),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-    },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
-  });
+
+  function handleBuild(modeType: "incremental" | "full") {
+    const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
+    notifications.show({
+      color: "blue",
+      message: `${modeLabel}界面已就绪；各刮削源的数据检索接口将在字段核对后接入`,
+    });
+  }
 
   return (
     <Stack gap={5} mt="xs" w="100%">
@@ -526,14 +517,43 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 : "未建档"}
         </Badge>
       </Group>
+      <Select
+        size="xs"
+        placeholder="选择建档模式"
+        aria-label="建档模式"
+        data={ACTOR_BUILD_MODES}
+        value={mode}
+        onChange={(value) => {
+          if (value) {
+            setMode(value as ActorBuildMode);
+            setNumberQuery("");
+            setSource(null);
+            setTag("");
+          }
+        }}
+        allowDeselect={false}
+      />
       <Group gap={6} grow wrap="nowrap">
-        <TextInput
-          size="xs"
-          placeholder="制作商"
-          aria-label="制作商"
-          value={studio}
-          onChange={(event) => setStudio(event.currentTarget.value)}
-        />
+        {mode === "japanese-streaming" ? (
+          <Select
+            size="xs"
+            placeholder="刮削源"
+            aria-label="刮削源"
+            data={STREAMING_BUILD_SOURCES}
+            value={source}
+            onChange={setSource}
+            searchable
+            clearable
+          />
+        ) : (
+          <TextInput
+            size="xs"
+            placeholder="番号"
+            aria-label="番号"
+            value={numberQuery}
+            onChange={(event) => setNumberQuery(event.currentTarget.value)}
+          />
+        )}
         <TextInput
           size="xs"
           placeholder="TAG"
@@ -546,17 +566,15 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         <Button
           size="xs"
           variant="default"
-          loading={buildMutation.isPending}
-          onClick={() => buildMutation.mutate("incremental")}
-          disabled={!performer}
+          onClick={() => handleBuild("incremental")}
+          disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           增量建档
         </Button>
         <Button
           size="xs"
-          loading={buildMutation.isPending}
-          onClick={() => buildMutation.mutate("full")}
-          disabled={!performer}
+          onClick={() => handleBuild("full")}
+          disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           完整建档
         </Button>
