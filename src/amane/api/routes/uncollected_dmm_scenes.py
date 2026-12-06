@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import io
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -14,8 +15,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
-from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
 from ...mappings.dmm_identity_store import DmmIdentityMappingStore
+from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
 from ...parsing.actor_name import normalize_actor_name
 from ..deps import RepoDep, RuntimeDep
 
@@ -457,9 +458,12 @@ def _identity_rows(kind: str, rows: Any) -> list[tuple[Any, Any]]:
 
 
 def _read_dmm_mapping_xlsx(raw: bytes) -> list[tuple[str, str]]:
-    ns = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    ns = {
+        "a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    }
     try:
-        with zipfile.ZipFile(__import__("io").BytesIO(raw)) as archive:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             workbook = ET.fromstring(archive.read("xl/workbook.xml"))
             rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
             rel_ns = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
@@ -467,7 +471,14 @@ def _read_dmm_mapping_xlsx(raw: bytes) -> list[tuple[str, str]]:
             if first_sheet is None:
                 raise ValueError("Excel 文件没有工作表")
             rel_id = first_sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
-            target = next((item.attrib.get("Target", "") for item in rels.findall("r:Relationship", rel_ns) if item.attrib.get("Id") == rel_id), "worksheets/sheet1.xml")
+            target = next(
+                (
+                    item.attrib.get("Target", "")
+                    for item in rels.findall("r:Relationship", rel_ns)
+                    if item.attrib.get("Id") == rel_id
+                ),
+                "worksheets/sheet1.xml",
+            )
             sheet_path = target.lstrip("/") if target.startswith("/") else "xl/" + target
             shared: list[str] = []
             if "xl/sharedStrings.xml" in archive.namelist():
