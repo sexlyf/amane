@@ -106,7 +106,7 @@ class DmmUncollectedMappingStore:
         values = value if isinstance(value, list) else [value]
         return list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
 
-    def save_tag(self, name: str, identifiers: list[str]) -> None:
+    def save_tag(self, name: str, identifiers: list[str], original_name: str | None = None) -> None:
         name = name.strip()
         ids = list(dict.fromkeys(str(value).strip() for value in identifiers if str(value).strip()))
         if not name:
@@ -117,6 +117,16 @@ class DmmUncollectedMappingStore:
             raise ValueError("DMM TAG ID 必须为数字")
         with self._lock:
             data = self._read()
+            if original_name is not None:
+                original_name = original_name.strip()
+                if original_name not in data["tags"]:
+                    raise ValueError(f"待编辑的中文 TAG 不存在：{original_name}")
+                if name != original_name and name in data["tags"]:
+                    raise ValueError(f"中文 TAG 已存在：{name}")
+                if name != original_name:
+                    del data["tags"][original_name]
+            elif name in data["tags"]:
+                raise ValueError(f"中文 TAG 已存在：{name}")
             data["tags"][name] = ids
             self._write(data)
 
