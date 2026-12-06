@@ -18,7 +18,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from amane.enums import ApiType, Language, MetadataField
-from amane.llm import LLMTranslator, TranslationCache, build_system_prompt, build_translator
+from amane.llm import LLMRequestScheduler, LLMTranslator, TranslationCache, build_system_prompt, build_translator
 from amane.llm import translator as translator_module
 
 _SYSTEM_ZH = build_system_prompt(Language.ZH_CN, MetadataField.TITLE)
@@ -74,6 +74,22 @@ def _gate_model(result: str = "译文") -> tuple[FunctionModel, asyncio.Event, a
         return ModelResponse(parts=[TextPart(result)])
 
     return FunctionModel(respond), started, release, users
+
+
+@pytest.mark.asyncio
+async def test_translator_submits_model_calls_to_shared_scheduler():
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1)
+    await scheduler.start()
+    model, calls = _recording_model("共享队列译文")
+    translator = LLMTranslator(model, scheduler=scheduler)
+
+    try:
+        result = await translator.translate("Hello world", Language.ZH_CN, MetadataField.TITLE)
+    finally:
+        await scheduler.close()
+
+    assert result == "共享队列译文"
+    assert len(calls) == 1
 
 
 def _translator(
