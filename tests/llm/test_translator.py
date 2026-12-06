@@ -3,7 +3,7 @@
 请求经 pydantic-ai ``FunctionModel`` 或 SDK 客户端的 MockTransport 驱动, 不触网. 覆盖:
 - 跨语系走 LLM, 中文走 zhconv, 已是目标语言不动 的分流
 - 重试次数直通 SDK, 重试耗尽返回 None (不抛异常), 思维链剥离, 空结果
-- build_translator 的装配开关与代理客户端
+- build_translator 的装配开关与共享 HTTP 客户端
 - 自定义提示词进入请求, 以及提示词变化后的缓存失效
 """
 
@@ -105,7 +105,7 @@ def _translator(
     system_prompt: str | None = None,
     field_prompts: Mapping[MetadataField, str] | None = None,
 ) -> LLMTranslator:
-    """rate_limit 拉高: 用例内的连续调用不等待限速."""
+    """直接使用 FunctionModel 测试翻译行为; 调度器路径另行覆盖."""
     return LLMTranslator(model, cache, system_prompt=system_prompt, field_prompts=field_prompts)
 
 
