@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-import threading
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 from ..parsing.actor_name import normalize_actor_name
+from .dmm_uncollected_store import DmmUncollectedMappingStore
 
 
 class DmmIdentityMappingStore:
@@ -20,7 +20,7 @@ class DmmIdentityMappingStore:
         self.directory = data_dir / "mappings"
         self.directory.mkdir(parents=True, exist_ok=True)
         self.file = self.directory / "dmm_uncollected_mappings.json"
-        self._lock = threading.RLock()
+        self._lock = DmmUncollectedMappingStore._lock
         if not self.file.exists():
             self._write_file(self.file, {"actors": {}, "tags": {}})
         for kind in ("actors", "tags"):
@@ -134,7 +134,7 @@ class DmmIdentityMappingStore:
             mappings[entry["name"]] = entry["ids"] if kind == "tags" else entry["ids"][0]
             data[kind] = dict(sorted(mappings.items(), key=lambda item: item[0].casefold()))
             self._write_file(self.file, data)
-        return entry
+        return {"name": entry["name"], "id": entry["ids"][0]} if kind == "actors" else entry
 
     def delete(self, kind: str, name: str, identifier: str | None = None) -> bool:
         with self._lock:
