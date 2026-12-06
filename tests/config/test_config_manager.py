@@ -202,6 +202,26 @@ class TestHotSettings:
         }
 
 
+class TestSavedQuerySettingsMigration:
+    def test_legacy_agent_settings_move_to_saved_queries_and_agent_section_is_dropped(self):
+        cfg = HotSettings.model_validate(
+            {
+                "agent": {
+                    "api_key": "legacy-secret",
+                    "sql_timeout_ms": 2500,
+                    "result_cache_ttl_s": 7200,
+                    "result_cache_max_entries": 128,
+                    "history_ttl_s": 300,
+                }
+            }
+        )
+
+        assert cfg.saved_queries.sql_timeout_ms == 2500
+        assert cfg.saved_queries.result_cache_ttl_s == 7200
+        assert cfg.saved_queries.result_cache_max_entries == 128
+        assert "agent" not in cfg.model_dump()
+
+
 class TestLitePanStrmPathTemplate:
     """LitePan STRM 地址模板配置验证."""
 
