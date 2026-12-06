@@ -895,6 +895,14 @@ class LLMConfig(BaseModel):
         return {field: text.strip() for field, text in value.items() if text.strip()}
 
 
+class SavedQueryConfig(BaseModel):
+    """查询预设 SQL 执行与结果缓存策略; 与 Agent 生命周期无关."""
+
+    sql_timeout_ms: int = Field(default=1000, ge=50, le=60_000, json_schema_extra={"x-hidden": True})
+    result_cache_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
+    result_cache_max_entries: int = Field(default=64, ge=1, le=1000, json_schema_extra={"x-hidden": True})
+
+
 class AgentThinkingMode(StrEnum):
     """会话可覆盖; 全局为新建会话的回退默认."""
 
@@ -1150,6 +1158,24 @@ class HotSettings(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
+    def _migrate_agent_saved_query_settings(cls, data: Any) -> Any:
+        """将旧 agent section 中仍属于查询预设的隐藏设置迁移到 saved_queries."""
+        if not isinstance(data, dict):
+            return data
+        agent = data.get("agent")
+        if not isinstance(agent, dict):
+            return data
+        saved_queries = data.get("saved_queries")
+        if not isinstance(saved_queries, dict):
+            saved_queries = {}
+            data["saved_queries"] = saved_queries
+        for key in ("sql_timeout_ms", "result_cache_ttl_s", "result_cache_max_entries"):
+            if key in agent:
+                saved_queries.setdefault(key, agent[key])
+        return data
+
+    @model_validator(mode="before")
+    @classmethod
     def _migrate_browser_timeout(cls, data: Any) -> Any:
         """network.browser_timeout → network.browser.timeout."""
         if not isinstance(data, dict):
@@ -1175,6 +1201,7 @@ class HotSettings(BaseModel):
     semantic: SemanticConfig = SemanticConfig()
     watermark: WatermarkConfig = WatermarkConfig()
     llm: LLMConfig = LLMConfig()
+    saved_queries: SavedQueryConfig = SavedQueryConfig()
     r18: R18Config = R18Config()
     watcher: WatcherConfig = WatcherConfig()
     worker: WorkerConfig = WorkerConfig()
