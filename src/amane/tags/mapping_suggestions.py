@@ -134,6 +134,7 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
                 )
                 if (
                     not is_record
+                    and not has_direct_mapping
                     and isinstance(key, str)
                     and normalized_key not in _STRUCTURAL_FIELDS
                     and isinstance(item, str)
