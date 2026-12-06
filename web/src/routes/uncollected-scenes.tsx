@@ -17,7 +17,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconFilter, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
+import { IconFilter, IconGenderFemale, IconGenderMale, IconGenderTransgender, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { notifications } from "@mantine/notifications";
@@ -32,6 +32,8 @@ type DemoScene = {
   id: string;
   number: string;
   actors: string[];
+  actorIds?: Record<string, number>;
+  actorGenders?: Record<string, "female" | "male" | "transgender_female" | "unknown">;
   studio?: string;
   source?: string;
   title?: string;
@@ -187,32 +189,25 @@ function DemoSceneCard({
             minWidth: 0,
           }}
         >
-          {scene.actors.map((name) => (
-            <Tooltip key={name} label={name} openDelay={250}>
-              <Box
-                component={scene.actorIds?.[name] ? Link : "span"}
-                {...(scene.actorIds?.[name]
-                  ? {
-                      to: "/actors/$actorId" as const,
-                      params: { actorId: String(scene.actorIds[name]) },
-                    }
-                  : {})}
-                style={{
-                  minWidth: 0,
-                  width: "100%",
-                  height: 20,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                  padding: "0 6px",
-                  borderRadius: 999,
-                  background: "var(--mantine-color-default-hover)",
-                  overflow: "hidden",
-                  color: "inherit",
-                  textDecoration: "none",
-                  cursor: scene.actorIds?.[name] ? "pointer" : "default",
-                }}
-              >
+          {scene.actors.map((name) => {
+            const gender = scene.actorGenders?.[name] ?? "female";
+            const GenderIcon =
+              gender === "female"
+                ? IconGenderFemale
+                : gender === "male"
+                  ? IconGenderMale
+                  : gender === "transgender_female"
+                    ? IconGenderTransgender
+                    : null;
+            const genderColor =
+              gender === "female"
+                ? "var(--mantine-color-pink-5)"
+                : gender === "male"
+                  ? "var(--mantine-color-blue-5)"
+                  : "var(--mantine-color-grape-6)";
+            const actorId = scene.actorIds?.[name];
+            const chip = (
+              <>
                 <Box
                   style={{
                     width: 12,
@@ -221,14 +216,40 @@ function DemoSceneCard({
                     justifyContent: "flex-start",
                   }}
                 >
-                  <IconGenderFemale size={12} color="var(--mantine-color-pink-5)" />
+                  {GenderIcon && <GenderIcon size={12} color={genderColor} />}
                 </Box>
                 <Text size="xs" fw={500} c="grape" lineClamp={1} style={{ minWidth: 0, flex: 1 }}>
                   {name}
                 </Text>
-              </Box>
-            </Tooltip>
-          ))}
+              </>
+            );
+            const chipStyle = {
+              minWidth: 0,
+              width: "100%",
+              height: 20,
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              padding: "0 6px",
+              borderRadius: 999,
+              background: "var(--mantine-color-default-hover)",
+              overflow: "hidden" as const,
+              color: "inherit",
+              textDecoration: "none",
+              cursor: actorId ? "pointer" : "default",
+            };
+            return (
+              <Tooltip key={name} label={name} openDelay={250}>
+                {actorId ? (
+                  <Link to="/actors/$actorId" params={{ actorId: String(actorId) }} style={chipStyle}>
+                    {chip}
+                  </Link>
+                ) : (
+                  <Box style={chipStyle}>{chip}</Box>
+                )}
+              </Tooltip>
+            );
+          })}
         </Box>
         {!isWestern && !isStreaming && actorsLabel === "" && (
           <Text size="xs" c="dimmed">—</Text>
