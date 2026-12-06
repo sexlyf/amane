@@ -1,0 +1,226 @@
+"""Management store for DMM uncollected actor and TAG ID mappings."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import threading
+from itertools import pairwise
+from pathlib import Path
+from typing import Any
+
+
+class DmmIdentityMappingStore:
+    """Manage actor/TAG mappings while preserving the crawler's existing JSON format."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.directory = data_dir / "mappings"
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self.file = self.directory / "dmm_uncollected_mappings.json"
+        self._lock = threading.RLock()
+        for kind in ("actors", "tags"):
+            conflict_file = self._conflict_file(kind)
+            if not conflict_file.exists():
+                self._write_file(conflict_file, [])
+
+    def _conflict_file(self, kind: str) -> Path:
+        return self.directory / f"dmm_uncollected_{kind}_exceptions.json"
+
+    @staticmethod
+    def _write_file(path: Path, value: Any) -> None:
+        fd, temporary = tempfile.mkstemp(prefix="dmm-identity-", suffix=".tmp", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(value, stream, ensure_ascii=False, indent=2, sort_keys=True)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            Path(temporary).replace(path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+    def _read(self) -> dict[str, Any]:
+        try:
+            data = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"DMM 未收录映射文件读取失败：{exc}") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("actors"), dict) or not isinstance(data.get("tags"), dict):
+            raise ValueError("DMM 未收录映射文件格式错误")
+        return data
+
+    @staticmethod
+    def _ids(value: Any) -> list[str]:
+        values = value if isinstance(value, list) else [value]
+        return list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
+
+    @staticmethod
+    def _validate(kind: str, name: Any, ids: Any) -> dict[str, Any]:
+        label = "演员名称" if kind == "actors" else "中文 TAG"
+        normalized_name = str(name).strip() if name is not None else ""
+        if not normalized_name:
+            raise ValueError(f"{label}不能为空")
+        values = DmmIdentityMappingStore._ids(ids)
+        if not values:
+            raise ValueError("至少填写一个 ID")
+        if kind == "actors" and len(values) != 1:
+            raise ValueError("一个演员名称只能对应一个 ID")
+        if any(not value.isdecimal() for value in values):
+            raise ValueError("ID 必须为数字")
+        return {"name": normalized_name, "ids": values}
+
+    def list_entries(self, kind: str, search: str = "", limit: int = 30, offset: int = 0) -> dict[str, Any]:
+        if kind not in {"actors", "tags"}:
+            raise ValueError("映射类型无效")
+        with self._lock:
+            raw = self._read()[kind]
+        entries: list[dict[str, Any]] = []
+        for name, value in raw.items():
+            ids = self._ids(value)
+            if kind == "actors":
+                entries.extend({"name": name, "id": identifier} for identifier in ids)
+            else:
+                entries.append({"name": name, "ids": ids})
+        needle = search.strip().casefold()
+        if needle:
+            entries = [
+                entry for entry in entries
+                if needle in entry["name"].casefold()
+                or any(needle in value for value in ([entry["id"]] if kind == "actors" else entry["ids"]))
+            ]
+        entries.sort(key=lambda item: item["name"].casefold())
+        start = max(0, offset)
+        return {"items": entries[start : start + max(1, min(limit, 200))], "total": len(entries)}
+
+    def save(self, kind: str, name: str, ids: Any, original_name: str | None = None) -> dict[str, Any]:
+        entry = self._validate(kind, name, ids)
+        with self._lock:
+            data = self._read()
+            mappings = data[kind]
+            old_name = original_name.strip() if original_name is not None else None
+            if old_name is not None and old_name not in mappings:
+                raise ValueError(f"待编辑的映射不存在：{old_name}")
+            if entry["name"] in mappings and entry["name"] != old_name:
+                raise ValueError(f"同名映射已存在：{entry['name']}")
+            if old_name and old_name != entry["name"]:
+                del mappings[old_name]
+            mappings[entry["name"]] = entry["ids"] if kind == "tags" else entry["ids"][0]
+            data[kind] = dict(sorted(mappings.items(), key=lambda item: item[0].casefold()))
+            self._write_file(self.file, data)
+        return entry
+
+    def delete(self, kind: str, name: str, identifier: str | None = None) -> bool:
+        with self._lock:
+            data = self._read()
+            mappings = data[kind]
+            if name not in mappings:
+                return False
+            if kind == "actors" or identifier is None:
+                del mappings[name]
+            else:
+                remaining = [value for value in self._ids(mappings[name]) if value != identifier]
+                if remaining:
+                    mappings[name] = remaining
+                else:
+                    del mappings[name]
+            self._write_file(self.file, data)
+            return True
+
+    def list_conflicts(self, kind: str) -> list[dict[str, Any]]:
+        try:
+            data = json.loads(self._conflict_file(kind).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"映射冲突文件读取失败：{exc}") from exc
+        if not isinstance(data, list):
+            raise ValueError("映射冲突文件格式错误")
+        return data
+
+    def _write_conflicts(self, kind: str, conflicts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        normalized = []
+        for index, item in enumerate(conflicts, 1):
+            row = dict(item)
+            row["group_id"] = index
+            normalized.append(row)
+        self._write_file(self._conflict_file(kind), normalized)
+        return normalized
+
+    def update_conflict(self, kind: str, group_id: int, side: str, entry: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if side not in {"old", "new"}:
+            raise ValueError("冲突记录侧别无效")
+        with self._lock:
+            items = self.list_conflicts(kind)
+            if group_id < 1 or group_id > len(items):
+                raise ValueError("冲突组不存在")
+            if entry is None:
+                items[group_id - 1].pop(side, None)
+                if not items[group_id - 1].get("old") and not items[group_id - 1].get("new"):
+                    items.pop(group_id - 1)
+            else:
+                validated = self._validate(kind, entry.get("name"), entry.get("ids") if kind == "tags" else [entry.get("id")])
+                items[group_id - 1][side] = validated
+            return self._write_conflicts(kind, items)
+
+    def save_conflict(self, kind: str, group_id: int, side: str, entry: dict[str, Any]) -> list[dict[str, Any]]:
+        validated = self._validate(kind, entry.get("name"), entry.get("ids") if kind == "tags" else [entry.get("id")])
+        with self._lock:
+            items = self.list_conflicts(kind)
+            if group_id < 1 or group_id > len(items):
+                raise ValueError("冲突组不存在")
+            mappings = self._read()[kind]
+            if validated["name"] in mappings:
+                raise ValueError(f"同名映射已存在：{validated['name']}；请先删除或修改正式映射")
+            mappings[validated["name"]] = validated["ids"] if kind == "tags" else validated["ids"][0]
+            data = self._read()
+            data[kind] = mappings
+            self._write_file(self.file, data)
+            items[group_id - 1].pop(side, None)
+            if not items[group_id - 1].get("old") and not items[group_id - 1].get("new"):
+                items.pop(group_id - 1)
+            return self._write_conflicts(kind, items)
+
+    def clear_conflicts(self, kind: str) -> None:
+        with self._lock:
+            self._write_conflicts(kind, [])
+
+    def import_rows(self, kind: str, rows: list[tuple[Any, Any]], mode: str) -> dict[str, Any]:
+        if mode not in {"merge", "replace"}:
+            raise ValueError("导入模式无效")
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for name, raw_ids in rows:
+            ids = [raw_ids] if kind == "actors" and not isinstance(raw_ids, list) else raw_ids
+            entry = self._validate(kind, name, ids)
+            grouped.setdefault(entry["name"], []).append(entry)
+        with self._lock:
+            data = self._read()
+            current = data[kind]
+            conflicts: list[dict[str, Any]] = []
+            added: list[str] = []
+            for name, incoming in grouped.items():
+                existing = current.get(name) if mode == "merge" else None
+                candidates: list[dict[str, Any]] = []
+                if existing is not None:
+                    existing_ids = self._ids(existing)
+                    if kind == "actors":
+                        candidates.extend({"name": name, "id": value} for value in existing_ids)
+                    else:
+                        candidates.append({"name": name, "ids": existing_ids})
+                candidates.extend(incoming)
+                # Any repeated key is a conflict, even if the associated IDs are identical.
+                if len(candidates) > 1:
+                    current.pop(name, None)
+                    for old, new in pairwise(candidates):
+                        conflicts.append({"reason": "name", "old": old, "new": new})
+                else:
+                    candidate = candidates[0]
+                    current[name] = candidate["ids"] if kind == "tags" else candidate["id"]
+                    added.append(name)
+            data[kind] = current
+            self._write_file(self.file, data)
+            if conflicts:
+                previous = self.list_conflicts(kind)
+                self._write_conflicts(kind, previous + conflicts)
+            return {"added": added, "conflicts": conflicts}
+
+    def export_data(self, kind: str) -> list[dict[str, Any]]:
+        entries = self.list_entries(kind, limit=200000, offset=0)["items"]
+        return entries
