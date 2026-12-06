@@ -584,7 +584,7 @@ async def clear_dmm_identity_conflicts(kind: Literal["actors", "tags"], runtime:
 
 @router.get("/mapping-admin/{kind}/export", include_in_schema=False)
 async def export_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep):
-    filename = f"dmm_{kind}_mappings.json"
+    filename = "dmm_uncollected_mappings.json"
     return JSONResponse(
         _identity_store(runtime).export_data(kind),
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
