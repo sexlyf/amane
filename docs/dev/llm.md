@@ -5,12 +5,12 @@
 
 ## 端口抽象
 
-翻译经 pydantic-ai 接入上游: `llm/model.py::build_model` 按 `ApiType` (chat / response / anthropic) 构造 `Model`, 与助理共用同一套 provider 映射, 但两边的凭据与配置各自独立 (见 [agent.md](agent.md)).
+翻译与四类中文映射建议经同一 provider 层接入上游: `llm/model.py::build_model` 按 `ApiType` (chat / response / anthropic) 构造 `Model`; 两类调用共用 LLM 配置、HTTP 客户端与请求调度器.
 
 - **单轮调用不使用 Agent**: 请求经 `pydantic_ai.direct.model_request` 发出并取 `ModelResponse.text` — 该属性只拼接文本部分, 推理模型写在 `ThinkingPart` 的思维链天然排除; 写进正文的 `<think>` 块由翻译器剥离.
-- **传输客户端归属**: 翻译路径自建 `httpx.AsyncClient` (超时 60 秒, 代理取 `network.proxy`) 交给 provider; 助理不传, 由 pydantic-ai 构造默认客户端.
+- **传输客户端归属**: `AppRuntime` 持有共享 `httpx.AsyncClient` (超时 60 秒, 代理取 `network.proxy`), 翻译器与映射建议请求均通过它访问 provider; 代理热更新时保留仍被在途请求使用的旧客户端, 关闭时统一释放.
 - **重试由 SDK 按其默认策略承担**: Amane 不配置重试次数与退避. SDK 重试结束后仍失败, 或正文为空时, 翻译器返回 `None` 且不抛出 — 调用方保留原值.
-- **`Translator` 协议**是管线唯一依赖的翻译面, `ScrapeHandler` 仅依赖此协议, 测试可用结构兼容的替代实现.
+- **`Translator` 协议**是管线唯一依赖的翻译面, `ScrapeHandler` 仅依赖此协议, 测试可用结构兼容的替代实现. 中文映射建议按标签、系列、制作商、发行商分类型组批, 每次请求只处理一种类型, 不改变翻译器的字段语义.
 
 ### dspy 边界
 
@@ -22,7 +22,7 @@
 
 - **按条件跳过**: translator 为 `None` (未配置) 或单字段翻译抛异常时保留原值、不阻断刮削 — 与资源物化同款策略.
 - **缓存语义不变**: `Metadata.raw` 仍存**源语言**站点快照; 译文是派生值, 写入 `Metadata` 标量字段.
-- **独立限速**: LLM 端点用自己的 `AsyncLimiter`, 与站点 host 限速器隔离.
+- **统一请求调度**: `LLMRequestScheduler` 对所有 LLM 请求提供共享队列与全局速率限制; 普通影片翻译、演员翻译和四类中文映射建议共用同一调度器, 与站点 host 限速器隔离. 调度器负责并发、超时和取消语义, 调用方不再各自创建 limiter.
 - **标题按作品类型独立控制**: `llm.translate_japanese_title` 控制所有非 `WESTERN` 作品, `llm.translate_western_title` 只控制 `WESTERN` 作品; 两者默认分别开启 / 关闭. 旧配置中的 `translate_fields.title` 迁移为日本标题开关.
 - **其它覆盖字段**: 由 `llm.translate_fields` 控制, 标题不再属于此列表. 扩展到 tags / series 等须在 `_translate_metadata` 显式列出 (项目禁反射).
 
@@ -41,7 +41,7 @@
 
 - **键 = `(源文本 sha256, 目标语言, 字段, system 提示词 sha256)`**. 不含 number (翻译输出只取决于文本, 系列共用简介天然去重), 含 field (不同字段用不同说明), 含 system 提示词指纹 (实际发给模型的 system 内容变化即失效); 不含 model / temperature.
 - **独立 SQLite 文件** (`data_dir/translations.db`), **不纳入主库、不经由 Alembic**: 纯缓存, 仅 `CREATE TABLE IF NOT EXISTS`, 可安全直接删除并在下次自动重建. 现有表的列集合与当前 schema 不符时整表 `DROP` 重建.
-- **会话级注入**: `start_app` 创建 → `AppRuntime.translation_cache` → 穿过 `build_handlers` / `build_translator`; 与 `ResourceStore` 同属不随热重载重建的对象, `_rebuild()` 复用同一实例 (修改 LLM 配置不会丢弃缓存).
+- **会话级注入**: `start_app` 创建 → `AppRuntime.translation_cache` → 穿过 `build_handlers` / `build_translator`; 与 `ResourceStore` 和 LLM 请求调度器同属不随热重载重建的对象, `_rebuild()` 复用同一实例 (修改 LLM 配置不会丢弃缓存).
 - **只缓存 LLM 路径**: 中文简繁 (内置 zhconv) 廉价且确定, 不进缓存; 模型返回空也不写, 下次重试.
 - **并发合并**: 同一键的并发翻译只发出一次请求, 后到的调用等待并复用其结果. 合并范围包含缓存读取, 否则命中与登记之间仍会各自请求一次; 合并键与缓存键相同, 跨番号的相同文本一并合并. 状态与会话同生命周期 (`llm/coalescer.py::TranslationCoalescer`), 热重载重建 translator 时复用.
 - **失败与取消**: 首个请求失败或被取消时后到的调用得到 `None` 并保留原值, 失败不写缓存, 下次刮削重新请求. `use_cache=False` 的并发调用同样复用同一次翻译 (含先到请求的缓存命中), 重译请求只发出一次.
