@@ -54,4 +54,16 @@ def test_saved_queries_survive_without_agent_session_dependency(cfg: Config) -> 
         assert rows == [("saved", "keep me")]
         assert inspector.get_foreign_keys("saved_queries") == []
 
+    command.downgrade(cfg, "9b7e1d4a6c20")
+    with engine.begin() as conn:
+        inspector = inspect(conn)
+        assert "agent_sessions" in inspector.get_table_names()
+        columns = {column["name"]: column for column in inspector.get_columns("saved_queries")}
+        assert columns["persisted"]["nullable"] is False
+        assert columns["persisted"]["default"] is None
+        rows = conn.execute(
+            text("SELECT name, persisted, session_id FROM saved_queries ORDER BY name")
+        ).all()
+        assert rows == [("saved", 1, None)]
+
     engine.dispose()
