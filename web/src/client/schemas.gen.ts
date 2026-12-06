@@ -3312,6 +3312,35 @@ export const HealthResponseSchema = {
     title: 'HealthResponse'
 } as const;
 
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            minimum: 50,
+            maximum: 60000,
+            default: 1000,
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            minimum: 60,
+            maximum: 86400,
+            default: 3600,
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 1000,
+            default: 64,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
+} as const;
+
 export const HotSettingsSchema = {
     properties: {
         nfo_output: {
@@ -3907,20 +3936,14 @@ export const HotSettingsSchema = {
                 gfriends_repo: 'https://github.com/gfriends/gfriends'
             }
         },
-        agent: {
-            $ref: '#/components/schemas/AgentConfig',
+        saved_queries: {
+            $ref: '#/components/schemas/SavedQueryConfig',
             default: {
-                api_type: 'response',
-                base_url: 'https://api.openai.com/v1',
-                model: 'gpt-4o-mini',
-                max_tokens: 128000,
-                rate_limit: 2,
                 sql_timeout_ms: 1000,
                 result_cache_ttl_s: 3600,
-                result_cache_max_entries: 64,
-                history_ttl_s: 3600,
-                history_max_sessions: 32
-            }
+                result_cache_max_entries: 64
+            },
+            'x-hidden': true
         },
         network: {
             $ref: '#/components/schemas/NetworkConfig',
@@ -8548,17 +8571,6 @@ export const SavedQueryResponseSchema = {
         entity: {
             $ref: '#/components/schemas/SavedQueryEntity'
         },
-        session_id: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Session Id'
-        },
         persisted: {
             type: 'boolean',
             title: 'Persisted'
@@ -8581,7 +8593,6 @@ export const SavedQueryResponseSchema = {
         'description',
         'sql',
         'entity',
-        'session_id',
         'persisted',
         'created_at',
         'updated_at'
