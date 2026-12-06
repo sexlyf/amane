@@ -253,6 +253,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         raise HTTPException(503, "LLM 请求服务尚未启动")
 
     stage = "request"
+    result: str | None = None
     try:
         model = build_model(
             llm.api_type,
@@ -277,13 +278,17 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         stage = "parse"
         suggestions = parse_mapping_suggestions(result or "", originals)
     except Exception as exc:
-        # 只写一条精简异常日志；不记录成功请求、原文列表或模型原始响应.
+        # 临时诊断：仅解析失败时记录有限长度的模型响应预览，定位后移除此字段.
+        diagnostic_fields = {}
+        if stage == "parse" and isinstance(result, str):
+            diagnostic_fields["model_response_preview"] = result[:1200]
         logger.warning(
             "tag mapping suggestion failed",
             stage=stage,
             mapping_type=req.type,
             error_type=type(exc).__name__,
             error=str(exc)[:240],
+            **diagnostic_fields,
         )
         raise HTTPException(502, f"LLM 建议生成失败：{exc}") from exc
     return {"suggestions": suggestions}
