@@ -195,11 +195,11 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         "禁止使用 JSON、结果、翻译结果、data 等包装键；禁止输出数组、代码围栏或任何解释文字。"
     )
     prompt = (
-        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。\\n"
+        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。\n"
         "输出规则：只输出一个 JSON 对象；每个键必须逐字复制输入中的原文；"
-        "每个值是该原文对应的简体中文译名；不要省略原文键，不要翻译或改写键名。\\n"
-        f"输入原文：{originals_json}\\n"
-        f"输出结构示例：{example_json}\\n"
+        "每个值是该原文对应的简体中文译名；不要省略原文键，不要翻译或改写键名。\n"
+        f"输入原文：{originals_json}\n"
+        f"输出结构示例：{example_json}\n"
         "示例中的键名必须替换为本次输入中的真实原文，不得照抄示例占位内容。"
     )
     scheduler = runtime.llm_scheduler
@@ -236,11 +236,11 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
             # 仅在模型输出无法解析或无法关联原文时重试一次，不放宽映射匹配规则。
             stage = "retry_request"
             correction_prompt = (
-                f"上一次输出未通过校验：{parse_error}。请重新翻译并严格修正输出格式。\\n"
-                f"本次{subject}原文：{originals_json}\\n"
+                f"上一次输出未通过校验：{parse_error}。请重新翻译并严格修正输出格式。\n"
+                f"本次{subject}原文：{originals_json}\n"
                 "只输出一个合法 JSON 对象。每个键必须逐字复制本次输入中的某个原文，"
                 "每个值是对应的简体中文译名。禁止输出 JSON、结果等包装键，"
-                "禁止数组、代码围栏、解释文字或其他额外内容。\\n"
+                "禁止数组、代码围栏、解释文字或其他额外内容。\n"
                 f"正确结构示例：{example_json}"
             )
             retry_result = await run_model_text_request(
