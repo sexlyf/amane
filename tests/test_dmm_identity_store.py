@@ -1,0 +1,53 @@
+from pathlib import Path
+
+from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
+
+
+def test_actor_merge_quarantines_same_name_even_when_id_matches(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store.save("actors", "演员甲", ["12345"])
+
+    result = store.import_rows("actors", [("演员甲", "12345"), ("演员乙", "67890")], "merge")
+
+    assert result["added"] == ["演员乙"]
+    assert len(result["conflicts"]) == 1
+    assert store.list_entries("actors")["items"] == [{"name": "演员乙", "id": "67890"}]
+    conflict = store.list_conflicts("actors")[0]
+    assert conflict["old"] == {"name": "演员甲", "id": "12345"}
+    assert conflict["new"] == {"name": "演员甲", "id": "12345"}
+
+
+def test_actor_duplicate_name_with_different_ids_is_a_conflict(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+
+    result = store.import_rows("actors", [("演员甲", "12345"), ("演员甲", "67890")], "replace")
+
+    assert len(result["conflicts"]) == 1
+    assert store.list_entries("actors")["total"] == 0
+
+
+def test_tag_mapping_keeps_multiple_ids_and_duplicate_name_conflicts(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store.save("tags", "制服", ["4025", "5005"])
+
+    assert store.list_entries("tags")["items"] == [{"name": "制服", "ids": ["4025", "5005"]}]
+
+    result = store.import_rows("tags", [("制服", ["4025", "5005"])], "merge")
+
+    assert len(result["conflicts"]) == 1
+    assert store.list_entries("tags")["total"] == 0
+
+
+def test_replace_ignores_existing_names_but_checks_duplicates_in_file(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store.save("tags", "旧 TAG", ["100"])
+
+    result = store.import_rows(
+        "tags",
+        [("新 TAG", ["200"]), ("重复 TAG", ["300"]), ("重复 TAG", ["400"])],
+        "replace",
+    )
+
+    assert result["added"] == ["新 TAG"]
+    assert store.list_entries("tags")["items"] == [{"name": "新 TAG", "ids": ["200"]}]
+    assert len(store.list_conflicts("tags")) == 1
