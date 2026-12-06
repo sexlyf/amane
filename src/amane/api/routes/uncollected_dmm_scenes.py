@@ -144,19 +144,22 @@ async def _fetch_dmm_pages(
     while True:
         site_config = runtime.config.hot.scraping.site_config.get("dmm")
         cookies = {"age_check_done": "1", **(site_config.cookie if site_config is not None else {})}
-        response = await runtime.web_client.request(
-            "POST",
-            _DMM_GRAPHQL_URL,
-            json=_graphql_query(offset, actress_id, genre_ids),
-            headers={
-                "Content-Type": "application/json",
-                "Origin": "https://video.dmm.co.jp",
-                "Referer": "https://video.dmm.co.jp/av/list/",
-                "Accept-Language": "ja-JP,ja;q=0.9",
-            },
-            cookies=cookies,
-            source="dmm",
-        )
+        try:
+            response = await runtime.web_client.request(
+                "POST",
+                _DMM_GRAPHQL_URL,
+                json=_graphql_query(offset, actress_id, genre_ids),
+                headers={
+                    "Content-Type": "application/json",
+                    "Origin": "https://video.dmm.co.jp",
+                    "Referer": "https://video.dmm.co.jp/av/list/",
+                    "Accept-Language": "ja-JP,ja;q=0.9",
+                },
+                cookies=cookies,
+                source="dmm",
+            )
+        except Exception as exc:
+            raise HTTPException(502, detail=f"DMM GraphQL 请求失败：{exc}") from exc
         try:
             payload = response.json()
         except Exception as exc:
@@ -207,6 +210,8 @@ async def _fetch_dmm_pages(
             )
 
         has_next = page_info.get("hasNext")
+        if has_next is True and not contents:
+            raise HTTPException(502, detail="DMM 分页标记存在下一页，但当前页没有作品")
         if has_next is False:
             break
         if has_next is not True:
