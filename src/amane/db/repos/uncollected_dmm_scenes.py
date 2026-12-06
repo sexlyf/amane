@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import func, or_
+from sqlmodel import col, select
+
+from ..models import Metadata, UncollectedDmmScene
+from .base import RepositoryMixinBase, acquire_write_lock
+
+
+def _matches_performer(item: UncollectedDmmScene, name: str) -> bool:
+    needle = name.strip().casefold()
+    if not needle:
+        return True
+    return any(isinstance(value, str) and value.strip().casefold() == needle for value in item.performers or [])
+
+
+class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
+    async def list_uncollected_dmm_scenes(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        query: str = "",
+        performer: str = "",
+    ) -> tuple[list[UncollectedDmmScene], int]:
+        conditions = []
+        if query.strip():
+            pattern = f"%{query.strip()}%"
+            conditions.append(col(UncollectedDmmScene.number).ilike(pattern))
+        async with self._session() as session:
+            stmt = select(UncollectedDmmScene)
+            if conditions:
+                stmt = stmt.where(*conditions)
+            stmt = stmt.order_by(
+                col(UncollectedDmmScene.delivery_date).desc(),
+                col(UncollectedDmmScene.created_at).desc(),
+                col(UncollectedDmmScene.id).asc(),
+            )
+            if performer.strip():
+                candidates = list((await session.exec(stmt)).all())
+                matched = [item for item in candidates if _matches_performer(item, performer)]
+                return matched[offset : offset + limit], len(matched)
+            count_stmt = select(func.count()).select_from(UncollectedDmmScene)
+            if conditions:
+                count_stmt = count_stmt.where(*conditions)
+            total = int((await session.exec(count_stmt)).one())
+            items = list((await session.exec(stmt.offset(offset).limit(limit))).all())
+            return items, total
+
+    async def list_uncollected_dmm_facets(self) -> list[str]:
+        async with self._session() as session:
+            rows = (await session.exec(select(UncollectedDmmScene.performers))).all()
+        names: dict[str, str] = {}
+        for performers in rows:
+            for name in performers or []:
+                if isinstance(name, str) and name.strip():
+                    names.setdefault(name.casefold(), name.strip())
+        return sorted(names.values(), key=str.casefold)
+
+    async def list_uncollected_dmm_numbers(self) -> set[str]:
+        async with self._session() as session:
+            rows = (await session.exec(select(UncollectedDmmScene.number))).all()
+        return {str(value).upper() for value in rows if value}
+
+    async def add_uncollected_dmm_scenes(
+        self,
+        scenes: list[dict[str, Any]],
+        *,
+        full_update: bool = False,
+    ) -> tuple[int, int, int, int, list[str]]:
+        normalized: dict[str, dict[str, Any]] = {}
+        for scene in scenes:
+            number = str(scene.get("number") or "").strip().upper()
+            if number:
+                normalized.setdefault(number, {**scene, "number": number})
+        if not normalized:
+            return 0, 0, 0, 0, []
+
+        numbers = list(normalized)
+        async with self._session() as session:
+            await acquire_write_lock(session)
+            collected_rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(func.upper(col(Metadata.number)).in_(numbers))
+            )
+            collected = {str(value) for value in collected_rows.all() if value}
+            existing_rows = await session.exec(
+                select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(numbers))
+            )
+            existing = {item.number.upper(): item for item in existing_rows.all()}
+
+            added = updated = already_listed = already_collected = 0
+            replaced_paths: list[str] = []
+            for number, scene in normalized.items():
+                if number in collected:
+                    already_collected += 1
+                    continue
+                current = existing.get(number)
+                if current is not None:
+                    if not full_update:
+                        already_listed += 1
+                        continue
+                    incoming_path = scene.get("poster_path")
+                    if current.poster_path and current.poster_path != incoming_path:
+                        replaced_paths.append(current.poster_path)
+                    current.delivery_date = str(scene.get("delivery_date") or "")
+                    current.performers = list(scene.get("performers") or [])
+                    current.poster_path = incoming_path
+                    current.updated_at = datetime.now(UTC)
+                    session.add(current)
+                    updated += 1
+                else:
+                    session.add(
+                        UncollectedDmmScene(
+                            number=number,
+                            delivery_date=str(scene.get("delivery_date") or ""),
+                            performers=list(scene.get("performers") or []),
+                            poster_path=scene.get("poster_path"),
+                        )
+                    )
+                    added += 1
+            await session.commit()
+            return added, updated, already_listed, already_collected, replaced_paths
+
+    async def delete_uncollected_dmm_scene(self, number: str) -> tuple[bool, str | None]:
+        normalized = number.strip().upper()
+        async with self._session() as session:
+            item = (
+                await session.exec(
+                    select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)) == normalized)
+                )
+            ).first()
+            if item is None:
+                return False, None
+            poster_path = item.poster_path
+            await session.delete(item)
+            await session.commit()
+            return True, poster_path
+
+    async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
+        async with self._session() as session:
+            await acquire_write_lock(session)
+            collected_numbers = select(func.upper(col(Metadata.number))).where(col(Metadata.number).is_not(None))
+            result = await session.exec(
+                select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(collected_numbers))
+            )
+            items = list(result.all())
+            paths = [item.poster_path for item in items if item.poster_path]
+            for item in items:
+                await session.delete(item)
+            await session.commit()
+            return len(items), paths
