@@ -422,10 +422,18 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
                   />
                   <TextInput
                     label="TAG"
-                    placeholder={config.kind === "japanese-censored" ? "逗号表示 OR 空格表示 AND" : "输入 TAG"}
+                    placeholder={
+                      config.kind === "japanese-censored"
+                        ? "逗号表示 OR 空格表示 AND"
+                        : "输入 TAG"
+                    }
                     value={tag}
                     onChange={(event) => setTag(event.currentTarget.value)}
-                    style={config.kind === "japanese-censored" ? { flex: "1 1 260px" } : undefined}
+                    style={
+                      config.kind === "japanese-censored"
+                        ? { flex: "1 1 260px" }
+                        : undefined
+                    }
                   />
                 </>
               ) : (
