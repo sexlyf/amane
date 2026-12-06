@@ -467,7 +467,6 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
             </Group>
           )}
         </Stack>
-      </Stack>
     </Stack>
   );
 }
