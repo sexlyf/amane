@@ -25,11 +25,14 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         limit: int,
         query: str = "",
         performer: str = "",
+        number_prefix: str = "",
     ) -> tuple[list[UncollectedDmmScene], int]:
         conditions = []
         if query.strip():
             pattern = f"%{query.strip()}%"
             conditions.append(col(UncollectedDmmScene.number).ilike(pattern))
+        if number_prefix.strip():
+            conditions.append(col(UncollectedDmmScene.number).ilike(number_prefix.strip().upper() + "-%"))
         async with self._session() as session:
             stmt = select(UncollectedDmmScene)
             if conditions:
@@ -50,15 +53,21 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
             items = list((await session.exec(stmt.offset(offset).limit(limit))).all())
             return items, total
 
-    async def list_uncollected_dmm_facets(self) -> list[str]:
+    async def list_uncollected_dmm_facets(self) -> tuple[list[str], list[str]]:
         async with self._session() as session:
             rows = (await session.exec(select(UncollectedDmmScene.performers))).all()
+            numbers = (await session.exec(select(UncollectedDmmScene.number))).all()
         names: dict[str, str] = {}
+        prefixes: dict[str, str] = {}
         for performers in rows:
             for name in performers or []:
                 if isinstance(name, str) and name.strip():
                     names.setdefault(name.casefold(), name.strip())
-        return sorted(names.values(), key=str.casefold)
+        for number in numbers:
+            if isinstance(number, str) and "-" in number:
+                prefix = number.rsplit("-", 1)[0]
+                prefixes.setdefault(prefix.casefold(), prefix)
+        return sorted(names.values(), key=str.casefold), sorted(prefixes.values(), key=str.casefold)
 
     async def list_uncollected_dmm_numbers(self) -> set[str]:
         async with self._session() as session:
