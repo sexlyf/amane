@@ -8,7 +8,7 @@ import pytest_asyncio
 from PIL import Image
 
 from amane.db.models import MediaFileStatus, Metadata
-from amane.enums import ActorGender
+from amane.enums import ActorGender, Language, MetadataField
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -256,6 +256,59 @@ class TestMetadataHttp:
         bad = await client.post(f"metadata/{meta.id}/merge", json={"selections": {"title": "nonexistent"}})
         assert bad.status_code == 422
         assert "nonexistent" in bad.json()["detail"]
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_merge_translation_uses_shared_llm_client_and_scheduler(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import importlib
+
+        translator_module = importlib.import_module("amane.llm.translator")
+        runtime = app.state.runtime
+        hot = runtime.config.hot
+        hot.llm.enabled = True
+        hot.llm.api_key = "test-key"
+        hot.llm.model = "test-model"
+        hot.llm.translate_japanese_title = True
+        hot.scraping.field_language[MetadataField.TITLE] = Language.ZH_CN
+
+        expected_client = runtime.llm_http_client
+        expected_scheduler = runtime.llm_scheduler
+        model_sentinel = object()
+        requests: list[tuple[object, list[object]]] = []
+
+        def build_model(*args, **kwargs):
+            assert kwargs["http_client"] is expected_client
+            return model_sentinel
+
+        async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+            assert model is model_sentinel
+            assert scheduler is expected_scheduler
+            assert timeout is None
+            requests.append((model, messages))
+            return "中文标题"
+
+        monkeypatch.setattr(translator_module, "build_model", build_model)
+        monkeypatch.setattr(translator_module, "run_model_text_request", run_model_text_request)
+
+        meta = await repo.upsert_metadata(
+            number="LLM-MERGE-001",
+            title="旧标题",
+            original_title="旧标题",
+            field_sources={"title": "source-a"},
+            raw={"source-a": {"title": "Original English Title"}},
+        )
+        assert meta.id is not None
+
+        response = await client.post(
+            f"metadata/{meta.id}/merge",
+            json={"selections": {"title": "source-a"}},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["title"] == "中文标题"
+        assert response.json()["original_title"] == "Original English Title"
+        assert len(requests) == 1
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_crop_poster_http(self, client: AsyncClient, repo: Repository, app: FastAPI):
