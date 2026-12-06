@@ -576,41 +576,54 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         allowDeselect={false}
       />
       <Group gap={6} grow wrap="nowrap">
-        {mode === "japanese-streaming" ? (
-          <Select
-            size="xs"
-            placeholder="刮削源"
-            aria-label="刮削源"
-            data={STREAMING_BUILD_SOURCES}
-            value={source}
-            onChange={setSource}
-            searchable
-            clearable
-          />
-        ) : mode === "western" ? (
+        {mode === "japanese-censored" ? (
           <TextInput
             size="xs"
-            placeholder="制作商"
-            aria-label="制作商"
-            value={numberQuery}
-            onChange={(event) => setNumberQuery(event.currentTarget.value)}
+            placeholder="逗号表示 OR 空格表示 AND"
+            aria-label="TAG"
+            value={tag}
+            onChange={(event) => setTag(event.currentTarget.value)}
+            style={{ flex: 1 }}
           />
         ) : (
-          <TextInput
-            size="xs"
-            placeholder="番号"
-            aria-label="番号"
-            value={numberQuery}
-            onChange={(event) => setNumberQuery(event.currentTarget.value)}
-          />
+          <>
+            {mode === "japanese-streaming" ? (
+              <Select
+                size="xs"
+                placeholder="刮削源"
+                aria-label="刮削源"
+                data={STREAMING_BUILD_SOURCES}
+                value={source}
+                onChange={setSource}
+                searchable
+                clearable
+              />
+            ) : mode === "western" ? (
+              <TextInput
+                size="xs"
+                placeholder="制作商"
+                aria-label="制作商"
+                value={numberQuery}
+                onChange={(event) => setNumberQuery(event.currentTarget.value)}
+              />
+            ) : (
+              <TextInput
+                size="xs"
+                placeholder="番号"
+                aria-label="番号"
+                value={numberQuery}
+                onChange={(event) => setNumberQuery(event.currentTarget.value)}
+              />
+            )}
+            <TextInput
+              size="xs"
+              placeholder="TAG"
+              aria-label="TAG"
+              value={tag}
+              onChange={(event) => setTag(event.currentTarget.value)}
+            />
+          </>
         )}
-        <TextInput
-          size="xs"
-          placeholder="TAG"
-          aria-label="TAG"
-          value={tag}
-          onChange={(event) => setTag(event.currentTarget.value)}
-        />
       </Group>
       <Group justify="space-between" wrap="nowrap">
         <Button
