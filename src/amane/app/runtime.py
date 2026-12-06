@@ -132,7 +132,6 @@ def build_network_stack(
         default_rate=hot.network.default_rate_limit,
     )
     web_client = WebClient(
-        proxy=hot.network.proxy,
         proxy_overrides=site_proxy_overrides(hot.scraping.site_config, site_urls),
         source_proxies={
             str(site): cfg.proxy if cfg.use_proxy else None
@@ -598,7 +597,7 @@ def build_handlers(
     llm_http_client: httpx.AsyncClient | None = None,
 ) -> dict[TaskType, TaskHandler[Any, Any]]:
     # 未启用/缺密钥时 translator 为 None, ScrapeHandler 跳过翻译.
-    # 经 _rebuild() 热重载; 代理沿用 network.proxy.
+    # 经 _rebuild() 热重载; HTTP 客户端由 AppRuntime 统一持有.
     # 译文缓存与并发合并状态是会话级, 热重载时复用同一实例.
     translator = build_translator(
         enabled=hot.llm.enabled,
@@ -606,7 +605,6 @@ def build_handlers(
         api_key=hot.llm.api_key,
         base_url=hot.llm.base_url,
         model=hot.llm.model,
-        rate_limit=hot.llm.rate_limit,
         proxy=hot.network.proxy,
         system_prompt=hot.llm.system_prompt,
         field_prompts=hot.llm.field_prompts,
