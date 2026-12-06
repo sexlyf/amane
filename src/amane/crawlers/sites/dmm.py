@@ -137,7 +137,9 @@ class DmmCrawler(Crawler):
     def __init__(self, client, config=None, *, mapping_path: Path | None = None):
         super().__init__(client=client, config=config)
         self._text_mappings = DmmTextMappingStore(mapping_path.parent.parent) if mapping_path is not None else None
-        self._uncollected_mappings = DmmUncollectedMappingStore(mapping_path.parent.parent) if mapping_path is not None else None
+        self._uncollected_mappings = (
+            DmmUncollectedMappingStore(mapping_path.parent.parent) if mapping_path is not None else None
+        )
 
     @classmethod
     def profile(cls) -> CrawlerProfile:
