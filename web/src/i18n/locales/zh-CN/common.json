@@ -58,7 +58,8 @@
       "manage": "管理",
       "ops": "运行"
     },
-    "strmSyncTasks": "STRM同步任务"
+    "strmSyncTasks": "STRM同步任务",
+    "chineseMappings": "中文映射"
   },
   "defaults": {
     "set": "设为默认",
