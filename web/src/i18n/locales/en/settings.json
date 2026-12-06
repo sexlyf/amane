@@ -991,6 +991,16 @@
         "label": "Max requests per second",
         "description": "See the provider's docs; too high may trigger rate limiting"
       },
+      "history_ttl_s": {
+        "label": "Session history memory duration (s)",
+        "description": "In-memory lifetime of session history; reloaded from disk on demand after eviction"
+      },
+      "history_max_sessions": {
+        "label": "Session History Capacity",
+        "description": "Max sessions kept in the history hot cache (LRU)"
+      }
+    },
+    "saved_queries": {
       "sql_timeout_ms": {
         "label": "Query timeout (ms)",
         "description": "Default timeout for queries that run without approval; queries that exceed it need user approval"
@@ -1002,14 +1012,6 @@
       "result_cache_max_entries": {
         "label": "Result Cache Capacity",
         "description": "Max in-memory result entries (LRU)"
-      },
-      "history_ttl_s": {
-        "label": "Session history memory duration (s)",
-        "description": "In-memory lifetime of session history; reloaded from disk on demand after eviction"
-      },
-      "history_max_sessions": {
-        "label": "Session History Capacity",
-        "description": "Max sessions kept in the history hot cache (LRU)"
       }
     },
     "r18": {
