@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import re
 from typing import Any
 
 from sqlalchemy import func
@@ -8,6 +9,27 @@ from sqlmodel import col, select
 
 from ..models import Metadata, UncollectedDmmScene
 from .base import RepositoryMixinBase, acquire_write_lock
+
+
+def _normalize_dmm_number(value: str) -> str:
+    normalized = value.strip().upper()
+    match = re.fullmatch(r"([0-9]*[A-Z]+)-(\d+)", normalized)
+    if match is None:
+        return normalized
+    prefix, digits = match.groups()
+    return f"{prefix}-{digits.zfill(3)}"
+
+
+def _dmm_number_variants(numbers: list[str]) -> set[str]:
+    variants: set[str] = set()
+    for number in numbers:
+        normalized = _normalize_dmm_number(number)
+        variants.add(normalized)
+        match = re.fullmatch(r"([0-9]*[A-Z]+)-(\d+)", normalized)
+        if match is not None:
+            prefix, digits = match.groups()
+            variants.add(f"{prefix}-{int(digits)}")
+    return variants
 
 
 def _matches_performer(item: UncollectedDmmScene, name: str) -> bool:
@@ -75,14 +97,15 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         return {str(value).upper() for value in rows if value}
 
     async def list_collected_dmm_numbers(self, numbers: list[str]) -> set[str]:
-        normalized = list(dict.fromkeys(value.strip().upper() for value in numbers if value.strip()))
+        normalized = list(dict.fromkeys(_normalize_dmm_number(value) for value in numbers if value.strip()))
         if not normalized:
             return set()
+        variants = _dmm_number_variants(normalized)
         async with self._session() as session:
             rows = await session.exec(
-                select(func.upper(col(Metadata.number))).where(func.upper(col(Metadata.number)).in_(normalized))
+                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
             )
-            return {str(value) for value in rows.all() if value}
+            return {_normalize_dmm_number(str(value)) for value in rows.all() if value}
 
     async def add_uncollected_dmm_scenes(
         self,
@@ -101,10 +124,11 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         numbers = list(normalized)
         async with self._session() as session:
             await acquire_write_lock(session)
+            variants = _dmm_number_variants(numbers)
             collected_rows = await session.exec(
-                select(func.upper(col(Metadata.number))).where(func.upper(col(Metadata.number)).in_(numbers))
+                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
             )
-            collected = {str(value) for value in collected_rows.all() if value}
+            collected = {_normalize_dmm_number(str(value)) for value in collected_rows.all() if value}
             existing_rows = await session.exec(
                 select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(numbers))
             )
@@ -166,11 +190,13 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
             await acquire_write_lock(session)
-            collected_numbers = select(func.upper(col(Metadata.number))).where(col(Metadata.number).is_not(None))
-            result = await session.exec(
-                select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(collected_numbers))
+            candidates = list((await session.exec(select(UncollectedDmmScene))).all())
+            variants = _dmm_number_variants([item.number for item in candidates])
+            metadata_rows = await session.exec(
+                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
             )
-            items = list(result.all())
+            collected = {_normalize_dmm_number(str(value)) for value in metadata_rows.all() if value}
+            items = [item for item in candidates if _normalize_dmm_number(item.number) in collected]
             paths = [item.poster_path for item in items if item.poster_path]
             for item in items:
                 await session.delete(item)
