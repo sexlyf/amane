@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from ...enums import ActorGender
 from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
 from ..deps import RepoDep, RuntimeDep
 
@@ -30,11 +31,17 @@ class DmmTagMappingRequest(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=30)
 
 
+class DmmPerformerResponse(BaseModel):
+    name: str
+    gender: Literal["female", "transgender_female", "male", "unknown"]
+    actor_id: int | None = None
+
+
 class DmmSceneResponse(BaseModel):
     id: int
     number: str
     delivery_date: str
-    performers: list[str]
+    performers: list[DmmPerformerResponse]
     poster_url: str | None
     created_at: str
 
@@ -323,13 +330,31 @@ async def list_dmm_uncollected_scenes(
         query=query,
         performer=performer,
     )
+    names = list(dict.fromkeys(name for item in items for name in item.performers or []))
+    local_actor_by_name = await repo.get_actor_profiles_by_names_or_aliases(names) if names else {}
     return DmmSceneListResponse(
         items=[
             DmmSceneResponse(
                 id=item.id or 0,
                 number=item.number,
                 delivery_date=item.delivery_date,
-                performers=list(item.performers or []),
+                performers=[
+                    DmmPerformerResponse(
+                        name=name,
+                        gender=(
+                            profile[1].value
+                            if (profile := local_actor_by_name.get(name)) is not None
+                            and profile[1] in {
+                                ActorGender.FEMALE,
+                                ActorGender.TRANSGENDER_FEMALE,
+                                ActorGender.MALE,
+                            }
+                            else "unknown"
+                        ),
+                        actor_id=profile[0] if profile is not None else None,
+                    )
+                    for name in (item.performers or [])
+                ],
                 poster_url=(
                     "/api/uncollected-dmm-scenes/images/" + Path(item.poster_path).name
                     if item.poster_path
