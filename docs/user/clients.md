@@ -151,4 +151,4 @@ Web 界面与 Android 客户端都通过 HTTP 访问服务, 任何能访问服�
 - **转发 WebSocket.** 实时任务进度与日志经由 `/api/ws`, 代理需转发 `Upgrade` 与 `Connection` 请求头.
 - **保留鉴权.** 登录 Cookie 只发往 `/api` 路径, 且仅限同一站点使用; 代理不需要额外配置 Cookie.
 
-API 的调用方 (脚本、外部智能体) 使用 `Authorization: Bearer <Token>` 请求头访问, 不依赖 Cookie. 接口文档位于 `/api/docs`, 同样需要登录后访问.
+API 的调用方 (脚本、外部客户端) 使用 `Authorization: Bearer <Token>` 请求头访问, 不依赖 Cookie. 接口文档位于 `/api/docs`, 同样需要登录后访问.
