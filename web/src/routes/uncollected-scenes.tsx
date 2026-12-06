@@ -15,6 +15,7 @@ import {
   TextInput,
   Title,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
 import { IconFilter, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -472,16 +473,66 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
 }
 
 function UncollectedScenesPage() {
+  const [activeModule, setActiveModule] = useState<ModuleKind>("japanese-censored");
+
+  const descriptions: Record<ModuleKind, string> = {
+    "japanese-censored": "日本有码作品",
+    "japanese-dvd": "日本无码 DVD 作品",
+    "japanese-streaming": "日本无码流媒体作品",
+    western: "欧美作品",
+  };
+
   return (
-    <Stack gap="lg">
+    <Stack gap="md">
       <Box>
         <Title order={2}>未收录影片管理</Title>
         <Text size="sm" c="dimmed" mt={4}>
-          四个模块分别管理未收录作品。当前为前端交互原型，展示数据仅用于界面预览。
+          选择作品类别，分别管理对应来源的未收录作品。
         </Text>
       </Box>
+
+      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
+        {modules.map((config) => {
+          const active = activeModule === config.kind;
+          return (
+            <UnstyledButton
+              key={config.kind}
+              onClick={() => setActiveModule(config.kind)}
+              aria-pressed={active}
+              style={{ width: "100%", borderRadius: "var(--mantine-radius-md)" }}
+            >
+              <Card
+                withBorder
+                radius="md"
+                padding="md"
+                h="100%"
+                style={{
+                  borderColor: active ? "var(--mantine-primary-color-filled)" : undefined,
+                  background: active ? "var(--mantine-primary-color-light)" : undefined,
+                  boxShadow: active ? "inset 0 0 0 1px var(--mantine-primary-color-filled)" : undefined,
+                  transition: "border-color 120ms ease, background-color 120ms ease",
+                }}
+              >
+                <Stack gap={5}>
+                  <Group justify="space-between" align="center" wrap="nowrap">
+                    <Text fw={700} size="sm">{config.title}</Text>
+                    {active && <Badge color="blue" variant="filled">当前模块</Badge>}
+                  </Group>
+                  <Text size="xs" c="dimmed">{descriptions[config.kind]}</Text>
+                </Stack>
+              </Card>
+            </UnstyledButton>
+          );
+        })}
+      </SimpleGrid>
+
       {modules.map((config) => (
-        <UncollectedModule key={config.kind} config={config} />
+        <Box
+          key={config.kind}
+          style={{ display: activeModule === config.kind ? undefined : "none" }}
+        >
+          <UncollectedModule config={config} />
+        </Box>
       ))}
     </Stack>
   );
