@@ -35,7 +35,7 @@ from ..handlers import (
     UpscaleHandler,
 )
 from ..library import InventoryStore
-from ..llm import TranslationCache, TranslationCoalescer, build_translator
+from ..llm import LLMRequestScheduler, TranslationCache, TranslationCoalescer, build_translator
 from ..mappings.actor_store import ActorMappingStore
 from ..mappings.dmm_text_store import DmmTextMappingStore
 from ..mappings.store import NumberMappingStore
@@ -239,6 +239,7 @@ class AppRuntime:
     image_token: str | None = None
     translation_cache: TranslationCache | None = None
     translation_coalescer: TranslationCoalescer | None = None
+    llm_scheduler: LLMRequestScheduler | None = None
     r18_db: R18Database | None = None
     agent_service: AgentService | None = None
     plugin_manager: PluginManager | None = None
@@ -345,6 +346,10 @@ class AppRuntime:
             self.repo.set_media_hook(self.semantic)
             self._bind_semantic_bridge()
 
+        # LLM 配置热更新只调整共享调度器的全局限速, 不替换队列与在途请求.
+        if self.llm_scheduler is not None:
+            self.llm_scheduler.set_rate_limit(hot.llm.rate_limit)
+
         # 使用新处理器与并发数重建 worker
         self.worker = AsyncWorker(
             repo=self.repo,
@@ -363,6 +368,7 @@ class AppRuntime:
                 inventory_store=self.inventory_store,
                 semantic=self.semantic,
                 tag_mappings=self.tag_mappings,
+                llm_scheduler=self.llm_scheduler,
             ),
             concurrency=hot.worker.concurrency,
             poll_interval=hot.worker.poll_interval,
@@ -571,6 +577,7 @@ def build_handlers(
     library_locks: LibraryTaskLocks | None = None,
     inventory_store: InventoryStore | None = None,
     tag_mappings: TagMappingStore | None = None,
+    llm_scheduler: LLMRequestScheduler | None = None,
 ) -> dict[TaskType, TaskHandler[Any, Any]]:
     # 未启用/缺密钥时 translator 为 None, ScrapeHandler 跳过翻译.
     # 经 _rebuild() 热重载; 代理沿用 network.proxy.
@@ -587,6 +594,7 @@ def build_handlers(
         field_prompts=hot.llm.field_prompts,
         cache=translation_cache,
         coalescer=translation_coalescer,
+        scheduler=llm_scheduler,
     )
     factory.set_actor_translator(translator)
 
