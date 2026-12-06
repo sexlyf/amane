@@ -253,15 +253,16 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     if scheduler is None or http_client is None:
         raise HTTPException(503, "LLM 请求服务尚未启动")
 
-    model = build_model(
-        llm.api_type,
-        base_url=llm.base_url,
-        api_key=llm.api_key,
-        model=llm.model,
-        http_client=http_client,
-    )
     stage = "request"
     try:
+        model = build_model(
+            llm.api_type,
+            base_url=llm.base_url,
+            api_key=llm.api_key,
+            model=llm.model,
+            http_client=http_client,
+        )
+
         async def request():
             async with asyncio.timeout(45):
                 return await model_request(
