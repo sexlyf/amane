@@ -260,13 +260,15 @@ async def test_scrape_digital_persists_only_official_actor_ids(tmp_path) -> None
     mapping_dir = tmp_path / "mappings"
     mapping_dir.mkdir()
     mapping_path = mapping_dir / "dmm_text_map.json"
-    mapping_path.write_text("{}\\n", encoding="utf-8")
+    mapping_path.write_text("{}\n", encoding="utf-8")
 
     class Client:
         async def post_json(self, url: str, **kwargs: object) -> dict:
             assert url == "https://api.video.dmm.co.jp/graphql"
-            payload = kwargs["json"]
-            assert "actresses { id name }" in payload["query"]
+            payload = kwargs.get("json")
+            assert isinstance(payload, dict)
+            query = payload.get("query")
+            assert isinstance(query, str) and "actresses { id name }" in query
             return {
                 "data": {
                     "ppvContent": {
