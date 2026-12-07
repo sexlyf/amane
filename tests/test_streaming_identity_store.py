@@ -20,6 +20,16 @@ def test_streaming_sources_share_one_actor_and_tag_namespace(tmp_path):
     assert pondo.file == pacopacomama.file == tenmusume.file
 
 
+def test_streaming_actor_mapping_updates_are_incremental_and_idempotent(tmp_path):
+    store = StreamingIdentityMappingStore(tmp_path)
+
+    store.remember_actors([{"name": "Actor A", "id": "8130"}])
+    store.remember_actors([{"name": "Actor A", "id": "8130"}])
+
+    assert store.get_actor_ids("Actor A") == ["8130"]
+    assert store.list_conflicts("actors") == []
+
+
 def test_streaming_actor_id_conflict_is_not_overwritten(tmp_path):
     store = StreamingIdentityMappingStore(tmp_path)
 
