@@ -151,13 +151,7 @@ export function StreamingUncollectedModule() {
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
-    queryKey: [
-      "uncollected-streaming-scenes",
-      page,
-      sourceFilter,
-      performerFilter,
-      searchFilters,
-    ],
+    queryKey: ["uncollected-streaming-scenes", page, sourceFilter, performerFilter, searchFilters],
     enabled: true,
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
@@ -369,10 +363,12 @@ export function StreamingUncollectedModule() {
               label="实际来源筛选"
               placeholder="全部来源"
               clearable
-              data={["10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"].map((value) => ({
-                value,
-                label: SOURCE_LABELS[value as StreamingScene["source"]],
-              }))}
+              data={["10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"].map(
+                (value) => ({
+                  value,
+                  label: SOURCE_LABELS[value as StreamingScene["source"]],
+                }),
+              )}
               value={sourceFilter}
               onChange={(value) => {
                 setSourceFilter(value);
