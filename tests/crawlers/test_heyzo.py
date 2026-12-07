@@ -10,7 +10,7 @@ from amane.enums import SiteName
 _HTML = """
 <html>
 <head>
-  <meta property="og:image" content="https://www.heyzo.com/contents/3000/1206/images/player_thumbnail.jpg">
+  <meta property="og:image" content="https://cdn.example.invalid/wrong-cover.jpg">
 </head>
 <body>
   <div class="Movie_movieInfo__P1QoM">
