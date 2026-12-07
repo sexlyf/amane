@@ -205,13 +205,15 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         offset: int,
         limit: int,
         query: str | None = None,
-        performer: list[str] | None = None,
-        studio: list[str] | None = None,
+        performer: str | list[str] | None = None,
+        studio: str | list[str] | None = None,
         performer_name: str | None = None,
         studio_name: str | None = None,
     ) -> tuple[list[UncollectedScene], int]:
-        performers = [name.strip() for name in (performer or []) if name.strip()]
-        studios = [name.strip().casefold() for name in (studio or []) if name.strip()]
+        raw_performers = [performer] if isinstance(performer, str) else performer or []
+        raw_studios = [studio] if isinstance(studio, str) else studio or []
+        performers = [name.strip() for name in raw_performers if name.strip()]
+        studios = [name.strip().casefold() for name in raw_studios if name.strip()]
         conditions = []
         if query:
             pattern = f"%{query.strip()}%"
