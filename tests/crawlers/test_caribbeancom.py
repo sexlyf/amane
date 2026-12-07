@@ -33,7 +33,7 @@ def test_detail_parses_metadata_and_all_public_gallery_links() -> None:
     <li><span class="spec-title">シリーズ</span><span class="spec-content"><a>Series A</a></span></li>
     <li><span class="spec-title">タグ</span><span class="spec-content"><a class="spec-item">Tag A</a></span></li></ul>
     {gallery_html}<a class="gallery-item" data-is_sample="0" href="javascript:void(0);"></a>"""
-    data, gallery, _identities = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
+    data, gallery, _ = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
     assert data["title"] == "Sample title"
     assert data["plot"] == "Sample plot"
     assert data["actors"] == ["Actress A"]
@@ -55,7 +55,7 @@ def test_detail_preserves_plot_line_breaks_and_paragraphs() -> None:
         Fourth paragraph
     </p>
     """
-    data, _, _identities = _detail(
+    data, _, _ = _detail(
         html,
         "https://www.caribbeancom.com/moviepages/072926-001/index.html",
     )
@@ -69,7 +69,7 @@ def test_detail_keeps_multiple_actor_links_separate_with_whitespace_between_them
 		
     <a class="spec__tag" href="/search/actor-b"><span>真白</span>愛梨</a>
     </span></li></ul>"""
-    data, _, _identities = _detail(html, "https://www.caribbeancom.com/moviepages/081118-725/index.html")
+    data, _, _ = _detail(html, "https://www.caribbeancom.com/moviepages/081118-725/index.html")
     assert data["actors"] == ["朝桐光", "真白愛梨"]
 
 
