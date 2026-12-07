@@ -407,6 +407,54 @@ class TestScrapeHandler:
         assert captured["scrape_route"] == "uncensored_streaming"
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_streaming_scrape_incrementally_remembers_actor_ids(
+        self, repo: Repository, resource_store, tmp_path: Path, monkeypatch
+    ):
+        """正式流媒体刮削成功后，将来源 Actor/ActorID 写入共用映射文件。"""
+        from types import SimpleNamespace
+
+        from amane.handlers import scrape as scrape_module
+        from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
+
+        async def fake_materialize_images(*args, **kwargs):
+            return SimpleNamespace(poster_urls=[], cover_urls=[], trailer_urls=[])
+
+        monkeypatch.setattr(scrape_module, "materialize_images", fake_materialize_images)
+
+        class StreamingCrawler:
+            name = SiteName.PONDO
+
+            async def fetch(self, query, options=None) -> MediaMetadata:
+                return MediaMetadata(
+                    number=query.number,
+                    title="Streaming Title",
+                    actors=["碧しの"],
+                    actor_identities=[{"name": "碧しの", "id": "1868"}],
+                )
+
+        store = StreamingIdentityMappingStore(tmp_path)
+        h = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory({str(SiteName.PONDO): StreamingCrawler()}),
+            resource_store=resource_store,
+            pipeline_config=_config_with({"uncensored_streaming": [SiteName.PONDO]}),
+            web_client=cast(Any, object()),
+            streaming_identity_mappings=store,
+        )
+        media = await repo.create_media_file(library_id=1, path="/media/HEYZO-1234.mp4")
+
+        result = await h.handle(
+            ScrapePayload(
+                media_file_id=media.id,
+                number="HEYZO-1234",
+                content_type=ContentType.UNCENSORED,
+            )
+        )
+
+        assert result.success is True
+        assert store.get_actor_ids("碧しの") == ["1868"]
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_tokyo_hot_streaming_keeps_uncensored_image_flow(self, repo: Repository, resource_store, monkeypatch):
         """Tokyo-Hot streaming 固定使用无码裁剪模式, 不根据 double_page_* 判断。"""
         from types import SimpleNamespace
