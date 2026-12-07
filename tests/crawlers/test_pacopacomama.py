@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
+
 from amane.crawlers import registry
 from amane.crawlers.models import SearchQuery
 from amane.crawlers.sites.pacopacomama import PacopacomamaCrawler, _number, _public_gallery
@@ -82,7 +84,8 @@ async def test_search_uses_exact_json_detail_endpoint() -> None:
 @pytest.mark.asyncio
 async def test_scrape_maps_only_requested_japanese_metadata() -> None:
     client = _FakeClient()
-    crawler = PacopacomamaCrawler(client)  # type: ignore[arg-type]
+    store = StreamingIdentityMappingStore(tmp_path)
+    crawler = PacopacomamaCrawler(client, actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.pacopacomama.com/dyn/phpauto/movie_details/movie_id/110526_100.json")
     assert result is not None
     assert client.json_url is not None
@@ -93,10 +96,8 @@ async def test_scrape_maps_only_requested_japanese_metadata() -> None:
     assert result.title == "人妻中出しベスト パート2"
     assert result.plot == "日本語の原剧情"
     assert [actor.name for actor in result.actors] == ["工藤れいか", "戸田さやか"]
-    assert result.actor_identities == [
-        {"name": "工藤れいか", "id": "5244"},
-        {"name": "戸田さやか", "id": "6631"},
-    ]
+    assert store.get_actor_ids("工藤れいか") == ["5244"]
+    assert store.get_actor_ids("戸田さやか") == ["6631"]
     assert result.studio == "パコパコママ"
     assert result.publisher == "Pacopacomama"
     assert result.release == "2026-11-05"
