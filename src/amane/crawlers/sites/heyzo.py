@@ -18,6 +18,7 @@ from ..streaming import ActorIdentityStore, remember_actor_identities
 _BASE_URL = "https://www.heyzo.com"
 _NUMBER_RE = re.compile(r"^HEYZO-(?P<digits>\d{4})$", re.IGNORECASE)
 _DETAIL_RE = re.compile(r"/movie/(?P<movie_id>\d+)/?(?:[?#].*)?$", re.IGNORECASE)
+_ACTOR_LINK_RE = re.compile(r"/listpages/actor_(?P<actor_id>\d+)_\d+/?(?:[?#].*)?$", re.IGNORECASE)
 
 
 def _number(value: str) -> str | None:
@@ -31,6 +32,23 @@ def _field_item(html: Selector, label: str) -> Selector | None:
         if item.xpath("normalize-space(./span[1])").get() == label:
             return item
     return None
+
+
+def _actor_identities_from_page(html_text: str) -> list[dict[str, str]]:
+    """从演员页面及其关联作品区域提取出现的所有 HEYZO 演员链接."""
+    html = Selector(text=html_text)
+    identities: list[dict[str, str]] = []
+    for anchor in html.xpath("//a[@href]"):
+        href = anchor.attrib.get("href", "")
+        match = _ACTOR_LINK_RE.search(href)
+        if match is None:
+            continue
+        raw_name = anchor.xpath("string(.)").get() or ""
+        name = re.sub(r"\s+", " ", raw_name).strip()
+        identity = {"name": name, "id": match.group("actor_id")}
+        if name and identity not in identities:
+            identities.append(identity)
+    return identities
 
 
 def _detail(
@@ -60,11 +78,7 @@ def _detail(
             actors.append(name)
             href = anchor.attrib.get("href", "")
             # HEYZO 演员链接使用 /listpages/actor_<ID>.html；同时兼容旧版 /actor/<ID>。
-            identity_match = re.search(
-                r"/(?:listpages/actor[^/]*_|actor/)(?P<actor_id>\d+)(?:\.html)?/?(?:[?#].*)?$",
-                href,
-                re.IGNORECASE,
-            )
+            identity_match = _ACTOR_LINK_RE.search(href)
             if identity_match:
                 identity = {"name": name, "id": identity_match.group("actor_id")}
                 if identity not in actor_identities:
@@ -160,6 +174,25 @@ class HeyzoCrawler(Crawler):
             return None
 
         data, gallery, poster, actor_identities = _detail(html_text, url)
+        if self._actor_identity_mappings is not None:
+            # 演员详情页中还会出现关联作品的演员卡片；只抓取一层，
+            # 将这些演员身份一并补入 HEYZO 自己的映射表，不递归访问。
+            actor_page_ids = list(dict.fromkeys(item["id"] for item in actor_identities))
+            for actor_id in actor_page_ids:
+                actor_url = f"{self.base_url}/listpages/actor_{actor_id}_1"
+                try:
+                    actor_html = await self.client.get_html(actor_url)
+                except RequestError as exc:
+                    self.logger.warning(
+                        "Heyzo 演员页访问失败",
+                        actor_id=actor_id,
+                        url=actor_url,
+                        error=str(exc),
+                    )
+                    continue
+                for identity in _actor_identities_from_page(actor_html):
+                    if identity not in actor_identities:
+                        actor_identities.append(identity)
         remember_actor_identities(
             self._actor_identity_mappings,
             actor_identities,
