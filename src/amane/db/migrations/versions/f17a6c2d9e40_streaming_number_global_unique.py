@@ -28,7 +28,7 @@ def upgrade() -> None:
         )
     ).mappings().all()
 
-    grouped: OrderedDict[str, list[sa.RowMapping]] = OrderedDict()
+    grouped: OrderedDict[str, list] = OrderedDict()
     for row in rows:
         grouped.setdefault(str(row["number"]), []).append(row)
 
