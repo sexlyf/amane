@@ -114,6 +114,8 @@ class IdentityMappingStore:
                     if identifier in existing_ids and len(existing_ids) == 1:
                         continue
                     actors.pop(name, None)
+                    if name in added:
+                        added.remove(name)
                     old_id = existing_ids[0] if existing_ids else ""
                     conflict = {
                         "reason": "name",
@@ -137,6 +139,8 @@ class IdentityMappingStore:
                 )
                 if existing_name is not None:
                     old_id = self._ids(actors.pop(existing_name))[0]
+                    if existing_name in added:
+                        added.remove(existing_name)
                     new_conflicts.append(
                         {
                             "reason": "id",
