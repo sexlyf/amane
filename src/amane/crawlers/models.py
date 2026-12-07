@@ -85,7 +85,7 @@ class MediaMetadata(BaseModel):
     number: str
     title: str | None = None
     actors: list[FilmActor] = Field(default_factory=list)
-    # Source actor IDs paired with the source-provided display names; kept in raw snapshots for mapping updates.
+    # Transient source actor IDs for mapping updates; ScrapeHandler removes them before persisting raw snapshots.
     actor_identities: list[dict[str, str]] = Field(default_factory=list)
     studio: str | None = None
     publisher: str | None = None
