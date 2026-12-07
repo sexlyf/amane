@@ -468,6 +468,9 @@ class TestScrapeHandler:
 
         assert result.success is True
         assert store.get_actor_ids(actor_name) == [actor_id]
+        metadata = await repo.get_metadata_by_number("HEYZO-1234", content_type=ContentType.UNCENSORED)
+        assert metadata is not None
+        assert all("actor_identities" not in snapshot for snapshot in metadata.raw.values())
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_tokyo_hot_streaming_keeps_uncensored_image_flow(self, repo: Repository, resource_store, monkeypatch):
@@ -2544,3 +2547,4 @@ async def test_caribbeancom_scrape_incrementally_remembers_page_actor_ids_separa
     metadata = await repo.get_metadata_by_number("103126-001", content_type=ContentType.UNCENSORED)
     assert metadata is not None
     assert [actor.name for actor in metadata.actors] == ["白咲雪乃"]
+    assert all("actor_identities" not in snapshot for snapshot in metadata.raw.values())
