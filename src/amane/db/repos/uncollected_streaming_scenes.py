@@ -32,12 +32,14 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         *,
         offset: int,
         limit: int,
-        source: list[str] | None = None,
+        source: str | list[str] | None = None,
         query: str = "",
-        performer: list[str] | None = None,
+        performer: str | list[str] | None = None,
     ) -> tuple[list[UncollectedStreamingScene], int]:
-        sources = [value.strip() for value in (source or []) if value.strip()]
-        performers = [value.strip() for value in (performer or []) if value.strip()]
+        raw_sources = [source] if isinstance(source, str) else source or []
+        raw_performers = [performer] if isinstance(performer, str) else performer or []
+        sources = [value.strip() for value in raw_sources if value.strip()]
+        performers = [value.strip() for value in raw_performers if value.strip()]
         conditions = []
         if sources:
             conditions.append(
