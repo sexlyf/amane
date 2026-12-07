@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import func
 from sqlmodel import col, select
 
+from ...parsing import ContentType
 from ..models import Metadata, UncollectedDmmScene
 from .base import RepositoryMixinBase, acquire_write_lock
 
@@ -107,7 +108,8 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         async with self._session() as session:
             rows = await session.exec(
                 select(func.upper(col(Metadata.number))).where(
-                    func.upper(col(Metadata.number)).in_(variants)
+                    func.upper(col(Metadata.number)).in_(variants),
+                    col(Metadata.content_type) != ContentType.WESTERN,
                 )
             )
             return {str(value) for value in rows.all() if value}
@@ -190,7 +192,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
 
     async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
-            formal_numbers = (await session.exec(select(Metadata.number))).all()
+            formal_numbers = (await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
             variants = _dmm_number_variants([str(value) for value in formal_numbers if value])
             if not variants:
                 return 0, []
