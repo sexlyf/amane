@@ -772,9 +772,9 @@ def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
 
 def _caribbeancom_total_count(html: str) -> int | None:
     text = unescape(re.sub(r"<[^>]+>", " ", html))
-    match = re.search(r"検索結果.{0,120}?([\\d,]+)\\s*件", text)
+    match = re.search(r"検索結果.{0,120}?([\d,]+)\s*件", text)
     if not match:
-        match = re.search(r"([\\d,]+)\\s*件.{0,80}?検索結果", text)
+        match = re.search(r"([\d,]+)\s*件.{0,80}?検索結果", text)
     if not match:
         return None
     return int(match.group(1).replace(",", ""))
