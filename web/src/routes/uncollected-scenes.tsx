@@ -468,11 +468,6 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
 
       <Card withBorder radius="md" padding="md">
         <Stack gap="sm">
-          <Group justify="flex-end">
-            <Text size="xs" c="dimmed">
-              先选择来源，再填写检索条件
-            </Text>
-          </Group>
           <Group grow align="end" wrap="wrap">
             <Select
               label="刮削源"
@@ -1273,24 +1268,22 @@ function DmmUncollectedModule() {
               style={{ flex: "1 1 280px" }}
             />
           </Group>
-          <Group justify="space-between">
-            <Group gap="xs">
-              <Button
-                variant="default"
-                loading={buildMutation.isPending}
-                disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("incremental")}
-              >
-                增量建档
-              </Button>
-              <Button
-                loading={buildMutation.isPending}
-                disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("full")}
-              >
-                完整建档
-              </Button>
-            </Group>
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              loading={buildMutation.isPending}
+              disabled={!performerInput.trim() && !tagInput.trim()}
+              onClick={() => buildMutation.mutate("incremental")}
+            >
+              增量建档
+            </Button>
+            <Button
+              loading={buildMutation.isPending}
+              disabled={!performerInput.trim() && !tagInput.trim()}
+              onClick={() => buildMutation.mutate("full")}
+            >
+              完整建档
+            </Button>
           </Group>
         </Stack>
       </Card>
@@ -1710,27 +1703,22 @@ function AventertainmentsUncollectedModule() {
               style={{ flex: 1, minWidth: 0 }}
             />
           </Group>
-          <Group justify="space-between">
-            <Group gap="xs">
-              <Button
-                variant="default"
-                loading={buildMutation.isPending}
-                disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => startBuild("incremental")}
-              >
-                增量建档
-              </Button>
-              <Button
-                loading={buildMutation.isPending}
-                disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => startBuild("full")}
-              >
-                完整建档
-              </Button>
-            </Group>
-            <Text size="xs" c="dimmed">
-              演员与 TAG 二选一；TAG 每次只能填写一个，且需先建立映射
-            </Text>
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              loading={buildMutation.isPending}
+              disabled={!performerInput.trim() && !tagInput.trim()}
+              onClick={() => startBuild("incremental")}
+            >
+              增量建档
+            </Button>
+            <Button
+              loading={buildMutation.isPending}
+              disabled={!performerInput.trim() && !tagInput.trim()}
+              onClick={() => startBuild("full")}
+            >
+              完整建档
+            </Button>
           </Group>
         </Stack>
       </Card>
