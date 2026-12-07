@@ -10,6 +10,7 @@ from urllib.parse import urljoin
 from ...enums import SiteName
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import actor_identities_from_json
 
 _BASE_URL = "https://www.1pondo.tv"
 _DETAIL_PATH = "/dyn/phpauto/movie_details/movie_id/{}.json"
@@ -148,6 +149,7 @@ class PondoCrawler(Crawler):
             title=title if isinstance(title, str) and title.strip() else None,
             plot=plot if isinstance(plot, str) and plot.strip() else None,
             actors=film_actors(actors),
+            actor_identities=actor_identities_from_json(data.get("Actor"), data.get("ActorID")),
             release=release,
             runtime=runtime,
             series=series,
