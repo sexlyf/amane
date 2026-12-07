@@ -10,7 +10,7 @@ from datetime import datetime
 from html import unescape
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import quote, urlencode, urljoin, urlparse
+from urllib.parse import quote, quote_from_bytes, urlencode, urljoin, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -807,17 +807,20 @@ def _normalize_caribbeancom_rows(rows: list[dict[str, Any]]) -> list[dict[str, A
     return result
 
 
+def _caribbeancom_actor_search_path(performer: str, page: int) -> str:
+    try:
+        encoded_name = quote_from_bytes(performer.strip().encode("euc_jp"), safe="")
+    except UnicodeEncodeError as exc:
+        raise HTTPException(400, detail="演员姓名包含 Caribbeancom 不支持的字符") from exc
+    return f"/search/{encoded_name}/{page}.html"
+
+
 async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: str) -> list[dict[str, Any]]:
     if performer:
-        store = _caribbeancom_mapping_store(runtime)
-        with store._lock:
-            raw_ids = store._read()["actors"].get(normalize_actor_name(performer))
-        identifiers = store._ids(raw_ids) if raw_ids is not None else []
-        if len(identifiers) > 1:
-            raise HTTPException(409, detail=f"Caribbeancom 存在同名演员 ID 冲突：{performer}")
-        if not identifiers:
-            return []
-        rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/search_act/{quote(identifiers[0], safe='')}/{page}.html")
+        rows = await _fetch_caribbeancom_pages(
+            runtime,
+            lambda page: _caribbeancom_actor_search_path(performer, page),
+        )
     else:
         term = quote(tag.strip(), safe="")
         rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/listpages/{term}{page}.htm")
