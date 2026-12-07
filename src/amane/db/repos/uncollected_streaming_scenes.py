@@ -185,6 +185,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
 
     async def prune_collected_uncollected_streaming_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
+            await acquire_write_lock(session)
             formal_numbers = (await session.exec(select(func.upper(col(Metadata.number))).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
             collected = {str(value) for value in formal_numbers if value}
             if not collected:
