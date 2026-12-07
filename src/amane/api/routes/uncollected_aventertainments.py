@@ -388,6 +388,7 @@ async def build_aventertainments_uncollected_scenes(
 ) -> dict[str, int]:
     results = await _search_aventertainments(req, runtime)
     existing_numbers = await repo.list_uncollected_aventertainments_numbers()
+    collected_numbers = await repo.list_collected_aventertainments_numbers(list(results))
     existing_paths = {
         item.number.upper(): item.poster_path
         for item in (
@@ -400,7 +401,8 @@ async def build_aventertainments_uncollected_scenes(
     downloadable = {
         number: scene
         for number, scene in results.items()
-        if req.build_mode == "full" or number not in existing_numbers or not existing_paths.get(number)
+        if number not in collected_numbers
+        and (req.build_mode == "full" or number not in existing_numbers or not existing_paths.get(number))
     }
     downloaded = await _download_posters(
         downloadable,
