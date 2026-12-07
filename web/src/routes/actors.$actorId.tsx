@@ -526,18 +526,15 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
 
   const dmmBuildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
-      requestUncollectedJson<ActorUncollectedBuildResult>(
-        "/api/uncollected-dmm-scenes/build",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            performer,
-            tag: tag.trim(),
-            build_mode: buildMode,
-          }),
-        },
-      ),
+      requestUncollectedJson<ActorUncollectedBuildResult>("/api/uncollected-dmm-scenes/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer,
+          tag: tag.trim(),
+          build_mode: buildMode,
+        }),
+      }),
     onSuccess: (result) => {
       notifications.show({
         color: "blue",
@@ -573,7 +570,9 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
