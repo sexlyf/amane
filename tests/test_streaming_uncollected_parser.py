@@ -143,6 +143,17 @@ def test_actor_works_endpoint_uses_page_index_and_split_size():
 
 
 
+def test_caribbeancom_date_normalization_handles_iso_datetime():
+    scenes = _normalize_caribbeancom_rows([
+        {
+            "MovieID": "112826-001",
+            "Release": "2025-05-06T00:00:00.000Z",
+            "ActressesJa": ["演员甲"],
+        }
+    ])
+    assert scenes[0]["delivery_date"] == "2025-05-06"
+
+
 def test_caribbeancom_actor_and_tag_cards_share_number_date_actor_and_poster_parser():
     html = """
     <div class="entry" itemscope itemtype="http://schema.org/VideoObject">
