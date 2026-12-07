@@ -858,7 +858,7 @@ def _parse_heyzo_page(html: str) -> tuple[list[dict[str, Any]], int, int, int]:
             continue
         start = position + len(marker)
         try:
-            value, _ = json.JSONDecoder().raw_decode(payload[start:])
+            value, _ = json.JSONDecoder().raw_decode(payload[start:].lstrip())
         except json.JSONDecodeError:
             continue
         if isinstance(value, list):
