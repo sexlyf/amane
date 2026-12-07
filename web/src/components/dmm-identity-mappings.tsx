@@ -83,7 +83,6 @@ export function DmmIdentityMappings({
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editingIds, setEditingIds] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const [conflictSearch, setConflictSearch] = useState("");
   const [conflictPage, setConflictPage] = useState(1);
   const [conflictDrafts, setConflictDrafts] = useState<Record<string, Entry>>({});
@@ -98,12 +97,15 @@ export function DmmIdentityMappings({
         `${apiBase}/${kind}?search=${encodeURIComponent(search)}&limit=${pageSize}&offset=${(page - 1) * pageSize}`,
       ),
   });
+  const conflictsQueryKey = ["identity-mapping-conflicts", apiBase, kind];
+  const conflictsQuery = useQuery({
+    queryKey: conflictsQueryKey,
+    queryFn: () => request<Conflict[]>(`${apiBase}/${kind}/conflicts`),
+  });
+  const conflicts = conflictsQuery.data ?? [];
   async function reloadConflicts() {
-    setConflicts(await request<Conflict[]>(`${apiBase}/${kind}/conflicts`));
+    await qc.invalidateQueries({ queryKey: conflictsQueryKey });
   }
-  useEffect(() => {
-    void reloadConflicts().catch((error) => setMessage(`冲突列表读取失败：${errorText(error)}`));
-  }, [apiBase, kind]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(null), 5000);
@@ -205,7 +207,7 @@ export function DmmIdentityMappings({
         method: "POST",
         body: JSON.stringify({ group_id: groupId, side, entry }),
       });
-      setConflicts(items);
+      qc.setQueryData(conflictsQueryKey, items);
       setConflictDrafts({});
       setMessage("冲突记录已保存并加入正式映射");
       refresh();
@@ -219,7 +221,7 @@ export function DmmIdentityMappings({
         method: "PUT",
         body: JSON.stringify({ group_id: groupId, side, entry: null }),
       });
-      setConflicts(items);
+      qc.setQueryData(conflictsQueryKey, items);
       setConflictDrafts({});
     } catch (error) {
       setMessage(`冲突记录删除失败：${errorText(error)}`);
@@ -337,6 +339,7 @@ export function DmmIdentityMappings({
         </Stack>
       </Paper>
       {message && <Alert>{message}</Alert>}
+      {conflictsQuery.isError && <Alert color="red">冲突列表读取失败：{errorText(conflictsQuery.error)}</Alert>}
       <Paper p="md" withBorder>
         <Stack gap="sm">
           <Title order={4}>新增映射</Title>
@@ -488,7 +491,7 @@ export function DmmIdentityMappings({
                   onClick={() => {
                     void request(`${apiBase}/${kind}/conflicts/clear`, { method: "POST" })
                       .then(() => {
-                        setConflicts([]);
+                        qc.setQueryData(conflictsQueryKey, []);
                         setConflictDrafts({});
                       })
                       .catch((error) => setMessage(`清空冲突列表失败：${errorText(error)}`));
