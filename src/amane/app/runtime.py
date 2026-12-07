@@ -443,6 +443,7 @@ class AppRuntime:
             plugin_id = install_plugin_path(self.config.cold.data_dir, source)
             self._replace_plugin_manager(PluginManager.discover(self.config.cold.data_dir))
             await self._apply_rebuild_unlocked()
+            logger.info("source plugin installed", plugin_id=plugin_id)
             return self._require_plugin_manager()
 
     async def uninstall_plugin_tree(self, plugin_id: str) -> None:
