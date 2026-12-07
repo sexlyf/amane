@@ -712,7 +712,13 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         <Button
           size="xs"
           onClick={() => handleBuild("full")}
-          loading={mode === "western" ? westernBuildMutation.isPending : mode === "japanese-censored" && dmmBuildMutation.isPending}
+          loading={
+            mode === "western"
+              ? westernBuildMutation.isPending
+              : mode === "japanese-censored"
+                ? dmmBuildMutation.isPending
+                : mode === "japanese-dvd" && aventertainmentsBuildMutation.isPending
+          }
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           完整建档
