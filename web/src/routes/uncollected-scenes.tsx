@@ -1181,7 +1181,7 @@ function DmmUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({
         color: "blue",
         message:
@@ -1214,7 +1214,7 @@ function DmmUncollectedModule() {
   const refreshMutation = useMutation({
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-dmm-scenes/refresh", { method: "POST" }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
@@ -1267,7 +1267,6 @@ function DmmUncollectedModule() {
               placeholder="逗号表示 OR 空格表示 AND"
               value={tagInput}
               onChange={(event) => setTagInput(event.currentTarget.value)}
-              style={{ flex: "1 1 0", minWidth: 0 }}
               style={{ flex: "1 1 0", minWidth: 0 }}
             />
           </Group>
@@ -1595,7 +1594,7 @@ function AventertainmentsUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({
         color: "blue",
         message:
@@ -1632,7 +1631,7 @@ function AventertainmentsUncollectedModule() {
       requestJson<{ deleted: number }>("/api/uncollected-aventertainments/refresh", {
         method: "POST",
       }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
@@ -1908,7 +1907,7 @@ function WesternUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({
         color: "blue",
         message:
@@ -1940,7 +1939,7 @@ function WesternUncollectedModule() {
   const refreshMutation = useMutation({
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-scenes/refresh", { method: "POST" }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
