@@ -205,11 +205,13 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         offset: int,
         limit: int,
         query: str | None = None,
-        performer: str | None = None,
-        studio: str | None = None,
+        performer: list[str] | None = None,
+        studio: list[str] | None = None,
         performer_name: str | None = None,
         studio_name: str | None = None,
     ) -> tuple[list[UncollectedScene], int]:
+        performers = [name.strip() for name in (performer or []) if name.strip()]
+        studios = [name.strip().casefold() for name in (studio or []) if name.strip()]
         conditions = []
         if query:
             pattern = f"%{query.strip()}%"
@@ -219,8 +221,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                     col(UncollectedScene.theporndb_uuid).ilike(pattern),
                 )
             )
-        if studio:
-            conditions.append(func.lower(col(UncollectedScene.studio)) == studio.strip().casefold())
+        if studios:
+            conditions.append(func.lower(col(UncollectedScene.studio)).in_(studios))
         if studio_name and studio_name.strip():
             conditions.append(func.lower(col(UncollectedScene.studio)) == studio_name.strip().casefold())
         async with self._session() as session:
@@ -228,14 +230,24 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             if conditions:
                 stmt = stmt.where(*conditions)
             stmt = stmt.order_by(col(UncollectedScene.created_at).desc(), col(UncollectedScene.id).asc())
-            if performer or (performer_name and performer_name.strip()):
-                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按完整名称精确匹配.
-                names_to_match = [name for name in (performer, performer_name) if name and name.strip()]
+            if performers or (performer_name and performer_name.strip()):
+                # 同一筛选字段多选时按 OR 匹配; 独立的精确检索条件仍与筛选条件按 AND 组合.
                 candidates = list((await session.exec(stmt)).all())
                 matched = [
                     item
                     for item in candidates
-                    if all(_matches_uncollected_scene_performer(item, name=name) for name in names_to_match)
+                    if (
+                        not performers
+                        or any(
+                            _matches_uncollected_scene_performer(item, name=name)
+                            for name in performers
+                        )
+                    )
+                    and (
+                        not performer_name
+                        or not performer_name.strip()
+                        or _matches_uncollected_scene_performer(item, name=performer_name)
+                    )
                 ]
                 return matched[offset : offset + limit], len(matched)
 
