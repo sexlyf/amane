@@ -573,50 +573,126 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
           </Button>
         </Group>
 
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="演员"
-            placeholder="输入演员完整名称，精确检索"
-            value={actorQuery}
-            onChange={(event) => setActorQuery(event.currentTarget.value)}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          {isWestern ? (
-            <TextInput
+        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group gap="xs" align="end" wrap="wrap">
+                <TextInput
+                  size="sm"
+                  label="演员"
+                  placeholder="输入演员完整名称，精确检索"
+                  value={actorQuery}
+                  onChange={(event) => setActorQuery(event.currentTarget.value)}
+                  style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+                />
+                {isWestern ? (
+                  <TextInput
+                    size="sm"
+                    label="制作商"
+                    placeholder="输入制作商完整名称，精确检索"
+                    value={studioQuery}
+                    onChange={(event) => setStudioQuery(event.currentTarget.value)}
+                    style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+                  />
+                ) : (
+                  <TextInput
+                    size="sm"
+                    label="番号"
+                    placeholder="输入番号或番号前缀"
+                    value={numberQuery}
+                    onChange={(event) => setNumberQuery(event.currentTarget.value)}
+                    style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+                  />
+                )}
+                <Button size="sm" onClick={runListSearch}>
+                  搜索
+                </Button>
+                <Button size="sm" variant="default" onClick={clearListSearch}>
+                  清空检索
+                </Button>
+                <ActionIcon
+                  size="lg"
+                  variant={filtersOpen ? "light" : "default"}
+                  color={filtersOpen ? "blue" : "gray"}
+                  aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  <IconFilter size={18} />
+                </ActionIcon>
+              </Group>
+              <Group gap="xs" align="end">
+                <Button
+                  size="sm"
+                  color="red"
+                  variant="light"
+                  leftSection={<IconTrash size={15} />}
+                  loading={listDeleteMutation.isPending}
+                  disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+                  onClick={deleteCurrentPage}
+                >
+                  删除
+                </Button>
+                <Button
+                  size="sm"
+                  color="red"
+                  variant="outline"
+                  loading={listDeleteMutation.isPending}
+                  disabled={listDeleteMutation.isPending}
+                  onClick={clearAllScenes}
+                >
+                  清空
+                </Button>
+              </Group>
+            </Group>
+            <Group gap="xs" align="end">
+              <Button
+                size="sm"
+                color="red"
+                variant="light"
+                leftSection={<IconTrash size={15} />}
+                loading={listDeleteMutation.isPending}
+                disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+                onClick={deleteCurrentPage}
+              >
+                删除
+              </Button>
+              <Button
+                size="sm"
+                color="red"
+                variant="outline"
+                loading={listDeleteMutation.isPending}
+                disabled={listDeleteMutation.isPending}
+                onClick={clearAllScenes}
+              >
+                清空
+              </Button>
+            </Group>
+          </Group>
+          <Group gap="xs" align="end">
+            <Button
               size="sm"
-              label="制作商"
-              placeholder="输入制作商完整名称，精确检索"
-              value={studioQuery}
-              onChange={(event) => setStudioQuery(event.currentTarget.value)}
-              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-            />
-          ) : (
-            <TextInput
+              color="red"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+              onClick={deleteCurrentPage}
+            >
+              删除
+            </Button>
+            <Button
               size="sm"
-              label="番号"
-              placeholder="输入番号或番号前缀"
-              value={numberQuery}
-              onChange={(event) => setNumberQuery(event.currentTarget.value)}
-              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-            />
-          )}
-          <Button size="sm" onClick={runListSearch}>
-            搜索
-          </Button>
-          <Button size="sm" variant="default" onClick={clearListSearch}>
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
+              color="red"
+              variant="outline"
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending}
+              onClick={clearAllScenes}
+            >
+              清空
+            </Button>
+          </Group>
         </Group>
+
 
         <Collapse expanded={filtersOpen}>
           <Group gap="sm" align="end" wrap="wrap">
@@ -911,6 +987,32 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error(body?.detail ?? response.statusText);
   }
   return (await response.json()) as T;
+}
+
+async function deleteUncollectedRecords<T>(
+  scope: "page" | "all",
+  currentPageKeys: string[],
+  endpoint: string,
+  getKey: (item: T) => string,
+  deleteItem: (key: string) => Promise<unknown>,
+): Promise<number> {
+  let keys = currentPageKeys;
+  if (scope === "all") {
+    const first = await requestJson<{ items: T[]; total: number; per_page: number }>(
+      endpoint + "?page=1&per_page=30",
+    );
+    const items = [...first.items];
+    const totalPages = Math.ceil(first.total / first.per_page);
+    for (let currentPage = 2; currentPage <= totalPages; currentPage += 1) {
+      const next = await requestJson<{ items: T[] }>(
+        endpoint + "?page=" + currentPage + "&per_page=30",
+      );
+      items.push(...next.items);
+    }
+    keys = items.map(getKey);
+  }
+  for (const key of keys) await deleteItem(key);
+  return keys.length;
 }
 
 function actorGenderOrder(gender: SceneGender): number {
@@ -1209,6 +1311,50 @@ function DmmUncollectedModule() {
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
+
+  const listDeleteMutation = useMutation({
+    mutationFn: ({ scope, keys }: { scope: "page" | "all"; keys: string[] }) =>
+      deleteUncollectedRecords<DmmScene>(
+        scope,
+        keys,
+        "/api/uncollected-dmm-scenes",
+        (item) => item.number,
+        (key) => requestJson<{ deleted: boolean }>(
+          "/api/uncollected-dmm-scenes/" + encodeURIComponent(key),
+          { method: "DELETE" },
+        ),
+      ),
+    onSuccess: (count, variables) => {
+      notifications.show({
+        message:
+          variables.scope === "page"
+            ? `已删除当前页 ${count} 条作品`
+            : `已清空当前模式，共删除 ${count} 条作品`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => {
+      notifications.show({ message: error.message, color: "red" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+  });
+
+  function deleteCurrentPage() {
+    const keys = (list?.items ?? []).map((item) => item.number);
+    if (keys.length === 0) return;
+    if (window.confirm("是否删除当前页面的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "page", keys });
+    }
+  }
+
+  function clearAllScenes() {
+    if (window.confirm("是否清空当前模式下的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "all", keys: [] });
+    }
+  }
 
   const refreshMutation = useMutation({
     mutationFn: () =>
@@ -1631,6 +1777,50 @@ function AventertainmentsUncollectedModule() {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
+  const listDeleteMutation = useMutation({
+    mutationFn: ({ scope, keys }: { scope: "page" | "all"; keys: string[] }) =>
+      deleteUncollectedRecords<AventertainmentsScene>(
+        scope,
+        keys,
+        "/api/uncollected-aventertainments",
+        (item) => item.number,
+        (key) => requestJson<{ deleted: boolean }>(
+          "/api/uncollected-aventertainments/" + encodeURIComponent(key),
+          { method: "DELETE" },
+        ),
+      ),
+    onSuccess: (count, variables) => {
+      notifications.show({
+        message:
+          variables.scope === "page"
+            ? `已删除当前页 ${count} 条作品`
+            : `已清空当前模式，共删除 ${count} 条作品`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+    onError: (error) => {
+      notifications.show({ message: error.message, color: "red" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+  });
+
+  function deleteCurrentPage() {
+    const keys = (list?.items ?? []).map((item) => item.number);
+    if (keys.length === 0) return;
+    if (window.confirm("是否删除当前页面的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "page", keys });
+    }
+  }
+
+  function clearAllScenes() {
+    if (window.confirm("是否清空当前模式下的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "all", keys: [] });
+    }
+  }
+
   const refreshMutation = useMutation({
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-aventertainments/refresh", {
@@ -1940,6 +2130,52 @@ function WesternUncollectedModule() {
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
+
+  const listDeleteMutation = useMutation({
+    mutationFn: ({ scope, keys }: { scope: "page" | "all"; keys: string[] }) =>
+      deleteUncollectedRecords<SavedScene>(
+        scope,
+        keys,
+        "/api/uncollected-scenes",
+        (item) => item.theporndb_uuid,
+        (key) => requestJson<{ deleted: boolean }>(
+          "/api/uncollected-scenes/" + encodeURIComponent(key),
+          { method: "DELETE" },
+        ),
+      ),
+    onSuccess: (count, variables) => {
+      notifications.show({
+        message:
+          variables.scope === "page"
+            ? `已删除当前页 ${count} 条作品`
+            : `已清空当前模式，共删除 ${count} 条作品`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+    },
+    onError: (error) => {
+      notifications.show({ message: error.message, color: "red" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+    },
+  });
+
+  function deleteCurrentPage() {
+    const keys = (list?.items ?? []).map((item) => item.theporndb_uuid);
+    if (keys.length === 0) return;
+    if (window.confirm("是否删除当前页面的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "page", keys });
+    }
+  }
+
+  function clearAllScenes() {
+    if (window.confirm("是否清空当前模式下的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "all", keys: [] });
+    }
+  }
 
   const refreshMutation = useMutation({
     mutationFn: () =>
