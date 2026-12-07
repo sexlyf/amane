@@ -92,9 +92,12 @@ def _merge_raw_snapshots(
     target: Mapping[str, Mapping[str, object]], incoming: Mapping[str, Mapping[str, object]]
 ) -> dict[str, dict[str, object]]:
     """按站点更新快照: 本次拿到的站点覆盖旧值, 未拿到的站点继续保留."""
-    merged = {site: dict(snapshot) for site, snapshot in target.items()}
+    merged = {
+        site: {key: value for key, value in snapshot.items() if key != "actor_identities"}
+        for site, snapshot in target.items()
+    }
     for site, snapshot in incoming.items():
-        merged[site] = dict(snapshot)
+        merged[site] = {key: value for key, value in snapshot.items() if key != "actor_identities"}
     return merged
 
 
