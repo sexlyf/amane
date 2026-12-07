@@ -61,10 +61,18 @@ function entryValue(entry: Entry): string {
   return idsOf(entry).join(", ");
 }
 
-export function DmmIdentityMappings({ kind }: { kind: Kind }) {
+export function DmmIdentityMappings({
+  kind,
+  apiBase = "/api/uncollected-dmm-scenes/mapping-admin",
+  titleOverride,
+}: {
+  kind: Kind;
+  apiBase?: string;
+  titleOverride?: string;
+}) {
   const qc = useQueryClient();
   const actorMode = kind === "actors";
-  const title = actorMode ? "演员映射" : "TAG映射";
+  const title = titleOverride ?? (actorMode ? "演员映射" : "TAG映射");
   const nameLabel = actorMode ? "演员名称" : "中文 TAG";
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -85,12 +93,12 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
     queryKey,
     queryFn: () =>
       request<{ items: Entry[]; total: number }>(
-        `/api/uncollected-dmm-scenes/mapping-admin/${kind}?search=${encodeURIComponent(search)}&limit=${pageSize}&offset=${(page - 1) * pageSize}`,
+        `${apiBase}/${kind}?search=${encodeURIComponent(search)}&limit=${pageSize}&offset=${(page - 1) * pageSize}`,
       ),
   });
   async function reloadConflicts() {
     setConflicts(
-      await request<Conflict[]>(`/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts`),
+      await request<Conflict[]>(`${apiBase}/${kind}/conflicts`),
     );
   }
   useEffect(() => {
@@ -121,7 +129,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
   const refresh = () => void qc.invalidateQueries({ queryKey: ["dmm-identity-mappings", kind] });
   const saveNew = useMutation({
     mutationFn: () =>
-      request<Entry>(`/api/uncollected-dmm-scenes/mapping-admin/${kind}`, {
+      request<Entry>(`${apiBase}/${kind}`, {
         method: "PUT",
         body: JSON.stringify(entryPayload(kind, draftName, draftIds)),
       }),
@@ -135,7 +143,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
   });
   const saveEdit = useMutation({
     mutationFn: () =>
-      request<Entry>(`/api/uncollected-dmm-scenes/mapping-admin/${kind}`, {
+      request<Entry>(`${apiBase}/${kind}`, {
         method: "PUT",
         body: JSON.stringify({
           ...entryPayload(kind, editingName ?? "", editingIds),
@@ -151,7 +159,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
     onError: (error) => setMessage(`保存失败：${errorText(error)}`),
   });
   async function remove(entry: Entry) {
-    const url = `/api/uncollected-dmm-scenes/mapping-admin/${kind}/${encodeURIComponent(entry.name)}`;
+    const url = `${apiBase}/${kind}/${encodeURIComponent(entry.name)}`;
     try {
       await request(url, { method: "DELETE" });
       setMessage("映射已删除");
@@ -166,14 +174,14 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
       if (format === "json") {
         const raw = await file.text();
         result = await request<{ added?: string[]; conflicts?: Conflict[] }>(
-          `/api/uncollected-dmm-scenes/mapping-admin/${kind}/import?mode=${mode}`,
+          `${apiBase}/${kind}/import?mode=${mode}`,
           { method: "POST", body: raw },
         );
       } else {
         const form = new FormData();
         form.append("file", file);
         result = await request<{ added?: string[]; conflicts?: Conflict[] }>(
-          `/api/uncollected-dmm-scenes/mapping-admin/actors/import-excel?mode=${mode}`,
+          `${apiBase}/actors/import-excel?mode=${mode}`,
           { method: "POST", body: form },
         );
       }
@@ -193,7 +201,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
   async function saveConflict(groupId: number, side: "old" | "new", entry: Entry) {
     try {
       const items = await request<Conflict[]>(
-        `/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts/save`,
+        `${apiBase}/${kind}/conflicts/save`,
         {
           method: "POST",
           body: JSON.stringify({ group_id: groupId, side, entry }),
@@ -210,7 +218,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
   async function deleteConflict(groupId: number, side: "old" | "new") {
     try {
       const items = await request<Conflict[]>(
-        `/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts`,
+        `${apiBase}/${kind}/conflicts`,
         {
           method: "PUT",
           body: JSON.stringify({ group_id: groupId, side, entry: null }),
@@ -296,7 +304,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
             <Button
               component="a"
               variant="light"
-              href={`/api/uncollected-dmm-scenes/mapping-admin/${kind}/export`}
+              href={`${apiBase}/${kind}/export`}
             >
               JSON 导出
             </Button>
@@ -486,7 +494,7 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                   disabled={!conflicts.length}
                   onClick={() => {
                     void request(
-                      `/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts/clear`,
+                      `${apiBase}/${kind}/conflicts/clear`,
                       { method: "POST" },
                     )
                       .then(() => {
