@@ -1,3 +1,5 @@
+import pytest
+
 from amane.api.routes.uncollected_dmm_scenes import (
     _delivery_date,
     _graphql_query,
@@ -40,7 +42,6 @@ def test_dmm_graphql_query_uses_actor_and_sorted_or_genre_ids() -> None:
 async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
     monkeypatch, tmp_path
 ) -> None:
-    from pathlib import Path
     from types import SimpleNamespace
 
     from amane.api.routes.uncollected_dmm_scenes import (
