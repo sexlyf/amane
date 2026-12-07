@@ -64,7 +64,7 @@ async def test_aventertainments_uncollected_skips_numbers_already_in_formal_meta
         [{"number": "HEYZO-223", "performers": ["演员 A"], "poster_path": None}]
     )
 
-    assert added[:4] == (1, 0, 0, 0)
+    assert added[:4] == (0, 0, 0, 1)
     deleted, paths = await repo.prune_collected_uncollected_aventertainments_scenes()
     assert (deleted, paths) == (0, [])
     items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
