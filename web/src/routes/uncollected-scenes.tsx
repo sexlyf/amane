@@ -29,9 +29,10 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { FacetBadge } from "@/components/media/facet-badge";
+import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chip";
 import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
@@ -892,8 +893,8 @@ type SceneFacets = {
 };
 
 type WesternFilters = {
-  performer: string;
-  studio: string;
+  performer: string[];
+  studio: string[];
 };
 
 type BuildResult = {
@@ -1157,18 +1158,21 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
   );
 }
 
-function DmmUncollectedModule() {
+function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
   const cardSize = useUIStore((state) => state.cardSizes.metaGrid);
   const minCardWidth = getPosterGridMinCardWidth(cardSize);
   const queryClient = useQueryClient();
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (!isActive) setFiltersOpen(false);
+  }, [isActive]);
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
-  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
-  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string | null>(null);
+  const [performerFilter, setPerformerFilter] = useState<string[]>([]);
+  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
@@ -1177,8 +1181,8 @@ function DmmUncollectedModule() {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (searchFilters.number) params.set("query", searchFilters.number);
       if (searchFilters.performer) params.set("performer", searchFilters.performer);
-      if (performerFilter) params.set("performer", performerFilter);
-      if (numberPrefixFilter) params.set("number_prefix", numberPrefixFilter);
+      for (const performer of performerFilter) params.append("performer", performer);
+      for (const prefix of numberPrefixFilter) params.append("number_prefix", prefix);
       return requestJson<DmmSceneList>("/api/uncollected-dmm-scenes?" + params.toString());
     },
     refetchInterval: 30_000,
@@ -1300,8 +1304,8 @@ function DmmUncollectedModule() {
   }));
 
   function searchExistingScenes() {
-    setPerformerFilter(null);
-    setNumberPrefixFilter(null);
+    setPerformerFilter([]);
+    setNumberPrefixFilter([]);
     setSearchFilters({
       number: numberSearchInput.trim(),
       performer: performerSearchInput.trim(),
@@ -1456,13 +1460,17 @@ function DmmUncollectedModule() {
               label="演员筛选"
               placeholder="选择演员"
               searchable
-              clearable
-              data={performerOptions}
-              value={performerFilter}
+              data={performerOptions.map((option) => ({
+                ...option,
+                disabled: performerFilter.includes(option.value),
+              }))}
+              value={null}
               onChange={(value) => {
-                setPerformerFilter(value);
-                setSearchFilters({ number: "", performer: "" });
-                setPage(1);
+                if (value && !performerFilter.includes(value)) {
+                  setPerformerFilter((current) => [...current, value]);
+                  setSearchFilters({ number: "", performer: "" });
+                  setPage(1);
+                }
               }}
               w={220}
             />
@@ -1470,22 +1478,50 @@ function DmmUncollectedModule() {
               label="番号筛选"
               placeholder="选择番号前缀"
               searchable
-              clearable
               data={(facetsQuery.data?.number_prefixes ?? []).map((value) => ({
                 value,
                 label: value,
+                disabled: numberPrefixFilter.includes(value),
               }))}
-              value={numberPrefixFilter}
+              value={null}
               onChange={(value) => {
-                setNumberPrefixFilter(value);
-                setSearchFilters({ number: "", performer: "" });
-                setPage(1);
+                if (value && !numberPrefixFilter.includes(value)) {
+                  setNumberPrefixFilter((current) => [...current, value]);
+                  setSearchFilters({ number: "", performer: "" });
+                  setPage(1);
+                }
               }}
               w={220}
             />
           </Group>
         </Collapse>
 
+        {(performerFilter.length > 0 || numberPrefixFilter.length > 0) && (
+          <Group gap="xs" wrap="wrap">
+            {performerFilter.map((name) => (
+              <UncollectedFilterChip
+                key={name}
+                kind="actor"
+                label={`演员：${name}`}
+                onRemove={() => {
+                  setPerformerFilter((current) => current.filter((value) => value !== name));
+                  setPage(1);
+                }}
+              />
+            ))}
+            {numberPrefixFilter.map((prefix) => (
+              <UncollectedFilterChip
+                key={prefix}
+                kind="number"
+                label={`番号：${prefix}`}
+                onRemove={() => {
+                  setNumberPrefixFilter((current) => current.filter((value) => value !== prefix));
+                  setPage(1);
+                }}
+              />
+            ))}
+          </Group>
+        )}
         {listQuery.isError && (
           <Text size="sm" c="red">
             {(listQuery.error as Error).message}
@@ -1638,18 +1674,21 @@ function AventertainmentsSceneCard({
   );
 }
 
-function AventertainmentsUncollectedModule() {
+function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) {
   const cardSize = useUIStore((state) => state.cardSizes.metaGrid);
   const minCardWidth = getPosterGridMinCardWidth(cardSize);
   const queryClient = useQueryClient();
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (!isActive) setFiltersOpen(false);
+  }, [isActive]);
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
-  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
-  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string | null>(null);
+  const [performerFilter, setPerformerFilter] = useState<string[]>([]);
+  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
@@ -1664,8 +1703,8 @@ function AventertainmentsUncollectedModule() {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (searchFilters.number) params.set("query", searchFilters.number);
       if (searchFilters.performer) params.set("performer", searchFilters.performer);
-      if (performerFilter) params.set("performer", performerFilter);
-      if (numberPrefixFilter) params.set("number_prefix", numberPrefixFilter);
+      for (const performer of performerFilter) params.append("performer", performer);
+      for (const prefix of numberPrefixFilter) params.append("number_prefix", prefix);
       return requestJson<AventertainmentsSceneList>(
         "/api/uncollected-aventertainments?" + params.toString(),
       );
@@ -1803,8 +1842,8 @@ function AventertainmentsUncollectedModule() {
   }
 
   function searchExistingScenes() {
-    setPerformerFilter(null);
-    setNumberPrefixFilter(null);
+    setPerformerFilter([]);
+    setNumberPrefixFilter([]);
     setSearchFilters({
       number: numberSearchInput.trim(),
       performer: performerSearchInput.trim(),
@@ -1961,13 +2000,17 @@ function AventertainmentsUncollectedModule() {
               label="演员筛选"
               placeholder="选择演员"
               searchable
-              clearable
-              data={performerOptions}
-              value={performerFilter}
+              data={performerOptions.map((option) => ({
+                ...option,
+                disabled: performerFilter.includes(option.value),
+              }))}
+              value={null}
               onChange={(value) => {
-                setPerformerFilter(value);
-                setSearchFilters({ number: "", performer: "" });
-                setPage(1);
+                if (value && !performerFilter.includes(value)) {
+                  setPerformerFilter((current) => [...current, value]);
+                  setSearchFilters({ number: "", performer: "" });
+                  setPage(1);
+                }
               }}
               w={220}
             />
@@ -1975,22 +2018,50 @@ function AventertainmentsUncollectedModule() {
               label="番号筛选"
               placeholder="选择番号前缀"
               searchable
-              clearable
               data={(facetsQuery.data?.number_prefixes ?? []).map((value) => ({
                 value,
                 label: value,
+                disabled: numberPrefixFilter.includes(value),
               }))}
-              value={numberPrefixFilter}
+              value={null}
               onChange={(value) => {
-                setNumberPrefixFilter(value);
-                setSearchFilters({ number: "", performer: "" });
-                setPage(1);
+                if (value && !numberPrefixFilter.includes(value)) {
+                  setNumberPrefixFilter((current) => [...current, value]);
+                  setSearchFilters({ number: "", performer: "" });
+                  setPage(1);
+                }
               }}
               w={220}
             />
           </Group>
         </Collapse>
 
+        {(performerFilter.length > 0 || numberPrefixFilter.length > 0) && (
+          <Group gap="xs" wrap="wrap">
+            {performerFilter.map((name) => (
+              <UncollectedFilterChip
+                key={name}
+                kind="actor"
+                label={`演员：${name}`}
+                onRemove={() => {
+                  setPerformerFilter((current) => current.filter((value) => value !== name));
+                  setPage(1);
+                }}
+              />
+            ))}
+            {numberPrefixFilter.map((prefix) => (
+              <UncollectedFilterChip
+                key={prefix}
+                kind="number"
+                label={`番号：${prefix}`}
+                onRemove={() => {
+                  setNumberPrefixFilter((current) => current.filter((value) => value !== prefix));
+                  setPage(1);
+                }}
+              />
+            ))}
+          </Group>
+        )}
         {listQuery.isError && (
           <Text size="sm" c="red">
             {(listQuery.error as Error).message}
@@ -2031,7 +2102,7 @@ function AventertainmentsUncollectedModule() {
   );
 }
 
-function WesternUncollectedModule() {
+function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
   const queryClient = useQueryClient();
@@ -2039,18 +2110,21 @@ function WesternUncollectedModule() {
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (!isActive) setFiltersOpen(false);
+  }, [isActive]);
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [studioSearchInput, setStudioSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ performer: "", studio: "" });
-  const [filters, setFilters] = useState<WesternFilters>({ performer: "", studio: "" });
+  const [filters, setFilters] = useState<WesternFilters>({ performer: [], studio: [] });
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
     queryKey: ["uncollected-scenes", page, filters, searchFilters],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
-      if (filters.performer) params.set("performer", filters.performer);
-      if (filters.studio) params.set("studio", filters.studio);
+      for (const performer of filters.performer) params.append("performer", performer);
+      for (const studio of filters.studio) params.append("studio", studio);
       if (searchFilters.performer) params.set("performer_name", searchFilters.performer);
       if (searchFilters.studio) params.set("studio_name", searchFilters.studio);
       return requestJson<SceneList>("/api/uncollected-scenes?" + params.toString());
@@ -2177,8 +2251,6 @@ function WesternUncollectedModule() {
     label: name,
   }));
   const activeFilters = [
-    filters.performer ? { key: "performer" as const, label: "演员：" + filters.performer } : null,
-    filters.studio ? { key: "studio" as const, label: "制作商：" + filters.studio } : null,
     searchFilters.performer
       ? { key: "performerQuery" as const, label: "演员精确检索：" + searchFilters.performer }
       : null,
@@ -2189,13 +2261,13 @@ function WesternUncollectedModule() {
     (
       item,
     ): item is {
-      key: "performer" | "studio" | "performerQuery" | "studioQuery";
+      key: "performerQuery" | "studioQuery";
       label: string;
     } => item !== null,
   );
 
   function searchExistingScenes() {
-    setFilters({ performer: "", studio: "" });
+    setFilters({ performer: [], studio: [] });
     setSearchFilters({
       performer: performerSearchInput.trim(),
       studio: studioSearchInput.trim(),
@@ -2204,22 +2276,22 @@ function WesternUncollectedModule() {
   }
 
   function updateFilter(key: keyof WesternFilters, value: string | null) {
-    setFilters((current) => ({ ...current, [key]: value ?? "" }));
+    if (!value) return;
+    setFilters((current) => ({
+      ...current,
+      [key]: current[key].includes(value) ? current[key] : [...current[key], value],
+    }));
     setSearchFilters((current) => ({ ...current, [key]: "" }));
     if (key === "performer") setPerformerSearchInput("");
     if (key === "studio") setStudioSearchInput("");
     setPage(1);
   }
 
-  function removeFilter(key: "performer" | "studio" | "performerQuery" | "studioQuery") {
-    if (key === "performer" || key === "studio") {
-      setFilters((current) => ({ ...current, [key]: "" }));
-    } else {
-      const field = key === "performerQuery" ? "performer" : "studio";
-      setSearchFilters((current) => ({ ...current, [field]: "" }));
-      if (field === "performer") setPerformerSearchInput("");
-      if (field === "studio") setStudioSearchInput("");
-    }
+  function removeFilter(key: "performerQuery" | "studioQuery") {
+    const field = key === "performerQuery" ? "performer" : "studio";
+    setSearchFilters((current) => ({ ...current, [field]: "" }));
+    if (field === "performer") setPerformerSearchInput("");
+    if (field === "studio") setStudioSearchInput("");
     setPage(1);
   }
 
@@ -2381,10 +2453,12 @@ function WesternUncollectedModule() {
               label="演员"
               placeholder="选择演员"
               searchable
-              clearable
               nothingFoundMessage="名单中没有匹配演员"
-              data={performerOptions}
-              value={filters.performer || null}
+              data={performerOptions.map((option) => ({
+                ...option,
+                disabled: filters.performer.includes(option.value),
+              }))}
+              value={null}
               onChange={(value) => updateFilter("performer", value)}
               w={220}
             />
@@ -2392,18 +2466,50 @@ function WesternUncollectedModule() {
               label="制作商"
               placeholder="选择制作商"
               searchable
-              clearable
               nothingFoundMessage="名单中没有匹配制作商"
-              data={studioOptions}
-              value={filters.studio || null}
+              data={studioOptions.map((option) => ({
+                ...option,
+                disabled: filters.studio.includes(option.value),
+              }))}
+              value={null}
               onChange={(value) => updateFilter("studio", value)}
               w={220}
             />
           </Group>
         </Collapse>
 
-        {activeFilters.length > 0 && (
-          <Group gap="xs">
+        {(filters.performer.length > 0 ||
+          filters.studio.length > 0 ||
+          activeFilters.length > 0) && (
+          <Group gap="xs" wrap="wrap">
+            {filters.performer.map((name) => (
+              <UncollectedFilterChip
+                key={name}
+                kind="actor"
+                label={`演员：${name}`}
+                onRemove={() => {
+                  setFilters((current) => ({
+                    ...current,
+                    performer: current.performer.filter((value) => value !== name),
+                  }));
+                  setPage(1);
+                }}
+              />
+            ))}
+            {filters.studio.map((name) => (
+              <UncollectedFilterChip
+                key={name}
+                kind="studio"
+                label={`制作商：${name}`}
+                onRemove={() => {
+                  setFilters((current) => ({
+                    ...current,
+                    studio: current.studio.filter((value) => value !== name),
+                  }));
+                  setPage(1);
+                }}
+              />
+            ))}
             {activeFilters.map((filter) => (
               <Badge
                 key={filter.key}
@@ -2468,11 +2574,11 @@ function WesternUncollectedModule() {
   );
 }
 
-function UncollectedModule({ config }: { config: ModuleConfig }) {
-  if (config.kind === "western") return <WesternUncollectedModule />;
-  if (config.kind === "japanese-censored") return <DmmUncollectedModule />;
-  if (config.kind === "japanese-dvd") return <AventertainmentsUncollectedModule />;
-  if (config.kind === "japanese-streaming") return <StreamingUncollectedModule />;
+function UncollectedModule({ config, isActive }: { config: ModuleConfig; isActive: boolean }) {
+  if (config.kind === "western") return <WesternUncollectedModule isActive={isActive} />;
+  if (config.kind === "japanese-censored") return <DmmUncollectedModule isActive={isActive} />;
+  if (config.kind === "japanese-dvd") return <AventertainmentsUncollectedModule isActive={isActive} />;
+  if (config.kind === "japanese-streaming") return <StreamingUncollectedModule isActive={isActive} />;
   return <DemoUncollectedModule config={config} />;
 }
 
@@ -2545,7 +2651,7 @@ function UncollectedScenesPage() {
           key={config.kind}
           style={{ display: activeModule === config.kind ? undefined : "none" }}
         >
-          <UncollectedModule config={config} />
+          <UncollectedModule config={config} isActive={activeModule === config.kind} />
         </Box>
       ))}
     </Stack>
