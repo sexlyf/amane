@@ -82,3 +82,41 @@ async def test_streaming_refresh_removes_collected_record_across_sources(repo: R
     items, total = await repo.list_uncollected_streaming_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_streaming_uncollected_filters_match_any_selected_value(repo: Repository) -> None:
+    await repo.add_uncollected_streaming_scenes(
+        [
+            {
+                "source": "10musume",
+                "number": "123456_03",
+                "delivery_date": "",
+                "performers": ["演员 A"],
+                "poster_path": None,
+            },
+            {
+                "source": "caribbeancom",
+                "number": "123456-005",
+                "delivery_date": "",
+                "performers": ["演员 B"],
+                "poster_path": None,
+            },
+            {
+                "source": "1pondo",
+                "number": "123456_004",
+                "delivery_date": "",
+                "performers": ["演员 A"],
+                "poster_path": None,
+            },
+        ]
+    )
+
+    items, total = await repo.list_uncollected_streaming_scenes(
+        offset=0,
+        limit=30,
+        source=["10musume", "caribbeancom"],
+        performer=["演员 A", "演员 B"],
+    )
+
+    assert total == 2
+    assert {item.source for item in items} == {"10musume", "caribbeancom"}
