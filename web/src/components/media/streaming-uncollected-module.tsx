@@ -431,8 +431,7 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
             <Button
               size="sm"
               color="red"
-              variant="light"
-              leftSection={<IconTrash size={15} />}
+              variant="outline"
               loading={listDeleteMutation.isPending}
               disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
               onClick={deleteCurrentPage}
