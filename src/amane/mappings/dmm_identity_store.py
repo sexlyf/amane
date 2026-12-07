@@ -60,6 +60,106 @@ class IdentityMappingStore:
         values = value if isinstance(value, list) else [value]
         return list(dict.fromkeys(str(item).strip() for item in values if item is not None and str(item).strip()))
 
+    def remember_actor_identities(self, values: list[dict[str, Any]]) -> dict[str, Any]:
+        """Incrementally add discovered actor IDs without overwriting local mappings.
+
+        Exact name/ID pairs are idempotent. A name or ID collision is removed from
+        the active map and quarantined for manual review instead of being guessed.
+        """
+        candidates: list[dict[str, str]] = []
+        seen: set[tuple[str, str]] = set()
+        for item in values:
+            raw_name, raw_id = item.get("name"), item.get("id")
+            if not isinstance(raw_name, str) or raw_id is None:
+                continue
+            name = normalize_actor_name(raw_name)
+            identifier = str(raw_id).strip()
+            pair = (name, identifier)
+            if not name or not identifier.isdecimal() or pair in seen:
+                continue
+            seen.add(pair)
+            candidates.append({"name": name, "id": identifier})
+
+        if not candidates:
+            return {"added": [], "conflicts": []}
+
+        with self._lock:
+            data = self._read()
+            actors = data["actors"]
+            conflicts = self.list_conflicts("actors")
+            blocked_names = {
+                side.get("name")
+                for row in conflicts
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict) and isinstance(side.get("name"), str)
+            }
+            blocked_ids = {
+                str(side.get("id"))
+                for row in conflicts
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict) and side.get("id") is not None
+            }
+            added: list[str] = []
+            new_conflicts: list[dict[str, Any]] = []
+            changed = False
+
+            for candidate in candidates:
+                name, identifier = candidate["name"], candidate["id"]
+                if name in blocked_names or identifier in blocked_ids:
+                    continue
+
+                existing_id = actors.get(name)
+                if existing_id is not None:
+                    existing_ids = self._ids(existing_id)
+                    if identifier in existing_ids and len(existing_ids) == 1:
+                        continue
+                    actors.pop(name, None)
+                    old_id = existing_ids[0] if existing_ids else ""
+                    conflict = {
+                        "reason": "name",
+                        "old": {"name": name, "id": old_id},
+                        "new": candidate,
+                    }
+                    new_conflicts.append(conflict)
+                    blocked_names.add(name)
+                    blocked_ids.update(value for value in existing_ids)
+                    blocked_ids.add(identifier)
+                    changed = True
+                    continue
+
+                existing_name = next(
+                    (
+                        current_name
+                        for current_name, current_id in actors.items()
+                        if identifier in self._ids(current_id)
+                    ),
+                    None,
+                )
+                if existing_name is not None:
+                    old_id = self._ids(actors.pop(existing_name))[0]
+                    new_conflicts.append(
+                        {
+                            "reason": "id",
+                            "old": {"name": existing_name, "id": old_id},
+                            "new": candidate,
+                        }
+                    )
+                    blocked_names.update((existing_name, name))
+                    blocked_ids.add(identifier)
+                    changed = True
+                    continue
+
+                actors[name] = identifier
+                added.append(name)
+                changed = True
+
+            if changed:
+                data["actors"] = dict(sorted(actors.items(), key=lambda item: item[0].casefold()))
+                self._write_file(self.file, data)
+            if new_conflicts:
+                self._write_conflicts("actors", conflicts + new_conflicts)
+            return {"added": added, "conflicts": new_conflicts}
+
     def get_tag_ids(self, name: str) -> list[str]:
         """Return the mapped TAG IDs for an exact display name."""
         with self._lock:
