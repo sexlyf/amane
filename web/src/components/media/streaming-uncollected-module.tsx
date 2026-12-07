@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Card,
+  Collapse,
   Group,
   Image,
   Pagination,
@@ -15,7 +16,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconFilter, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
@@ -144,6 +145,7 @@ export function StreamingUncollectedModule() {
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ performer: "", number: "" });
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
   const [performerFilter, setPerformerFilter] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -355,8 +357,18 @@ export function StreamingUncollectedModule() {
           >
             清空检索
           </Button>
+          <ActionIcon
+            size="lg"
+            variant={filtersOpen ? "light" : "default"}
+            color={filtersOpen ? "blue" : "gray"}
+            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <IconFilter size={18} />
+          </ActionIcon>
         </Group>
-        <Group gap="sm" align="end" wrap="wrap">
+        <Collapse expanded={filtersOpen}>
+          <Group gap="sm" align="end" wrap="wrap">
           <Select
             label="实际来源筛选"
             placeholder="全部来源"
@@ -388,7 +400,8 @@ export function StreamingUncollectedModule() {
             }}
             w={220}
           />
-        </Group>
+          </Group>
+        </Collapse>
         {listQuery.isError && (
           <Text size="sm" c="red">{(listQuery.error as Error).message}</Text>
         )}
