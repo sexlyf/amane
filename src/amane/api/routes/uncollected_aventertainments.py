@@ -233,6 +233,23 @@ async def _search_aventertainments(
     return combined
 
 
+def _downloaded_image_suffix(path: Path) -> str | None:
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(12)
+    except OSError:
+        return None
+    if header.startswith(b"\\xff\\xd8\\xff"):
+        return ".jpg"
+    if header.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        return ".png"
+    if header.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    if header.startswith(b"RIFF") and header[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
 async def _download_posters(
     scenes: dict[str, dict[str, Any]],
     runtime: RuntimeDep,
@@ -252,12 +269,8 @@ async def _download_posters(
         image_url = scene.get("poster_url")
         if not image_url:
             return {**scene, "poster_path": existing_path}
-        suffix = Path(urlparse(image_url).path).suffix.lower()
-        if suffix not in _IMAGE_SUFFIXES:
-            suffix = ".jpg"
-        filename = hashlib.sha256(number.encode("utf-8")).hexdigest() + suffix
-        destination = poster_dir / filename
-        temporary = poster_dir / (filename + ".download")
+        stem = hashlib.sha256(number.encode("utf-8")).hexdigest()
+        temporary = poster_dir / (stem + ".download")
         async with semaphore:
             ok = await runtime.web_client.download(
                 image_url,
@@ -265,9 +278,11 @@ async def _download_posters(
                 max_bytes=20 * 1024 * 1024,
                 source="aventertainments",
             )
-        if not ok:
+        suffix = _downloaded_image_suffix(temporary) if ok else None
+        if suffix is None:
             temporary.unlink(missing_ok=True)
             return {**scene, "poster_path": existing_path}
+        destination = poster_dir / (stem + suffix)
         temporary.replace(destination)
         return {**scene, "poster_path": str(destination.relative_to(data_dir))}
 
