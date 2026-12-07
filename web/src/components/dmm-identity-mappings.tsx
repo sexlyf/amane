@@ -37,7 +37,10 @@ function errorText(error: unknown): string {
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, {
     ...init,
-    headers: { ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...init?.headers },
+    headers: {
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...init?.headers,
+    },
   });
   if (!response.ok) throw new Error(await response.text());
   if (response.status === 204) return undefined as T;
@@ -46,7 +49,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 function entryPayload(kind: Kind, name: string, value: string): Entry {
   return kind === "actors"
     ? { name, id: value.trim() }
-    : { name, ids: value.split(/[,，]/).map((item) => item.trim()).filter(Boolean) };
+    : {
+        name,
+        ids: value
+          .split(/[,，]/)
+          .map((item) => item.trim())
+          .filter(Boolean),
+      };
 }
 function entryValue(entry: Entry): string {
   return idsOf(entry).join(", ");
@@ -128,7 +137,10 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
     mutationFn: () =>
       request<Entry>(`/api/uncollected-dmm-scenes/mapping-admin/${kind}`, {
         method: "PUT",
-        body: JSON.stringify({ ...entryPayload(kind, editingName ?? "", editingIds), original_name: editingName }),
+        body: JSON.stringify({
+          ...entryPayload(kind, editingName ?? "", editingIds),
+          original_name: editingName,
+        }),
       }),
     onSuccess: () => {
       setEditingName(null);
@@ -233,10 +245,14 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                 setPage(1);
               }}
             />
-            <Text size="sm" c="dimmed">共 {query.data?.total ?? 0} 条</Text>
+            <Text size="sm" c="dimmed">
+              共 {query.data?.total ?? 0} 条
+            </Text>
           </Group>
           <Group align="end">
-            <Text size="sm" c="dimmed">导入方式</Text>
+            <Text size="sm" c="dimmed">
+              导入方式
+            </Text>
             <Button
               size="sm"
               variant={mode === "merge" ? "filled" : "default"}
@@ -255,7 +271,8 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
             <Button
               variant="light"
               onClick={() => {
-                if (mode === "replace" && !window.confirm(`整体替换会覆盖全部${title}，确定继续？`)) return;
+                if (mode === "replace" && !window.confirm(`整体替换会覆盖全部${title}，确定继续？`))
+                  return;
                 jsonRef.current?.click();
               }}
             >
@@ -265,7 +282,11 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
               <Button
                 variant="light"
                 onClick={() => {
-                  if (mode === "replace" && !window.confirm("整体替换会覆盖全部演员映射，确定继续？")) return;
+                  if (
+                    mode === "replace" &&
+                    !window.confirm("整体替换会覆盖全部演员映射，确定继续？")
+                  )
+                    return;
                   excelRef.current?.click();
                 }}
               >
@@ -308,7 +329,9 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
             </Text>
           )}
           {!actorMode && (
-            <Text size="xs" c="dimmed">多个 ID 使用英文逗号分隔；导入导出均使用 JSON。</Text>
+            <Text size="xs" c="dimmed">
+              多个 ID 使用英文逗号分隔；导入导出均使用 JSON。
+            </Text>
           )}
         </Stack>
       </Paper>
@@ -324,7 +347,11 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
               alignItems: "end",
             }}
           >
-            <TextInput label={nameLabel} value={draftName} onChange={(event) => setDraftName(event.currentTarget.value)} />
+            <TextInput
+              label={nameLabel}
+              value={draftName}
+              onChange={(event) => setDraftName(event.currentTarget.value)}
+            />
             <TextInput
               label="ID"
               placeholder={actorMode ? "输入一个 ID" : "多个 ID 使用逗号分隔"}
@@ -349,7 +376,9 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
         <Tabs.Panel value="existing" pt="md">
           <Paper p="md" withBorder>
             <Stack gap="sm">
-              {query.isLoading ? <Text>加载中…</Text> : (
+              {query.isLoading ? (
+                <Text>加载中…</Text>
+              ) : (
                 <Table.ScrollContainer minWidth={560}>
                   <Table striped highlightOnHover>
                     <Table.Thead>
@@ -368,15 +397,35 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                             {editing ? (
                               <>
                                 <Table.Td>
-                                  <TextInput size="xs" value={draftName} onChange={(event) => setDraftName(event.currentTarget.value)} />
+                                  <TextInput
+                                    size="xs"
+                                    value={draftName}
+                                    onChange={(event) => setDraftName(event.currentTarget.value)}
+                                  />
                                 </Table.Td>
                                 <Table.Td>
-                                  <TextInput size="xs" value={editingIds} onChange={(event) => setEditingIds(event.currentTarget.value)} />
+                                  <TextInput
+                                    size="xs"
+                                    value={editingIds}
+                                    onChange={(event) => setEditingIds(event.currentTarget.value)}
+                                  />
                                 </Table.Td>
                                 <Table.Td>
                                   <Group gap="xs" wrap="nowrap">
-                                    <Button size="xs" loading={saveEdit.isPending} onClick={() => saveEdit.mutate()}>保存</Button>
-                                    <Button size="xs" variant="default" onClick={() => setEditingName(null)}>取消</Button>
+                                    <Button
+                                      size="xs"
+                                      loading={saveEdit.isPending}
+                                      onClick={() => saveEdit.mutate()}
+                                    >
+                                      保存
+                                    </Button>
+                                    <Button
+                                      size="xs"
+                                      variant="default"
+                                      onClick={() => setEditingName(null)}
+                                    >
+                                      取消
+                                    </Button>
                                   </Group>
                                 </Table.Td>
                               </>
@@ -386,12 +435,25 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                                 <Table.Td>{entryValue(entry)}</Table.Td>
                                 <Table.Td>
                                   <Group gap="xs" wrap="nowrap">
-                                    <Button size="xs" variant="light" onClick={() => {
-                                      setEditingName(entry.name);
-                                      setDraftName(entry.name);
-                                      setEditingIds(entryValue(entry));
-                                    }}>编辑</Button>
-                                    <Button size="xs" color="red" variant="subtle" onClick={() => void remove(entry)}>删除</Button>
+                                    <Button
+                                      size="xs"
+                                      variant="light"
+                                      onClick={() => {
+                                        setEditingName(entry.name);
+                                        setDraftName(entry.name);
+                                        setEditingIds(entryValue(entry));
+                                      }}
+                                    >
+                                      编辑
+                                    </Button>
+                                    <Button
+                                      size="xs"
+                                      color="red"
+                                      variant="subtle"
+                                      onClick={() => void remove(entry)}
+                                    >
+                                      删除
+                                    </Button>
                                   </Group>
                                 </Table.Td>
                               </>
@@ -404,7 +466,9 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                 </Table.ScrollContainer>
               )}
               <Group justify="space-between">
-                <Text size="sm">每页 30 条；当前第 {page} / {pageCount} 页</Text>
+                <Text size="sm">
+                  每页 30 条；当前第 {page} / {pageCount} 页
+                </Text>
                 <Pagination total={pageCount} value={page} onChange={setPage} />
               </Group>
             </Stack>
@@ -421,8 +485,14 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                   variant="subtle"
                   disabled={!conflicts.length}
                   onClick={() => {
-                    void request(`/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts/clear`, { method: "POST" })
-                      .then(() => { setConflicts([]); setConflictDrafts({}); })
+                    void request(
+                      `/api/uncollected-dmm-scenes/mapping-admin/${kind}/conflicts/clear`,
+                      { method: "POST" },
+                    )
+                      .then(() => {
+                        setConflicts([]);
+                        setConflictDrafts({});
+                      })
                       .catch((error) => setMessage(`清空冲突列表失败：${errorText(error)}`));
                   }}
                 >
@@ -432,16 +502,26 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
               <TextInput
                 placeholder={`精确搜索${nameLabel}或 ID`}
                 value={conflictSearch}
-                onChange={(event) => { setConflictSearch(event.currentTarget.value); setConflictPage(1); }}
+                onChange={(event) => {
+                  setConflictSearch(event.currentTarget.value);
+                  setConflictPage(1);
+                }}
               />
               <Text size="sm" c="dimmed">
-                同名记录不论 ID 是否相同，都会成对进入冲突复查。选择需要保留的一侧，可修改名称或 ID 后保存；另一侧可单独删除。
+                同名记录不论 ID 是否相同，都会成对进入冲突复查。选择需要保留的一侧，可修改名称或 ID
+                后保存；另一侧可单独删除。
               </Text>
-              {visibleConflicts.length === 0 ? <Text c="dimmed" size="sm">暂无待复查冲突</Text> : (
+              {visibleConflicts.length === 0 ? (
+                <Text c="dimmed" size="sm">
+                  暂无待复查冲突
+                </Text>
+              ) : (
                 visibleConflicts.map((item) => (
                   <Paper key={item.group_id} p="sm" withBorder>
                     <Stack gap="sm">
-                      <Text fw={700}>冲突组 #{item.group_id} · {nameLabel}重复</Text>
+                      <Text fw={700}>
+                        冲突组 #{item.group_id} · {nameLabel}重复
+                      </Text>
                       {(["old", "new"] as const).map((side) => {
                         const entry = item[side];
                         if (!entry) return null;
@@ -451,13 +531,52 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                           <Paper key={side} p="sm" withBorder>
                             <Stack gap="xs">
                               <Text fw={600}>{side === "old" ? "原有映射" : "导入映射"}</Text>
-                              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
-                                <TextInput size="sm" label={nameLabel} value={current.name} onChange={(event) => updateConflictDraft(item.group_id, side, { ...current, name: event.currentTarget.value } as Entry)} />
-                                <TextInput size="sm" label="ID" value={entryValue(current)} onChange={(event) => updateConflictDraft(item.group_id, side, entryPayload(kind, current.name, event.currentTarget.value))} />
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+                                  gap: 8,
+                                }}
+                              >
+                                <TextInput
+                                  size="sm"
+                                  label={nameLabel}
+                                  value={current.name}
+                                  onChange={(event) =>
+                                    updateConflictDraft(item.group_id, side, {
+                                      ...current,
+                                      name: event.currentTarget.value,
+                                    } as Entry)
+                                  }
+                                />
+                                <TextInput
+                                  size="sm"
+                                  label="ID"
+                                  value={entryValue(current)}
+                                  onChange={(event) =>
+                                    updateConflictDraft(
+                                      item.group_id,
+                                      side,
+                                      entryPayload(kind, current.name, event.currentTarget.value),
+                                    )
+                                  }
+                                />
                               </div>
                               <Group justify="flex-end">
-                                <Button size="xs" onClick={() => void saveConflict(item.group_id, side, current)}>保存并加入映射</Button>
-                                <Button size="xs" color="red" variant="light" onClick={() => void deleteConflict(item.group_id, side)}>删除此项</Button>
+                                <Button
+                                  size="xs"
+                                  onClick={() => void saveConflict(item.group_id, side, current)}
+                                >
+                                  保存并加入映射
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  color="red"
+                                  variant="light"
+                                  onClick={() => void deleteConflict(item.group_id, side)}
+                                >
+                                  删除此项
+                                </Button>
                               </Group>
                             </Stack>
                           </Paper>
@@ -468,8 +587,15 @@ export function DmmIdentityMappings({ kind }: { kind: Kind }) {
                 ))
               )}
               <Group justify="space-between">
-                <Text size="xs" c="dimmed">共 {filteredConflicts.length} 组冲突</Text>
-                <Pagination size="sm" total={conflictPageCount} value={conflictPage} onChange={setConflictPage} />
+                <Text size="xs" c="dimmed">
+                  共 {filteredConflicts.length} 组冲突
+                </Text>
+                <Pagination
+                  size="sm"
+                  total={conflictPageCount}
+                  value={conflictPage}
+                  onChange={setConflictPage}
+                />
               </Group>
             </Stack>
           </Paper>
