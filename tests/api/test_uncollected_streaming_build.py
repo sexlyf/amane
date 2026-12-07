@@ -186,3 +186,236 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
         assert new_path.read_bytes() == webp_bytes
         assert not old_path.exists()
         assert new_relative_path != _old_relative_path
+
+
+
+_HEYZO_SCENE = {
+    "source": "heyzo",
+    "number": "HEYZO-1206",
+    "delivery_date": "2020-01-02",
+    "performers": ["旧演员"],
+    "poster_url": "https://images.example/heyzo-1206.webp",
+}
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_incremental_build_adds_new_number_and_preserves_existing_record(
+    client: AsyncClient,
+    app,
+    repo: Repository,
+    monkeypatch,
+) -> None:
+    data_dir = app.state.runtime.config.cold.data_dir
+    old_relative = Path("uncollected-scenes/streaming/heyzo/posters/old-heyzo.jpg")
+    old_file = data_dir / old_relative
+    old_file.parent.mkdir(parents=True, exist_ok=True)
+    old_file.write_bytes(b"old HEYZO poster")
+
+    seeded = await repo.add_uncollected_streaming_scenes(
+        [{
+            **_HEYZO_SCENE,
+            "poster_path": old_relative.as_posix(),
+        }]
+    )
+    assert seeded == (1, 0, 0, 0, [])
+
+    searched: list[tuple[str, str]] = []
+    new_scene = {
+        "source": "heyzo",
+        "number": "HEYZO-1207",
+        "delivery_date": "2026-12-07",
+        "performers": ["新演员"],
+        "poster_url": "https://images.example/heyzo-1207.webp",
+    }
+
+    async def fake_search(_runtime, performer: str, tag: str):
+        searched.append((performer, tag))
+        return [
+            {**_HEYZO_SCENE, "delivery_date": "2026-12-08", "performers": ["更新演员"]},
+            new_scene,
+        ]
+
+    downloaded: list[str] = []
+
+    async def fake_download(url: str, destination: Path, **_kwargs) -> bool:
+        downloaded.append(url)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(b"RIFF0000WEBPnew HEYZO poster")
+        return True
+
+    monkeypatch.setattr(
+        "amane.api.routes.uncollected_streaming._search_heyzo_source",
+        fake_search,
+    )
+    monkeypatch.setattr(app.state.runtime.web_client, "download", fake_download)
+
+    response = await client.post(
+        "uncollected-streaming/build",
+        json={
+            "performer": "HEYZO 演员",
+            "source": "heyzo",
+            "build_mode": "incremental",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "matched": 2,
+        "added": 1,
+        "updated": 0,
+        "already_in_list": 1,
+        "already_collected": 0,
+    }
+    assert searched == [("HEYZO 演员", "")]
+    # 增量模式不重抓已存在作品的封面，只为新作品下载封面。
+    assert downloaded == [new_scene["poster_url"]]
+    assert old_file.read_bytes() == b"old HEYZO poster"
+
+    items, total = await repo.list_uncollected_streaming_scenes(
+        offset=0,
+        limit=30,
+        source="heyzo",
+    )
+    assert total == 2
+    saved = {item.number: item for item in items}
+    assert saved["HEYZO-1206"].delivery_date == "2020-01-02"
+    assert saved["HEYZO-1206"].performers == ["旧演员"]
+    assert saved["HEYZO-1206"].poster_path == old_relative.as_posix()
+    assert saved["HEYZO-1207"].delivery_date == "2026-12-07"
+    assert saved["HEYZO-1207"].performers == ["新演员"]
+    assert saved["HEYZO-1207"].poster_path is not None
+    assert (data_dir / saved["HEYZO-1207"].poster_path).read_bytes() == b"RIFF0000WEBPnew HEYZO poster"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_full_build_updates_existing_record_and_replaces_poster(
+    client: AsyncClient,
+    app,
+    repo: Repository,
+    monkeypatch,
+) -> None:
+    data_dir = app.state.runtime.config.cold.data_dir
+    old_relative = Path("uncollected-scenes/streaming/heyzo/posters/old-heyzo-full.jpg")
+    old_file = data_dir / old_relative
+    old_file.parent.mkdir(parents=True, exist_ok=True)
+    old_file.write_bytes(b"old HEYZO full poster")
+
+    seeded = await repo.add_uncollected_streaming_scenes(
+        [{
+            **_HEYZO_SCENE,
+            "poster_path": old_relative.as_posix(),
+        }]
+    )
+    assert seeded == (1, 0, 0, 0, [])
+
+    updated_scene = {
+        "source": "heyzo",
+        "number": "HEYZO-1206",
+        "delivery_date": "2026-12-08",
+        "performers": ["全量更新演员"],
+        "poster_url": "https://images.example/heyzo-1206-new.webp",
+    }
+
+    async def fake_search(_runtime, performer: str, tag: str):
+        assert performer == ""
+        assert tag == "HEYZO TAG"
+        return [updated_scene]
+
+    downloaded: list[str] = []
+    webp_bytes = b"RIFF0000WEBPupdated HEYZO poster"
+
+    async def fake_download(url: str, destination: Path, **_kwargs) -> bool:
+        downloaded.append(url)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(webp_bytes)
+        return True
+
+    monkeypatch.setattr(
+        "amane.api.routes.uncollected_streaming._search_heyzo_source",
+        fake_search,
+    )
+    monkeypatch.setattr(app.state.runtime.web_client, "download", fake_download)
+
+    response = await client.post(
+        "uncollected-streaming/build",
+        json={
+            "tag": "HEYZO TAG",
+            "source": "heyzo",
+            "build_mode": "full",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "matched": 1,
+        "added": 0,
+        "updated": 1,
+        "already_in_list": 0,
+        "already_collected": 0,
+    }
+    assert downloaded == [updated_scene["poster_url"]]
+    assert not old_file.exists()
+
+    items, total = await repo.list_uncollected_streaming_scenes(
+        offset=0,
+        limit=30,
+        source="heyzo",
+    )
+    assert total == 1
+    saved = items[0]
+    assert saved.number == "HEYZO-1206"
+    assert saved.delivery_date == "2026-12-08"
+    assert saved.performers == ["全量更新演员"]
+    assert saved.poster_path is not None
+    assert saved.poster_path.endswith(".webp")
+    new_file = data_dir / saved.poster_path
+    assert new_file.is_file()
+    assert new_file.read_bytes() == webp_bytes
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_build_does_not_reuse_another_source_poster(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    from amane.api.routes.uncollected_streaming import _download_streaming_posters
+
+    foreign_relative = "uncollected-scenes/streaming/caribbeancom/posters/foreign.jpg"
+    foreign_file = tmp_path / foreign_relative
+    foreign_file.parent.mkdir(parents=True, exist_ok=True)
+    foreign_file.write_bytes(b"Caribbeancom poster")
+    downloaded: list[str] = []
+
+    class FakeWebClient:
+        async def download(self, url: str, destination: Path, **_kwargs) -> bool:
+            downloaded.append(url)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(b"RIFF0000WEBPHEYZO poster")
+            return True
+
+    runtime = type(
+        "Runtime",
+        (),
+        {
+            "config": type(
+                "Config",
+                (),
+                {"cold": type("Cold", (), {"data_dir": tmp_path})()},
+            )(),
+            "web_client": FakeWebClient(),
+        },
+    )()
+    result = await _download_streaming_posters(
+        [{
+            "source": "heyzo",
+            "number": "HEYZO-1206",
+            "poster_url": "https://images.example/heyzo-1206.webp",
+        }],
+        runtime,
+        {("caribbeancom", "HEYZO-1206"): foreign_relative},
+        full_update=False,
+    )
+
+    assert downloaded == ["https://images.example/heyzo-1206.webp"]
+    assert result[0]["poster_path"] != foreign_relative
+    assert foreign_file.read_bytes() == b"Caribbeancom poster"
