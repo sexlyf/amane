@@ -64,7 +64,7 @@ async def test_factory_injects_shared_streaming_and_isolated_caribbeancom_actor_
         def for_source(self, name, config=None):
             return object()
 
-    factory = CrawlerFactory(FakeHttpClient(), data_dir=tmp_path)
+    factory = CrawlerFactory(FakeHttpClient(), data_dir=tmp_path)  # type: ignore[arg-type]
     tenmusume = await factory.get("10musume")
     pondo = await factory.get("1pondo")
     pacopacomama = await factory.get("pacopacomama")
@@ -74,9 +74,10 @@ async def test_factory_injects_shared_streaming_and_isolated_caribbeancom_actor_
     assert pondo is not None
     assert pacopacomama is not None
     assert caribbeancom is not None
-    shared = tenmusume._actor_identity_mappings
-    assert shared is pondo._actor_identity_mappings is pacopacomama._actor_identity_mappings
+    shared = getattr(tenmusume, "_actor_identity_mappings")
+    assert shared is not None
+    assert shared is getattr(pondo, "_actor_identity_mappings") is getattr(pacopacomama, "_actor_identity_mappings")
     assert shared.file.name == "streaming_uncollected_mappings.json"
-    isolated = caribbeancom._actor_identity_mappings
+    isolated = getattr(caribbeancom, "_actor_identity_mappings")
     assert isolated is not shared
     assert isolated.file.name == "caribbeancom_actor_mappings.json"
