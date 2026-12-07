@@ -450,6 +450,7 @@ def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> No
 @pytest.mark.asyncio(loop_scope="function")
 async def test_heyzo_build_skips_number_already_in_formal_library(
     client: AsyncClient,
+    app,
     repo: Repository,
     monkeypatch,
 ) -> None:
@@ -476,10 +477,10 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
         "amane.api.routes.uncollected_streaming._search_heyzo_source",
         fake_search,
     )
-    # 正式片库排除应发生在封面下载之前。
-    # 从 client 所属 app 取得 runtime，避免触发真实网络请求。
-    # FastAPI 测试 app 的 runtime 由请求依赖注入；这里通过 fixture 的全局 app 状态设置下载桩。
-    # 此测试只验证数据库正式片库排除，封面下载桩由 fake_search 不触发的路径保证。
+    async def unexpected_download(*_args, **_kwargs):
+        pytest.fail("已进入正式片库的 HEYZO 作品不应下载或重新建档")
+
+    monkeypatch.setattr(app.state.runtime.web_client, "download", unexpected_download)
     response = await client.post(
         "uncollected-streaming/build",
         json={
