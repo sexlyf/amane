@@ -50,35 +50,22 @@ class DmmUncollectedMappingStore:
             Path(temporary).unlink(missing_ok=True)
 
     def remember_actors(self, actresses: list[dict[str, Any]]) -> None:
-        """Record IDs observed in real DMM GraphQL content responses."""
-        with self._lock:
-            data = self._read()
-            actors: dict[str, list[str]] = data["actors"]
-            changed = False
-            for item in actresses:
-                name = item.get("name")
-                identifier = item.get("id")
-                if not isinstance(name, str) or not name.strip() or identifier is None:
-                    continue
-                name = normalize_actor_name(name)
-                identifier = str(identifier).strip()
-                if not identifier.isdecimal():
-                    continue
-                current = actors.get(name, [])
-                if isinstance(current, str):
-                    current = [current]
-                if not isinstance(current, list):
-                    current = []
-                normalized = list(dict.fromkeys(str(value) for value in current if str(value)))
-                if identifier not in normalized:
-                    normalized.append(identifier)
-                    actors[name] = normalized
-                    changed = True
-            if changed:
-                self._write(data)
+        """Persist DMM actor identities using the dedicated conflict-aware mapping store."""
+        from .dmm_identity_store import DmmIdentityMappingStore
+
+        DmmIdentityMappingStore(self.directory.parent).remember_actor_identities(actresses)
 
     def resolve_actor(self, name: str) -> str | None:
         normalized_name = normalize_actor_name(name)
+        from .dmm_identity_store import DmmIdentityMappingStore
+
+        identity_store = DmmIdentityMappingStore(self.directory.parent)
+        if any(
+            isinstance(side, dict) and side.get("name") == normalized_name
+            for row in identity_store.list_conflicts("actors")
+            for side in (row.get("old"), row.get("new"))
+        ):
+            raise ValueError(f"DMM 中存在多个同名演员身份，需先复查映射冲突：{name}")
         with self._lock:
             value = self._read()["actors"].get(normalized_name)
         if isinstance(value, str) and value.strip():
