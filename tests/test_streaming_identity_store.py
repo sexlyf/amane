@@ -140,7 +140,6 @@ def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
     assert {conflicts[0]["old"]["id"], conflicts[0]["new"]["id"]} == {"8130", "5418"}
 
 
-
 def test_caribbeancom_actor_mapping_is_separate_from_three_source_shared_mapping(tmp_path):
     shared = StreamingIdentityMappingStore(tmp_path)
     caribbeancom = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
