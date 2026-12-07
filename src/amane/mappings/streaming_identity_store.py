@@ -1,7 +1,8 @@
-"""Per-site identity mappings for the combined 10mu+1pon+paco UI."""
+"""Shared identity mappings for the 10mu+1pon+paco streaming sources."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -10,13 +11,94 @@ from .dmm_identity_store import IdentityMappingStore
 
 
 class StreamingIdentityMappingStore(IdentityMappingStore):
-    """One isolated actor/TAG mapping namespace for exactly one streaming site."""
+    """One shared actor/TAG mapping namespace for all three streaming sites."""
 
-    def __init__(self, data_dir: Path, source: str) -> None:
-        if source not in {"10musume", "1pondo", "pacopacomama"}:
+    SOURCES = ("10musume", "1pondo", "pacopacomama")
+
+    def __init__(self, data_dir: Path, source: str | None = None) -> None:
+        # Keep accepting a source argument for callers during the transition, but
+        # deliberately use one common file namespace.
+        if source is not None and source not in self.SOURCES:
             raise ValueError(f"不支持的流媒体映射来源：{source}")
-        self.source = source
-        super().__init__(data_dir, file_stem=f"{source}_uncollected")
+        super().__init__(data_dir, file_stem="streaming_uncollected")
+        self._migrate_site_mappings()
+
+    def _migrate_site_mappings(self) -> None:
+        marker = self.directory / "streaming_shared_mapping_migration.json"
+        with self._lock:
+            if marker.exists():
+                return
+
+            data = self._read()
+            conflicts = {
+                "actors": self.list_conflicts("actors"),
+                "tags": self.list_conflicts("tags"),
+            }
+
+            for source in self.SOURCES:
+                legacy_file = self.directory / f"{source}_uncollected_mappings.json"
+                if legacy_file.exists():
+                    try:
+                        legacy = json.loads(legacy_file.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError) as exc:
+                        raise ValueError(f"{source} 旧映射文件读取失败：{exc}") from exc
+                    if not isinstance(legacy, dict):
+                        raise ValueError(f"{source} 旧映射文件格式错误")
+
+                    legacy_actors = legacy.get("actors", {})
+                    if isinstance(legacy_actors, dict):
+                        for raw_name, raw_ids in legacy_actors.items():
+                            name = normalize_actor_name(raw_name)
+                            ids = self._ids(raw_ids)
+                            if not name or not ids:
+                                continue
+                            current = self._ids(data["actors"].get(name))
+                            combined = list(dict.fromkeys([*current, *ids]))
+                            if len(combined) == 1:
+                                data["actors"][name] = combined[0]
+                            else:
+                                data["actors"].pop(name, None)
+                                for index in range(1, len(combined)):
+                                    conflicts["actors"].append({
+                                        "reason": "name",
+                                        "old": {"name": name, "id": combined[index - 1]},
+                                        "new": {"name": name, "id": combined[index]},
+                                    })
+
+                    legacy_tags = legacy.get("tags", {})
+                    if isinstance(legacy_tags, dict):
+                        for raw_name, raw_ids in legacy_tags.items():
+                            name = str(raw_name).strip()
+                            ids = self._ids(raw_ids)
+                            if name and ids:
+                                data["tags"][name] = list(dict.fromkeys([
+                                    *self._ids(data["tags"].get(name)),
+                                    *ids,
+                                ]))
+
+                for kind in ("actors", "tags"):
+                    legacy_conflicts = self.directory / f"{source}_uncollected_{kind}_exceptions.json"
+                    if legacy_conflicts.exists():
+                        try:
+                            rows = json.loads(legacy_conflicts.read_text(encoding="utf-8"))
+                        except (OSError, json.JSONDecodeError) as exc:
+                            raise ValueError(f"{source} 旧映射冲突文件读取失败：{exc}") from exc
+                        if isinstance(rows, list):
+                            conflicts[kind].extend(row for row in rows if isinstance(row, dict))
+
+            data["actors"] = dict(sorted(data["actors"].items(), key=lambda item: item[0].casefold()))
+            data["tags"] = dict(sorted(data["tags"].items(), key=lambda item: item[0].casefold()))
+            self._write_file(self.file, data)
+            for kind in ("actors", "tags"):
+                unique = []
+                seen = set()
+                for row in conflicts[kind]:
+                    key = json.dumps(row, ensure_ascii=False, sort_keys=True)
+                    if key not in seen:
+                        seen.add(key)
+                        unique.append(row)
+                self._write_conflicts(kind, unique)
+            self._write_file(marker, {"completed": True, "sources": list(self.SOURCES)})
 
     def get_actor_ids(self, name: str) -> list[str]:
         normalized = normalize_actor_name(name)
@@ -70,7 +152,7 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
         return self._ids(value) if value is not None else []
 
     def remember_tags(self, names: list[str], identifier: str) -> None:
-        """Accumulate the selected source's TAG ID without touching other sites."""
+        """Accumulate TAG IDs in the shared mapping namespace."""
         value = str(identifier).strip()
         if not value.isdecimal():
             return
