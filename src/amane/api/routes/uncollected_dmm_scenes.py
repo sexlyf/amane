@@ -359,8 +359,8 @@ async def list_dmm_uncollected_scenes(
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=30, ge=1, le=100),
     query: str = Query(default="", max_length=200),
-    performer: str = Query(default="", max_length=200),
-    number_prefix: str = Query(default="", max_length=40),
+    performer: list[str] = Query(default=[]),
+    number_prefix: list[str] = Query(default=[]),
 ) -> DmmSceneListResponse:
     items, total = await repo.list_uncollected_dmm_scenes(
         offset=(page - 1) * per_page,
