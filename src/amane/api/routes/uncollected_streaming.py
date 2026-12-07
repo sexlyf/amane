@@ -23,9 +23,9 @@ StreamingSource = Literal["10musume", "1pondo", "pacopacomama"]
 MappingKind = Literal["actors", "tags"]
 
 
-def _mapping_store(runtime: RuntimeDep, source: str) -> StreamingIdentityMappingStore:
+def _mapping_store(runtime: RuntimeDep) -> StreamingIdentityMappingStore:
     try:
-        return StreamingIdentityMappingStore(runtime.config.cold.data_dir, source)
+        return StreamingIdentityMappingStore(runtime.config.cold.data_dir)
     except ValueError as exc:
         raise HTTPException(404, detail=str(exc)) from exc
 
@@ -69,26 +69,24 @@ def _mapping_rows(payload: Any, kind: str) -> list[tuple[Any, Any]]:
     raise ValueError("JSON 导入内容必须是映射对象或映射数组")
 
 
-@router.get("/mapping-admin/{source}/{kind}", include_in_schema=False)
+@router.get("/mapping-admin/{kind}", include_in_schema=False)
 async def list_streaming_identity_mappings(
-    source: StreamingSource,
     kind: MappingKind,
     runtime: RuntimeDep,
     search: str = "",
     limit: int = Query(default=30, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
-    return _mapping_store(runtime, source).list_entries(kind, search, limit, offset)
+    return _mapping_store(runtime).list_entries(kind, search, limit, offset)
 
 
-@router.put("/mapping-admin/{source}/{kind}", include_in_schema=False)
+@router.put("/mapping-admin/{kind}", include_in_schema=False)
 async def save_streaming_identity_mapping(
-    source: StreamingSource,
     kind: MappingKind,
     req: StreamingMappingRequest,
     runtime: RuntimeDep,
 ) -> dict[str, Any]:
-    store = _mapping_store(runtime, source)
+    store = _mapping_store(runtime)
     values = req.ids if kind == "tags" else [req.id] if req.id is not None else []
     try:
         return store.save(kind, req.name, values, req.original_name)
@@ -96,33 +94,30 @@ async def save_streaming_identity_mapping(
         raise HTTPException(400, detail=str(exc)) from exc
 
 
-@router.get("/mapping-admin/{source}/{kind}/conflicts", include_in_schema=False)
+@router.get("/mapping-admin/{kind}/conflicts", include_in_schema=False)
 async def list_streaming_mapping_conflicts(
-    source: StreamingSource,
     kind: MappingKind,
     runtime: RuntimeDep,
 ) -> list[dict[str, Any]]:
-    return _mapping_store(runtime, source).list_conflicts(kind)
+    return _mapping_store(runtime).list_conflicts(kind)
 
 
-@router.put("/mapping-admin/{source}/{kind}/conflicts", include_in_schema=False)
+@router.put("/mapping-admin/{kind}/conflicts", include_in_schema=False)
 async def update_streaming_mapping_conflict(
-    source: StreamingSource,
     kind: MappingKind,
     req: StreamingConflictRequest,
     runtime: RuntimeDep,
 ) -> list[dict[str, Any]]:
     try:
-        return _mapping_store(runtime, source).update_conflict(
+        return _mapping_store(runtime).update_conflict(
             kind, req.group_id, req.side, req.entry
         )
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
 
 
-@router.post("/mapping-admin/{source}/{kind}/conflicts/save", include_in_schema=False)
+@router.post("/mapping-admin/{kind}/conflicts/save", include_in_schema=False)
 async def save_streaming_mapping_conflict(
-    source: StreamingSource,
     kind: MappingKind,
     req: StreamingConflictRequest,
     runtime: RuntimeDep,
@@ -130,38 +125,35 @@ async def save_streaming_mapping_conflict(
     if req.entry is None:
         raise HTTPException(400, detail="冲突记录不能为空")
     try:
-        return _mapping_store(runtime, source).save_conflict(
+        return _mapping_store(runtime).save_conflict(
             kind, req.group_id, req.side, req.entry
         )
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
 
 
-@router.post("/mapping-admin/{source}/{kind}/conflicts/clear", include_in_schema=False)
+@router.post("/mapping-admin/{kind}/conflicts/clear", include_in_schema=False)
 async def clear_streaming_mapping_conflicts(
-    source: StreamingSource,
     kind: MappingKind,
     runtime: RuntimeDep,
 ) -> dict[str, bool]:
-    _mapping_store(runtime, source).clear_conflicts(kind)
+    _mapping_store(runtime).clear_conflicts(kind)
     return {"cleared": True}
 
 
-@router.get("/mapping-admin/{source}/{kind}/export", include_in_schema=False)
+@router.get("/mapping-admin/{kind}/export", include_in_schema=False)
 async def export_streaming_identity_mappings(
-    source: StreamingSource,
     kind: MappingKind,
     runtime: RuntimeDep,
 ) -> JSONResponse:
     return JSONResponse(
-        _mapping_store(runtime, source).export_data(kind),
-        headers={"Content-Disposition": f'attachment; filename="{source}_{kind}.json"'},
+        _mapping_store(runtime).export_data(kind),
+        headers={"Content-Disposition": f'attachment; filename="streaming_{kind}.json"'},
     )
 
 
-@router.post("/mapping-admin/{source}/{kind}/import", include_in_schema=False)
+@router.post("/mapping-admin/{kind}/import", include_in_schema=False)
 async def import_streaming_identity_mappings(
-    source: StreamingSource,
     kind: MappingKind,
     request: Request,
     runtime: RuntimeDep,
@@ -170,25 +162,24 @@ async def import_streaming_identity_mappings(
     try:
         raw = await request.body()
         payload = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=JSONObjectPairs)
-        return _mapping_store(runtime, source).import_rows(kind, _mapping_rows(payload, kind), mode)
+        return _mapping_store(runtime).import_rows(kind, _mapping_rows(payload, kind), mode)
     except (UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
         raise HTTPException(400, detail=f"JSON 导入失败：{exc}") from exc
 
 
-@router.delete("/mapping-admin/{source}/{kind}/{name}", include_in_schema=False)
+@router.delete("/mapping-admin/{kind}/{name}", include_in_schema=False)
 async def delete_streaming_identity_mapping(
-    source: StreamingSource,
     kind: MappingKind,
     name: str,
     runtime: RuntimeDep,
 ) -> dict[str, bool]:
-    if not _mapping_store(runtime, source).delete(kind, name):
+    if not _mapping_store(runtime).delete(kind, name):
         raise HTTPException(404, detail="映射不存在")
     return {"deleted": True}
 
 
 # Scene collection is intentionally isolated from the formal metadata library.
-# Each source keeps its own actor/TAG namespace and every row retains its real source.
+# Actor/TAG mappings are shared across sources; every scene row retains its real source.
 class StreamingBuildRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
@@ -535,7 +526,7 @@ async def _search_streaming_source(
     performer: str,
     tag: str,
 ) -> list[dict[str, Any]]:
-    store = _mapping_store(runtime, source)
+    store = _mapping_store(runtime)
     if performer:
         identifiers = store.get_actor_ids(performer)
         if len(identifiers) > 1:
