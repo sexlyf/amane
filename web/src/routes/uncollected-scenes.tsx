@@ -2544,7 +2544,9 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
           </Text>
         ) : (list?.items.length ?? 0) === 0 ? (
           <Text size="sm" c="dimmed" ta="center" py="xl">
-            {activeFilters.length > 0 ? "没有符合筛选条件的未收录影片" : "暂无未收录影片"}
+            {activeFilters.length > 0 || filters.performer.length > 0 || filters.studio.length > 0
+              ? "没有符合筛选条件的未收录影片"
+              : "暂无未收录影片"}
           </Text>
         ) : (
           <SimpleGrid
