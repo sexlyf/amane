@@ -28,6 +28,7 @@ class _FakeClient:
             "Title": "Title",
             "Desc": "Plot",
             "Actor": "Actress",
+            "ActorID": [6526],
             "Release": "2026-01-02",
             "Duration": 2274,
             "Series": "Series",
@@ -55,4 +56,5 @@ async def test_scrape_maps_metadata_and_filters_protected_images() -> None:
     assert result.tags == ["素人", "美脚", "Amateur"]
     assert result.studio == "天然むすめ"
     assert result.publisher == "10musume"
+    assert result.actor_identities == [{"name": "Actress", "id": "6526"}]
     assert result.source_url == "https://www.10musume.com/movies/110426_01/"
