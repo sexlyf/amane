@@ -230,7 +230,7 @@ function HarmonyMappingPanel() {
   return (
     <Stack gap="md" pb={100}>
       <div>
-        <Title order={2}>和谐词映射表</Title>
+        <Title order={2}>DMM和谐词映射表</Title>
         <Text c="dimmed" size="sm">
           将 DMM
           标题、剧情中的和谐词替换为修正文字；原和谐词必须唯一，修正后的文字允许重复。搜索按原和谐词或修正后文字完整精确匹配。
@@ -642,18 +642,26 @@ function DmmMappingsPage() {
       </div>
       <Tabs defaultValue="harmony" keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="harmony">和谐词映射</Tabs.Tab>
-          <Tabs.Tab value="actors">演员映射</Tabs.Tab>
-          <Tabs.Tab value="tags">TAG映射</Tabs.Tab>
+          <Tabs.Tab value="harmony">DMM和谐词映射</Tabs.Tab>
+          <Tabs.Tab value="actors">DMM演员映射</Tabs.Tab>
+          <Tabs.Tab value="tags">DMM标签映射</Tabs.Tab>
+          <Tabs.Tab value="aventertainments">aventertainments映射</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="harmony" pt="md">
           <HarmonyMappingPanel />
         </Tabs.Panel>
         <Tabs.Panel value="actors" pt="md">
-          <DmmIdentityMappings kind="actors" />
+          <DmmIdentityMappings kind="actors" titleOverride="DMM演员映射" />
         </Tabs.Panel>
         <Tabs.Panel value="tags" pt="md">
-          <DmmIdentityMappings kind="tags" />
+          <DmmIdentityMappings kind="tags" titleOverride="DMM标签映射" />
+        </Tabs.Panel>
+        <Tabs.Panel value="aventertainments" pt="md">
+          <DmmIdentityMappings
+            kind="tags"
+            apiBase="/api/uncollected-aventertainments/mapping-admin"
+            titleOverride="AVEntertainments TAG映射"
+          />
         </Tabs.Panel>
       </Tabs>
     </Stack>
