@@ -551,9 +551,40 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
+  const aventertainmentsBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>(
+        "/api/uncollected-aventertainments/build",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            performer,
+            tag: "",
+            build_mode: buildMode,
+          }),
+        },
+      ),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `AVEntertainments 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
   function handleBuild(modeType: "incremental" | "full") {
     if (mode === "japanese-censored") {
       dmmBuildMutation.mutate(modeType);
+      return;
+    }
+    if (mode === "japanese-dvd") {
+      aventertainmentsBuildMutation.mutate(modeType);
       return;
     }
     if (mode === "western") {
@@ -609,7 +640,11 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         allowDeselect={false}
       />
       <Group gap={6} grow wrap="nowrap">
-        {mode === "japanese-censored" ? (
+        {mode === "japanese-dvd" ? (
+          <Text size="xs" c="dimmed">
+            将直接使用当前演员名称检索 AVEntertainments 无码 DVD 作品
+          </Text>
+        ) : mode === "japanese-censored" ? (
           <TextInput
             size="xs"
             placeholder="逗号表示 OR 空格表示 AND"
@@ -663,7 +698,13 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           size="xs"
           variant="default"
           onClick={() => handleBuild("incremental")}
-          loading={mode === "western" ? westernBuildMutation.isPending : mode === "japanese-censored" && dmmBuildMutation.isPending}
+          loading={
+            mode === "western"
+              ? westernBuildMutation.isPending
+              : mode === "japanese-censored"
+                ? dmmBuildMutation.isPending
+                : mode === "japanese-dvd" && aventertainmentsBuildMutation.isPending
+          }
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
           增量建档
