@@ -31,6 +31,7 @@ import { Route as StrmSyncTasksRouteImport } from './routes/strm-sync-tasks'
 import { Route as TagMappingsRouteImport } from './routes/tag-mappings'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as UncollectedScenesRouteImport } from './routes/uncollected-scenes'
+import { Route as UncensoredMappingsRouteImport } from './routes/uncensored-mappings'
 import { Route as ActorsIndexRouteImport } from './routes/actors.index'
 import { Route as ActorsActorIdRouteImport } from './routes/actors.$actorId'
 import { Route as CatalogIndexRouteImport } from './routes/catalog.index'
@@ -155,6 +156,11 @@ const UncollectedScenesRoute = UncollectedScenesRouteImport.update({
   path: '/uncollected-scenes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UncensoredMappingsRoute = UncensoredMappingsRouteImport.update({
+  id: '/uncensored-mappings',
+  path: '/uncensored-mappings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ActorsIndexRoute = ActorsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
+  '/uncensored-mappings': typeof UncensoredMappingsRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
   '/feeds/sources': typeof FeedsSourcesRoute
@@ -458,6 +465,7 @@ export interface RootRouteChildren {
   TagMappingsRoute: typeof TagMappingsRoute
   TasksRoute: typeof TasksRoute
   UncollectedScenesRoute: typeof UncollectedScenesRoute
+  UncensoredMappingsRoute: typeof UncensoredMappingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -614,6 +622,13 @@ declare module '@tanstack/react-router' {
       path: '/uncollected-scenes'
       fullPath: '/uncollected-scenes'
       preLoaderRoute: typeof UncollectedScenesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uncensored-mappings': {
+      id: '/uncensored-mappings'
+      path: '/uncensored-mappings'
+      fullPath: '/uncensored-mappings'
+      preLoaderRoute: typeof UncensoredMappingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/actors/': {
@@ -813,6 +828,7 @@ const rootRouteChildren: RootRouteChildren = {
   TagMappingsRoute: TagMappingsRoute,
   TasksRoute: TasksRoute,
   UncollectedScenesRoute: UncollectedScenesRoute,
+  UncensoredMappingsRoute: UncensoredMappingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
