@@ -68,3 +68,27 @@ def test_dmm_actor_id_used_by_another_name_is_quarantined(tmp_path: Path) -> Non
     assert conflicts[0]["new"] == {"name": "别名演员", "id": "1068671"}
     with pytest.raises(ValueError, match="映射冲突"):
         store.resolve_actor("北野未奈")
+
+
+def test_actor_resolution_waits_until_shared_id_conflict_is_fully_resolved(tmp_path: Path) -> None:
+    store = DmmUncollectedMappingStore(tmp_path)
+    store.remember_actors([{"id": "1068671", "name": "北野 未奈"}])
+    store.remember_actors([{"id": "1068671", "name": "别名演员"}])
+
+    from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
+
+    identity_store = DmmIdentityMappingStore(tmp_path)
+    identity_store.save_conflict(
+        "actors",
+        1,
+        "old",
+        {"name": "北野 未奈", "id": "1068671"},
+    )
+
+    with pytest.raises(ValueError, match="ID 仍处于映射冲突复查中"):
+        store.resolve_actor("北野 未奈")
+
+    identity_store.update_conflict("actors", 1, "new", None)
+
+    assert store.resolve_actor("北野 未奈") == "1068671"
+
