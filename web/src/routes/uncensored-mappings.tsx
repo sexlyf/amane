@@ -10,7 +10,7 @@ function UncensoredMappingsPage() {
   return (
     <Stack gap="md" pb={80}>
       <div>
-        <Title order={2}>映射管理</Title>
+        <Title order={2}>未收录映射管理</Title>
         <Text c="dimmed" size="sm">
           各未收录模式的映射独立保存；10musume、1pondo、Pacopacomama 共用演员与 TAG
           映射；Caribbeancom 与 HEYZO 的演员、TAG 映射分别独立保存。
