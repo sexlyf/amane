@@ -63,3 +63,34 @@ def test_actor_mapping_rejects_reusing_an_id_for_another_name(tmp_path: Path) ->
         assert "演员 ID 已映射到其他名称" in str(exc)
     else:
         raise AssertionError("duplicate actor ID should be rejected")
+
+
+def test_existing_actor_mappings_with_duplicate_ids_are_migrated_to_conflicts(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    data = store._read()
+    data["actors"] = {"演员甲": "12345", "演员乙": "12345"}
+    store._write_file(store.file, data)
+
+    migrated = DmmIdentityMappingStore(tmp_path)
+
+    assert migrated.list_entries("actors")["items"] == []
+    conflicts = migrated.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "id"
+    assert conflicts[0]["old"] == {"name": "演员甲", "id": "12345"}
+    assert conflicts[0]["new"] == {"name": "演员乙", "id": "12345"}
+
+
+def test_actor_import_quarantines_one_id_under_different_names(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+
+    result = store.import_rows(
+        "actors",
+        [("演员甲", "12345"), ("演员乙", "12345")],
+        "replace",
+    )
+
+    assert result["added"] == []
+    assert len(result["conflicts"]) == 1
+    assert result["conflicts"][0]["reason"] == "id"
+    assert store.list_entries("actors")["items"] == []
