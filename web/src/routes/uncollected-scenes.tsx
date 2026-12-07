@@ -1703,7 +1703,7 @@ function AventertainmentsUncollectedModule() {
             />
             <TextInput
               label="TAG"
-              placeholder="输入已映射的 TAG"
+              placeholder="输入单个已映射的 TAG"
               value={tagInput}
               disabled={Boolean(performerInput.trim())}
               onChange={(event) => setTagInput(event.currentTarget.value)}
@@ -1729,7 +1729,7 @@ function AventertainmentsUncollectedModule() {
               </Button>
             </Group>
             <Text size="xs" c="dimmed">
-              演员与 TAG 二选一；TAG 需先在映射管理中建立对应关系
+              演员与 TAG 二选一；TAG 每次只能填写一个，且需先建立映射
             </Text>
           </Group>
         </Stack>
