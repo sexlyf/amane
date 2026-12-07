@@ -1253,19 +1253,21 @@ function DmmUncollectedModule() {
       <Card withBorder radius="md" padding="md">
         <Stack gap="sm">
           <Group grow align="end" wrap="nowrap">
-            <TextInput label="刮削源" value="DMM" readOnly aria-label="刮削源" />
+            <TextInput label="刮削源" value="DMM" readOnly aria-label="刮削源" style={{ flex: "1 1 0", minWidth: 0 }} />
             <TextInput
               label="演员"
               placeholder="输入演员名称（可留空）"
               value={performerInput}
               onChange={(event) => setPerformerInput(event.currentTarget.value)}
+              style={{ flex: "1 1 0", minWidth: 0 }}
             />
             <TextInput
               label="TAG"
               placeholder="逗号表示 OR 空格表示 AND"
               value={tagInput}
               onChange={(event) => setTagInput(event.currentTarget.value)}
-              style={{ flex: "1 1 280px" }}
+              style={{ flex: "1 1 0", minWidth: 0 }}
+              style={{ flex: "1 1 0", minWidth: 0 }}
             />
           </Group>
           <Group justify="flex-end">
@@ -1684,7 +1686,7 @@ function AventertainmentsUncollectedModule() {
               value="AVEntertainments"
               readOnly
               aria-label="刮削源"
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: "1 1 0", minWidth: 0 }}
             />
             <TextInput
               label="演员"
@@ -1692,7 +1694,7 @@ function AventertainmentsUncollectedModule() {
               value={performerInput}
               disabled={Boolean(tagInput.trim())}
               onChange={(event) => setPerformerInput(event.currentTarget.value)}
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: "1 1 0", minWidth: 0 }}
             />
             <TextInput
               label="TAG"
@@ -1700,7 +1702,7 @@ function AventertainmentsUncollectedModule() {
               value={tagInput}
               disabled={Boolean(performerInput.trim())}
               onChange={(event) => setTagInput(event.currentTarget.value)}
-              style={{ flex: 1, minWidth: 0 }}
+              style={{ flex: "1 1 0", minWidth: 0 }}
             />
           </Group>
           <Group justify="flex-end">
