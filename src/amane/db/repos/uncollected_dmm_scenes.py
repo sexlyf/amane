@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlmodel import col, select
 
 from ...parsing import ContentType
@@ -47,9 +47,11 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         offset: int,
         limit: int,
         query: str = "",
-        performer: str = "",
-        number_prefix: str = "",
+        performer: list[str] | None = None,
+        number_prefix: list[str] | None = None,
     ) -> tuple[list[UncollectedDmmScene], int]:
+        performers = [value.strip() for value in (performer or []) if value.strip()]
+        number_prefixes = [value.strip().upper() for value in (number_prefix or []) if value.strip()]
         conditions = []
         if query.strip():
             normalized_query = query.strip().upper()
@@ -58,8 +60,15 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                 conditions.append(number_column == normalized_query)
             else:
                 conditions.append(number_column.like(f"{normalized_query}%"))
-        if number_prefix.strip():
-            conditions.append(col(UncollectedDmmScene.number).ilike(number_prefix.strip().upper() + "-%"))
+        if number_prefixes:
+            conditions.append(
+                or_(
+                    *(
+                        col(UncollectedDmmScene.number).ilike(prefix + "-%")
+                        for prefix in number_prefixes
+                    )
+                )
+            )
         async with self._session() as session:
             stmt = select(UncollectedDmmScene)
             if conditions:
@@ -69,9 +78,13 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                 col(UncollectedDmmScene.created_at).desc(),
                 col(UncollectedDmmScene.id).asc(),
             )
-            if performer.strip():
+            if performers:
                 candidates = list((await session.exec(stmt)).all())
-                matched = [item for item in candidates if _matches_performer(item, performer)]
+                matched = [
+                    item
+                    for item in candidates
+                    if any(_matches_performer(item, name) for name in performers)
+                ]
                 return matched[offset : offset + limit], len(matched)
             count_stmt = select(func.count()).select_from(UncollectedDmmScene)
             if conditions:
