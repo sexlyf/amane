@@ -65,25 +65,30 @@ def _ensure_aventertainments_enabled(runtime: RuntimeDep) -> None:
         raise HTTPException(409, detail="AVEntertainments 刮削源未启用；请先在无码 DVD 刮削路由中启用 AVEntertainments")
 
 
-def _page_numbers(text: str) -> set[int]:
+def _total_pages(text: str) -> int:
     html = Selector(text=text)
-    values = html.xpath("//@href | //@onclick | //@onchange | //@data-page").getall()
-    pages = {1}
-    for value in values:
-        if value.isdecimal() and int(value) > 0:
-            pages.add(int(value))
-        for match in re.finditer(
-            r"(?:[?&]page\s*=\s*|page\s*=\s*|JumpPage\s*\(\s*['\"]?|data-page\s*=\s*['\"]?)(\d+)",
-            value,
+    page_values: list[int] = []
+    for href in html.xpath(
+        '//*[contains(concat(" ", normalize-space(@class), " "), " pagination-rev ")]'
+        '//*[contains(concat(" ", normalize-space(@class), " "), " pagination ")]//a[@href]/@href'
+    ).getall():
+        values = parse_qs(urlparse(href).query).get("page") or []
+        for value in values:
+            if value.isdecimal() and int(value) > 0:
+                page_values.append(int(value))
+
+    # AVEntertainments exposes the actual last page in JumpPage's upper-bound check,
+    # while its visible pagination links may contain an ellipsis.
+    for script in html.xpath("//script/text()").getall():
+        match = re.search(
+            r"parseInt\\s*\\(\\s*TextValue\\.value\\s*\\)\\s*>\\s*(\\d+)",
+            script,
             re.IGNORECASE,
-        ):
-            page = int(match.group(1))
-            if page > 0:
-                pages.add(page)
-    for value in html.xpath("//*[contains(translate(@id, 'PAGE', 'page'), 'page') or contains(translate(@name, 'PAGE', 'page'), 'page')]/@max | //*[@data-last-page]/@data-last-page").getall():
-        if value.isdecimal() and int(value) > 0:
-            pages.add(int(value))
-    return pages
+        )
+        if match:
+            page_values.append(int(match.group(1)))
+
+    return max([1, *page_values])
 
 
 def _actors_from_product_title(value: str) -> list[str]:
@@ -162,16 +167,40 @@ async def _fetch_result_pages(
     }
     path = params["_path"]
     query_params = {key: value for key, value in params.items() if key != "_path"}
-    pending = [1]
-    visited: set[int] = set()
+    first_url = f"{_BASE_URL}{path}?{urlencode({**query_params, 'page': '1'})}"
+    try:
+        first_response = await runtime.web_client.request(
+            "GET",
+            first_url,
+            headers=headers,
+            source="aventertainments",
+        )
+    except Exception as exc:
+        if getattr(exc, "http_status", None) == 404:
+            return {}
+        raise HTTPException(502, detail=f"AVEntertainments 检索请求失败：{exc}") from exc
+
+    first_html = first_response.text
+    total_pages = _total_pages(first_html)
     results: dict[str, dict[str, Any]] = {}
-    while pending:
-        page_number = pending.pop(0)
-        if page_number in visited:
-            continue
-        visited.add(page_number)
-        query = urlencode({**query_params, "page": str(page_number)})
-        url = f"{_BASE_URL}{path}?{query}"
+
+    def collect_page(page_html: str, url: str) -> None:
+        for number, item in _product_cards(
+            page_html,
+            url,
+            runtime.config.hot.scraping.number_mapping_rules,
+        ).items():
+            current = results.get(number)
+            if current is None:
+                results[number] = item
+            else:
+                current["performers"] = list(dict.fromkeys([*current["performers"], *item["performers"]]))
+                if not current.get("poster_url"):
+                    current["poster_url"] = item.get("poster_url")
+
+    collect_page(first_html, first_url)
+    for page_number in range(2, total_pages + 1):
+        url = f"{_BASE_URL}{path}?{urlencode({**query_params, 'page': str(page_number)})}"
         try:
             response = await runtime.web_client.request(
                 "GET",
@@ -183,20 +212,7 @@ async def _fetch_result_pages(
             if getattr(exc, "http_status", None) == 404:
                 continue
             raise HTTPException(502, detail=f"AVEntertainments 检索请求失败：{exc}") from exc
-        page_html = response.text
-        for number, item in _product_cards(page_html, url, runtime.config.hot.scraping.number_mapping_rules).items():
-            current = results.get(number)
-            if current is None:
-                results[number] = item
-            else:
-                current["performers"] = list(dict.fromkeys([*current["performers"], *item["performers"]]))
-                if not current.get("poster_url"):
-                    current["poster_url"] = item.get("poster_url")
-        for discovered in sorted(_page_numbers(page_html)):
-            if discovered not in visited and discovered not in pending:
-                pending.append(discovered)
-        if len(visited) >= 100:
-            break
+        collect_page(response.text, url)
     return results
 
 
@@ -206,6 +222,8 @@ async def _search_aventertainments(
 ) -> dict[str, dict[str, Any]]:
     performer = req.performer.strip()
     tag = req.tag.strip()
+    if re.search(r"[,，、;；|\\r\\n]", tag):
+        raise HTTPException(422, detail="无码DVD模式下不支持多TAG建档")
     if performer and tag:
         raise HTTPException(422, detail="无码DVD模式下禁止演员和TAG混合检索，请选择任一一个建档。")
     if not performer and not tag:
