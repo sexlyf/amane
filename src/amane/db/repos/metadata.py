@@ -91,10 +91,16 @@ def _image_signature(metadata: Metadata) -> tuple[list[str], list[str], dict[str
 def _merge_raw_snapshots(
     target: Mapping[str, Mapping[str, object]], incoming: Mapping[str, Mapping[str, object]]
 ) -> dict[str, dict[str, object]]:
-    """按站点更新来源快照; 来源身份 ID 不属于 MediaMetadata, 不应到达此处."""
-    merged = {site: dict(snapshot) for site, snapshot in target.items()}
+    """按站点更新来源快照; 仅剔除旧版本遗留的临时演员 ID 字段.
+
+    当前爬虫在来源内部直接写入永久映射, 不会再把演员 ID 传入 MediaMetadata 或 raw.
+    """
+    merged = {
+        site: {key: value for key, value in snapshot.items() if key != "actor_identities"}
+        for site, snapshot in target.items()
+    }
     for site, snapshot in incoming.items():
-        merged[site] = dict(snapshot)
+        merged[site] = {key: value for key, value in snapshot.items() if key != "actor_identities"}
     return merged
 
 
