@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from fastapi import HTTPException
 
 from amane.api.routes import uncollected_streaming
 
@@ -128,3 +129,98 @@ def test_caribbeancom_total_count_parses_thousands_separator() -> None:
     assert uncollected_streaming._caribbeancom_total_count(
         "<h1>検索結果 (1,234件)</h1>"
     ) == 1234
+
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_zero_results_returns_empty_without_requesting_more_pages() -> None:
+    requested_urls: list[str] = []
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            return type("Response", (), {"text": _caribbeancom_result_page(0, [])})()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    rows = await uncollected_streaming._fetch_caribbeancom_pages(
+        runtime,
+        lambda page: f"/search/test/{page}.html",
+    )
+
+    assert rows == []
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_positive_total_with_empty_first_page_raises_parse_error() -> None:
+    class FakeWebClient:
+        async def request(self, _method, _url, **_kwargs):
+            return type("Response", (), {"text": _caribbeancom_result_page(1, [])})()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    with pytest.raises(HTTPException) as exc_info:
+        await uncollected_streaming._fetch_caribbeancom_pages(
+            runtime,
+            lambda page: f"/search/test/{page}.html",
+        )
+
+    assert exc_info.value.status_code == 502
+    assert "首页面作品数量异常" in str(exc_info.value.detail)
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_exactly_30_results_stays_on_first_page() -> None:
+    requested_urls: list[str] = []
+    numbers = [f"100000-{index:03d}" for index in range(1, 31)]
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            return type(
+                "Response",
+                (),
+                {"text": _caribbeancom_result_page(30, numbers)},
+            )()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    rows = await uncollected_streaming._fetch_caribbeancom_pages(
+        runtime,
+        lambda page: f"/search/test/{page}.html",
+    )
+
+    assert len(rows) == 30
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_missing_rows_on_later_page_raises_parse_error() -> None:
+    requested_urls: list[str] = []
+    numbers = [f"100000-{index:03d}" for index in range(1, 31)]
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            html = (
+                _caribbeancom_result_page(31, numbers)
+                if url.endswith("/1.html")
+                else _caribbeancom_result_page(31, [])
+            )
+            return type("Response", (), {"text": html})()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    with pytest.raises(HTTPException) as exc_info:
+        await uncollected_streaming._fetch_caribbeancom_pages(
+            runtime,
+            lambda page: f"/search/test/{page}.html",
+        )
+
+    assert exc_info.value.status_code == 502
+    assert "第 2 页作品数量异常" in str(exc_info.value.detail)
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html",
+        "https://www.caribbeancom.com/search/test/2.html",
+    ]

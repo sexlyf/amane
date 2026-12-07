@@ -726,12 +726,23 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
         return response.text, _parse_caribbeancom_cards(response.text)
 
     first_html, first_rows = await fetch_page(1)
-    if not first_rows:
-        return []
-
     total = _caribbeancom_total_count(first_html)
     if total is None:
         raise HTTPException(502, detail="Caribbeancom 搜索页未能解析结果总数")
+    if total == 0:
+        if first_rows:
+            raise HTTPException(502, detail="Caribbeancom 搜索结果总数为 0，但页面包含作品")
+        return []
+
+    expected_first_page_rows = min(total, _CARIBBEANCOM_PAGE_SIZE)
+    if len(first_rows) != expected_first_page_rows:
+        raise HTTPException(
+            502,
+            detail=(
+                "Caribbeancom 首页面作品数量异常："
+                f"预期 {expected_first_page_rows} 条，实际解析到 {len(first_rows)} 条"
+            ),
+        )
     if total <= _CARIBBEANCOM_PAGE_SIZE:
         return first_rows
 
@@ -739,6 +750,18 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
     collected = list(first_rows)
     for page in range(2, page_count + 1):
         _html, rows = await fetch_page(page)
+        expected_rows = min(
+            _CARIBBEANCOM_PAGE_SIZE,
+            total - (page - 1) * _CARIBBEANCOM_PAGE_SIZE,
+        )
+        if len(rows) != expected_rows:
+            raise HTTPException(
+                502,
+                detail=(
+                    f"Caribbeancom 第 {page} 页作品数量异常："
+                    f"预期 {expected_rows} 条，实际解析到 {len(rows)} 条"
+                ),
+            )
         collected.extend(rows)
     return collected
 
