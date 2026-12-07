@@ -89,7 +89,7 @@ def _actors_from_product_title(value: str) -> list[str]:
     if len(parts) < 2:
         return []
     actors: list[str] = []
-    for raw_name in re.split(r"[,，、/／;；]+", parts[1]):
+    for raw_name in re.split(r"[,，、/／;；]+", parts[-1]):
         name = raw_name.strip()
         if not name or _IGNORED_ACTORS.fullmatch(name):
             continue
