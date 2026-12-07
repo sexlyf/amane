@@ -80,3 +80,14 @@ async def test_aventertainments_tag_search_uses_all_mapped_ids(monkeypatch) -> N
         {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "203"},
     ]
     assert list(results) == ["HEY-222", "HEY-333"]
+
+
+@pytest.mark.asyncio
+async def test_aventertainments_search_rejects_multiple_tags() -> None:
+    request = AventertainmentsBuildRequest(tag="中文标签一，中文标签二")
+
+    with pytest.raises(HTTPException) as error:
+        await _search_aventertainments(request, SimpleNamespace())
+
+    assert error.value.status_code == 422
+    assert error.value.detail == "无码DVD模式下不支持多TAG建档"
