@@ -132,6 +132,7 @@ def build_network_stack(
         default_rate=hot.network.default_rate_limit,
     )
     web_client = WebClient(
+        proxy=hot.network.proxy,
         proxy_overrides=site_proxy_overrides(hot.scraping.site_config, site_urls),
         source_proxies={
             str(site): cfg.proxy if cfg.use_proxy else None
@@ -442,7 +443,6 @@ class AppRuntime:
             plugin_id = install_plugin_path(self.config.cold.data_dir, source)
             self._replace_plugin_manager(PluginManager.discover(self.config.cold.data_dir))
             await self._apply_rebuild_unlocked()
-            logger.info("source plugin installed", plugin_id=plugin_id)
             return self._require_plugin_manager()
 
     async def uninstall_plugin_tree(self, plugin_id: str) -> None:
