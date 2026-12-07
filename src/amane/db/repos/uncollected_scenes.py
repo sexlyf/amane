@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlmodel import col, select
 
-from ..models import Metadata, UncollectedScene, UncollectedSceneActorBuild
+from ..models import UncollectedScene, UncollectedSceneActorBuild
 from .base import RepositoryMixinBase, acquire_write_lock
 
 
@@ -62,14 +62,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         normalized_uuid = theporndb_uuid.strip().casefold()
         async with self._session() as session:
             await acquire_write_lock(session)
-            collected = (
-                await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
-                )
-            ).first()
-            if collected is not None:
-                await session.commit()
-                return None, False
             existing = (
                 await session.exec(
                     select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid)
@@ -115,12 +107,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         uuids = list(normalized)
         async with self._session() as session:
             await acquire_write_lock(session)
-            collected_rows = await session.exec(
-                select(func.lower(col(Metadata.theporndb_uuid))).where(
-                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids)
-                )
-            )
-            collected = {str(value) for value in collected_rows.all() if value}
             existing_rows = await session.exec(
                 select(func.lower(col(UncollectedScene.theporndb_uuid))).where(
                     func.lower(col(UncollectedScene.theporndb_uuid)).in_(uuids)
@@ -134,9 +120,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             already_collected = 0
             replaced_image_urls: list[str] = []
             for uuid, scene in normalized.items():
-                if uuid in collected:
-                    already_collected += 1
-                elif uuid in existing:
+                if uuid in existing:
                     if full_update:
                         existing_item = (
                             await session.exec(
@@ -283,44 +267,10 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             return True, image_url
 
     async def prune_collected_uncollected_scene(self, theporndb_uuid: str) -> str | None:
-        """单个作品 UUID 已进入 Metadata 后，立即移除对应未收录档案并返回其封面 URL."""
-        normalized_uuid = theporndb_uuid.strip().casefold()
-        if not normalized_uuid:
-            return None
-        async with self._session() as session:
-            await acquire_write_lock(session)
-            collected = (
-                await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
-                )
-            ).first()
-            if collected is None:
-                return None
-            item = (
-                await session.exec(
-                    select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid)
-                )
-            ).first()
-            if item is None:
-                return None
-            image_url = item.image_url
-            await session.delete(item)
-            await session.commit()
-            return image_url
+        """Uncollected records are not reconciled against the formal media library."""
+        del theporndb_uuid
+        return None
 
     async def prune_collected_uncollected_scenes(self) -> tuple[int, list[str]]:
-        """只清理名单记录; 返回被清理记录的封面 URL, 绝不修改 Metadata 或片库文件."""
-        async with self._session() as session:
-            await acquire_write_lock(session)
-            collected_uuids = select(func.lower(col(Metadata.theporndb_uuid))).where(
-                col(Metadata.theporndb_uuid).is_not(None)
-            )
-            matching = await session.exec(
-                select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected_uuids))
-            )
-            items = list(matching.all())
-            image_urls = [item.image_url for item in items if item.image_url]
-            for item in items:
-                await session.delete(item)
-            await session.commit()
-            return len(items), image_urls
+        """Uncollected records are not reconciled against the formal media library."""
+        return 0, []

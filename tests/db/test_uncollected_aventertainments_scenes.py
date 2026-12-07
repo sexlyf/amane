@@ -50,3 +50,21 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
     assert deleted is True
     assert poster_path == "uncollected-scenes/aventertainments/posters/replaced.webp"
     assert await repo.list_uncollected_aventertainments_numbers() == set()
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_aventertainments_uncollected_data_does_not_intersect_formal_metadata(
+    repo: Repository,
+) -> None:
+    await repo.upsert_metadata(number="HEY-223", actors=[])
+
+    added = await repo.add_uncollected_aventertainments_scenes(
+        [{"number": "HEY-223", "performers": ["演员 A"], "poster_path": None}]
+    )
+
+    assert added[:4] == (1, 0, 0, 0)
+    deleted, paths = await repo.prune_collected_uncollected_aventertainments_scenes()
+    assert (deleted, paths) == (0, [])
+    items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
+    assert total == 1
+    assert items[0].number == "HEY-223"

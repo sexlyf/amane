@@ -462,10 +462,8 @@ const ACTOR_BUILD_MODES = [
 ];
 
 const STREAMING_BUILD_SOURCES = [
-  "10musume",
-  "1pondo",
+  "10mu+1pon+paco",
   "Caribbeancom",
-  "Pacopacomama",
   "Heyzo",
   "Tokyo-Hot",
 ];
@@ -515,7 +513,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         color: "blue",
         message:
           `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
@@ -540,7 +538,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         color: "blue",
         message:
           `DMM 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
@@ -567,12 +565,36 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         color: "blue",
         message:
           `AVEntertainments 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
       });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const streamingBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>("/api/uncollected-streaming/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer,
+          tag: "",
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `10mu+1pon+paco 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，`
+          + `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
@@ -588,6 +610,18 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
     }
     if (mode === "western") {
       westernBuildMutation.mutate(modeType);
+      return;
+    }
+    if (mode === "japanese-streaming") {
+      if (source === "10mu+1pon+paco") {
+        streamingBuildMutation.mutate(modeType);
+      } else {
+        const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
+        notifications.show({
+          color: "blue",
+          message: `${modeLabel}界面已就绪；当前选择的流媒体来源尚未接入检索接口`,
+        });
+      }
       return;
     }
     const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
@@ -682,7 +716,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 onChange={(event) => setNumberQuery(event.currentTarget.value)}
               />
             )}
-{mode !== "japanese-streaming" && (
+            {mode !== "japanese-streaming" && (
               <TextInput
                 size="xs"
                 placeholder="TAG"
@@ -704,7 +738,9 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
               ? westernBuildMutation.isPending
               : mode === "japanese-censored"
                 ? dmmBuildMutation.isPending
-                : mode === "japanese-dvd" && aventertainmentsBuildMutation.isPending
+                : mode === "japanese-dvd"
+                  ? aventertainmentsBuildMutation.isPending
+                  : mode === "japanese-streaming" && streamingBuildMutation.isPending
           }
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >
@@ -718,7 +754,9 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
               ? westernBuildMutation.isPending
               : mode === "japanese-censored"
                 ? dmmBuildMutation.isPending
-                : mode === "japanese-dvd" && aventertainmentsBuildMutation.isPending
+                : mode === "japanese-dvd"
+                  ? aventertainmentsBuildMutation.isPending
+                  : mode === "japanese-streaming" && streamingBuildMutation.isPending
           }
           disabled={!performer || (mode === "japanese-streaming" && !source)}
         >

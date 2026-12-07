@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import func
 from sqlmodel import col, select
 
-from ..models import Metadata, UncollectedDmmScene
+from ..models import UncollectedDmmScene
 from .base import RepositoryMixinBase, acquire_write_lock
 
 
@@ -101,15 +101,9 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         return {str(value).upper() for value in rows if value}
 
     async def list_collected_dmm_numbers(self, numbers: list[str]) -> set[str]:
-        normalized = list(dict.fromkeys(_normalize_dmm_number(value) for value in numbers if value.strip()))
-        if not normalized:
-            return set()
-        variants = _dmm_number_variants(normalized)
-        async with self._session() as session:
-            rows = await session.exec(
-                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
-            )
-            return {_normalize_dmm_number(str(value)) for value in rows.all() if value}
+        """Uncollected DMM records are isolated from the formal media library."""
+        del numbers
+        return set()
 
     async def add_uncollected_dmm_scenes(
         self,
@@ -128,22 +122,14 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
         numbers = list(normalized)
         async with self._session() as session:
             await acquire_write_lock(session)
-            variants = _dmm_number_variants(numbers)
-            collected_rows = await session.exec(
-                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
-            )
-            collected = {_normalize_dmm_number(str(value)) for value in collected_rows.all() if value}
             existing_rows = await session.exec(
                 select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(numbers))
             )
             existing = {item.number.upper(): item for item in existing_rows.all()}
 
-            added = updated = already_listed = already_collected = 0
+            added = updated = already_listed = 0
             replaced_paths: list[str] = []
             for number, scene in normalized.items():
-                if number in collected:
-                    already_collected += 1
-                    continue
                 current = existing.get(number)
                 if current is not None:
                     if not full_update:
@@ -174,7 +160,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                     )
                     added += 1
             await session.commit()
-            return added, updated, already_listed, already_collected, replaced_paths
+            return added, updated, already_listed, 0, replaced_paths
 
     async def delete_uncollected_dmm_scene(self, number: str) -> tuple[bool, str | None]:
         normalized = number.strip().upper()
@@ -192,17 +178,5 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
             return True, poster_path
 
     async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
-        async with self._session() as session:
-            await acquire_write_lock(session)
-            candidates = list((await session.exec(select(UncollectedDmmScene))).all())
-            variants = _dmm_number_variants([item.number for item in candidates])
-            metadata_rows = await session.exec(
-                select(col(Metadata.number)).where(func.upper(col(Metadata.number)).in_(variants))
-            )
-            collected = {_normalize_dmm_number(str(value)) for value in metadata_rows.all() if value}
-            items = [item for item in candidates if _normalize_dmm_number(item.number) in collected]
-            paths = [item.poster_path for item in items if item.poster_path]
-            for item in items:
-                await session.delete(item)
-            await session.commit()
-            return len(items), paths
+        """No automatic cross-check or deletion against the formal media library."""
+        return 0, []

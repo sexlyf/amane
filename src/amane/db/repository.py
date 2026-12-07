@@ -31,6 +31,7 @@ class Repository(
     repos.UncollectedAventertainmentsScenesRepoMixin,
     repos.UncollectedDmmScenesRepoMixin,
     repos.UncollectedScenesRepoMixin,
+    repos.UncollectedStreamingScenesRepoMixin,
 ):
     def __init__(self, engine: AsyncEngine, *, embeddings: EmbeddingStore | None = None):
         self._engine = engine

@@ -1,0 +1,421 @@
+import {
+  ActionIcon,
+  AspectRatio,
+  Box,
+  Button,
+  Card,
+  Group,
+  Image,
+  Pagination,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from "@mantine/core";
+import { IconRefresh, IconTrash } from "@tabler/icons-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { notifications } from "@mantine/notifications";
+import { apiFetch } from "@/lib/api-token";
+import { proxyImageUrl } from "@/lib/utils";
+import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
+import { useUIStore } from "@/stores/ui";
+
+type BuildResult = {
+  matched: number;
+  added: number;
+  updated: number;
+  already_in_list: number;
+  already_collected: number;
+};
+
+type Performer = {
+  name: string;
+  gender: "female" | "transgender_female" | "male" | "unknown";
+  actor_id: number | null;
+};
+
+type StreamingScene = {
+  id: number;
+  number: string;
+  source: "10musume" | "1pondo" | "pacopacomama";
+  delivery_date: string;
+  performers: Performer[];
+  poster_url: string | null;
+  created_at: string;
+};
+
+type SceneList = {
+  items: StreamingScene[];
+  total: number;
+  page: number;
+  per_page: number;
+};
+
+type Facets = {
+  performers: string[];
+  sources: string[];
+};
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await apiFetch(url, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(body?.detail ?? response.statusText);
+  }
+  return (await response.json()) as T;
+}
+
+const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
+  "10musume": "10musume",
+  "1pondo": "1pondo",
+  pacopacomama: "Pacopacomama",
+};
+
+function StreamingSceneCard({
+  scene,
+  onDelete,
+}: {
+  scene: StreamingScene;
+  onDelete: () => void;
+}) {
+  const image = scene.poster_url ? proxyImageUrl(scene.poster_url) ?? scene.poster_url : null;
+  return (
+    <Card withBorder padding="sm" radius="md">
+      <Box pos="relative">
+        <AspectRatio ratio={1.5}>
+          {image ? (
+            <Image src={image} alt={scene.number} fit="contain" />
+          ) : (
+            <Box
+              bg="var(--mantine-color-default-hover)"
+              style={{ display: "grid", placeItems: "center" }}
+            >
+              <Text size="xs" c="dimmed">暂无封面</Text>
+            </Box>
+          )}
+        </AspectRatio>
+        <Tooltip label="从未收录名单移除">
+          <ActionIcon
+            color="red"
+            variant="filled"
+            size="sm"
+            aria-label="移除记录"
+            onClick={onDelete}
+            style={{ position: "absolute", right: 8, bottom: 8, zIndex: 1 }}
+          >
+            <IconTrash size={15} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
+      <Stack gap={5} mt="sm">
+        <Text fw={700} size="sm" lineClamp={1} title={scene.number}>
+          番号：{scene.number}
+        </Text>
+        <Text size="xs" c="dimmed" lineClamp={1}>
+          来源：{SOURCE_LABELS[scene.source]}
+        </Text>
+        <Text size="xs" c="dimmed" lineClamp={1}>
+          配信日：{scene.delivery_date || "—"}
+        </Text>
+        <Text
+          size="xs"
+          c="dimmed"
+          lineClamp={2}
+          title={scene.performers.map((item) => item.name).join("、")}
+        >
+          演员：{scene.performers.map((item) => item.name).join("、") || "—"}
+        </Text>
+      </Stack>
+    </Card>
+  );
+}
+
+export function StreamingUncollectedModule() {
+  const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
+  const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
+  const queryClient = useQueryClient();
+  const [selectedSource, setSelectedSource] = useState("10mu+1pon+paco");
+  const [performerInput, setPerformerInput] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [performerSearchInput, setPerformerSearchInput] = useState("");
+  const [numberSearchInput, setNumberSearchInput] = useState("");
+  const [searchFilters, setSearchFilters] = useState({ performer: "", number: "" });
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
+  const listQuery = useQuery({
+    queryKey: [
+      "uncollected-streaming-scenes",
+      selectedSource,
+      page,
+      sourceFilter,
+      performerFilter,
+      searchFilters,
+    ],
+    enabled: selectedSource === "10mu+1pon+paco",
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), per_page: "30" });
+      if (sourceFilter) params.set("source", sourceFilter);
+      if (performerFilter && !searchFilters.performer) params.set("performer", performerFilter);
+      if (searchFilters.performer) params.set("performer", searchFilters.performer);
+      if (searchFilters.number) params.set("query", searchFilters.number);
+      return request<SceneList>("/api/uncollected-streaming?" + params.toString());
+    },
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const facetsQuery = useQuery({
+    queryKey: ["uncollected-streaming-scene-facets", selectedSource],
+    enabled: selectedSource === "10mu+1pon+paco",
+    queryFn: () => request<Facets>("/api/uncollected-streaming/facets"),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const buildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      request<BuildResult>("/api/uncollected-streaming/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer: performerInput.trim(),
+          tag: tagInput.trim(),
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message: `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，`
+          + `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
+      });
+      setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: ({ source, number }: { source: StreamingScene["source"]; number: string }) =>
+      request<{ deleted: boolean }>(
+        `/api/uncollected-streaming/${source}/${encodeURIComponent(number)}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: () => {
+      notifications.show({ message: "已从未收录名单移除", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const list = listQuery.data;
+  const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
+
+  return (
+    <Stack gap="md">
+      <Title order={2}>建档检索</Title>
+      <Card withBorder radius="md" padding="md">
+        <Stack gap="sm">
+          <Group grow align="end" wrap="wrap">
+            <Select
+              label="刮削源"
+              data={[
+                { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
+                { value: "Caribbeancom", label: "Caribbeancom" },
+                { value: "Heyzo", label: "Heyzo" },
+                { value: "Tokyo-Hot", label: "Tokyo-Hot" },
+              ]}
+              value={selectedSource}
+              onChange={(value) => {
+                if (value) setSelectedSource(value);
+              }}
+              allowDeselect={false}
+            />
+            <TextInput
+              label="演员"
+              placeholder="输入演员名称"
+              value={performerInput}
+              onChange={(event) => {
+                setPerformerInput(event.currentTarget.value);
+                if (event.currentTarget.value) setTagInput("");
+              }}
+            />
+            <TextInput
+              label="TAG"
+              placeholder="输入 TAG"
+              value={tagInput}
+              onChange={(event) => {
+                setTagInput(event.currentTarget.value);
+                if (event.currentTarget.value) setPerformerInput("");
+              }}
+            />
+          </Group>
+          <Text size="xs" c="dimmed">
+            演员与 TAG 二选一；选择 10mu+1pon+paco 时会检索三个站点，记录保留各自真实来源。
+          </Text>
+          {selectedSource !== "10mu+1pon+paco" && (
+            <Text size="xs" c="dimmed">
+              当前来源保留独立选项；本次尚未接入该来源的专用检索接口。
+            </Text>
+          )}
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              loading={buildMutation.isPending}
+              disabled={
+                selectedSource !== "10mu+1pon+paco" ||
+                (!performerInput.trim() && !tagInput.trim())
+              }
+              onClick={() => buildMutation.mutate("incremental")}
+            >
+              增量建档
+            </Button>
+            <Button
+              loading={buildMutation.isPending}
+              disabled={
+                selectedSource !== "10mu+1pon+paco" ||
+                (!performerInput.trim() && !tagInput.trim())
+              }
+              onClick={() => buildMutation.mutate("full")}
+            >
+              完整建档
+            </Button>
+          </Group>
+        </Stack>
+      </Card>
+
+      {selectedSource === "10mu+1pon+paco" ? (
+        <Stack gap="sm">
+          <Group justify="space-between" align="center">
+          <Box>
+            <Title order={4}>未收录名单</Title>
+            <Text size="xs" c="dimmed">
+              当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
+            </Text>
+          </Box>
+          <Button
+            size="sm"
+            variant="default"
+            leftSection={<IconRefresh size={15} />}
+            onClick={() => void listQuery.refetch()}
+          >
+            刷新名单
+          </Button>
+        </Group>
+        <Group gap="xs" align="end" wrap="wrap">
+          <TextInput
+            size="sm"
+            label="番号"
+            placeholder="输入番号或前缀"
+            value={numberSearchInput}
+            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+          />
+          <TextInput
+            size="sm"
+            label="演员精确检索"
+            placeholder="输入演员完整名称"
+            value={performerSearchInput}
+            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+          />
+          <Button
+            size="sm"
+            onClick={() => {
+              setSearchFilters({
+                performer: performerSearchInput.trim(),
+                number: numberSearchInput.trim(),
+              });
+              setPage(1);
+            }}
+          >
+            搜索
+          </Button>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => {
+              setNumberSearchInput("");
+              setPerformerSearchInput("");
+              setSearchFilters({ performer: "", number: "" });
+              setPage(1);
+            }}
+          >
+            清空检索
+          </Button>
+        </Group>
+        <Group gap="sm" align="end" wrap="wrap">
+          <Select
+            label="实际来源筛选"
+            placeholder="全部来源"
+            clearable
+            data={["10musume", "1pondo", "pacopacomama"].map((value) => ({
+              value,
+              label: SOURCE_LABELS[value as StreamingScene["source"]],
+            }))}
+            value={sourceFilter}
+            onChange={(value) => {
+              setSourceFilter(value);
+              setPage(1);
+            }}
+            w={220}
+          />
+          <Select
+            label="演员筛选"
+            placeholder="全部演员"
+            searchable
+            clearable
+            data={(facetsQuery.data?.performers ?? []).map((name) => ({
+              value: name,
+              label: name,
+            }))}
+            value={performerFilter}
+            onChange={(value) => {
+              setPerformerFilter(value);
+              setPage(1);
+            }}
+            w={220}
+          />
+        </Group>
+        {listQuery.isError && (
+          <Text size="sm" c="red">{(listQuery.error as Error).message}</Text>
+        )}
+        {listQuery.isLoading ? (
+          <Text size="sm" c="dimmed">加载中…</Text>
+        ) : (list?.items.length ?? 0) === 0 ? (
+          <Text size="sm" c="dimmed" ta="center" py="xl">暂无未收录影片</Text>
+        ) : (
+          <SimpleGrid
+            cols={1}
+            spacing="md"
+            style={{
+              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
+            }}
+          >
+            {list?.items.map((scene) => (
+              <StreamingSceneCard
+                key={scene.id}
+                scene={scene}
+                onDelete={() =>
+                  deleteMutation.mutate({ source: scene.source, number: scene.number })
+                }
+              />
+            ))}
+          </SimpleGrid>
+        )}
+        {totalPages > 1 && (
+          <Group justify="center">
+            <Pagination total={totalPages} value={page} onChange={setPage} />
+          </Group>
+        )}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}

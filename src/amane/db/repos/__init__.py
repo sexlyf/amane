@@ -13,6 +13,7 @@ from .tasks import TasksRepoMixin
 from .uncollected_aventertainments_scenes import UncollectedAventertainmentsScenesRepoMixin
 from .uncollected_dmm_scenes import UncollectedDmmScenesRepoMixin
 from .uncollected_scenes import UncollectedScenesRepoMixin
+from .uncollected_streaming_scenes import UncollectedStreamingScenesRepoMixin
 
 __all__ = [
     "FacetsRepoMixin",
@@ -28,4 +29,5 @@ __all__ = [
     "UncollectedAventertainmentsScenesRepoMixin",
     "UncollectedDmmScenesRepoMixin",
     "UncollectedScenesRepoMixin",
+    "UncollectedStreamingScenesRepoMixin",
 ]

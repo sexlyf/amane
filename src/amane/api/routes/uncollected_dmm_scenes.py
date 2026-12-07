@@ -78,12 +78,6 @@ def _mapping_store(runtime: RuntimeDep) -> DmmUncollectedMappingStore:
     return DmmUncollectedMappingStore(runtime.config.cold.data_dir)
 
 
-def _ensure_dmm_enabled(runtime: RuntimeDep) -> None:
-    routes = runtime.config.hot.scraping.content_routes
-    if not any("dmm" in sites for sites in routes.values()):
-        raise HTTPException(409, detail="DMM 刮削源未启用；请先在刮削来源配置中启用 DMM")
-
-
 def _number_from_dmm_id(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
@@ -635,12 +629,8 @@ async def build_dmm_uncollected_scenes(
     runtime: RuntimeDep,
     repo: RepoDep,
 ) -> dict[str, int]:
-    _ensure_dmm_enabled(runtime)
     store = _mapping_store(runtime)
     results = await _search_dmm_scenes(req, runtime, store)
-    _, stale_paths = await repo.prune_collected_uncollected_dmm_scenes()
-    if stale_paths:
-        _remove_poster_paths(runtime, stale_paths)
     existing_numbers = await repo.list_uncollected_dmm_numbers()
     existing_paths = {
         item.number.upper(): item.poster_path
@@ -651,12 +641,10 @@ async def build_dmm_uncollected_scenes(
             )
         )[0]
     } if existing_numbers else {}
-    collected_numbers = await repo.list_collected_dmm_numbers(list(results))
     downloadable = {
         number: scene
         for number, scene in results.items()
-        if number not in collected_numbers
-        and (
+        if (
             req.build_mode == "full"
             or number not in existing_numbers
             or not existing_paths.get(number)
@@ -672,7 +660,7 @@ async def build_dmm_uncollected_scenes(
     saved = [
         downloaded_by_number.get(
             number,
-            {**scene, "poster_path": None if number in collected_numbers else existing_paths.get(number)},
+            {**scene, "poster_path": existing_paths.get(number)},
         )
         for number, scene in results.items()
     ]

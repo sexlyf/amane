@@ -58,13 +58,6 @@ def _mapping_store(runtime: RuntimeDep) -> AventertainmentsTagMappingStore:
     return AventertainmentsTagMappingStore(runtime.config.cold.data_dir)
 
 
-def _ensure_aventertainments_enabled(runtime: RuntimeDep) -> None:
-    routes = runtime.config.hot.scraping.content_routes
-    enabled = {str(site).casefold() for site in routes.get("uncensored_dvd", [])}
-    if "aventertainments" not in enabled:
-        raise HTTPException(409, detail="AVEntertainments 刮削源未启用；请先在无码 DVD 刮削路由中启用 AVEntertainments")
-
-
 def _total_pages(text: str) -> int:
     html = Selector(text=text)
     page_values: list[int] = []
@@ -393,12 +386,7 @@ async def build_aventertainments_uncollected_scenes(
     runtime: RuntimeDep,
     repo: RepoDep,
 ) -> dict[str, int]:
-    _ensure_aventertainments_enabled(runtime)
     results = await _search_aventertainments(req, runtime)
-    _, stale_paths = await repo.prune_collected_uncollected_aventertainments_scenes()
-    if stale_paths:
-        _remove_poster_paths(runtime, stale_paths)
-
     existing_numbers = await repo.list_uncollected_aventertainments_numbers()
     existing_paths = {
         item.number.upper(): item.poster_path
@@ -409,12 +397,10 @@ async def build_aventertainments_uncollected_scenes(
             )
         )[0]
     } if existing_numbers else {}
-    collected_numbers = await repo.list_collected_aventertainments_numbers(list(results))
     downloadable = {
         number: scene
         for number, scene in results.items()
-        if number not in collected_numbers
-        and (req.build_mode == "full" or number not in existing_numbers or not existing_paths.get(number))
+        if req.build_mode == "full" or number not in existing_numbers or not existing_paths.get(number)
     }
     downloaded = await _download_posters(
         downloadable,
@@ -426,7 +412,7 @@ async def build_aventertainments_uncollected_scenes(
     saved = [
         downloaded_by_number.get(
             number,
-            {**scene, "poster_path": None if number in collected_numbers else existing_paths.get(number)},
+            {**scene, "poster_path": existing_paths.get(number)},
         )
         for number, scene in results.items()
     ]

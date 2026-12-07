@@ -247,13 +247,31 @@ class UncollectedDmmScene(SQLModel, table=True):
 
 
 class UncollectedAventertainmentsScene(SQLModel, table=True):
-    """AVEntertainments 无码 DVD 未收录作品; 与 DMM 和 ThePornDB 名单独立。"""
+    """AVEntertainments 无码 DVD 未收录作品; 与其他未收录模式及正式片库独立。"""
 
     __tablename__ = "uncollected_aventertainments_scenes"  # type: ignore[assignment]
     __table_args__ = (UniqueConstraint("number", name="uq_uncollected_aventertainments_scenes_number"),)
 
     id: int | None = Field(default=None, primary_key=True)
     number: str = Field(nullable=False, index=True)
+    performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class UncollectedStreamingScene(SQLModel, table=True):
+    """10mu+1pon+paco 流媒体未收录作品; 与正式片库及其他未收录模式完全隔离."""
+
+    __tablename__ = "uncollected_streaming_scenes"  # type: ignore[assignment]
+    __table_args__ = (
+        UniqueConstraint("source", "number", name="uq_uncollected_streaming_scenes_source_number"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: str = Field(nullable=False, index=True)
+    number: str = Field(nullable=False, index=True)
+    delivery_date: str = Field(default="", index=True)
     performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     created_at: datetime = Field(default_factory=_utcnow)

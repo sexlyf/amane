@@ -65,10 +65,12 @@ export function DmmIdentityMappings({
   kind,
   apiBase = "/api/uncollected-dmm-scenes/mapping-admin",
   titleOverride,
+  excelImportEnabled = true,
 }: {
   kind: Kind;
   apiBase?: string;
   titleOverride?: string;
+  excelImportEnabled?: boolean;
 }) {
   const qc = useQueryClient();
   const actorMode = kind === "actors";
@@ -279,7 +281,7 @@ export function DmmIdentityMappings({
             >
               JSON 导入
             </Button>
-            {actorMode && (
+            {actorMode && excelImportEnabled && (
               <Button
                 variant="light"
                 onClick={() => {
@@ -308,19 +310,21 @@ export function DmmIdentityMappings({
                 event.currentTarget.value = "";
               }}
             />
-            <input
-              ref={excelRef}
-              hidden
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file) void importFile(file, "excel");
-                event.currentTarget.value = "";
-              }}
-            />
+            {actorMode && excelImportEnabled && (
+              <input
+                ref={excelRef}
+                hidden
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file) void importFile(file, "excel");
+                  event.currentTarget.value = "";
+                }}
+              />
+            )}
           </Group>
-          {actorMode && (
+          {actorMode && excelImportEnabled && (
             <Text size="xs" c="dimmed">
               Excel 列顺序：第一列演员名称，第二列 ID；支持 .xlsx 文件。
             </Text>

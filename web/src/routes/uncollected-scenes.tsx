@@ -36,6 +36,7 @@ import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui";
+import { StreamingUncollectedModule } from "@/components/media/streaming-uncollected-module";
 
 export const Route = createFileRoute("/uncollected-scenes")({
   component: UncollectedScenesPage,
@@ -93,7 +94,7 @@ const modules: ModuleConfig[] = [
   {
     kind: "japanese-streaming",
     title: "无码流媒体",
-    sources: ["10musume", "1pondo", "Caribbeancom", "Pacopacomama", "Heyzo", "Tokyo-Hot"],
+    sources: ["10mu+1pon+paco", "Caribbeancom", "Heyzo", "Tokyo-Hot"],
     poster: "landscape",
     scenes: [
       { id: "s1", number: "一本道-062426_001", source: "1pondo", actors: ["美咲かんな"] },
@@ -569,7 +570,7 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
               })
             }
           >
-            刷新并清理已收录
+            刷新名单
           </Button>
         </Group>
 
@@ -1185,7 +1186,7 @@ function DmmUncollectedModule() {
         color: "blue",
         message:
           `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
@@ -1214,7 +1215,7 @@ function DmmUncollectedModule() {
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-dmm-scenes/refresh", { method: "POST" }),
     onSuccess: (result) => {
-      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
+      notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
@@ -1305,7 +1306,7 @@ function DmmUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新并清理已收录
+            刷新名单
           </Button>
         </Group>
 
@@ -1599,7 +1600,7 @@ function AventertainmentsUncollectedModule() {
         color: "blue",
         message:
           `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
@@ -1632,7 +1633,7 @@ function AventertainmentsUncollectedModule() {
         method: "POST",
       }),
     onSuccess: (result) => {
-      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
+      notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
@@ -1740,7 +1741,7 @@ function AventertainmentsUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新并清理已收录
+            刷新名单
           </Button>
         </Group>
 
@@ -1912,7 +1913,7 @@ function WesternUncollectedModule() {
         color: "blue",
         message:
           `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+          `名单已有 ${result.already_in_list} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
@@ -1940,7 +1941,7 @@ function WesternUncollectedModule() {
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-scenes/refresh", { method: "POST" }),
     onSuccess: (result) => {
-      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
+      notifications.show({ message: "已刷新未收录名单", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
@@ -2072,7 +2073,7 @@ function WesternUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新并清理已收录
+            刷新名单
           </Button>
         </Group>
 
@@ -2229,6 +2230,7 @@ function UncollectedModule({ config }: { config: ModuleConfig }) {
   if (config.kind === "western") return <WesternUncollectedModule />;
   if (config.kind === "japanese-censored") return <DmmUncollectedModule />;
   if (config.kind === "japanese-dvd") return <AventertainmentsUncollectedModule />;
+  if (config.kind === "japanese-streaming") return <StreamingUncollectedModule />;
   return <DemoUncollectedModule config={config} />;
 }
 
