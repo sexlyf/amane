@@ -34,6 +34,7 @@ class _FakeClient:
             "Title": "Title",
             "Desc": "Plot",
             "Actor": "Actress",
+            "ActorID": [1868],
             "Release": "2026-11-05",
             "Duration": 3672,
             "Series": "Series",
@@ -61,3 +62,4 @@ async def test_scrape_maps_public_metadata_only() -> None:
     assert result.tags == ["Tag A", "Tag B"]
     assert result.studio == "一本道"
     assert result.publisher == "1pondo"
+    assert result.actor_identities == [{"name": "Actress", "id": "1868"}]
