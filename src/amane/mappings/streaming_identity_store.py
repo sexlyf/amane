@@ -125,44 +125,8 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
         return self._ids(value) if value is not None else []
 
     def remember_actors(self, values: list[dict[str, Any]]) -> None:
-        """Add unseen actor identities; differing IDs become explicit conflicts."""
-        with self._lock:
-            data = self._read()
-            actors = data["actors"]
-            conflicts = self.list_conflicts("actors")
-            changed = False
-            for item in values:
-                raw_name, raw_id = item.get("name"), item.get("id")
-                if not isinstance(raw_name, str) or raw_id is None:
-                    continue
-                name = normalize_actor_name(raw_name)
-                identifier = str(raw_id).strip()
-                if not name or not identifier.isdecimal():
-                    continue
-                if any(
-                    isinstance(side, dict) and side.get("name") == name
-                    for row in conflicts
-                    for side in (row.get("old"), row.get("new"))
-                ):
-                    continue
-                existing = actors.get(name)
-                if existing is None:
-                    actors[name] = identifier
-                    changed = True
-                    continue
-                ids = self._ids(existing)
-                if identifier in ids:
-                    continue
-                actors.pop(name, None)
-                candidates = [{"name": name, "id": value} for value in [*ids, identifier]]
-                for index in range(1, len(candidates)):
-                    conflicts.append(
-                        {"reason": "name", "old": candidates[index - 1], "new": candidates[index]}
-                    )
-                changed = True
-            if changed:
-                self._write_file(self.file, data)
-                self._write_conflicts("actors", conflicts)
+        """Use the common identity-store conflict rules for the shared source namespace."""
+        self.remember_actor_identities(values)
 
     def get_tag_ids(self, name: str) -> list[str]:
         with self._lock:
