@@ -378,6 +378,8 @@ function PosterFaceCropField({ name, form }: { name: string; form: SchemaFormIns
   );
 }
 
+function escapeRegex(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, "\\function parseLitePan115FileId(template: string, sampleUrl: string): string {"); }
+
 function parseLitePan115FileId(template: string, sampleUrl: string): string {
   const placeholders = [...template.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
   if (
@@ -390,7 +392,6 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
     throw new Error("invalid-template");
   }
 
-  const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const fileIdToken = "{file_id}";
   const templatePrefix = template.slice(0, template.indexOf(fileIdToken) + fileIdToken.length);
   const expression = templatePrefix
@@ -500,6 +501,13 @@ function LitePanStrmPathTemplateField({ name, form }: { name: string; form: Sche
     </form.Field>
   );
 }
+
+const scrapingFieldRenderers: NonNullable<Parameters<typeof SchemaForm>[0]["fieldRenderers"]> = {
+  poster_face_crop: ({ name, form }) => <PosterFaceCropField name={name} form={form} />,
+  litepan_strm_path_template: ({ name, form }) => (
+    <LitePanStrmPathTemplateField name={name} form={form} />
+  ),
+};
 
 export const Route = createFileRoute("/settings")({
   validateSearch: settingsSearchSchema,
@@ -664,18 +672,7 @@ function SettingsPage() {
                         i18nPrefix="settings:fields"
                         actionsPlacement="affix"
                         fieldActions={key === "scraping" ? scrapingFieldActions : undefined}
-                        fieldRenderers={
-                          key === "scraping"
-                            ? {
-                                poster_face_crop: ({ name, form }) => (
-                                  <PosterFaceCropField name={name} form={form} />
-                                ),
-                                litepan_strm_path_template: ({ name, form }) => (
-                                  <LitePanStrmPathTemplateField name={name} form={form} />
-                                ),
-                              }
-                            : undefined
-                        }
+                        fieldRenderers={key === "scraping" ? scrapingFieldRenderers : undefined}
                         onSave={(patch) => saveMutation.mutate({ body: { [key]: patch } })}
                         saving={saveMutation.isPending}
                       />
