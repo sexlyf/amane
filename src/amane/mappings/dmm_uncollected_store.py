@@ -60,23 +60,29 @@ class DmmUncollectedMappingStore:
         from .dmm_identity_store import DmmIdentityMappingStore
 
         identity_store = DmmIdentityMappingStore(self.directory.parent)
-        if any(
-            isinstance(side, dict) and side.get("name") == normalized_name
-            for row in identity_store.list_conflicts("actors")
-            for side in (row.get("old"), row.get("new"))
-        ):
-            raise ValueError(f"DMM 中存在多个同名演员身份，需先复查映射冲突：{name}")
         with self._lock:
+            conflicts = identity_store.list_conflicts("actors")
+            conflict_sides = [
+                side
+                for row in conflicts
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict)
+            ]
+            if any(side.get("name") == normalized_name for side in conflict_sides):
+                raise ValueError(f"DMM 中存在多个同名演员身份，需先复查映射冲突：{name}")
             value = self._read()["actors"].get(normalized_name)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-        if isinstance(value, list):
-            identifiers = list(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
-            if len(identifiers) == 1:
-                return identifiers[0]
-            if len(identifiers) > 1:
-                raise ValueError(f"DMM 中存在多个同名演员身份，无法自动选择：{name}")
-        return None
+            if isinstance(value, str) and value.strip():
+                identifier = value.strip()
+            elif isinstance(value, list):
+                identifiers = list(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
+                if len(identifiers) > 1:
+                    raise ValueError(f"DMM 中存在多个同名演员身份，无法自动选择：{name}")
+                identifier = identifiers[0] if identifiers else ""
+            else:
+                identifier = ""
+            if identifier and any(str(side.get("id")) == identifier for side in conflict_sides if side.get("id") is not None):
+                raise ValueError(f"DMM 演员 ID 仍处于映射冲突复查中，需先处理冲突：{name}")
+            return identifier or None
 
     def list_tags(self) -> list[dict[str, Any]]:
         with self._lock:
