@@ -59,4 +59,4 @@ async def test_caribbeancom_tag_search_keeps_existing_url_format(monkeypatch) ->
     )
 
     assert result == []
-    assert requested_paths == ["/listpages/%E熟女1.htm".replace("%E熟女", "%E7%86%9F%E5%A5%B3")]
+    assert requested_paths == ["/listpages/%E7%86%9F%E5%A5%B31.htm"]
