@@ -643,17 +643,17 @@ function DmmMappingsPage() {
       <Tabs defaultValue="harmony" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="harmony">DMM和谐词映射</Tabs.Tab>
-          <Tabs.Tab value="actors">DMM演员映射</Tabs.Tab>
-          <Tabs.Tab value="tags">DMM标签映射</Tabs.Tab>
+          <Tabs.Tab value="actors">DMM未收录作品演员映射</Tabs.Tab>
+          <Tabs.Tab value="tags">DMM未收录作品标签映射</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="harmony" pt="md">
           <HarmonyMappingPanel />
         </Tabs.Panel>
         <Tabs.Panel value="actors" pt="md">
-          <DmmIdentityMappings kind="actors" titleOverride="DMM演员映射" />
+          <DmmIdentityMappings kind="actors" titleOverride="DMM未收录作品演员映射" />
         </Tabs.Panel>
         <Tabs.Panel value="tags" pt="md">
-          <DmmIdentityMappings kind="tags" titleOverride="DMM标签映射" />
+          <DmmIdentityMappings kind="tags" titleOverride="DMM未收录作品标签映射" />
         </Tabs.Panel>
       </Tabs>
     </Stack>
