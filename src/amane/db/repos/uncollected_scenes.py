@@ -290,6 +290,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_scene(self, theporndb_uuid: str) -> str | None:
         normalized_uuid = theporndb_uuid.strip().casefold()
         async with self._session() as session:
+            await acquire_write_lock(session)
             collected = (
                 await session.exec(
                     select(Metadata.id).where(
