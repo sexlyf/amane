@@ -2617,6 +2617,44 @@ class TestMetadataCurrentLibrary:
 
 class TestRawSnapshotMerge:
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_actor_ids_are_removed_from_raw_on_insert_replace_and_update(self, repo: Repository):
+        inserted = await repo.upsert_metadata(
+            "RAW-ACTOR-ALL",
+            raw={
+                "dmm": {
+                    "title": "insert",
+                    "actor_identities": [{"name": "Actor A", "id": "123"}],
+                }
+            },
+        )
+        assert inserted.raw == {"dmm": {"title": "insert"}}
+        assert inserted.id is not None
+
+        replaced = await repo.upsert_metadata(
+            "RAW-ACTOR-ALL",
+            raw={
+                "10musume": {
+                    "title": "replace",
+                    "actor_identities": [{"name": "Actor B", "id": "456"}],
+                }
+            },
+            merge_raw=False,
+        )
+        assert replaced.raw == {"10musume": {"title": "replace"}}
+
+        updated = await repo.update_metadata(
+            inserted.id,
+            raw={
+                "caribbeancom": {
+                    "title": "update",
+                    "actor_identities": [{"name": "Actor C", "id": "789"}],
+                }
+            },
+        )
+        assert updated is not None
+        assert updated.raw == {"caribbeancom": {"title": "update"}}
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_cached_scrape_removes_legacy_actor_ids_from_raw_snapshots(self, repo: Repository):
         await repo.upsert_metadata(
             "RAW-ACTOR-001",
