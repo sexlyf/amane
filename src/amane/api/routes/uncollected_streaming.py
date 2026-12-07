@@ -814,7 +814,7 @@ async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: 
 
 def _decode_heyzo_flight(html: str) -> list[str]:
     scripts = re.findall(
-        r'self\\.__next_f\\.push\\(\\[1,("(?:\\\\.|[^"\\\\])*")\\]\\)',
+        r'self\.__next_f\.push\(\[1,("(?:\\.|[^"\\])*")\]\)',
         html,
     )
     payloads: list[str] = []
@@ -831,15 +831,15 @@ def _parse_heyzo_page(html: str) -> tuple[list[dict[str, Any]], int, int, int]:
     if not payloads:
         raise HTTPException(502, detail="HEYZO 页面未包含可解析的 Next.js 数据")
 
-    total_match = re.search(r'"totalCount"\\s*:\\s*(\\d+)', html)
-    per_page_match = re.search(r'"perPage"\\s*:\\s*(\\d+)', html)
-    page_match = re.search(r'"pageNumber"\\s*:\\s*(\\d+)', html)
+    total_match = re.search(r'"totalCount"\s*:\s*(\d+)', html)
+    per_page_match = re.search(r'"perPage"\s*:\s*(\d+)', html)
+    page_match = re.search(r'"pageNumber"\s*:\s*(\d+)', html)
     if not (total_match and per_page_match and page_match):
         # Flight payloads contain escaped JSON; inspect decoded strings as well.
-        combined = "\\n".join(payloads)
-        total_match = re.search(r'"totalCount"\\s*:\\s*(\\d+)', combined)
-        per_page_match = re.search(r'"perPage"\\s*:\\s*(\\d+)', combined)
-        page_match = re.search(r'"pageNumber"\\s*:\\s*(\\d+)', combined)
+        combined = "\n".join(payloads)
+        total_match = re.search(r'"totalCount"\s*:\s*(\d+)', combined)
+        per_page_match = re.search(r'"perPage"\s*:\s*(\d+)', combined)
+        page_match = re.search(r'"pageNumber"\s*:\s*(\d+)', combined)
     if not (total_match and per_page_match and page_match):
         raise HTTPException(502, detail="HEYZO 页面缺少分页元数据")
     total, per_page, page_number = (
