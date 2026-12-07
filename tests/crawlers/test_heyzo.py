@@ -20,7 +20,7 @@ _HTML = """
     <div class="Movie_disclaimer__H6muq">这段网站说明不属于简介</div>
     <div class="Movie_item__5i6St">
       <span>出演</span>
-      <span><a href="/actor/1">演员甲</a><a href="/actor/2">演员乙</a></span>
+      <span><a href="/listpages/actor_00192.html">演员甲</a><a href="/listpages/actor_00456.html">演员乙</a></span>
     </div>
     <div class="Movie_item__5i6St"><span>配信日</span>2016年7月6日</div>
     <div class="Movie_item__5i6St">
@@ -62,12 +62,16 @@ async def test_search_builds_direct_movie_url_and_normalizes_leading_zeroes() ->
 
 
 def test_detail_keeps_plot_layout_and_separates_each_actor_and_tag() -> None:
-    data, gallery, poster = _detail(_HTML, "https://www.heyzo.com/movie/1206")
+    data, gallery, poster, identities = _detail(_HTML, "https://www.heyzo.com/movie/1206")
 
     assert data["title"] == "作品标题"
     assert data["plot"] == "第一段说明\n第二行\n\n第二段说明"
     assert "这段网站说明不属于简介" not in str(data["plot"])
     assert data["actors"] == ["演员甲", "演员乙"]
+    assert identities == [
+        {"name": "演员甲", "id": "00192"},
+        {"name": "演员乙", "id": "00456"},
+    ]
     assert data["tags"] == ["标签甲", "标签乙"]
     assert data["series"] == "系列甲"
     assert data["release"] == "2016-07-06"
@@ -86,8 +90,14 @@ class _FakeClient:
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_scrape_returns_single_cover_and_heyzo_company_fields() -> None:
-    crawler = HeyzoCrawler(_FakeClient())  # type: ignore[arg-type]
+async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) -> None:
+    from amane.mappings.dmm_identity_store import IdentityMappingStore
+
+    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_actor")
+    crawler = HeyzoCrawler(
+        _FakeClient(),  # type: ignore[arg-type]
+        actor_identity_mappings=mappings,
+    )
     result = await crawler._scrape("https://www.heyzo.com/movie/1206")
 
     assert result is not None
@@ -100,3 +110,9 @@ async def test_scrape_returns_single_cover_and_heyzo_company_fields() -> None:
     assert result.poster_urls == []
     assert result.original_poster_urls is None
     assert len(result.extrafanart) == 3
+    assert mappings.file.name == "heyzo_actor_mappings.json"
+    assert mappings.list_entries("actors")["items"] == [
+        {"name": "演员甲", "id": "00192"},
+        {"name": "演员乙", "id": "00456"},
+    ]
+    assert "actor_identities" not in result.model_dump()
