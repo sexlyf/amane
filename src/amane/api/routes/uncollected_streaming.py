@@ -389,19 +389,10 @@ async def _fetch_actor_rows(
     actor_id: str,
 ) -> list[dict[str, Any]]:
     base = _SITE_BASES[source]
-    offset = 0
+    page = 0
     collected: list[dict[str, Any]] = []
     while True:
-        query = urlencode(
-            {
-                "ID": actor_id,
-                "offset": offset,
-                "Offset": offset,
-                "limit": _STREAMING_PAGE_SIZE,
-                "Limit": _STREAMING_PAGE_SIZE,
-            }
-        )
-        url = f"{base}/dyn/phpauto/actor/list_ID_offset.json?{query}"
+        url = f"{base}/dyn/phpauto/movie_lists/actresses/list_{actor_id}_{page}.json"
         try:
             response = await runtime.web_client.request(
                 "GET",
@@ -416,12 +407,30 @@ async def _fetch_actor_rows(
         if not rows:
             break
         collected.extend(rows)
-        offset += len(rows)
-        if (
-            (total is not None and offset >= total)
-            or len(rows) < _STREAMING_PAGE_SIZE
-            or offset > 200_000
-        ):
+
+        page_payload = payload
+        if isinstance(page_payload, dict) and not isinstance(page_payload.get("SplitSize"), int):
+            nested = page_payload.get("Data")
+            if isinstance(nested, dict):
+                page_payload = nested
+        split_size = (
+            page_payload.get("SplitSize")
+            if isinstance(page_payload, dict)
+            else None
+        )
+        if not isinstance(split_size, int) or split_size <= 0:
+            split_size = None
+
+        page += 1
+        if total is not None:
+            page_size = split_size or len(rows)
+            if len(collected) >= total or page >= (total + page_size - 1) // page_size:
+                break
+        elif split_size is not None and len(rows) < split_size:
+            break
+        elif split_size is None and len(rows) < _STREAMING_PAGE_SIZE:
+            break
+        if page > 200_000:
             break
     return collected
 
