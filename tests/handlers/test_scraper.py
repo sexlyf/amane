@@ -382,7 +382,7 @@ class TestScrapeHandler:
         config.scraping.poster_face_crop.sources = ["1pondo"]
         h = ScrapeHandler(
             repo=repo,
-            factory=FakeFactory({str(site): StreamingCrawler()}),
+            factory=FakeFactory({str(SiteName.PONDO): StreamingCrawler()}),
             resource_store=resource_store,
             pipeline_config=config,
             web_client=cast(Any, object()),
@@ -416,7 +416,14 @@ class TestScrapeHandler:
     )
     @pytest.mark.asyncio(loop_scope="function")
     async def test_streaming_scrape_incrementally_remembers_actor_ids(
-        self, repo: Repository, resource_store, tmp_path: Path, monkeypatch, site, actor_name, actor_id
+        self,
+        repo: Repository,
+        resource_store,
+        tmp_path: Path,
+        monkeypatch,
+        site,
+        actor_name,
+        actor_id,
     ):
         """正式流媒体刮削成功后，将来源 Actor/ActorID 写入共用映射文件。"""
         from types import SimpleNamespace
@@ -443,7 +450,7 @@ class TestScrapeHandler:
         store = StreamingIdentityMappingStore(tmp_path)
         h = ScrapeHandler(
             repo=repo,
-            factory=FakeFactory({str(SiteName.PONDO): StreamingCrawler()}),
+            factory=FakeFactory({str(site): StreamingCrawler()}),
             resource_store=resource_store,
             pipeline_config=_config_with({"uncensored_streaming": [site]}),
             web_client=cast(Any, object()),
