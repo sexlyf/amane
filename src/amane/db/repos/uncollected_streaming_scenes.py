@@ -98,7 +98,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         scenes: list[dict[str, Any]],
         *,
         full_update: bool = False,
-    ) -> tuple[int, int, int, list[str]]:
+    ) -> tuple[int, int, int, int, list[str]]:
         normalized: dict[str, dict[str, Any]] = {}
         for scene in scenes:
             source = str(scene.get("source") or "").strip()
@@ -107,7 +107,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
             if source in {"10musume", "1pondo", "pacopacomama"} and re.fullmatch(expected, number):
                 normalized.setdefault(number, {**scene, "source": source, "number": number})
         if not normalized:
-            return 0, 0, 0, []
+            return 0, 0, 0, 0, []
 
         async with self._session() as session:
             await acquire_write_lock(session)
@@ -164,7 +164,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 )
                 added += 1
             await session.commit()
-        return added, updated, already_listed, replaced_paths
+        return added, updated, already_listed, already_collected, replaced_paths
 
     async def prune_collected_uncollected_streaming_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
