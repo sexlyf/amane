@@ -121,11 +121,9 @@ function ActiveHasFilesChip({ hasFiles, onClear }: { hasFiles: boolean; onClear:
 }
 
 function ActiveLibraryChip({
-  id,
   name,
   onClear,
 }: {
-  id: number;
   name: string;
   onClear: () => void;
 }) {
@@ -660,7 +658,6 @@ function MetaIndexPage() {
           {libraryIds.map((id) => (
             <ActiveLibraryChip
               key={id}
-              id={id}
               name={libraryNameById.get(id) ?? `#${id}`}
               onClear={() => setLibraryFilter(libraryIds.filter((selectedId) => selectedId !== id))}
             />
