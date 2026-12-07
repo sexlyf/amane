@@ -1716,14 +1716,14 @@ function AventertainmentsUncollectedModule() {
                 variant="default"
                 loading={buildMutation.isPending}
                 disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => startBuild("incremental")
+                onClick={() => startBuild("incremental")}
               >
                 增量建档
               </Button>
               <Button
                 loading={buildMutation.isPending}
                 disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => startBuild("full")
+                onClick={() => startBuild("full")}
               >
                 完整建档
               </Button>
