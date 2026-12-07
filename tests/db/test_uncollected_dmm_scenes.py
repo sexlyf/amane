@@ -29,3 +29,19 @@ async def test_dmm_uncollected_skips_numbers_already_in_formal_metadata(repo: Re
     items, total = await repo.list_uncollected_dmm_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_dmm_refresh_removes_only_collected_uncollected_record(repo: Repository) -> None:
+    await repo.add_uncollected_dmm_scenes(
+        [{"number": "ABP-124", "delivery_date": "", "performers": [], "poster_path": "uncollected-scenes/dmm/posters/dmm.webp"}]
+    )
+    await repo.upsert_metadata(number="ABP-124", actors=[])
+
+    deleted, paths = await repo.prune_collected_uncollected_dmm_scenes()
+
+    assert deleted == 1
+    assert paths == ["uncollected-scenes/dmm/posters/dmm.webp"]
+    items, total = await repo.list_uncollected_dmm_scenes(offset=0, limit=30)
+    assert total == 0
+    assert items == []
