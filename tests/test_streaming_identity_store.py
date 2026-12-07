@@ -92,6 +92,30 @@ def test_legacy_site_mappings_are_migrated_to_shared_files(tmp_path):
     assert (directory / "streaming_shared_mapping_migration.json").exists()
 
 
+def test_legacy_streaming_migration_quarantines_one_id_under_multiple_names(tmp_path):
+    directory = tmp_path / "mappings"
+    directory.mkdir()
+    for source, actors in (
+        ("10musume", {"Actor A": "8130"}),
+        ("1pondo", {"Actor B": "8130"}),
+        ("pacopacomama", {}),
+    ):
+        (directory / f"{source}_uncollected_mappings.json").write_text(
+            json.dumps({"actors": actors, "tags": {}}),
+            encoding="utf-8",
+        )
+
+    store = StreamingIdentityMappingStore(tmp_path)
+
+    assert store.get_actor_ids("Actor A") == []
+    assert store.get_actor_ids("Actor B") == []
+    conflicts = store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "id"
+    assert conflicts[0]["old"] == {"name": "Actor A", "id": "8130"}
+    assert conflicts[0]["new"] == {"name": "Actor B", "id": "8130"}
+
+
 def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
     directory = tmp_path / "mappings"
     directory.mkdir()
