@@ -583,7 +583,10 @@ async def _download_streaming_posters(
 
     async def save_one(scene: dict[str, Any]) -> dict[str, Any]:
         key = (scene["source"], scene["number"])
-        existing = existing_paths.get(key)
+        existing = existing_paths.get(key) or next(
+            (path for (_, number), path in existing_paths.items() if number == scene["number"] and path),
+            None,
+        )
         if existing and not full_update:
             return {**scene, "poster_path": existing}
         image_url = scene.get("poster_url")
@@ -685,7 +688,11 @@ async def build_streaming_uncollected_scenes(
     results_by_source = await asyncio.gather(
         *(_search_streaming_source(runtime, source, performer, tag) for source in _SITE_BASES)
     )
-    scenes = [scene for source_scenes in results_by_source for scene in source_scenes]
+    scenes_by_number: dict[str, dict[str, Any]] = {}
+    for source_scenes in results_by_source:
+        for scene in source_scenes:
+            scenes_by_number.setdefault(scene["number"], scene)
+    scenes = list(scenes_by_number.values())
     if not scenes:
         raise HTTPException(404, detail="三个流媒体来源均未找到可用作品；请检查对应来源的演员或 TAG 映射")
     existing = await repo.list_uncollected_streaming_poster_paths()
@@ -695,7 +702,7 @@ async def build_streaming_uncollected_scenes(
         existing,
         full_update=req.build_mode == "full",
     )
-    added, updated, already_listed, replaced_paths = await repo.add_uncollected_streaming_scenes(
+    added, updated, already_listed, already_collected, replaced_paths = await repo.add_uncollected_streaming_scenes(
         downloadable,
         full_update=req.build_mode == "full",
     )
@@ -706,7 +713,7 @@ async def build_streaming_uncollected_scenes(
         "added": added,
         "updated": updated,
         "already_in_list": already_listed,
-        "already_collected": 0,
+        "already_collected": already_collected,
     }
 
 
@@ -720,6 +727,15 @@ async def delete_streaming_uncollected_scene(
     deleted, poster_path = await repo.delete_uncollected_streaming_scene(source, number)
     if deleted and poster_path:
         _remove_streaming_poster_paths(runtime, [poster_path])
+    return {"deleted": deleted}
+
+
+
+@router.post("/refresh", include_in_schema=False)
+async def refresh_streaming_uncollected_scenes(repo: RepoDep, runtime: RuntimeDep) -> dict[str, int]:
+    deleted, paths = await repo.prune_collected_uncollected_streaming_scenes()
+    if paths:
+        _remove_streaming_poster_paths(runtime, paths)
     return {"deleted": deleted}
 
 
