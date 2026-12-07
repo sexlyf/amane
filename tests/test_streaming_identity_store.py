@@ -30,6 +30,21 @@ def test_streaming_actor_mapping_updates_are_incremental_and_idempotent(tmp_path
     assert store.list_conflicts("actors") == []
 
 
+def test_streaming_actor_id_used_by_another_name_is_quarantined(tmp_path):
+    store = StreamingIdentityMappingStore(tmp_path)
+    store.remember_actors([{"name": "Actor A", "id": "8130"}])
+
+    store.remember_actors([{"name": "Actor B", "id": "8130"}])
+
+    assert store.get_actor_ids("Actor A") == []
+    assert store.get_actor_ids("Actor B") == []
+    conflicts = store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "id"
+    assert conflicts[0]["old"] == {"name": "Actor A", "id": "8130"}
+    assert conflicts[0]["new"] == {"name": "Actor B", "id": "8130"}
+
+
 def test_streaming_actor_id_conflict_is_not_overwritten(tmp_path):
     store = StreamingIdentityMappingStore(tmp_path)
 
