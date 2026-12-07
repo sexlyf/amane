@@ -1,24 +1,26 @@
 from __future__ import annotations
 
+import json
+
 from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
-def test_streaming_identity_namespaces_are_independent(tmp_path):
+def test_streaming_sources_share_one_actor_and_tag_namespace(tmp_path):
     tenmusume = StreamingIdentityMappingStore(tmp_path, "10musume")
     pondo = StreamingIdentityMappingStore(tmp_path, "1pondo")
     pacopacomama = StreamingIdentityMappingStore(tmp_path, "pacopacomama")
 
     tenmusume.remember_actors([{"name": "Actor A", "id": "8130"}])
-    pondo.remember_actors([{"name": "Actor A", "id": "5418"}])
-    pacopacomama.remember_actors([{"name": "Actor A", "id": "50"}])
+    pondo.remember_tags(["熟女"], "50")
 
-    assert tenmusume.get_actor_ids("Actor A") == ["8130"]
-    assert pondo.get_actor_ids("Actor A") == ["5418"]
-    assert pacopacomama.get_actor_ids("Actor A") == ["50"]
+    assert pondo.get_actor_ids("Actor A") == ["8130"]
+    assert pacopacomama.get_actor_ids("Actor A") == ["8130"]
+    assert tenmusume.get_tag_ids("熟女") == ["50"]
+    assert pondo.file == pacopacomama.file == tenmusume.file
 
 
 def test_streaming_actor_id_conflict_is_not_overwritten(tmp_path):
-    store = StreamingIdentityMappingStore(tmp_path, "10musume")
+    store = StreamingIdentityMappingStore(tmp_path)
 
     store.remember_actors([{"name": "Actor A", "id": "8130"}])
     store.remember_actors([{"name": "Actor A", "id": "8131"}])
@@ -30,7 +32,7 @@ def test_streaming_actor_id_conflict_is_not_overwritten(tmp_path):
     assert conflicts[0]["new"] == {"name": "Actor A", "id": "8131"}
 
 
-def test_streaming_tag_mapping_accumulates_multiple_ids_per_site(tmp_path):
+def test_streaming_tag_mapping_accumulates_ids_in_shared_namespace(tmp_path):
     store = StreamingIdentityMappingStore(tmp_path, "pacopacomama")
 
     store.remember_tags(["熟女"], "50")
@@ -39,13 +41,46 @@ def test_streaming_tag_mapping_accumulates_multiple_ids_per_site(tmp_path):
     assert store.get_tag_ids("熟女") == ["50", "51"]
 
 
-def test_same_numeric_tag_id_stays_in_each_site_namespace(tmp_path):
-    tenmusume = StreamingIdentityMappingStore(tmp_path, "10musume")
-    pondo = StreamingIdentityMappingStore(tmp_path, "1pondo")
+def test_legacy_site_mappings_are_migrated_to_shared_files(tmp_path):
+    directory = tmp_path / "mappings"
+    directory.mkdir()
+    (directory / "10musume_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "8130"}, "tags": {"熟女": ["50"]}}),
+        encoding="utf-8",
+    )
+    (directory / "1pondo_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "8130"}, "tags": {"熟女": ["50", "51"]}}),
+        encoding="utf-8",
+    )
+    (directory / "pacopacomama_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor B": "50"}, "tags": {"人妻": "60"}}),
+        encoding="utf-8",
+    )
 
-    tenmusume.remember_tags(["熟女"], "50")
-    pondo.remember_tags(["熟女"], "50")
+    store = StreamingIdentityMappingStore(tmp_path)
 
-    assert tenmusume.get_tag_ids("熟女") == ["50"]
-    assert pondo.get_tag_ids("熟女") == ["50"]
-    assert tenmusume.file != pondo.file
+    assert store.get_actor_ids("Actor A") == ["8130"]
+    assert store.get_actor_ids("Actor B") == ["50"]
+    assert store.get_tag_ids("熟女") == ["50", "51"]
+    assert store.get_tag_ids("人妻") == ["60"]
+    assert (directory / "streaming_shared_mapping_migration.json").exists()
+
+
+def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
+    directory = tmp_path / "mappings"
+    directory.mkdir()
+    (directory / "10musume_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "8130"}, "tags": {}}),
+        encoding="utf-8",
+    )
+    (directory / "1pondo_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "5418"}, "tags": {}}),
+        encoding="utf-8",
+    )
+
+    store = StreamingIdentityMappingStore(tmp_path)
+
+    assert store.get_actor_ids("Actor A") == []
+    conflicts = store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert {conflicts[0]["old"]["id"], conflicts[0]["new"]["id"]} == {"8130", "5418"}
