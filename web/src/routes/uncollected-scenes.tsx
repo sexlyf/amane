@@ -1444,7 +1444,8 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
             <Button
               size="sm"
               color="red"
-              variant="outline"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
               loading={listDeleteMutation.isPending}
               disabled={listDeleteMutation.isPending}
               onClick={clearAllScenes}
@@ -1984,7 +1985,8 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
             <Button
               size="sm"
               color="red"
-              variant="outline"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
               loading={listDeleteMutation.isPending}
               disabled={listDeleteMutation.isPending}
               onClick={clearAllScenes}
@@ -2437,7 +2439,8 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
             <Button
               size="sm"
               color="red"
-              variant="outline"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
               loading={listDeleteMutation.isPending}
               disabled={listDeleteMutation.isPending}
               onClick={clearAllScenes}
