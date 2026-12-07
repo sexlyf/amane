@@ -696,14 +696,30 @@ async def build_streaming_uncollected_scenes(
     if not scenes:
         raise HTTPException(404, detail="三个流媒体来源均未找到可用作品；请检查对应来源的演员或 TAG 映射")
     existing = await repo.list_uncollected_streaming_poster_paths()
-    downloadable = await _download_streaming_posters(
-        scenes,
+    collected_numbers = await repo.list_collected_streaming_numbers([scene["number"] for scene in scenes])
+    downloadable_scenes = [scene for scene in scenes if scene["number"].upper() not in collected_numbers]
+    downloaded = await _download_streaming_posters(
+        downloadable_scenes,
         runtime,
         existing,
         full_update=req.build_mode == "full",
     )
+    downloaded_by_number = {scene["number"]: scene for scene in downloaded}
+    saved = [
+        downloaded_by_number.get(
+            scene["number"],
+            {
+                **scene,
+                "poster_path": next(
+                    (path for (_, number), path in existing.items() if number == scene["number"]),
+                    None,
+                ),
+            },
+        )
+        for scene in scenes
+    ]
     added, updated, already_listed, already_collected, replaced_paths = await repo.add_uncollected_streaming_scenes(
-        downloadable,
+        saved,
         full_update=req.build_mode == "full",
     )
     if replaced_paths:
