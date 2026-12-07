@@ -91,13 +91,10 @@ def _image_signature(metadata: Metadata) -> tuple[list[str], list[str], dict[str
 def _merge_raw_snapshots(
     target: Mapping[str, Mapping[str, object]], incoming: Mapping[str, Mapping[str, object]]
 ) -> dict[str, dict[str, object]]:
-    """按站点更新快照, 并确保仅用于映射的临时演员 ID 不进入持久化 raw."""
-    merged = {
-        site: {key: value for key, value in snapshot.items() if key != "actor_identities"}
-        for site, snapshot in target.items()
-    }
+    """按站点更新来源快照; 来源身份 ID 不属于 MediaMetadata, 不应到达此处."""
+    merged = {site: dict(snapshot) for site, snapshot in target.items()}
     for site, snapshot in incoming.items():
-        merged[site] = {key: value for key, value in snapshot.items() if key != "actor_identities"}
+        merged[site] = dict(snapshot)
     return merged
 
 
