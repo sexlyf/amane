@@ -682,13 +682,15 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 onChange={(event) => setNumberQuery(event.currentTarget.value)}
               />
             )}
-            <TextInput
-              size="xs"
-              placeholder="TAG"
-              aria-label="TAG"
-              value={tag}
-              onChange={(event) => setTag(event.currentTarget.value)}
-            />
+{mode !== "japanese-streaming" && (
+              <TextInput
+                size="xs"
+                placeholder="TAG"
+                aria-label="TAG"
+                value={tag}
+                onChange={(event) => setTag(event.currentTarget.value)}
+              />
+            )}
           </>
         )}
       </Group>
