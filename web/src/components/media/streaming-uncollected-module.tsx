@@ -153,7 +153,6 @@ export function StreamingUncollectedModule() {
   const listQuery = useQuery({
     queryKey: [
       "uncollected-streaming-scenes",
-      selectedSource,
       page,
       sourceFilter,
       performerFilter,
@@ -173,7 +172,7 @@ export function StreamingUncollectedModule() {
   });
 
   const facetsQuery = useQuery({
-    queryKey: ["uncollected-streaming-scene-facets", selectedSource],
+    queryKey: ["uncollected-streaming-scene-facets"],
     enabled: true,
     queryFn: () => request<Facets>("/api/uncollected-streaming/facets"),
     refetchInterval: 30_000,
@@ -254,9 +253,6 @@ export function StreamingUncollectedModule() {
               onChange={(value) => {
                 if (value) {
                   setSelectedSource(value as "10mu+1pon+paco" | "caribbeancom" | "heyzo");
-                  setSourceFilter(value === "caribbeancom" || value === "heyzo" ? value : null);
-                  setPerformerFilter(null);
-                  setPage(1);
                 }
               }}
               allowDeselect={false}
@@ -373,12 +369,7 @@ export function StreamingUncollectedModule() {
               label="实际来源筛选"
               placeholder="全部来源"
               clearable
-              data={(selectedSource === "caribbeancom"
-                ? ["caribbeancom"]
-                : selectedSource === "heyzo"
-                  ? ["heyzo"]
-                  : ["10musume", "1pondo", "pacopacomama"]
-              ).map((value) => ({
+              data={["10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"].map((value) => ({
                 value,
                 label: SOURCE_LABELS[value as StreamingScene["source"]],
               }))}
