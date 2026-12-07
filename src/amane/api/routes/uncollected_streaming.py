@@ -22,8 +22,8 @@ from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/uncollected-streaming", tags=["uncollected-streaming"])
 
-StreamingSource = Literal["10musume", "1pondo", "pacopacomama", "caribbeancom"]
-StreamingBuildSource = Literal["10mu+1pon+paco", "caribbeancom"]
+StreamingSource = Literal["10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"]
+StreamingBuildSource = Literal["10mu+1pon+paco", "caribbeancom", "heyzo"]
 MappingKind = Literal["actors", "tags"]
 
 
@@ -37,6 +37,13 @@ def _mapping_store(runtime: RuntimeDep) -> StreamingIdentityMappingStore:
 def _caribbeancom_mapping_store(runtime: RuntimeDep) -> IdentityMappingStore:
     try:
         return IdentityMappingStore(runtime.config.cold.data_dir, file_stem="caribbeancom_actor")
+    except ValueError as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
+
+
+def _heyzo_mapping_store(runtime: RuntimeDep) -> IdentityMappingStore:
+    try:
+        return IdentityMappingStore(runtime.config.cold.data_dir, file_stem="heyzo_uncollected")
     except ValueError as exc:
         raise HTTPException(404, detail=str(exc)) from exc
 
@@ -254,6 +261,94 @@ async def delete_caribbeancom_actor_mapping(name: str, runtime: RuntimeDep) -> d
     return {"deleted": True}
 
 
+
+@router.get("/heyzo-mapping-admin/{kind}", include_in_schema=False)
+async def list_heyzo_identity_mappings(
+    kind: MappingKind,
+    runtime: RuntimeDep,
+    search: str = "",
+    limit: int = Query(default=30, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    return _heyzo_mapping_store(runtime).list_entries(kind, search, limit, offset)
+
+
+@router.put("/heyzo-mapping-admin/{kind}", include_in_schema=False)
+async def save_heyzo_identity_mapping(
+    kind: MappingKind,
+    req: StreamingMappingRequest,
+    runtime: RuntimeDep,
+) -> dict[str, Any]:
+    values = req.ids if kind == "tags" else [req.id] if req.id is not None else []
+    try:
+        return _heyzo_mapping_store(runtime).save(kind, req.name, values, req.original_name)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.get("/heyzo-mapping-admin/{kind}/conflicts", include_in_schema=False)
+async def list_heyzo_mapping_conflicts(kind: MappingKind, runtime: RuntimeDep) -> list[dict[str, Any]]:
+    return _heyzo_mapping_store(runtime).list_conflicts(kind)
+
+
+@router.put("/heyzo-mapping-admin/{kind}/conflicts", include_in_schema=False)
+async def update_heyzo_mapping_conflict(
+    kind: MappingKind, req: StreamingConflictRequest, runtime: RuntimeDep
+) -> list[dict[str, Any]]:
+    try:
+        return _heyzo_mapping_store(runtime).update_conflict(kind, req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/heyzo-mapping-admin/{kind}/conflicts/save", include_in_schema=False)
+async def save_heyzo_mapping_conflict(
+    kind: MappingKind, req: StreamingConflictRequest, runtime: RuntimeDep
+) -> list[dict[str, Any]]:
+    if req.entry is None:
+        raise HTTPException(400, detail="冲突记录不能为空")
+    try:
+        return _heyzo_mapping_store(runtime).save_conflict(kind, req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/heyzo-mapping-admin/{kind}/conflicts/clear", include_in_schema=False)
+async def clear_heyzo_mapping_conflicts(kind: MappingKind, runtime: RuntimeDep) -> dict[str, bool]:
+    _heyzo_mapping_store(runtime).clear_conflicts(kind)
+    return {"cleared": True}
+
+
+@router.get("/heyzo-mapping-admin/{kind}/export", include_in_schema=False)
+async def export_heyzo_identity_mappings(kind: MappingKind, runtime: RuntimeDep) -> JSONResponse:
+    return JSONResponse(
+        _heyzo_mapping_store(runtime).export_data(kind),
+        headers={"Content-Disposition": f'attachment; filename="heyzo_{kind}.json"'},
+    )
+
+
+@router.post("/heyzo-mapping-admin/{kind}/import", include_in_schema=False)
+async def import_heyzo_identity_mappings(
+    kind: MappingKind,
+    request: Request,
+    runtime: RuntimeDep,
+    mode: Literal["merge", "replace"] = "merge",
+) -> dict[str, Any]:
+    try:
+        raw = await request.body()
+        payload = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=JSONObjectPairs)
+        return _heyzo_mapping_store(runtime).import_rows(kind, _mapping_rows(payload, kind), mode)
+    except (UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(400, detail=f"JSON 导入失败：{exc}") from exc
+
+
+@router.delete("/heyzo-mapping-admin/{kind}/{name}", include_in_schema=False)
+async def delete_heyzo_identity_mapping(kind: MappingKind, name: str, runtime: RuntimeDep) -> dict[str, bool]:
+    if not _heyzo_mapping_store(runtime).delete(kind, name):
+        raise HTTPException(404, detail="映射不存在")
+    return {"deleted": True}
+
+
 # Scene collection is intentionally isolated from the formal metadata library.
 # Actor/TAG mappings are shared across sources; every scene row retains its real source.
 class StreamingBuildRequest(BaseModel):
@@ -291,6 +386,7 @@ _SITE_BASES = {
     "1pondo": "https://www.1pondo.tv",
     "pacopacomama": "https://www.pacopacomama.com",
     "caribbeancom": "https://www.caribbeancom.com",
+    "heyzo": "https://www.heyzo.com",
 }
 _STREAMING_PAGE_SIZE = 24
 _WS_URL_CACHE: dict[str, str] = {
@@ -715,6 +811,147 @@ async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: 
     return _normalize_caribbeancom_rows(rows)
 
 
+
+def _decode_heyzo_flight(html: str) -> list[str]:
+    scripts = re.findall(
+        r'self\\.__next_f\\.push\\(\\[1,("(?:\\\\.|[^"\\\\])*")\\]\\)',
+        html,
+    )
+    payloads: list[str] = []
+    for raw in scripts:
+        try:
+            payloads.append(json.loads(raw))
+        except json.JSONDecodeError:
+            continue
+    return payloads
+
+
+def _parse_heyzo_page(html: str) -> tuple[list[dict[str, Any]], int, int, int]:
+    payloads = _decode_heyzo_flight(html)
+    if not payloads:
+        raise HTTPException(502, detail="HEYZO 页面未包含可解析的 Next.js 数据")
+
+    total_match = re.search(r'"totalCount"\\s*:\\s*(\\d+)', html)
+    per_page_match = re.search(r'"perPage"\\s*:\\s*(\\d+)', html)
+    page_match = re.search(r'"pageNumber"\\s*:\\s*(\\d+)', html)
+    if not (total_match and per_page_match and page_match):
+        # Flight payloads contain escaped JSON; inspect decoded strings as well.
+        combined = "\\n".join(payloads)
+        total_match = re.search(r'"totalCount"\\s*:\\s*(\\d+)', combined)
+        per_page_match = re.search(r'"perPage"\\s*:\\s*(\\d+)', combined)
+        page_match = re.search(r'"pageNumber"\\s*:\\s*(\\d+)', combined)
+    if not (total_match and per_page_match and page_match):
+        raise HTTPException(502, detail="HEYZO 页面缺少分页元数据")
+    total, per_page, page_number = (
+        int(total_match.group(1)),
+        int(per_page_match.group(1)),
+        int(page_match.group(1)),
+    )
+    if per_page <= 0 or page_number <= 0:
+        raise HTTPException(502, detail="HEYZO 分页元数据无效")
+
+    movies: list[dict[str, Any]] = []
+    for payload in payloads:
+        marker = '"movies":'
+        position = payload.find(marker)
+        if position < 0:
+            continue
+        start = position + len(marker)
+        try:
+            value, _ = json.JSONDecoder().raw_decode(payload[start:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, list):
+            movies.extend(item for item in value if isinstance(item, dict))
+    if not movies and total:
+        raise HTTPException(502, detail="HEYZO 页面作品列表解析失败")
+    return movies, total, per_page, page_number
+
+
+def _normalize_heyzo_movie(movie: dict[str, Any]) -> dict[str, Any] | None:
+    raw_id = movie.get("movie_id")
+    if raw_id is None or not str(raw_id).strip().isdecimal():
+        return None
+    digits = str(int(str(raw_id).strip()))
+    actors = movie.get("actors")
+    performers = list(dict.fromkeys(
+        actor["actor_name"].strip()
+        for actor in actors
+        if isinstance(actor, dict) and isinstance(actor.get("actor_name"), str) and actor["actor_name"].strip()
+    )) if isinstance(actors, list) else []
+    raw_date = movie.get("monthly_start_date")
+    delivery_date = str(raw_date or "").strip()
+    if delivery_date.startswith("$D"):
+        delivery_date = delivery_date[2:]
+    return {
+        "source": "heyzo",
+        "number": f"HEYZO-{digits}",
+        "delivery_date": delivery_date,
+        "performers": performers,
+        "poster_url": f"https://www.heyzo.com/contents/3000/{digits}/images/player_thumbnail.jpg",
+    }
+
+
+async def _fetch_heyzo_pages(runtime: RuntimeDep, kind: str, identifier: str) -> list[dict[str, Any]]:
+    if kind not in {"actor", "category"} or not identifier.isdecimal():
+        raise HTTPException(400, detail="HEYZO 查询 ID 无效")
+    base = _SITE_BASES["heyzo"]
+    first_url = f"{base}/listpages/{kind}_{identifier}_1"
+    try:
+        response = await runtime.web_client.request(
+            "GET", first_url, headers={"Accept": "text/html", "Referer": base + "/"}, source="heyzo"
+        )
+        first_html = response.text
+    except Exception as exc:
+        raise HTTPException(502, detail=f"HEYZO 列表请求失败：{exc}") from exc
+    first_rows, total, per_page, current_page = _parse_heyzo_page(first_html)
+    if current_page != 1:
+        raise HTTPException(502, detail="HEYZO 首页面分页编号异常")
+    page_count = (total + per_page - 1) // per_page
+    all_rows = list(first_rows)
+    for page in range(2, page_count + 1):
+        url = f"{base}/listpages/{kind}_{identifier}_{page}"
+        try:
+            response = await runtime.web_client.request(
+                "GET", url, headers={"Accept": "text/html", "Referer": first_url}, source="heyzo"
+            )
+            rows, page_total, page_size, page_number = _parse_heyzo_page(response.text)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(502, detail=f"HEYZO 第 {page} 页请求失败：{exc}") from exc
+        if page_number != page or page_total != total or page_size != per_page:
+            raise HTTPException(502, detail=f"HEYZO 第 {page} 页分页信息不一致")
+        all_rows.extend(rows)
+    return all_rows
+
+
+async def _search_heyzo_source(runtime: RuntimeDep, performer: str, tag: str) -> list[dict[str, Any]]:
+    store = _heyzo_mapping_store(runtime)
+    if performer:
+        with store._lock:
+            raw_id = store._read()["actors"].get(normalize_actor_name(performer))
+        identifiers = store._ids(raw_id) if raw_id is not None else []
+        if len(identifiers) > 1:
+            raise HTTPException(409, detail=f"HEYZO 存在同名演员 ID 冲突：{performer}")
+        if not identifiers:
+            return []
+        rows = await _fetch_heyzo_pages(runtime, "actor", identifiers[0])
+    else:
+        identifiers = store.get_tag_ids(tag)
+        if not identifiers:
+            return []
+        rows = []
+        for identifier in identifiers:
+            rows.extend(await _fetch_heyzo_pages(runtime, "category", identifier))
+    normalized = [_normalize_heyzo_movie(row) for row in rows]
+    unique: dict[str, dict[str, Any]] = {}
+    for scene in normalized:
+        if scene is not None:
+            unique.setdefault(scene["number"], scene)
+    return list(unique.values())
+
+
 def _image_suffix(path: Path) -> str | None:
     try:
         header = path.read_bytes()[:12]
@@ -847,6 +1084,8 @@ async def build_streaming_uncollected_scenes(
         raise HTTPException(422, detail="演员和 TAG 必须且只能填写其中一项")
     if req.source == "caribbeancom":
         results_by_source = [await _search_caribbeancom_source(runtime, performer, tag)]
+    elif req.source == "heyzo":
+        results_by_source = [await _search_heyzo_source(runtime, performer, tag)]
     else:
         results_by_source = await asyncio.gather(
             *(_search_streaming_source(runtime, source, performer, tag) for source in ("10musume", "1pondo", "pacopacomama"))
