@@ -1016,14 +1016,14 @@ async def list_streaming_uncollected_scenes(
     runtime: RuntimeDep,
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=30, ge=1, le=100),
-    source: StreamingSource | None = None,
+    source: list[StreamingSource] = Query(default=[]),
     query: str = Query(default="", max_length=200),
-    performer: str = Query(default="", max_length=200),
+    performer: list[str] = Query(default=[]),
 ) -> StreamingSceneListResponse:
     items, total = await repo.list_uncollected_streaming_scenes(
         offset=(page - 1) * per_page,
         limit=per_page,
-        source=source or "",
+        source=source,
         query=query,
         performer=performer,
     )
