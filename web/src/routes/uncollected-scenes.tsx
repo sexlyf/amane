@@ -1181,7 +1181,7 @@ function DmmUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       notifications.show({
         color: "blue",
         message:
@@ -1594,7 +1594,7 @@ function AventertainmentsUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       notifications.show({
         color: "blue",
         message:
@@ -1907,7 +1907,7 @@ function WesternUncollectedModule() {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       notifications.show({
         color: "blue",
         message:
