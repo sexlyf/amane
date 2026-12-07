@@ -78,14 +78,8 @@ const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
   heyzo: "HEYZO",
 };
 
-function StreamingSceneCard({
-  scene,
-  onDelete,
-}: {
-  scene: StreamingScene;
-  onDelete: () => void;
-}) {
-  const image = scene.poster_url ? proxyImageUrl(scene.poster_url) ?? scene.poster_url : null;
+function StreamingSceneCard({ scene, onDelete }: { scene: StreamingScene; onDelete: () => void }) {
+  const image = scene.poster_url ? (proxyImageUrl(scene.poster_url) ?? scene.poster_url) : null;
   return (
     <Card withBorder padding="sm" radius="md">
       <Box pos="relative">
@@ -97,7 +91,9 @@ function StreamingSceneCard({
               bg="var(--mantine-color-default-hover)"
               style={{ display: "grid", placeItems: "center" }}
             >
-              <Text size="xs" c="dimmed">暂无封面</Text>
+              <Text size="xs" c="dimmed">
+                暂无封面
+              </Text>
             </Box>
           )}
         </AspectRatio>
@@ -141,7 +137,9 @@ export function StreamingUncollectedModule() {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
   const queryClient = useQueryClient();
-  const [selectedSource, setSelectedSource] = useState<"10mu+1pon+paco" | "caribbeancom" | "heyzo">("10mu+1pon+paco");
+  const [selectedSource, setSelectedSource] = useState<"10mu+1pon+paco" | "caribbeancom" | "heyzo">(
+    "10mu+1pon+paco",
+  );
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
@@ -197,8 +195,9 @@ export function StreamingUncollectedModule() {
     onSuccess: (result) => {
       notifications.show({
         color: "blue",
-        message: `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，`
-          + `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
+        message:
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
+          `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
@@ -222,7 +221,8 @@ export function StreamingUncollectedModule() {
   });
 
   const refreshMutation = useMutation({
-    mutationFn: () => request<{ deleted: number }>("/api/uncollected-streaming/refresh", { method: "POST" }),
+    mutationFn: () =>
+      request<{ deleted: number }>("/api/uncollected-streaming/refresh", { method: "POST" }),
     onSuccess: (result) => {
       notifications.show({
         message: `已清理 ${result.deleted} 条已收录档案`,
@@ -302,137 +302,148 @@ export function StreamingUncollectedModule() {
 
       <Stack gap="sm">
         <Group justify="space-between" align="center">
-        <Box>
-          <Title order={4}>未收录名单</Title>
-          <Text size="xs" c="dimmed">
-            当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
-          </Text>
-        </Box>
-        <Button
-          size="sm"
-          variant="default"
-          leftSection={<IconRefresh size={15} />}
-          loading={refreshMutation.isPending}
-          onClick={() => refreshMutation.mutate()}
-        >
-          刷新名单
-        </Button>
-      </Group>
-      <Group gap="xs" align="end" wrap="wrap">
-        <TextInput
-          size="sm"
-          label="番号"
-          placeholder="输入番号或前缀"
-          value={numberSearchInput}
-          onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
-        />
-        <TextInput
-          size="sm"
-          label="演员精确检索"
-          placeholder="输入演员完整名称"
-          value={performerSearchInput}
-          onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-        />
-        <Button
-          size="sm"
-          onClick={() => {
-            setSearchFilters({
-              performer: performerSearchInput.trim(),
-              number: numberSearchInput.trim(),
-            });
-            setPage(1);
-          }}
-        >
-          搜索
-        </Button>
-        <Button
-          size="sm"
-          variant="default"
-          onClick={() => {
-            setNumberSearchInput("");
-            setPerformerSearchInput("");
-            setSearchFilters({ performer: "", number: "" });
-            setPage(1);
-          }}
-        >
-          清空检索
-        </Button>
-        <ActionIcon
-          size="lg"
-          variant={filtersOpen ? "light" : "default"}
-          color={filtersOpen ? "blue" : "gray"}
-          aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          <IconFilter size={18} />
-        </ActionIcon>
-      </Group>
-      <Collapse expanded={filtersOpen}>
-        <Group gap="sm" align="end" wrap="wrap">
-        <Select
-          label="实际来源筛选"
-          placeholder="全部来源"
-          clearable
-          data={(selectedSource === "caribbeancom" ? ["caribbeancom"] : selectedSource === "heyzo" ? ["heyzo"] : ["10musume", "1pondo", "pacopacomama"]).map((value) => ({
-            value,
-            label: SOURCE_LABELS[value as StreamingScene["source"]],
-          }))}
-          value={sourceFilter}
-          onChange={(value) => {
-            setSourceFilter(value);
-            setPage(1);
-          }}
-          w={220}
-        />
-        <Select
-          label="演员筛选"
-          placeholder="全部演员"
-          searchable
-          clearable
-          data={(facetsQuery.data?.performers ?? []).map((name) => ({
-            value: name,
-            label: name,
-          }))}
-          value={performerFilter}
-          onChange={(value) => {
-            setPerformerFilter(value);
-            setPage(1);
-          }}
-          w={220}
-        />
+          <Box>
+            <Title order={4}>未收录名单</Title>
+            <Text size="xs" c="dimmed">
+              当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
+            </Text>
+          </Box>
+          <Button
+            size="sm"
+            variant="default"
+            leftSection={<IconRefresh size={15} />}
+            loading={refreshMutation.isPending}
+            onClick={() => refreshMutation.mutate()}
+          >
+            刷新名单
+          </Button>
         </Group>
-      </Collapse>
-      {listQuery.isError && (
-        <Text size="sm" c="red">{(listQuery.error as Error).message}</Text>
-      )}
-      {listQuery.isLoading ? (
-        <Text size="sm" c="dimmed">加载中…</Text>
-      ) : (list?.items.length ?? 0) === 0 ? (
-        <Text size="sm" c="dimmed" ta="center" py="xl">暂无未收录影片</Text>
-      ) : (
-        <SimpleGrid
-          cols={1}
-          spacing="md"
-          style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
-          }}
-        >
-          {list?.items.map((scene) => (
-            <StreamingSceneCard
-              key={scene.id}
-              scene={scene}
-              onDelete={() =>
-                deleteMutation.mutate({ source: scene.source, number: scene.number })
-              }
+        <Group gap="xs" align="end" wrap="wrap">
+          <TextInput
+            size="sm"
+            label="番号"
+            placeholder="输入番号或前缀"
+            value={numberSearchInput}
+            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+          />
+          <TextInput
+            size="sm"
+            label="演员精确检索"
+            placeholder="输入演员完整名称"
+            value={performerSearchInput}
+            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+          />
+          <Button
+            size="sm"
+            onClick={() => {
+              setSearchFilters({
+                performer: performerSearchInput.trim(),
+                number: numberSearchInput.trim(),
+              });
+              setPage(1);
+            }}
+          >
+            搜索
+          </Button>
+          <Button
+            size="sm"
+            variant="default"
+            onClick={() => {
+              setNumberSearchInput("");
+              setPerformerSearchInput("");
+              setSearchFilters({ performer: "", number: "" });
+              setPage(1);
+            }}
+          >
+            清空检索
+          </Button>
+          <ActionIcon
+            size="lg"
+            variant={filtersOpen ? "light" : "default"}
+            color={filtersOpen ? "blue" : "gray"}
+            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <IconFilter size={18} />
+          </ActionIcon>
+        </Group>
+        <Collapse expanded={filtersOpen}>
+          <Group gap="sm" align="end" wrap="wrap">
+            <Select
+              label="实际来源筛选"
+              placeholder="全部来源"
+              clearable
+              data={(selectedSource === "caribbeancom"
+                ? ["caribbeancom"]
+                : selectedSource === "heyzo"
+                  ? ["heyzo"]
+                  : ["10musume", "1pondo", "pacopacomama"]
+              ).map((value) => ({
+                value,
+                label: SOURCE_LABELS[value as StreamingScene["source"]],
+              }))}
+              value={sourceFilter}
+              onChange={(value) => {
+                setSourceFilter(value);
+                setPage(1);
+              }}
+              w={220}
             />
-          ))}
-        </SimpleGrid>
-      )}
-      {totalPages > 1 && (
-        <Group justify="center">
-          <Pagination total={totalPages} value={page} onChange={setPage} />
-        </Group>
-      )}
+            <Select
+              label="演员筛选"
+              placeholder="全部演员"
+              searchable
+              clearable
+              data={(facetsQuery.data?.performers ?? []).map((name) => ({
+                value: name,
+                label: name,
+              }))}
+              value={performerFilter}
+              onChange={(value) => {
+                setPerformerFilter(value);
+                setPage(1);
+              }}
+              w={220}
+            />
+          </Group>
+        </Collapse>
+        {listQuery.isError && (
+          <Text size="sm" c="red">
+            {(listQuery.error as Error).message}
+          </Text>
+        )}
+        {listQuery.isLoading ? (
+          <Text size="sm" c="dimmed">
+            加载中…
+          </Text>
+        ) : (list?.items.length ?? 0) === 0 ? (
+          <Text size="sm" c="dimmed" ta="center" py="xl">
+            暂无未收录影片
+          </Text>
+        ) : (
+          <SimpleGrid
+            cols={1}
+            spacing="md"
+            style={{
+              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
+            }}
+          >
+            {list?.items.map((scene) => (
+              <StreamingSceneCard
+                key={scene.id}
+                scene={scene}
+                onDelete={() =>
+                  deleteMutation.mutate({ source: scene.source, number: scene.number })
+                }
+              />
+            ))}
+          </SimpleGrid>
+        )}
+        {totalPages > 1 && (
+          <Group justify="center">
+            <Pagination total={totalPages} value={page} onChange={setPage} />
+          </Group>
+        )}
       </Stack>
     </Stack>
   );
