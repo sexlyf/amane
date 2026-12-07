@@ -23,7 +23,6 @@ router = APIRouter(prefix="/uncollected-aventertainments", tags=["uncollected-av
 
 _BASE_URL = "https://www.aventertainments.com"
 _IMAGE_HOSTS = {"imgs02.aventertainments.com", "www.aventertainments.com"}
-_IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 _IGNORED_ACTORS = re.compile(r"^(?:総勢\s*\d+\s*名\s*)+$", re.IGNORECASE)
 
 
