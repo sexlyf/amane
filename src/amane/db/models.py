@@ -264,9 +264,7 @@ class UncollectedStreamingScene(SQLModel, table=True):
     """10mu+1pon+paco 流媒体未收录作品; 与正式片库及其他未收录模式完全隔离."""
 
     __tablename__ = "uncollected_streaming_scenes"  # type: ignore[assignment]
-    __table_args__ = (
-        UniqueConstraint("source", "number", name="uq_uncollected_streaming_scenes_source_number"),
-    )
+    __table_args__ = (UniqueConstraint("number", name="uq_uncollected_streaming_scenes_number"),)
 
     id: int | None = Field(default=None, primary_key=True)
     source: str = Field(nullable=False, index=True)
