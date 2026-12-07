@@ -54,7 +54,7 @@ def _detail(
     if actor_item is not None:
         for anchor in actor_item.xpath(".//a"):
             raw_name = anchor.xpath("string(.)").get() or ""
-            name = re.sub(r"\\s+", " ", raw_name).strip()
+            name = re.sub(r"\s+", " ", raw_name).strip()
             if not name:
                 continue
             actors.append(name)
