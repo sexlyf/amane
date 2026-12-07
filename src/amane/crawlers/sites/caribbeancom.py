@@ -11,8 +11,8 @@ from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ..streaming import ActorIdentityStore, remember_actor_identities
 from ..parsing import normalize_long_text
+from ..streaming import ActorIdentityStore, remember_actor_identities
 
 _BASE_URL = "https://www.caribbeancom.com"
 _NUMBER_RE = re.compile(r"[0-9]{6}-[0-9]{3}")
