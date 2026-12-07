@@ -7,7 +7,7 @@ import mimetypes
 import re
 import uuid
 from html import unescape
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote, urlencode, urljoin, urlparse
@@ -663,11 +663,10 @@ def _normalize_delivery_date(value: Any) -> str:
     normalized = value.strip()
     if normalized.startswith("$D"):
         normalized = normalized[2:]
-    match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:T.+)?", normalized)
-    if not match:
+    if "T" not in normalized:
         return normalized
     try:
-        return date.fromisoformat(match.group(1)).isoformat()
+        return datetime.fromisoformat(normalized.replace("Z", "+00:00")).date().isoformat()
     except ValueError:
         return normalized
 
