@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from amane.crawlers.models import MediaMetadata
 from amane.crawlers.streaming import actor_identities_from_json
 
 
@@ -42,3 +43,14 @@ def test_actor_identities_pair_actor_names_with_ids_in_order(actor, actor_ids, e
 )
 def test_actor_identities_reject_incomplete_or_malformed_pairs(actor, actor_ids):
     assert actor_identities_from_json(actor, actor_ids) == []
+
+
+def test_actor_ids_are_not_part_of_media_metadata_or_raw_snapshots() -> None:
+    metadata = MediaMetadata.model_validate(
+        {
+            "number": "TEST-001",
+            "actor_identities": [{"name": "Actress", "id": "123"}],
+        }
+    )
+
+    assert "actor_identities" not in metadata.model_dump()
