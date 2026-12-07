@@ -573,126 +573,50 @@ function DemoUncollectedModule({ config }: { config: ModuleConfig }) {
           </Button>
         </Group>
 
-        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
-          <Group justify="space-between" align="end" gap="sm" wrap="wrap">
-          <Group justify="space-between" align="end" gap="sm" wrap="wrap">
-          <Group gap="xs" align="end" wrap="wrap">
-                <TextInput
-                  size="sm"
-                  label="演员"
-                  placeholder="输入演员完整名称，精确检索"
-                  value={actorQuery}
-                  onChange={(event) => setActorQuery(event.currentTarget.value)}
-                  style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-                />
-                {isWestern ? (
-                  <TextInput
-                    size="sm"
-                    label="制作商"
-                    placeholder="输入制作商完整名称，精确检索"
-                    value={studioQuery}
-                    onChange={(event) => setStudioQuery(event.currentTarget.value)}
-                    style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-                  />
-                ) : (
-                  <TextInput
-                    size="sm"
-                    label="番号"
-                    placeholder="输入番号或番号前缀"
-                    value={numberQuery}
-                    onChange={(event) => setNumberQuery(event.currentTarget.value)}
-                    style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-                  />
-                )}
-                <Button size="sm" onClick={runListSearch}>
-                  搜索
-                </Button>
-                <Button size="sm" variant="default" onClick={clearListSearch}>
-                  清空检索
-                </Button>
-                <ActionIcon
-                  size="lg"
-                  variant={filtersOpen ? "light" : "default"}
-                  color={filtersOpen ? "blue" : "gray"}
-                  aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-                  onClick={() => setFiltersOpen((open) => !open)}
-                >
-                  <IconFilter size={18} />
-                </ActionIcon>
-              </Group>
-              <Group gap="xs" align="end">
-                <Button
-                  size="sm"
-                  color="red"
-                  variant="light"
-                  leftSection={<IconTrash size={15} />}
-                  loading={listDeleteMutation.isPending}
-                  disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
-                  onClick={deleteCurrentPage}
-                >
-                  删除
-                </Button>
-                <Button
-                  size="sm"
-                  color="red"
-                  variant="outline"
-                  loading={listDeleteMutation.isPending}
-                  disabled={listDeleteMutation.isPending}
-                  onClick={clearAllScenes}
-                >
-                  清空
-                </Button>
-              </Group>
-            </Group>
-            <Group gap="xs" align="end">
-              <Button
-                size="sm"
-                color="red"
-                variant="light"
-                leftSection={<IconTrash size={15} />}
-                loading={listDeleteMutation.isPending}
-                disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
-                onClick={deleteCurrentPage}
-              >
-                删除
-              </Button>
-              <Button
-                size="sm"
-                color="red"
-                variant="outline"
-                loading={listDeleteMutation.isPending}
-                disabled={listDeleteMutation.isPending}
-                onClick={clearAllScenes}
-              >
-                清空
-              </Button>
-            </Group>
-          </Group>
-          <Group gap="xs" align="end">
-            <Button
+        <Group gap="xs" align="end" wrap="wrap">
+          <TextInput
+            size="sm"
+            label="演员"
+            placeholder="输入演员完整名称，精确检索"
+            value={actorQuery}
+            onChange={(event) => setActorQuery(event.currentTarget.value)}
+            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+          />
+          {isWestern ? (
+            <TextInput
               size="sm"
-              color="red"
-              variant="light"
-              leftSection={<IconTrash size={15} />}
-              loading={listDeleteMutation.isPending}
-              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
-              onClick={deleteCurrentPage}
-            >
-              删除
-            </Button>
-            <Button
+              label="制作商"
+              placeholder="输入制作商完整名称，精确检索"
+              value={studioQuery}
+              onChange={(event) => setStudioQuery(event.currentTarget.value)}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+          ) : (
+            <TextInput
               size="sm"
-              color="red"
-              variant="outline"
-              loading={listDeleteMutation.isPending}
-              disabled={listDeleteMutation.isPending}
-              onClick={clearAllScenes}
-            >
-              清空
-            </Button>
-          </Group>
+              label="番号"
+              placeholder="输入番号或番号前缀"
+              value={numberQuery}
+              onChange={(event) => setNumberQuery(event.currentTarget.value)}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+          )}
+          <Button size="sm" onClick={runListSearch}>
+            搜索
+          </Button>
+          <Button size="sm" variant="default" onClick={clearListSearch}>
+            清空检索
+          </Button>
+          <ActionIcon
+            size="lg"
+            variant={filtersOpen ? "light" : "default"}
+            color={filtersOpen ? "blue" : "gray"}
+            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <IconFilter size={18} />
+          </ActionIcon>
         </Group>
-
 
         <Collapse expanded={filtersOpen}>
           <Group gap="sm" align="end" wrap="wrap">
@@ -1319,10 +1243,11 @@ function DmmUncollectedModule() {
         keys,
         "/api/uncollected-dmm-scenes",
         (item) => item.number,
-        (key) => requestJson<{ deleted: boolean }>(
-          "/api/uncollected-dmm-scenes/" + encodeURIComponent(key),
-          { method: "DELETE" },
-        ),
+        (key) =>
+          requestJson<{ deleted: boolean }>(
+            "/api/uncollected-dmm-scenes/" + encodeURIComponent(key),
+            { method: "DELETE" },
+          ),
       ),
     onSuccess: (count, variables) => {
       notifications.show({
@@ -1460,44 +1385,69 @@ function DmmUncollectedModule() {
           </Button>
         </Group>
 
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="演员"
-            placeholder="输入演员完整名称，精确检索"
-            value={performerSearchInput}
-            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <TextInput
-            size="sm"
-            label="番号"
-            placeholder="输入番号或番号前缀"
-            value={numberSearchInput}
-            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <Button size="sm" onClick={searchExistingScenes}>
-            搜索
-          </Button>
-          <Button size="sm" variant="default" onClick={clearExistingSearch}>
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
+        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group gap="xs" align="end" wrap="wrap">
+            <TextInput
+              size="sm"
+              label="演员"
+              placeholder="输入演员完整名称，精确检索"
+              value={performerSearchInput}
+              onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <TextInput
+              size="sm"
+              label="番号"
+              placeholder="输入番号或番号前缀"
+              value={numberSearchInput}
+              onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <Button size="sm" onClick={searchExistingScenes}>
+              搜索
+            </Button>
+            <Button size="sm" variant="default" onClick={clearExistingSearch}>
+              清空检索
+            </Button>
+            <ActionIcon
+              size="lg"
+              variant={filtersOpen ? "light" : "default"}
+              color={filtersOpen ? "blue" : "gray"}
+              aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <IconFilter size={18} />
+            </ActionIcon>
+          </Group>
+          <Group gap="xs" align="end">
+            <Button
+              size="sm"
+              color="red"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+              onClick={deleteCurrentPage}
+            >
+              删除
+            </Button>
+            <Button
+              size="sm"
+              color="red"
+              variant="outline"
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending}
+              onClick={clearAllScenes}
+            >
+              清空
+            </Button>
+          </Group>
         </Group>
 
         <Collapse expanded={filtersOpen}>
@@ -1784,10 +1734,11 @@ function AventertainmentsUncollectedModule() {
         keys,
         "/api/uncollected-aventertainments",
         (item) => item.number,
-        (key) => requestJson<{ deleted: boolean }>(
-          "/api/uncollected-aventertainments/" + encodeURIComponent(key),
-          { method: "DELETE" },
-        ),
+        (key) =>
+          requestJson<{ deleted: boolean }>(
+            "/api/uncollected-aventertainments/" + encodeURIComponent(key),
+            { method: "DELETE" },
+          ),
       ),
     onSuccess: (count, variables) => {
       notifications.show({
@@ -1939,44 +1890,69 @@ function AventertainmentsUncollectedModule() {
           </Button>
         </Group>
 
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="演员"
-            placeholder="输入演员完整名称，精确检索"
-            value={performerSearchInput}
-            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <TextInput
-            size="sm"
-            label="番号"
-            placeholder="输入番号或番号前缀"
-            value={numberSearchInput}
-            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <Button size="sm" onClick={searchExistingScenes}>
-            搜索
-          </Button>
-          <Button size="sm" variant="default" onClick={clearExistingSearch}>
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
+        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group gap="xs" align="end" wrap="wrap">
+            <TextInput
+              size="sm"
+              label="演员"
+              placeholder="输入演员完整名称，精确检索"
+              value={performerSearchInput}
+              onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <TextInput
+              size="sm"
+              label="番号"
+              placeholder="输入番号或番号前缀"
+              value={numberSearchInput}
+              onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <Button size="sm" onClick={searchExistingScenes}>
+              搜索
+            </Button>
+            <Button size="sm" variant="default" onClick={clearExistingSearch}>
+              清空检索
+            </Button>
+            <ActionIcon
+              size="lg"
+              variant={filtersOpen ? "light" : "default"}
+              color={filtersOpen ? "blue" : "gray"}
+              aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <IconFilter size={18} />
+            </ActionIcon>
+          </Group>
+          <Group gap="xs" align="end">
+            <Button
+              size="sm"
+              color="red"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+              onClick={deleteCurrentPage}
+            >
+              删除
+            </Button>
+            <Button
+              size="sm"
+              color="red"
+              variant="outline"
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending}
+              onClick={clearAllScenes}
+            >
+              清空
+            </Button>
+          </Group>
         </Group>
 
         <Collapse expanded={filtersOpen}>
@@ -2138,10 +2114,11 @@ function WesternUncollectedModule() {
         keys,
         "/api/uncollected-scenes",
         (item) => item.theporndb_uuid,
-        (key) => requestJson<{ deleted: boolean }>(
-          "/api/uncollected-scenes/" + encodeURIComponent(key),
-          { method: "DELETE" },
-        ),
+        (key) =>
+          requestJson<{ deleted: boolean }>(
+            "/api/uncollected-scenes/" + encodeURIComponent(key),
+            { method: "DELETE" },
+          ),
       ),
     onSuccess: (count, variables) => {
       notifications.show({
@@ -2317,60 +2294,85 @@ function WesternUncollectedModule() {
           </Button>
         </Group>
 
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="演员"
-            placeholder="输入演员完整名称，精确检索"
-            aria-label="搜索已建档作品演员"
-            value={performerSearchInput}
-            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <TextInput
-            size="sm"
-            label="制作商"
-            placeholder="输入制作商完整名称，精确检索"
-            aria-label="搜索已建档作品制作商"
-            value={studioSearchInput}
-            onChange={(event) => setStudioSearchInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") searchExistingScenes();
-            }}
-            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
-          />
-          <Button
-            size="sm"
-            onClick={searchExistingScenes}
-            disabled={!performerSearchInput.trim() && !studioSearchInput.trim()}
-          >
-            搜索
-          </Button>
-          <Button
-            size="sm"
-            variant="default"
-            onClick={clearExistingSearch}
-            disabled={
-              !searchFilters.performer &&
-              !searchFilters.studio &&
-              !performerSearchInput &&
-              !studioSearchInput
-            }
-          >
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
+        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group gap="xs" align="end" wrap="wrap">
+            <TextInput
+              size="sm"
+              label="演员"
+              placeholder="输入演员完整名称，精确检索"
+              aria-label="搜索已建档作品演员"
+              value={performerSearchInput}
+              onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <TextInput
+              size="sm"
+              label="制作商"
+              placeholder="输入制作商完整名称，精确检索"
+              aria-label="搜索已建档作品制作商"
+              value={studioSearchInput}
+              onChange={(event) => setStudioSearchInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") searchExistingScenes();
+              }}
+              style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+            />
+            <Button
+              size="sm"
+              onClick={searchExistingScenes}
+              disabled={!performerSearchInput.trim() && !studioSearchInput.trim()}
+            >
+              搜索
+            </Button>
+            <Button
+              size="sm"
+              variant="default"
+              onClick={clearExistingSearch}
+              disabled={
+                !searchFilters.performer &&
+                !searchFilters.studio &&
+                !performerSearchInput &&
+                !studioSearchInput
+              }
+            >
+              清空检索
+            </Button>
+            <ActionIcon
+              size="lg"
+              variant={filtersOpen ? "light" : "default"}
+              color={filtersOpen ? "blue" : "gray"}
+              aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <IconFilter size={18} />
+            </ActionIcon>
+          </Group>
+          <Group gap="xs" align="end">
+            <Button
+              size="sm"
+              color="red"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+              onClick={deleteCurrentPage}
+            >
+              删除
+            </Button>
+            <Button
+              size="sm"
+              color="red"
+              variant="outline"
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending}
+              onClick={clearAllScenes}
+            >
+              清空
+            </Button>
+          </Group>
         </Group>
 
         <Collapse expanded={filtersOpen}>
