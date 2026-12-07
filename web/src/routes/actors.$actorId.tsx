@@ -646,7 +646,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         ) : mode === "japanese-censored" ? (
           <TextInput
             size="xs"
-            placeholder="逗号表示 OR 空格表示 AND"
+            placeholder="TAG：逗号表示 OR 空格表示 AND"
             aria-label="TAG"
             value={tag}
             onChange={(event) => setTag(event.currentTarget.value)}
