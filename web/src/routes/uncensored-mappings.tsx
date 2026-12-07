@@ -6,43 +6,13 @@ export const Route = createFileRoute("/uncensored-mappings")({
   component: UncensoredMappingsPage,
 });
 
-const STREAMING_SOURCES = [
-  { value: "10musume", label: "10musume" },
-  { value: "1pondo", label: "1pondo" },
-  { value: "pacopacomama", label: "Pacopacomama" },
-];
-
-function StreamingMappingTabs({ kind }: { kind: "actors" | "tags" }) {
-  return (
-    <Tabs defaultValue="10musume" keepMounted={false}>
-      <Tabs.List>
-        {STREAMING_SOURCES.map((source) => (
-          <Tabs.Tab key={source.value} value={source.value}>
-            {source.label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      {STREAMING_SOURCES.map((source) => (
-        <Tabs.Panel key={source.value} value={source.value} pt="md">
-          <DmmIdentityMappings
-            kind={kind}
-            apiBase={`/api/uncollected-streaming/mapping-admin/${source.value}`}
-            titleOverride={`${source.label} ${kind === "actors" ? "演员映射" : "TAG映射"}`}
-            excelImportEnabled={false}
-          />
-        </Tabs.Panel>
-      ))}
-    </Tabs>
-  );
-}
-
 function UncensoredMappingsPage() {
   return (
     <Stack gap="md" pb={80}>
       <div>
         <Title order={2}>映射管理</Title>
         <Text c="dimmed" size="sm">
-          各未收录模式的映射独立保存；流媒体三站分别维护 ID，不共用命名空间。
+          各未收录模式的映射独立保存；10musume、1pondo、Pacopacomama 共用演员与 TAG 映射。
         </Text>
       </div>
       <Tabs defaultValue="aventertainments-tags" keepMounted={false}>
@@ -62,12 +32,22 @@ function UncensoredMappingsPage() {
         </Tabs.Panel>
         <Tabs.Panel value="streaming-actors" pt="md">
           <Paper p="md" withBorder>
-            <StreamingMappingTabs kind="actors" />
+            <DmmIdentityMappings
+              kind="actors"
+              apiBase="/api/uncollected-streaming/mapping-admin"
+              titleOverride="10mu+1pon+paco 演员映射"
+              excelImportEnabled={false}
+            />
           </Paper>
         </Tabs.Panel>
         <Tabs.Panel value="streaming-tags" pt="md">
           <Paper p="md" withBorder>
-            <StreamingMappingTabs kind="tags" />
+            <DmmIdentityMappings
+              kind="tags"
+              apiBase="/api/uncollected-streaming/mapping-admin"
+              titleOverride="10mu+1pon+paco TAG映射"
+              excelImportEnabled={false}
+            />
           </Paper>
         </Tabs.Panel>
       </Tabs>
