@@ -116,3 +116,28 @@ async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) ->
         {"name": "演员乙", "id": "00456"},
     ]
     assert "actor_identities" not in result.model_dump()
+
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_scrape_does_not_overwrite_existing_heyzo_actor_mapping(tmp_path) -> None:
+    from amane.mappings.dmm_identity_store import IdentityMappingStore
+
+    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_actor")
+    mappings.save("actors", "演员甲", ["00999"])
+
+    crawler = HeyzoCrawler(
+        _FakeClient(),  # type: ignore[arg-type]
+        actor_identity_mappings=mappings,
+    )
+    result = await crawler._scrape("https://www.heyzo.com/movie/1206")
+
+    assert result is not None
+    assert mappings.list_entries("actors")["items"] == [
+        {"name": "演员乙", "id": "00456"},
+    ]
+    conflicts = mappings.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "name"
+    assert conflicts[0]["old"] == {"name": "演员甲", "id": "00999"}
+    assert conflicts[0]["new"] == {"name": "演员甲", "id": "00192"}
