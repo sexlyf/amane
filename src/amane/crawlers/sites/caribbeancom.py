@@ -231,7 +231,9 @@ def _runtime_minutes(value: str) -> int | None:
 class CaribbeancomCrawler(Crawler):
     def __init__(self, client, config=None, *, actor_identity_mappings: ActorIdentityStore | None = None):
         super().__init__(client=client, config=config)
-        self._actor_identity_mappings = actor_identity_mappings    @classmethod
+        self._actor_identity_mappings = actor_identity_mappings
+
+    @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.CARIBBEANCOM, base_url=_BASE_URL)
 
