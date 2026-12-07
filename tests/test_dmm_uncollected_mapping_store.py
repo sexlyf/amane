@@ -39,3 +39,32 @@ def test_actor_mapping_is_exact_and_ambiguous_names_are_rejected(tmp_path: Path)
     store.remember_actors([{"id": "9999999", "name": "北野未奈"}])
     with pytest.raises(ValueError, match="多个同名演员身份"):
         store.resolve_actor("北野未奈")
+
+    from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
+
+    identity_store = DmmIdentityMappingStore(tmp_path)
+    assert identity_store.list_entries("actors")["items"] == []
+    conflicts = identity_store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "name"
+    assert conflicts[0]["old"] == {"name": "北野未奈", "id": "1068671"}
+    assert conflicts[0]["new"] == {"name": "北野未奈", "id": "9999999"}
+
+
+def test_dmm_actor_id_used_by_another_name_is_quarantined(tmp_path: Path) -> None:
+    store = DmmUncollectedMappingStore(tmp_path)
+    store.remember_actors([{"id": "1068671", "name": "北野未奈"}])
+
+    store.remember_actors([{"id": "1068671", "name": "别名演员"}])
+
+    from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
+
+    identity_store = DmmIdentityMappingStore(tmp_path)
+    assert identity_store.list_entries("actors")["items"] == []
+    conflicts = identity_store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "id"
+    assert conflicts[0]["old"] == {"name": "北野未奈", "id": "1068671"}
+    assert conflicts[0]["new"] == {"name": "别名演员", "id": "1068671"}
+    with pytest.raises(ValueError, match="映射冲突"):
+        store.resolve_actor("北野未奈")
