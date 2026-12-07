@@ -18,12 +18,13 @@ import {
 } from "@mantine/core";
 import { IconFilter, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
 import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
 import { useUIStore } from "@/stores/ui";
+import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chip";
 
 type BuildResult = {
   matched: number;
@@ -159,7 +160,7 @@ function StreamingSceneCard({ scene, onDelete }: { scene: StreamingScene; onDele
   );
 }
 
-export function StreamingUncollectedModule() {
+export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
   const queryClient = useQueryClient();
@@ -172,8 +173,11 @@ export function StreamingUncollectedModule() {
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ performer: "", number: "" });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
-  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isActive) setFiltersOpen(false);
+  }, [isActive]);
+  const [sourceFilter, setSourceFilter] = useState<string[]>([]);
+  const [performerFilter, setPerformerFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
@@ -181,8 +185,10 @@ export function StreamingUncollectedModule() {
     enabled: true,
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
-      if (sourceFilter) params.set("source", sourceFilter);
-      if (performerFilter && !searchFilters.performer) params.set("performer", performerFilter);
+      for (const source of sourceFilter) params.append("source", source);
+      if (!searchFilters.performer) {
+        for (const performer of performerFilter) params.append("performer", performer);
+      }
       if (searchFilters.performer) params.set("performer", searchFilters.performer);
       if (searchFilters.number) params.set("query", searchFilters.number);
       return request<SceneList>("/api/uncollected-streaming?" + params.toString());
@@ -382,7 +388,7 @@ export function StreamingUncollectedModule() {
             />
             <TextInput
               size="sm"
-              label="演员精确检索"
+              label="演员"
               placeholder="输入演员完整名称"
               value={performerSearchInput}
               onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
@@ -449,19 +455,21 @@ export function StreamingUncollectedModule() {
         <Collapse expanded={filtersOpen}>
           <Group gap="sm" align="end" wrap="wrap">
             <Select
-              label="实际来源筛选"
+              label="来源筛选"
               placeholder="全部来源"
-              clearable
               data={["10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"].map(
                 (value) => ({
                   value,
                   label: SOURCE_LABELS[value as StreamingScene["source"]],
+                  disabled: sourceFilter.includes(value),
                 }),
               )}
-              value={sourceFilter}
+              value={null}
               onChange={(value) => {
-                setSourceFilter(value);
-                setPage(1);
+                if (value && !sourceFilter.includes(value)) {
+                  setSourceFilter((current) => [...current, value]);
+                  setPage(1);
+                }
               }}
               w={220}
             />
@@ -469,20 +477,48 @@ export function StreamingUncollectedModule() {
               label="演员筛选"
               placeholder="全部演员"
               searchable
-              clearable
               data={(facetsQuery.data?.performers ?? []).map((name) => ({
                 value: name,
                 label: name,
+                disabled: performerFilter.includes(name),
               }))}
-              value={performerFilter}
+              value={null}
               onChange={(value) => {
-                setPerformerFilter(value);
-                setPage(1);
+                if (value && !performerFilter.includes(value)) {
+                  setPerformerFilter((current) => [...current, value]);
+                  setPage(1);
+                }
               }}
               w={220}
             />
           </Group>
         </Collapse>
+        {(sourceFilter.length > 0 || performerFilter.length > 0) && (
+          <Group gap="xs" wrap="wrap">
+            {sourceFilter.map((source) => (
+              <UncollectedFilterChip
+                key={source}
+                kind="studio"
+                label={`来源：${SOURCE_LABELS[source as StreamingScene["source"]]}`}
+                onRemove={() => {
+                  setSourceFilter((current) => current.filter((value) => value !== source));
+                  setPage(1);
+                }}
+              />
+            ))}
+            {performerFilter.map((name) => (
+              <UncollectedFilterChip
+                key={name}
+                kind="actor"
+                label={`演员：${name}`}
+                onRemove={() => {
+                  setPerformerFilter((current) => current.filter((value) => value !== name));
+                  setPage(1);
+                }}
+              />
+            ))}
+          </Group>
+        )}
         {listQuery.isError && (
           <Text size="sm" c="red">
             {(listQuery.error as Error).message}
