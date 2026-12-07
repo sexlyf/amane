@@ -8,12 +8,12 @@ import structlog
 
 from ..crawlers.models import FetchOptions, MediaMetadata, SearchQuery
 from ..enums import SiteName
+from ..mappings.dmm_identity_store import IdentityMappingStore
+from ..mappings.streaming_identity_store import StreamingIdentityMappingStore
 from ..net.connectivity import ConnectivityOutcome, SkipReason, probe_get
 from ..plugins.api import FilmSourceProvider, PluginContext
 from ..plugins.manager import PluginManager
 from ..plugins.models import PluginConfig, SourceDescriptor
-from ..mappings.dmm_identity_store import IdentityMappingStore
-from ..mappings.streaming_identity_store import StreamingIdentityMappingStore
 from .actor import ActorCrawler, ActorFetcher, GFriendsActorCrawler, actor_registry
 from .base import Crawler
 from .registry import registry
