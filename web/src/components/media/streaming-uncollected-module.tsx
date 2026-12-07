@@ -216,6 +216,19 @@ export function StreamingUncollectedModule() {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
+  const refreshMutation = useMutation({
+    mutationFn: () => request<{ deleted: number }>("/api/uncollected-streaming/refresh", { method: "POST" }),
+    onSuccess: (result) => {
+      notifications.show({
+        message: `已清理 ${result.deleted} 条已收录档案`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
   const list = listQuery.data;
   const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
 
@@ -305,7 +318,8 @@ export function StreamingUncollectedModule() {
             size="sm"
             variant="default"
             leftSection={<IconRefresh size={15} />}
-            onClick={() => void listQuery.refetch()}
+            loading={refreshMutation.isPending}
+            onClick={() => refreshMutation.mutate()}
           >
             刷新名单
           </Button>
