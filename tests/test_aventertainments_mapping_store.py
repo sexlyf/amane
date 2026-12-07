@@ -2,15 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
+from amane.mappings.dmm_identity_store import AventertainmentsTagMappingStore, DmmIdentityMappingStore
 
 
 def test_aventertainments_tag_mapping_uses_independent_files(tmp_path: Path) -> None:
     dmm = DmmIdentityMappingStore(tmp_path)
-    aventertainments = DmmIdentityMappingStore(
-        tmp_path,
-        file_stem="aventertainments_uncollected",
-    )
+    aventertainments = AventertainmentsTagMappingStore(tmp_path)
 
     dmm.save("tags", "中文标签", ["5005"])
     aventertainments.save("tags", "中文标签", ["202"])
