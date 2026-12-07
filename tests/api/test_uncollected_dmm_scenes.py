@@ -16,6 +16,8 @@ def test_dmm_content_id_is_normalized_to_standard_number() -> None:
 
 def test_delivery_start_at_is_saved_as_date_only() -> None:
     assert _delivery_date("2025-10-31T00:00:50+09:00") == "2025-10-31"
+    assert _delivery_date("2025-05-06T00:00:00.000Z") == "2025-05-06"
+    assert _delivery_date("2022-05-05") == "2022-05-05"
     assert _delivery_date("not-a-date") == ""
 
 
