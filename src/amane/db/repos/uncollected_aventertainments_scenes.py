@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import func
 from sqlmodel import col, select
 
-from ..models import UncollectedAventertainmentsScene
+from ..models import Metadata, UncollectedAventertainmentsScene
 from .base import RepositoryMixinBase, acquire_write_lock
 
 
@@ -84,9 +84,16 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
         return {_normalize_ave_number(str(value)) for value in rows if value}
 
     async def list_collected_aventertainments_numbers(self, numbers: list[str]) -> set[str]:
-        """Uncollected AVEntertainments records are isolated from the formal media library."""
-        del numbers
-        return set()
+        normalized = {_normalize_ave_number(value) for value in numbers if value}
+        if not normalized:
+            return set()
+        async with self._session() as session:
+            rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(
+                    func.upper(col(Metadata.number)).in_(normalized)
+                )
+            )
+            return {str(value) for value in rows.all() if value}
 
     async def add_uncollected_aventertainments_scenes(
         self,
@@ -111,10 +118,14 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
                 )
             )
             existing = {item.number.upper(): item for item in existing_rows.all()}
+            collected = await self.list_collected_aventertainments_numbers(numbers)
 
-            added = updated = already_listed = 0
+            added = updated = already_listed = already_collected = 0
             replaced_paths: list[str] = []
             for number, scene in normalized.items():
+                if number in collected:
+                    already_collected += 1
+                    continue
                 current = existing.get(number)
                 if current is not None:
                     incoming_path = scene.get("poster_path")
@@ -142,7 +153,7 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
                 )
                 added += 1
             await session.commit()
-            return added, updated, already_listed, 0, replaced_paths
+            return added, updated, already_listed, already_collected, replaced_paths
 
     async def delete_uncollected_aventertainments_scene(self, number: str) -> tuple[bool, str | None]:
         normalized = _normalize_ave_number(number)
@@ -162,5 +173,18 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
             return True, poster_path
 
     async def prune_collected_uncollected_aventertainments_scenes(self) -> tuple[int, list[str]]:
-        """No automatic cross-check or deletion against the formal media library."""
-        return 0, []
+        async with self._session() as session:
+            formal_numbers = (await session.exec(select(Metadata.number))).all()
+            collected = {_normalize_ave_number(str(value)) for value in formal_numbers if value}
+            if not collected:
+                return 0, []
+            items = list((await session.exec(
+                select(UncollectedAventertainmentsScene).where(
+                    func.upper(col(UncollectedAventertainmentsScene.number)).in_(collected)
+                )
+            )).all())
+            paths = [item.poster_path for item in items if item.poster_path]
+            for item in items:
+                await session.delete(item)
+            await session.commit()
+            return len(items), paths
