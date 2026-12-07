@@ -619,6 +619,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
         await self.report_progress(len(SCALAR_FIELDS) + 1, progress_total, "materialize")
 
+        # Actor IDs 只在本次刮削内存中用于更新独立映射表，不进入 Metadata.raw 快照。
+        actor_identity_raw: dict[str, dict] = {}
+        for source_key, source_data in result.raw.items():
+            identities = source_data.pop("actor_identities", None)
+            if isinstance(identities, list):
+                actor_identity_raw[source_key] = {"actor_identities": identities}
+
         # 写库并关联 MediaFile. Metadata.actors 仍是展示名; 性别写入 Actor 空位.
         cast = result.metadata.actors
         metadata_fields = {
@@ -720,8 +727,8 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             self._tag_mappings.observe(meta.tags, source=meta.field_sources.get("tags"))
 
         if route_key == "uncensored_streaming":
-            self._remember_streaming_actor_identities(result.raw)
-            self._remember_caribbeancom_actor_identities(result.raw)
+            self._remember_streaming_actor_identities(actor_identity_raw)
+            self._remember_caribbeancom_actor_identities(actor_identity_raw)
 
         if payload.content_type != ContentType.WESTERN:
             await finalize_media_file(self._repo, payload.media_file_id, meta.id)
