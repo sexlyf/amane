@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
+
 from amane.crawlers import registry
 from amane.crawlers.sites.tenmusume import TenmusumeCrawler, _number
 from amane.enums import SiteName
@@ -45,7 +47,8 @@ class _FakeClient:
 
 @pytest.mark.asyncio
 async def test_scrape_maps_metadata_and_filters_protected_images() -> None:
-    crawler = TenmusumeCrawler(_FakeClient())  # type: ignore[arg-type]
+    store = StreamingIdentityMappingStore(tmp_path)
+    crawler = TenmusumeCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.10musume.com/dyn/phpauto/movie_details/movie_id/110426_01.json")
     assert result is not None
     assert result.runtime == 38
@@ -56,5 +59,5 @@ async def test_scrape_maps_metadata_and_filters_protected_images() -> None:
     assert result.tags == ["素人", "美脚", "Amateur"]
     assert result.studio == "天然むすめ"
     assert result.publisher == "10musume"
-    assert result.actor_identities == [{"name": "Actress", "id": "6526"}]
+    assert store.get_actor_ids("Actress") == ["6526"]
     assert result.source_url == "https://www.10musume.com/movies/110426_01/"
