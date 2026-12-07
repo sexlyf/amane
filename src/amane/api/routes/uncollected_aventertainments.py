@@ -81,7 +81,7 @@ def _total_pages(text: str) -> int:
     # while its visible pagination links may contain an ellipsis.
     for script in html.xpath("//script/text()").getall():
         match = re.search(
-            r"parseInt\\s*\\(\\s*TextValue\\.value\\s*\\)\\s*>\\s*(\\d+)",
+            r"parseInt\s*\(\s*TextValue\.value\s*\)\s*>\s*(\d+)",
             script,
             re.IGNORECASE,
         )
@@ -222,7 +222,7 @@ async def _search_aventertainments(
 ) -> dict[str, dict[str, Any]]:
     performer = req.performer.strip()
     tag = req.tag.strip()
-    if re.search(r"[,，、;；|\\r\\n]", tag):
+    if re.search(r"[,，、;；|\r\n]", tag):
         raise HTTPException(422, detail="无码DVD模式下不支持多TAG建档")
     if performer and tag:
         raise HTTPException(422, detail="无码DVD模式下禁止演员和TAG混合检索，请选择任一一个建档。")
