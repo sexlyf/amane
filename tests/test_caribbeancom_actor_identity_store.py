@@ -24,8 +24,11 @@ def test_caribbeancom_actor_identity_updates_are_incremental_and_idempotent(tmp_
         ]
     )
 
+    assert store.file.name == "caribbeancom_actor_mappings.json"
     assert store._read()["actors"] == {"村上ことの": "8532", "白咲雪乃": "8919"}
     assert store.list_conflicts("actors") == []
+    admin_store = _store(tmp_path)
+    assert admin_store.list_entries("actors")["total"] == 2
 
 
 def test_caribbeancom_actor_identity_name_conflict_is_quarantined_not_overwritten(tmp_path):
