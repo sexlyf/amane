@@ -81,7 +81,7 @@ def test_result_page_parser_reads_actual_last_page() -> None:
 
 
 @pytest.mark.asyncio
-async def test_result_page_fetch_follows_pagination_links_recursively() -> None:
+async def test_result_page_fetches_all_pages_through_reported_last_page() -> None:
     from amane.api.routes.uncollected_aventertainments import _fetch_result_pages
 
     requested_pages: list[int] = []
