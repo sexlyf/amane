@@ -45,22 +45,32 @@ function UncensoredMappingsPage() {
           各未收录模式的映射独立保存；流媒体三站分别维护 ID，不共用命名空间。
         </Text>
       </div>
-      <Paper p="md" withBorder>
-        <Title order={3} mb="sm">AVEntertainments TAG映射</Title>
-        <DmmIdentityMappings
-          kind="tags"
-          apiBase="/api/uncollected-aventertainments/mapping-admin"
-          titleOverride="AVEntertainments TAG映射"
-        />
-      </Paper>
-      <Paper p="md" withBorder>
-        <Title order={3} mb="sm">10mu+1pon+paco 演员映射</Title>
-        <StreamingMappingTabs kind="actors" />
-      </Paper>
-      <Paper p="md" withBorder>
-        <Title order={3} mb="sm">10mu+1pon+paco TAG映射</Title>
-        <StreamingMappingTabs kind="tags" />
-      </Paper>
+      <Tabs defaultValue="aventertainments-tags" keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="aventertainments-tags">AVEntertainments TAG映射</Tabs.Tab>
+          <Tabs.Tab value="streaming-actors">10mu+1pon+paco 演员映射</Tabs.Tab>
+          <Tabs.Tab value="streaming-tags">10mu+1pon+paco TAG映射</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="aventertainments-tags" pt="md">
+          <Paper p="md" withBorder>
+            <DmmIdentityMappings
+              kind="tags"
+              apiBase="/api/uncollected-aventertainments/mapping-admin"
+              titleOverride="AVEntertainments TAG映射"
+            />
+          </Paper>
+        </Tabs.Panel>
+        <Tabs.Panel value="streaming-actors" pt="md">
+          <Paper p="md" withBorder>
+            <StreamingMappingTabs kind="actors" />
+          </Paper>
+        </Tabs.Panel>
+        <Tabs.Panel value="streaming-tags" pt="md">
+          <Paper p="md" withBorder>
+            <StreamingMappingTabs kind="tags" />
+          </Paper>
+        </Tabs.Panel>
+      </Tabs>
     </Stack>
   );
 }
