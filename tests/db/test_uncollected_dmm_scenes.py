@@ -4,13 +4,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from amane.parsing import ContentType
+
 if TYPE_CHECKING:
     from amane.db.repository import Repository
 
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_dmm_uncollected_skips_numbers_already_in_formal_metadata(repo: Repository) -> None:
-    await repo.upsert_metadata(number="ABP-123", actors=[])
+    await repo.upsert_metadata(number="ABP-123", content_type=ContentType.CENSORED, actors=[])
 
     added = await repo.add_uncollected_dmm_scenes(
         [
@@ -36,7 +38,7 @@ async def test_dmm_refresh_removes_only_collected_uncollected_record(repo: Repos
     await repo.add_uncollected_dmm_scenes(
         [{"number": "ABP-124", "delivery_date": "", "performers": [], "poster_path": "uncollected-scenes/dmm/posters/dmm.webp"}]
     )
-    await repo.upsert_metadata(number="ABP-124", actors=[])
+    await repo.upsert_metadata(number="ABP-124", content_type=ContentType.CENSORED, actors=[])
 
     deleted, paths = await repo.prune_collected_uncollected_dmm_scenes()
 
