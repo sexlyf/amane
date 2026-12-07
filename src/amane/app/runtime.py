@@ -37,10 +37,8 @@ from ..handlers import (
 from ..library import InventoryStore
 from ..llm import LLMRequestScheduler, TranslationCache, TranslationCoalescer, build_translator
 from ..mappings.actor_store import ActorMappingStore
-from ..mappings.dmm_identity_store import IdentityMappingStore
 from ..mappings.dmm_text_store import DmmTextMappingStore
 from ..mappings.store import NumberMappingStore
-from ..mappings.streaming_identity_store import StreamingIdentityMappingStore
 from ..media.temporary_image_cache import TemporaryImageCache
 from ..media.watermarks import user_watermark_dir
 from ..net.browser import BrowserPool
@@ -635,8 +633,6 @@ def build_handlers(
             translator,
             plugin_manager.descriptors() if plugin_manager is not None else None,
             tag_mappings,
-            StreamingIdentityMappingStore(state_dir) if state_dir is not None else None,
-            IdentityMappingStore(state_dir, file_stem="caribbeancom_actor") if state_dir is not None else None,
         ),
         TaskType.ACTOR_SCRAPE: ActorScrapeHandler(repo, factory, resource_store, hot, web_client),
         TaskType.ACTOR_PUSH: ActorPushHandler(repo, resource_store, hot),
