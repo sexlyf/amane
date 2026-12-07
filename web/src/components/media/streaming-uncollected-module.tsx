@@ -175,7 +175,7 @@ export function StreamingUncollectedModule() {
 
   const facetsQuery = useQuery({
     queryKey: ["uncollected-streaming-scene-facets", selectedSource],
-    enabled: selectedSource === "10mu+1pon+paco",
+    enabled: true,
     queryFn: () => request<Facets>("/api/uncollected-streaming/facets"),
     refetchInterval: 30_000,
     refetchOnWindowFocus: "always",
@@ -247,14 +247,12 @@ export function StreamingUncollectedModule() {
               data={[
                 { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
                 { value: "caribbeancom", label: "Caribbeancom" },
-                { value: "Heyzo", label: "Heyzo" },
-                { value: "Tokyo-Hot", label: "Tokyo-Hot" },
               ]}
               value={selectedSource}
               onChange={(value) => {
                 if (value) {
                   setSelectedSource(value as "10mu+1pon+paco" | "caribbeancom");
-                  setSourceFilter(null);
+                  setSourceFilter(value === "caribbeancom" ? "caribbeancom" : null);
                   setPage(1);
                 }
               }}

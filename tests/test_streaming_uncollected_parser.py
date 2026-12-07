@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from amane.api.routes.uncollected_streaming import _normalize_streaming_rows, _row_poster
+from amane.api.routes.uncollected_streaming import (
+    _normalize_caribbeancom_rows,
+    _normalize_streaming_rows,
+    _parse_caribbeancom_cards,
+    _row_poster,
+)
 
 
 def test_streaming_scene_parser_keeps_site_and_distribution_date():
@@ -121,3 +126,36 @@ def test_actor_works_endpoint_uses_page_index_and_split_size():
         "https://www.10musume.com/dyn/phpauto/movie_lists/actresses/list_4591_0.json",
         "https://www.10musume.com/dyn/phpauto/movie_lists/actresses/list_4591_1.json",
     ]
+
+
+
+def test_caribbeancom_actor_and_tag_cards_share_number_date_actor_and_poster_parser():
+    html = """
+    <div class="entry" itemscope itemtype="http://schema.org/VideoObject">
+      <div class="media-thum">
+        <a href="/moviepages/112826-001/index.html">
+          <img src="https://tarimages.caribbeancom.com/images/flash256x144/227445.jpg">
+        </a>
+      </div>
+      <div class="entry-meta">
+        <div class="meta-data">2026-11-28</div>
+        <div class="meta-title"><a href="/moviepages/112826-001/index.html">Sample title</a></div>
+        <div class="meta-data">
+          <a itemprop="actor" href="/search_act/8837/1.html"><span itemprop="name">田中莉乃</span></a>
+        </div>
+      </div>
+    </div><!-- /.entry -->
+    """
+    rows = _parse_caribbeancom_cards(html)
+    assert rows == [{
+        "MovieID": "112826-001",
+        "Release": "2026-11-28",
+        "ActressesJa": ["田中莉乃"],
+        "Poster": "https://www.caribbeancom.com/moviepages/112826-001/images/l_l.jpg",
+    }]
+    scenes = _normalize_caribbeancom_rows(rows)
+    assert scenes[0]["source"] == "caribbeancom"
+    assert scenes[0]["number"] == "112826-001"
+    assert scenes[0]["delivery_date"] == "2026-11-28"
+    assert scenes[0]["performers"] == ["田中莉乃"]
+    assert scenes[0]["poster_url"] == "https://www.caribbeancom.com/moviepages/112826-001/images/l_l.jpg"
