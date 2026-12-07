@@ -51,3 +51,15 @@ def test_replace_ignores_existing_names_but_checks_duplicates_in_file(tmp_path: 
     assert result["added"] == ["新 TAG"]
     assert store.list_entries("tags")["items"] == [{"name": "新 TAG", "ids": ["200"]}]
     assert len(store.list_conflicts("tags")) == 1
+
+
+def test_actor_mapping_rejects_reusing_an_id_for_another_name(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store.save("actors", "演员甲", ["12345"])
+
+    try:
+        store.save("actors", "演员乙", ["12345"])
+    except ValueError as exc:
+        assert "演员 ID 已映射到其他名称" in str(exc)
+    else:
+        raise AssertionError("duplicate actor ID should be rejected")
