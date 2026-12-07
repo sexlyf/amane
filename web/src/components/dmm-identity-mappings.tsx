@@ -159,6 +159,8 @@ export function DmmIdentityMappings({
     onSuccess: () => {
       setEditingName(null);
       setEditingIds("");
+      setSelected((current) => current.filter((name) => name !== editingName));
+      selectionAnchor.current = null;
       setMessage(`${title}修改已保存`);
       refresh();
     },
@@ -212,6 +214,8 @@ export function DmmIdentityMappings({
       }
       await reloadConflicts();
       setConflictPage(1);
+      setSelected([]);
+      selectionAnchor.current = null;
       setMessage(
         `导入完成：新增 ${result.added?.length ?? 0} 条，冲突 ${result.conflicts?.length ?? 0} 组`,
       );
