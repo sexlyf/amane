@@ -60,6 +60,12 @@ class IdentityMappingStore:
         values = value if isinstance(value, list) else [value]
         return list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
 
+    def get_tag_ids(self, name: str) -> list[str]:
+        """Return the mapped TAG IDs for an exact display name."""
+        with self._lock:
+            value = self._read()["tags"].get(name.strip())
+        return self._ids(value) if value is not None else []
+
     def _migrate_ambiguous_actors(self) -> None:
         with self._lock:
             data = self._read()
