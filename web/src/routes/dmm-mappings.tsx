@@ -631,13 +631,14 @@ function HarmonyMappingPanel() {
   );
 }
 
-
 function DmmMappingsPage() {
   return (
     <Stack gap="md" pb={80}>
       <div>
         <Title order={2}>DMM映射</Title>
-        <Text c="dimmed" size="sm">集中管理 DMM 刮削与未收录作品检索使用的映射关系。</Text>
+        <Text c="dimmed" size="sm">
+          集中管理 DMM 刮削与未收录作品检索使用的映射关系。
+        </Text>
       </div>
       <Tabs defaultValue="harmony" keepMounted={false}>
         <Tabs.List>
