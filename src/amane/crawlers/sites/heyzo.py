@@ -75,19 +75,20 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
         )
     release = normalize_calendar_date(release_text)
 
-    poster = (
-        html.xpath('//meta[@property="og:image"]/@content').get()
-        or html.xpath('//meta[@name="twitter:image"]/@content').get()
+    # 封面地址由详情页 URL 中的作品数字 ID 直接拼接, 不依赖 og:image.
+    movie_id = _DETAIL_RE.search(page_url)
+    digits = str(int(movie_id.group("movie_id"))) if movie_id else None
+    poster_url = (
+        f"{_BASE_URL}/contents/3000/{digits}/images/player_thumbnail.jpg"
+        if digits is not None
+        else None
     )
-    poster_url = urljoin(page_url, poster) if poster else None
 
     # 只以详情页图库中的缩略图条目数决定原图数量; 不读取缩略图 URL,
     # 不探测下一张编号, 也不混入播放器时间轴 capture 图片.
     gallery_count = len(html.css(".Movie_galleryContainer__LIKsj img"))
-    movie_id = _DETAIL_RE.search(page_url)
     gallery: list[str] = []
-    if movie_id:
-        digits = str(int(movie_id.group("movie_id")))
+    if digits is not None:
         gallery = [
             urljoin(_BASE_URL, f"/contents/3000/{digits}/gallery/{index:03d}.jpg")
             for index in range(1, gallery_count + 1)
