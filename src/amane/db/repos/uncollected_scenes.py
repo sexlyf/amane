@@ -126,7 +126,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             existing = {str(value) for value in existing_rows.all() if value}
             collected_rows = await session.exec(
                 select(func.lower(col(Metadata.theporndb_uuid))).where(
-                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids)
+                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids),
+                    col(Metadata.content_type) == ContentType.WESTERN,
                 )
             )
             collected = {str(value) for value in collected_rows.all() if value}
@@ -291,7 +292,10 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         async with self._session() as session:
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                    select(Metadata.id).where(
+                        func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
+                        col(Metadata.content_type) == ContentType.WESTERN,
+                    ).limit(1)
                 )
             ).first()
             if collected is None:
