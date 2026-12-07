@@ -461,11 +461,7 @@ const ACTOR_BUILD_MODES = [
   { value: "western", label: "欧美" },
 ];
 
-const STREAMING_BUILD_SOURCES = [
-  "10mu+1pon+paco",
-  "Caribbeancom",
-  "Heyzo",
-];
+const STREAMING_BUILD_SOURCES = ["10mu+1pon+paco", "Caribbeancom", "Heyzo"];
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -589,8 +585,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       notifications.show({
         color: "blue",
         message:
-          `10mu+1pon+paco 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，`
-          + `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
+          `10mu+1pon+paco 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
+          `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
