@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Protocol
 
 
 def actor_identities_from_json(actor: Any, actor_ids: Any) -> list[dict[str, str]]:
@@ -32,3 +32,25 @@ def actor_identities_from_json(actor: Any, actor_ids: Any) -> list[dict[str, str
             return []
         identities.append({"name": name, "id": identifier})
     return identities
+
+
+class ActorIdentityStore(Protocol):
+    """Source-scoped persistent mapping store used directly by its crawler."""
+
+    def remember_actor_identities(self, values: list[dict[str, str]]) -> object: ...
+
+
+def remember_actor_identities(
+    store: ActorIdentityStore | None,
+    values: list[dict[str, str]],
+    *,
+    logger: Any,
+    source: str,
+) -> None:
+    """Persist IDs in the source's own mapping namespace; never return them as metadata."""
+    if store is None or not values:
+        return
+    try:
+        store.remember_actor_identities(values)
+    except (OSError, ValueError) as exc:
+        logger.warning("actor identity mapping update failed", source=source, error=str(exc))
