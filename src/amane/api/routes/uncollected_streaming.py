@@ -279,7 +279,7 @@ async def delete_heyzo_identity_mapping(kind: MappingKind, name: str, runtime: R
 
 
 # Scene collection is intentionally isolated from the formal metadata library.
-# The three legacy sources share mappings; Caribbeancom and HEYZO use isolated stores.
+# The three legacy sources share mappings; HEYZO has its own store, and Caribbeancom searches by name.
 class StreamingBuildRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
