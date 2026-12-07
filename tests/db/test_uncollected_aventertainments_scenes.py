@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from amane.parsing import ContentType
+
 if TYPE_CHECKING:
     from amane.db.repository import Repository
 
@@ -56,10 +58,10 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
 async def test_aventertainments_uncollected_skips_numbers_already_in_formal_metadata(
     repo: Repository,
 ) -> None:
-    await repo.upsert_metadata(number="HEY-223", actors=[])
+    await repo.upsert_metadata(number="HEYZO-223", content_type=ContentType.UNCENSORED, actors=[])
 
     added = await repo.add_uncollected_aventertainments_scenes(
-        [{"number": "HEY-223", "performers": ["演员 A"], "poster_path": None}]
+        [{"number": "HEYZO-223", "performers": ["演员 A"], "poster_path": None}]
     )
 
     assert added[:4] == (1, 0, 0, 0)
@@ -73,9 +75,9 @@ async def test_aventertainments_uncollected_skips_numbers_already_in_formal_meta
 @pytest.mark.asyncio(loop_scope="function")
 async def test_aventertainments_refresh_removes_only_collected_uncollected_record(repo: Repository) -> None:
     await repo.add_uncollected_aventertainments_scenes(
-        [{"number": "HEY-224", "performers": [], "poster_path": "uncollected-scenes/aventertainments/posters/ave.webp"}]
+        [{"number": "HEYZO-224", "performers": [], "poster_path": "uncollected-scenes/aventertainments/posters/ave.webp"}]
     )
-    await repo.upsert_metadata(number="HEY-224", actors=[])
+    await repo.upsert_metadata(number="HEYZO-224", content_type=ContentType.UNCENSORED, actors=[])
 
     deleted, paths = await repo.prune_collected_uncollected_aventertainments_scenes()
 
