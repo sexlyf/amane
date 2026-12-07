@@ -5,7 +5,6 @@ import pytest
 from amane.crawlers import registry
 from amane.crawlers.sites.caribbeancom import CaribbeancomCrawler, _detail, _number, _runtime_minutes
 from amane.enums import SiteName
-from amane.mappings.dmm_identity_store import IdentityMappingStore
 
 
 def test_caribbeancom_registered() -> None:
@@ -33,7 +32,7 @@ def test_detail_parses_metadata_and_all_public_gallery_links() -> None:
     <li><span class="spec-title">シリーズ</span><span class="spec-content"><a>Series A</a></span></li>
     <li><span class="spec-title">タグ</span><span class="spec-content"><a class="spec-item">Tag A</a></span></li></ul>
     {gallery_html}<a class="gallery-item" data-is_sample="0" href="javascript:void(0);"></a>"""
-    data, gallery, _ = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
+    data, gallery = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
     assert data["title"] == "Sample title"
     assert data["plot"] == "Sample plot"
     assert data["actors"] == ["Actress A"]
@@ -55,7 +54,7 @@ def test_detail_preserves_plot_line_breaks_and_paragraphs() -> None:
         Fourth paragraph
     </p>
     """
-    data, _, _ = _detail(
+    data, _ = _detail(
         html,
         "https://www.caribbeancom.com/moviepages/072926-001/index.html",
     )
@@ -132,50 +131,3 @@ async def test_connectivity_probes_actual_detail_page() -> None:
     outcome = await crawler.check_connectivity()
     assert isinstance(outcome, ConnectivityOutcome)
     assert outcome.status.value == "ok"
-
-
-def test_detail_collects_unique_actor_identities_from_current_and_related_movies() -> None:
-    html = """
-    <ul>
-      <li><span class="spec-title">出演</span><span class="spec-content">
-        <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
-      </span></li>
-    </ul>
-    <section class="related-movies">
-      <a itemprop="actor" itemscope="" itemtype="http://schema.org/Person"
-         href="/search_act/8532/1.html" onclick="ga4RelatedMovies('Text', '村上ことの')">
-        <span itemprop="name">村上ことの</span>
-      </a>
-      <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
-      <a itemprop="actor" href="/search_act/8532/1.html"><span itemprop="name">村上ことの</span></a>
-    </section>
-    """
-    data, _, identities = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
-
-    assert data["actors"] == ["白咲雪乃"]
-    assert identities == [
-        {"name": "白咲雪乃", "id": "8919"},
-        {"name": "村上ことの", "id": "8532"},
-    ]
-
-
-@pytest.mark.asyncio
-async def test_scrape_persists_page_actor_ids_without_adding_related_actors_to_film(tmp_path) -> None:
-    class Client:
-        async def get_html(self, url: str, **kwargs: object) -> str:
-            return """
-            <ul><li><span class="spec-title">出演</span><span class="spec-content">
-              <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
-            </span></li></ul>
-            <div class="related-movies">
-              <a itemprop="actor" href="/search_act/8532/1.html"><span itemprop="name">村上ことの</span></a>
-            </div>
-            """
-
-    store = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
-    crawler = CaribbeancomCrawler(Client(), actor_identity_mappings=store)  # type: ignore[arg-type]
-    result = await crawler._scrape("https://www.caribbeancom.com/moviepages/103126-001/index.html")
-
-    assert result is not None
-    assert [actor.name for actor in result.actors] == ["白咲雪乃"]
-    assert store._read()["actors"] == {"村上ことの": "8532", "白咲雪乃": "8919"}
