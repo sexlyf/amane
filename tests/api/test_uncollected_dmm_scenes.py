@@ -38,7 +38,7 @@ def test_dmm_graphql_query_uses_actor_and_sorted_or_genre_ids() -> None:
     assert "largeUrl" not in query
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio(loop_scope="function")
 async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
     monkeypatch, tmp_path
 ) -> None:
@@ -113,7 +113,7 @@ async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
     assert poster_file.read_bytes() == b"existing DMM poster"
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio(loop_scope="function")
 async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(
     monkeypatch, tmp_path
 ) -> None:
