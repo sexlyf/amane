@@ -82,7 +82,7 @@ async def test_search_uses_exact_json_detail_endpoint() -> None:
 
 
 @pytest.mark.asyncio
-async def test_scrape_maps_only_requested_japanese_metadata() -> None:
+async def test_scrape_maps_only_requested_japanese_metadata(tmp_path) -> None:
     client = _FakeClient()
     store = StreamingIdentityMappingStore(tmp_path)
     crawler = PacopacomamaCrawler(client, actor_identity_mappings=store)  # type: ignore[arg-type]
