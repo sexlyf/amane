@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
-
 from amane.crawlers import registry
 from amane.crawlers.sites.tenmusume import TenmusumeCrawler, _number
 from amane.enums import SiteName
+from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
 def test_tenmusume_registered() -> None:
