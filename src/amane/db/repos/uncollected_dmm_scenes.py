@@ -135,7 +135,13 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                 select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(numbers))
             )
             existing = {item.number.upper(): item for item in existing_rows.all()}
-            collected = await self.list_collected_dmm_numbers(numbers)
+            formal_rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(
+                    func.upper(col(Metadata.number)).in_(_dmm_number_variants(numbers)),
+                    col(Metadata.content_type) != ContentType.WESTERN,
+                )
+            )
+            collected = {str(value) for value in formal_rows.all() if value}
 
             added = updated = already_listed = already_collected = 0
             replaced_paths: list[str] = []
