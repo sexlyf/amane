@@ -238,9 +238,9 @@ def _downloaded_image_suffix(path: Path) -> str | None:
             header = stream.read(12)
     except OSError:
         return None
-    if header.startswith(b"\\xff\\xd8\\xff"):
+    if header.startswith(b"\xff\xd8\xff"):
         return ".jpg"
-    if header.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
         return ".png"
     if header.startswith((b"GIF87a", b"GIF89a")):
         return ".gif"
