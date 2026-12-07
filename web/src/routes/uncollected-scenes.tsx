@@ -1430,6 +1430,426 @@ function DmmUncollectedModule() {
   );
 }
 
+type AventertainmentsPerformer = {
+  name: string;
+  gender: SceneGender;
+  actor_id: number | null;
+};
+
+type AventertainmentsScene = {
+  id: number;
+  number: string;
+  performers: AventertainmentsPerformer[];
+  poster_url: string | null;
+  created_at: string;
+};
+
+type AventertainmentsSceneList = {
+  items: AventertainmentsScene[];
+  total: number;
+  page: number;
+  per_page: number;
+};
+
+function AventertainmentsSceneCard({
+  scene,
+  onDelete,
+}: {
+  scene: AventertainmentsScene;
+  onDelete: () => void;
+}) {
+  const actors = [...scene.performers]
+    .sort((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+    .slice(0, 3);
+
+  return (
+    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+      <Box pos="relative">
+        <AspectRatio ratio={0.7}>
+          <Box
+            bg="var(--mantine-color-default-hover)"
+            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
+          >
+            {scene.poster_url ? (
+              <Image src={scene.poster_url} alt={scene.number} w="100%" h="100%" fit="cover" />
+            ) : (
+              <Box
+                w="100%"
+                h="100%"
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  color: "var(--mantine-color-dimmed)",
+                }}
+              >
+                <Text size="xs">暂无海报</Text>
+              </Box>
+            )}
+          </Box>
+        </AspectRatio>
+        <Tooltip label="从未收录名单移除">
+          <ActionIcon
+            color="red"
+            variant="filled"
+            size="sm"
+            aria-label="删除未收录记录"
+            onClick={onDelete}
+            style={{ position: "absolute", right: 8, bottom: 8, zIndex: 1 }}
+          >
+            <IconTrash size={15} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
+      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
+        <Text fw={700} size="sm" lineClamp={1} title={scene.number}>
+          {scene.number}
+        </Text>
+        <Box
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            columnGap: 6,
+            rowGap: 5,
+            minWidth: 0,
+          }}
+        >
+          {actors.map((actor) => (
+            <Box key={actor.actor_id ?? actor.name} style={{ minWidth: 0, width: "100%" }}>
+              <FacetBadge
+                kind="actor"
+                id={actor.actor_id}
+                name={actor.name}
+                gender={actor.gender}
+                size="sm"
+                variant="light"
+                fullWidth
+                style={{
+                  display: "flex",
+                  width: "100%",
+                  maxWidth: "100%",
+                  minWidth: 0,
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                  textOverflow: "ellipsis",
+                  boxSizing: "border-box",
+                }}
+              />
+            </Box>
+          ))}
+        </Box>
+      </Stack>
+    </Card>
+  );
+}
+
+function AventertainmentsUncollectedModule() {
+  const cardSize = useUIStore((state) => state.cardSizes.metaGrid);
+  const minCardWidth = getPosterGridMinCardWidth(cardSize);
+  const queryClient = useQueryClient();
+  const [performerInput, setPerformerInput] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [numberSearchInput, setNumberSearchInput] = useState("");
+  const [performerSearchInput, setPerformerSearchInput] = useState("");
+  const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
+  const [performerFilter, setPerformerFilter] = useState<string | null>(null);
+  const [numberPrefixFilter, setNumberPrefixFilter] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
+  const listQuery = useQuery({
+    queryKey: ["uncollected-aventertainments-scenes", page, searchFilters, performerFilter, numberPrefixFilter],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), per_page: "30" });
+      if (searchFilters.number) params.set("query", searchFilters.number);
+      if (searchFilters.performer) params.set("performer", searchFilters.performer);
+      if (performerFilter) params.set("performer", performerFilter);
+      if (numberPrefixFilter) params.set("number_prefix", numberPrefixFilter);
+      return requestJson<AventertainmentsSceneList>(
+        "/api/uncollected-aventertainments?" + params.toString(),
+      );
+    },
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const facetsQuery = useQuery({
+    queryKey: ["uncollected-aventertainments-scene-facets"],
+    queryFn: () =>
+      requestJson<{ performers: string[]; number_prefixes: string[] }>(
+        "/api/uncollected-aventertainments/facets",
+      ),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: "always",
+  });
+
+  const buildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestJson<BuildResult>("/api/uncollected-aventertainments/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer: performerInput.trim(),
+          tag: tagInput.trim(),
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result) => {
+      notifications.show({
+        color: "blue",
+        message:
+          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
+          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
+      });
+      setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (number: string) =>
+      requestJson<{ deleted: boolean }>(
+        "/api/uncollected-aventertainments/" + encodeURIComponent(number),
+        { method: "DELETE" },
+      ),
+    onSuccess: () => {
+      notifications.show({ message: "已从未收录名单移除", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: () =>
+      requestJson<{ deleted: number }>("/api/uncollected-aventertainments/refresh", {
+        method: "POST",
+      }),
+    onSuccess: (result) => {
+      notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+    },
+    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+  });
+
+  const list = listQuery.data;
+  const totalPages = Math.max(1, Math.ceil((list?.total ?? 0) / 30));
+  const performerOptions = (facetsQuery.data?.performers ?? []).map((name) => ({
+    value: name,
+    label: name,
+  }));
+
+  function searchExistingScenes() {
+    setPerformerFilter(null);
+    setNumberPrefixFilter(null);
+    setSearchFilters({
+      number: numberSearchInput.trim(),
+      performer: performerSearchInput.trim(),
+    });
+    setPage(1);
+  }
+
+  function clearExistingSearch() {
+    setNumberSearchInput("");
+    setPerformerSearchInput("");
+    setSearchFilters({ number: "", performer: "" });
+    setPerformerFilter(null);
+    setNumberPrefixFilter(null);
+    setPage(1);
+  }
+
+  return (
+    <Stack gap="md">
+      <Title order={2}>建档检索</Title>
+      <Card withBorder radius="md" padding="md">
+        <Stack gap="sm">
+          <Group grow align="end" wrap="nowrap">
+            <TextInput
+              label="刮削源"
+              value="AVEntertainments"
+              readOnly
+              aria-label="刮削源"
+              style={{ flex: 1, minWidth: 0 }}
+            />
+            <TextInput
+              label="演员"
+              placeholder="输入演员名称"
+              value={performerInput}
+              disabled={Boolean(tagInput.trim())}
+              onChange={(event) => setPerformerInput(event.currentTarget.value)}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+            <TextInput
+              label="TAG"
+              placeholder="输入已映射的 TAG"
+              value={tagInput}
+              disabled={Boolean(performerInput.trim())}
+              onChange={(event) => setTagInput(event.currentTarget.value)}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          </Group>
+          <Group justify="space-between">
+            <Group gap="xs">
+              <Button
+                variant="default"
+                loading={buildMutation.isPending}
+                disabled={!performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("incremental")}
+              >
+                增量建档
+              </Button>
+              <Button
+                loading={buildMutation.isPending}
+                disabled={!performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("full")}
+              >
+                完整建档
+              </Button>
+            </Group>
+            <Text size="xs" c="dimmed">
+              演员与 TAG 二选一；TAG 需先在映射管理中建立对应关系
+            </Text>
+          </Group>
+        </Stack>
+      </Card>
+
+      <Stack gap="sm">
+        <Group justify="space-between" align="center">
+          <Box>
+            <Title order={4}>未收录名单</Title>
+            <Text size="xs" c="dimmed">
+              当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
+            </Text>
+          </Box>
+          <Button
+            size="sm"
+            variant="default"
+            leftSection={<IconRefresh size={15} />}
+            loading={refreshMutation.isPending}
+            onClick={() => refreshMutation.mutate()}
+          >
+            刷新并清理已收录
+          </Button>
+        </Group>
+
+        <Group gap="xs" align="end" wrap="wrap">
+          <TextInput
+            size="sm"
+            label="演员"
+            placeholder="输入演员完整名称，精确检索"
+            value={performerSearchInput}
+            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") searchExistingScenes();
+            }}
+            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+          />
+          <TextInput
+            size="sm"
+            label="番号"
+            placeholder="输入番号或番号前缀"
+            value={numberSearchInput}
+            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") searchExistingScenes();
+            }}
+            style={{ flex: "0 1 220px", width: 220, maxWidth: "100%" }}
+          />
+          <Button size="sm" onClick={searchExistingScenes}>
+            搜索
+          </Button>
+          <Button size="sm" variant="default" onClick={clearExistingSearch}>
+            清空检索
+          </Button>
+          <ActionIcon
+            size="lg"
+            variant={filtersOpen ? "light" : "default"}
+            color={filtersOpen ? "blue" : "gray"}
+            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <IconFilter size={18} />
+          </ActionIcon>
+        </Group>
+
+        <Collapse expanded={filtersOpen}>
+          <Group gap="sm" align="end" wrap="wrap">
+            <Select
+              label="演员筛选"
+              placeholder="选择演员"
+              searchable
+              clearable
+              data={performerOptions}
+              value={performerFilter}
+              onChange={(value) => {
+                setPerformerFilter(value);
+                setSearchFilters({ number: "", performer: "" });
+                setPage(1);
+              }}
+              w={220}
+            />
+            <Select
+              label="番号筛选"
+              placeholder="选择番号前缀"
+              searchable
+              clearable
+              data={(facetsQuery.data?.number_prefixes ?? []).map((value) => ({
+                value,
+                label: value,
+              }))}
+              value={numberPrefixFilter}
+              onChange={(value) => {
+                setNumberPrefixFilter(value);
+                setSearchFilters({ number: "", performer: "" });
+                setPage(1);
+              }}
+              w={220}
+            />
+          </Group>
+        </Collapse>
+
+        {listQuery.isError && (
+          <Text size="sm" c="red">
+            {(listQuery.error as Error).message}
+          </Text>
+        )}
+        {listQuery.isLoading ? (
+          <Text size="sm" c="dimmed">
+            加载中…
+          </Text>
+        ) : (list?.items.length ?? 0) === 0 ? (
+          <Text size="sm" c="dimmed" ta="center" py="xl">
+            暂无未收录作品
+          </Text>
+        ) : (
+          <SimpleGrid
+            cols={1}
+            spacing="md"
+            style={{
+              gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}px), 1fr))`,
+            }}
+          >
+            {list?.items.map((scene) => (
+              <AventertainmentsSceneCard
+                key={scene.id}
+                scene={scene}
+                onDelete={() => deleteMutation.mutate(scene.number)}
+              />
+            ))}
+          </SimpleGrid>
+        )}
+        {totalPages > 1 && (
+          <Group justify="center">
+            <Pagination total={totalPages} value={page} onChange={setPage} />
+          </Group>
+        )}
+      </Stack>
+    </Stack>
+  );
+}
+
 function WesternUncollectedModule() {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
@@ -1798,6 +2218,7 @@ function WesternUncollectedModule() {
 function UncollectedModule({ config }: { config: ModuleConfig }) {
   if (config.kind === "western") return <WesternUncollectedModule />;
   if (config.kind === "japanese-censored") return <DmmUncollectedModule />;
+  if (config.kind === "japanese-dvd") return <AventertainmentsUncollectedModule />;
   return <DemoUncollectedModule config={config} />;
 }
 
