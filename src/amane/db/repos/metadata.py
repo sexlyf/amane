@@ -91,7 +91,7 @@ def _image_signature(metadata: Metadata) -> tuple[list[str], list[str], dict[str
 def _merge_raw_snapshots(
     target: Mapping[str, Mapping[str, object]], incoming: Mapping[str, Mapping[str, object]]
 ) -> dict[str, dict[str, object]]:
-    """按站点更新快照: 本次拿到的站点覆盖旧值, 未拿到的站点继续保留."""
+    """按站点更新快照, 并确保仅用于映射的临时演员 ID 不进入持久化 raw."""
     merged = {
         site: {key: value for key, value in snapshot.items() if key != "actor_identities"}
         for site, snapshot in target.items()
