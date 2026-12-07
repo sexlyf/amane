@@ -16,10 +16,11 @@ from .dmm_uncollected_store import DmmUncollectedMappingStore
 class DmmIdentityMappingStore:
     """Manage actor/TAG mappings while preserving the crawler's existing JSON format."""
 
-    def __init__(self, data_dir: Path) -> None:
+    def __init__(self, data_dir: Path, *, file_stem: str = "dmm_uncollected") -> None:
         self.directory = data_dir / "mappings"
+        self.file_stem = file_stem
         self.directory.mkdir(parents=True, exist_ok=True)
-        self.file = self.directory / "dmm_uncollected_mappings.json"
+        self.file = self.directory / f"{self.file_stem}_mappings.json"
         self._lock = DmmUncollectedMappingStore._lock
         if not self.file.exists():
             self._write_file(self.file, {"actors": {}, "tags": {}})
@@ -30,7 +31,7 @@ class DmmIdentityMappingStore:
         self._migrate_ambiguous_actors()
 
     def _conflict_file(self, kind: str) -> Path:
-        return self.directory / f"dmm_uncollected_{kind}_exceptions.json"
+        return self.directory / f"{self.file_stem}_{kind}_exceptions.json"
 
     @staticmethod
     def _write_file(path: Path, value: Any) -> None:
