@@ -198,6 +198,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
 
     async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
+            await acquire_write_lock(session)
             formal_numbers = (await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
             variants = _dmm_number_variants([str(value) for value in formal_numbers if value])
             if not variants:
