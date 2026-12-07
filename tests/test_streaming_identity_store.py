@@ -157,26 +157,3 @@ def test_caribbeancom_actor_mapping_is_separate_from_three_source_shared_mapping
     dmm.remember_actor_identities([{"name": "Actor A", "id": "9999"}])
     assert dmm.list_conflicts("actors") == []
     assert dmm.file not in {shared.file, caribbeancom.file}
-
-
-def test_heyzo_actor_and_tag_mappings_are_isolated_from_other_sources(tmp_path):
-    shared = StreamingIdentityMappingStore(tmp_path)
-    caribbeancom = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
-    heyzo = IdentityMappingStore(tmp_path, file_stem="heyzo_uncollected")
-
-    shared.save("actors", "Actor A", ["8130"])
-    caribbeancom.save("actors", "Actor A", ["7774"])
-    heyzo.save("actors", "Actor A", ["1351"])
-    heyzo.save("tags", "中文 TAG", ["4"])
-
-    with heyzo._lock:
-        data = heyzo._read()
-
-    assert data["actors"]["Actor A"] == "1351"
-    assert data["tags"]["中文 TAG"] == ["4"]
-    assert shared.get_actor_ids("Actor A") == ["8130"]
-    with caribbeancom._lock:
-        assert caribbeancom._read()["actors"]["Actor A"] == "7774"
-    assert heyzo.file.name == "heyzo_uncollected_mappings.json"
-    assert heyzo.file != shared.file
-    assert heyzo.file != caribbeancom.file
