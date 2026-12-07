@@ -637,7 +637,7 @@ function DmmMappingsPage() {
       <div>
         <Title order={2}>DMM映射</Title>
         <Text c="dimmed" size="sm">
-          集中管理 DMM 刮削与未收录作品检索使用的映射关系。
+          集中管理 DMM 与 AVEntertainments 刮削及未收录作品检索使用的映射关系。
         </Text>
       </div>
       <Tabs defaultValue="harmony" keepMounted={false}>
