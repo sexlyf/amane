@@ -117,8 +117,13 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         for scene in scenes:
             source = str(scene.get("source") or "").strip()
             number = _normalize_number(str(scene.get("number") or ""))
-            expected = (r"[0-9]{6}-[0-9]{3}" if source == "caribbeancom" else r"[0-9]{6}_[0-9]{2}" if source == "10musume" else r"[0-9]{6}_[0-9]{3}")
-            if source in {"10musume", "1pondo", "pacopacomama", "caribbeancom"} and re.fullmatch(expected, number):
+            expected = (
+                r"HEYZO-[0-9]+" if source == "heyzo"
+                else r"[0-9]{6}-[0-9]{3}" if source == "caribbeancom"
+                else r"[0-9]{6}_[0-9]{2}" if source == "10musume"
+                else r"[0-9]{6}_[0-9]{3}"
+            )
+            if source in {"10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"} and re.fullmatch(expected, number, re.IGNORECASE):
                 normalized.setdefault(number, {**scene, "source": source, "number": number})
         if not normalized:
             return 0, 0, 0, 0, []
