@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlmodel import col, select
 
-from ..models import UncollectedScene, UncollectedSceneActorBuild
+from ..models import Metadata, UncollectedScene, UncollectedSceneActorBuild
 from .base import RepositoryMixinBase, acquire_write_lock
 
 
@@ -62,6 +62,13 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         normalized_uuid = theporndb_uuid.strip().casefold()
         async with self._session() as session:
             await acquire_write_lock(session)
+            collected = (
+                await session.exec(
+                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                )
+            ).first()
+            if collected is not None:
+                return None, False
             existing = (
                 await session.exec(
                     select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid)
@@ -113,6 +120,12 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                 )
             )
             existing = {str(value) for value in existing_rows.all() if value}
+            collected_rows = await session.exec(
+                select(func.lower(col(Metadata.theporndb_uuid))).where(
+                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids)
+                )
+            )
+            collected = {str(value) for value in collected_rows.all() if value}
 
             added = 0
             updated = 0
@@ -120,6 +133,9 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             already_collected = 0
             replaced_image_urls: list[str] = []
             for uuid, scene in normalized.items():
+                if uuid in collected:
+                    already_collected += 1
+                    continue
                 if uuid in existing:
                     if full_update:
                         existing_item = (
@@ -267,10 +283,42 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             return True, image_url
 
     async def prune_collected_uncollected_scene(self, theporndb_uuid: str) -> str | None:
-        """Uncollected records are not reconciled against the formal media library."""
-        del theporndb_uuid
-        return None
+        normalized_uuid = theporndb_uuid.strip().casefold()
+        async with self._session() as session:
+            collected = (
+                await session.exec(
+                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                )
+            ).first()
+            if collected is None:
+                return None
+            item = (
+                await session.exec(
+                    select(UncollectedScene).where(
+                        func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid
+                    )
+                )
+            ).first()
+            if item is None:
+                return None
+            image_url = item.image_url
+            await session.delete(item)
+            await session.commit()
+            return image_url
 
     async def prune_collected_uncollected_scenes(self) -> tuple[int, list[str]]:
-        """Uncollected records are not reconciled against the formal media library."""
-        return 0, []
+        async with self._session() as session:
+            collected_rows = await session.exec(
+                select(func.lower(col(Metadata.theporndb_uuid))).where(Metadata.theporndb_uuid.is_not(None))
+            )
+            collected = {str(value) for value in collected_rows.all() if value}
+            if not collected:
+                return 0, []
+            items = list((await session.exec(
+                select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected))
+            )).all())
+            image_urls = [item.image_url for item in items if item.image_url]
+            for item in items:
+                await session.delete(item)
+            await session.commit()
+            return len(items), image_urls
