@@ -253,6 +253,7 @@ export function StreamingUncollectedModule() {
                 if (value) {
                   setSelectedSource(value as "10mu+1pon+paco" | "caribbeancom");
                   setSourceFilter(value === "caribbeancom" ? "caribbeancom" : null);
+                  setPerformerFilter(null);
                   setPage(1);
                 }
               }}
