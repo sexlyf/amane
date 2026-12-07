@@ -60,3 +60,71 @@ async def test_caribbeancom_tag_search_keeps_existing_url_format(monkeypatch) ->
 
     assert result == []
     assert requested_paths == ["/listpages/%E7%86%9F%E5%A5%B31.htm"]
+
+
+def _caribbeancom_result_page(total: int, numbers: list[str]) -> str:
+    cards = "".join(
+        f'<div class="entry"><a href="/moviepages/{number}/index.html">Movie</a><!-- /.entry -->'
+        for number in numbers
+    )
+    return f"<h1>検索結果 ({total:,}件)</h1>{cards}"
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_fetches_only_one_page_when_total_fits_first_page() -> None:
+    requested_urls: list[str] = []
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            numbers = [f"100000-{index:03d}" for index in range(1, 21)]
+            return type(
+                "Response",
+                (),
+                {"text": _caribbeancom_result_page(20, numbers)},
+            )()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    rows = await uncollected_streaming._fetch_caribbeancom_pages(
+        runtime,
+        lambda page: f"/search/test/{page}.html",
+    )
+
+    assert len(rows) == 20
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_fetches_page_count_calculated_from_total_and_page_capacity() -> None:
+    requested_urls: list[str] = []
+    first_page_numbers = [f"100000-{index:03d}" for index in range(1, 31)]
+    second_page_numbers = ["200000-001"]
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            if url.endswith("/1.html"):
+                html = _caribbeancom_result_page(31, first_page_numbers)
+            else:
+                html = _caribbeancom_result_page(31, second_page_numbers)
+            return type("Response", (), {"text": html})()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    rows = await uncollected_streaming._fetch_caribbeancom_pages(
+        runtime,
+        lambda page: f"/search/test/{page}.html",
+    )
+
+    assert len(rows) == 31
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html",
+        "https://www.caribbeancom.com/search/test/2.html",
+    ]
+
+
+def test_caribbeancom_total_count_parses_thousands_separator() -> None:
+    assert uncollected_streaming._caribbeancom_total_count(
+        "<h1>検索結果 (1,234件)</h1>"
+    ) == 1234
