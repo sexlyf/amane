@@ -7,6 +7,7 @@ import mimetypes
 import re
 import uuid
 from html import unescape
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote, urlencode, urljoin, urlparse
@@ -656,6 +657,21 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
     return collected
 
 
+def _normalize_delivery_date(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    normalized = value.strip()
+    if normalized.startswith("$D"):
+        normalized = normalized[2:]
+    match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:T.+)?", normalized)
+    if not match:
+        return normalized
+    try:
+        return date.fromisoformat(match.group(1)).isoformat()
+    except ValueError:
+        return normalized
+
+
 def _normalize_streaming_rows(source: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -668,15 +684,13 @@ def _normalize_streaming_rows(source: str, rows: list[dict[str, Any]]) -> list[d
             continue
         actors = _row_performers(row)
         poster = _row_poster(row, source)
-        delivery_date = row.get("Release")
-        if not isinstance(delivery_date, str):
-            delivery_date = ""
+        delivery_date = _normalize_delivery_date(row.get("Release"))
         current = result.get(number)
         if current is None:
             result[number] = {
                 "source": source,
                 "number": number,
-                "delivery_date": delivery_date.strip(),
+                "delivery_date": delivery_date,
                 "performers": actors,
                 "poster_url": poster,
                 "actor_identities": _actor_identity_rows(row),
@@ -690,7 +704,7 @@ def _normalize_streaming_rows(source: str, rows: list[dict[str, Any]]) -> list[d
             if not current["poster_url"] and poster:
                 current["poster_url"] = poster
             if not current["delivery_date"] and delivery_date:
-                current["delivery_date"] = delivery_date.strip()
+                current["delivery_date"] = delivery_date
     return list(result.values())
 
 
@@ -787,7 +801,7 @@ def _normalize_caribbeancom_rows(rows: list[dict[str, Any]]) -> list[dict[str, A
         result.append({
             "source": "caribbeancom",
             "number": number,
-            "delivery_date": str(row.get("Release") or "").strip(),
+            "delivery_date": _normalize_delivery_date(row.get("Release")),
             "performers": _strings(row.get("ActressesJa")),
             "poster_url": row.get("Poster") if isinstance(row.get("Poster"), str) else None,
         })
@@ -879,10 +893,7 @@ def _normalize_heyzo_movie(movie: dict[str, Any]) -> dict[str, Any] | None:
         for actor in actors
         if isinstance(actor, dict) and isinstance(actor.get("actor_name"), str) and actor["actor_name"].strip()
     )) if isinstance(actors, list) else []
-    raw_date = movie.get("monthly_start_date")
-    delivery_date = str(raw_date or "").strip()
-    if delivery_date.startswith("$D"):
-        delivery_date = delivery_date[2:]
+    delivery_date = _normalize_delivery_date(movie.get("monthly_start_date"))
     return {
         "source": "heyzo",
         "number": f"HEYZO-{digits}",
