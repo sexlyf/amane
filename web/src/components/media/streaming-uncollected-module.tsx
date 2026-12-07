@@ -42,7 +42,7 @@ type Performer = {
 type StreamingScene = {
   id: number;
   number: string;
-  source: "10musume" | "1pondo" | "pacopacomama" | "caribbeancom";
+  source: "10musume" | "1pondo" | "pacopacomama" | "caribbeancom" | "heyzo";
   delivery_date: string;
   performers: Performer[];
   poster_url: string | null;
@@ -75,6 +75,7 @@ const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
   "1pondo": "1pondo",
   pacopacomama: "Pacopacomama",
   caribbeancom: "Caribbeancom",
+  heyzo: "HEYZO",
 };
 
 function StreamingSceneCard({
@@ -140,7 +141,7 @@ export function StreamingUncollectedModule() {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
   const queryClient = useQueryClient();
-  const [selectedSource, setSelectedSource] = useState<"10mu+1pon+paco" | "caribbeancom">("10mu+1pon+paco");
+  const [selectedSource, setSelectedSource] = useState<"10mu+1pon+paco" | "caribbeancom" | "heyzo">("10mu+1pon+paco");
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
@@ -247,12 +248,13 @@ export function StreamingUncollectedModule() {
               data={[
                 { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
                 { value: "caribbeancom", label: "Caribbeancom" },
+                { value: "heyzo", label: "HEYZO" },
               ]}
               value={selectedSource}
               onChange={(value) => {
                 if (value) {
-                  setSelectedSource(value as "10mu+1pon+paco" | "caribbeancom");
-                  setSourceFilter(value === "caribbeancom" ? "caribbeancom" : null);
+                  setSelectedSource(value as "10mu+1pon+paco" | "caribbeancom" | "heyzo");
+                  setSourceFilter(value === "caribbeancom" || value === "heyzo" ? value : null);
                   setPerformerFilter(null);
                   setPage(1);
                 }
@@ -372,7 +374,7 @@ export function StreamingUncollectedModule() {
             label="实际来源筛选"
             placeholder="全部来源"
             clearable
-            data={(selectedSource === "caribbeancom" ? ["caribbeancom"] : ["10musume", "1pondo", "pacopacomama"]).map((value) => ({
+            data={(selectedSource === "caribbeancom" ? ["caribbeancom"] : selectedSource === "heyzo" ? ["heyzo"] : ["10musume", "1pondo", "pacopacomama"]).map((value) => ({
               value,
               label: SOURCE_LABELS[value as StreamingScene["source"]],
             }))}
