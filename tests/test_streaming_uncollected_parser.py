@@ -46,3 +46,80 @@ def test_relative_poster_url_is_resolved_against_its_own_site():
         _row_poster({"ThumbHigh": "/images/cover.jpg"}, "pacopacomama")
         == "https://www.pacopacomama.com/images/cover.jpg"
     )
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def json(self):
+        return self._payload
+
+
+class _FakeWebClient:
+    def __init__(self, payloads):
+        self.payloads = iter(payloads)
+        self.calls = []
+
+    async def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs))
+        return _FakeResponse(next(self.payloads))
+
+
+def test_actor_works_endpoint_is_shared_by_all_streaming_sources():
+    import asyncio
+    from types import SimpleNamespace
+
+    import pytest
+
+    from amane.api.routes.uncollected_streaming import _fetch_actor_rows
+
+    bases = {
+        "10musume": "https://www.10musume.com",
+        "1pondo": "https://www.1pondo.tv",
+        "pacopacomama": "https://www.pacopacomama.com",
+    }
+    for source, base in bases.items():
+        client = _FakeWebClient(
+            [{"TotalRows": 2, "SplitSize": 50, "Rows": [{"MovieID": "123456_001"}]}]
+        )
+        runtime = SimpleNamespace(web_client=client)
+
+        rows = asyncio.run(_fetch_actor_rows(runtime, source, "9041"))
+
+        assert rows == [{"MovieID": "123456_001"}]
+        assert client.calls == [
+            (
+                "GET",
+                f"{base}/dyn/phpauto/movie_lists/actresses/list_9041_0.json",
+                {
+                    "headers": {"Accept": "application/json", "Referer": f"{base}/"},
+                    "source": source,
+                },
+            )
+        ]
+
+
+def test_actor_works_endpoint_uses_page_index_and_split_size():
+    import asyncio
+    from types import SimpleNamespace
+
+    from amane.api.routes.uncollected_streaming import _fetch_actor_rows
+
+    first_page = [{"MovieID": f"123456_{index:03d}"} for index in range(50)]
+    second_page = [{"MovieID": "654321_001"}]
+    client = _FakeWebClient(
+        [
+            {"TotalRows": 51, "SplitSize": 50, "Rows": first_page},
+            {"TotalRows": 51, "SplitSize": 50, "Rows": second_page},
+        ]
+    )
+    runtime = SimpleNamespace(web_client=client)
+
+    rows = asyncio.run(_fetch_actor_rows(runtime, "10musume", "4591"))
+
+    assert len(rows) == 51
+    assert [call[1] for call in client.calls] == [
+        "https://www.10musume.com/dyn/phpauto/movie_lists/actresses/list_4591_0.json",
+        "https://www.10musume.com/dyn/phpauto/movie_lists/actresses/list_4591_1.json",
+    ]
