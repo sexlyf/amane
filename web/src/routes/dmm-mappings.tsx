@@ -364,6 +364,9 @@ function HarmonyMappingPanel() {
                   </Button>
                 </Group>
               </Group>
+              <Text size="xs" c="dimmed">
+                勾选起点后按住 Shift 再勾选终点，可选择当前页范围。
+              </Text>
               {query.isLoading ? (
                 <Text>加载中…</Text>
               ) : (
