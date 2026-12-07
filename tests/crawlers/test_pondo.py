@@ -52,7 +52,7 @@ class _FakeClient:
 
 
 @pytest.mark.asyncio
-async def test_scrape_maps_public_metadata_only() -> None:
+async def test_scrape_maps_public_metadata_only(tmp_path) -> None:
     store = StreamingIdentityMappingStore(tmp_path)
     crawler = PondoCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/110526_001.json")
