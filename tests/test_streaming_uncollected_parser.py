@@ -15,7 +15,7 @@ from amane.api.routes.uncollected_streaming import (
 def test_streaming_scene_parser_keeps_site_and_distribution_date():
     row = {
         "MovieID": "123456_01",
-        "Release": "2026-12-01",
+        "Release": "2025-05-06T00:00:00.000Z",
         "Actor": "Actor A",
         "ActressesList": {"8130": "Actor A"},
         "ThumbHigh": "https://cdn.example.test/cover.jpg",
@@ -26,7 +26,7 @@ def test_streaming_scene_parser_keeps_site_and_distribution_date():
     assert len(scenes) == 1
     assert scenes[0]["source"] == "10musume"
     assert scenes[0]["number"] == "123456_01"
-    assert scenes[0]["delivery_date"] == "2026-12-01"
+    assert scenes[0]["delivery_date"] == "2025-05-06"
     assert scenes[0]["performers"] == ["Actor A"]
     assert scenes[0]["actor_identities"] == [{"id": "8130", "name": "Actor A"}]
     assert scenes[0]["poster_url"] == "https://cdn.example.test/cover.jpg"
@@ -35,7 +35,7 @@ def test_streaming_scene_parser_keeps_site_and_distribution_date():
 def test_streaming_scene_parser_does_not_merge_site_namespaces():
     row = {
         "MovieID": "123456_001",
-        "Release": "2026-11-30",
+        "Release": "2022-05-05",
         "ActressesJa": ["Actor B"],
         "MovieThumb": ["//images.example.test/cover.webp"],
     }
@@ -43,6 +43,8 @@ def test_streaming_scene_parser_does_not_merge_site_namespaces():
     pondo = _normalize_streaming_rows("1pondo", [row])
     paco = _normalize_streaming_rows("pacopacomama", [row])
 
+    assert pondo[0]["delivery_date"] == "2022-05-05"
+    assert paco[0]["delivery_date"] == "2022-05-05"
     assert pondo[0]["source"] == "1pondo"
     assert paco[0]["source"] == "pacopacomama"
     assert pondo[0]["number"] == paco[0]["number"] == "123456_001"
@@ -198,7 +200,7 @@ def test_heyzo_flight_parser_extracts_movie_fields_and_real_pagination():
 def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
     scene = _normalize_heyzo_movie({
         "movie_id": "000119",
-        "monthly_start_date": "$D2026-11-19",
+        "monthly_start_date": "$D2026-11-19T00:00:00.000Z",
         "actors": [{"actor_name": "演员甲"}],
     })
 
