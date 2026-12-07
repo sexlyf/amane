@@ -54,7 +54,7 @@ class _DetailParser(HTMLParser):
         classes = set((a.get("class") or "").split())
         if tag == "a" and a.get("itemprop") == "actor":
             href = a.get("href") or ""
-            match = re.search(r"/search_act/(\\d+)(?:/|$)", href)
+            match = re.search(r"/search_act/(\d+)(?:/|$)", href)
             if match:
                 self._actor_identity_depth = 1
                 self._actor_identity_id = match.group(1)
@@ -109,7 +109,7 @@ class _DetailParser(HTMLParser):
         if self._actor_identity_depth:
             self._actor_identity_depth -= 1
             if self._actor_identity_depth == 0 and tag == "a":
-                name = re.sub(r"\\s+", " ", "".join(self._actor_identity_text)).strip()
+                name = re.sub(r"\s+", " ", "".join(self._actor_identity_text)).strip()
                 identity = {"name": name, "id": self._actor_identity_id}
                 if name and identity not in self.actor_identities:
                     self.actor_identities.append(identity)
