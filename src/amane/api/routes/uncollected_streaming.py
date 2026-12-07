@@ -410,7 +410,7 @@ async def _fetch_actor_rows(
         collected.extend(rows)
 
         page_payload = payload
-        if isinstance(page_payload, dict) and not isinstance(page_payload.get("SplitSize"), int):
+        if isinstance(page_payload, dict) and "SplitSize" not in page_payload:
             nested = page_payload.get("Data")
             if isinstance(nested, dict):
                 page_payload = nested
@@ -419,6 +419,8 @@ async def _fetch_actor_rows(
             if isinstance(page_payload, dict)
             else None
         )
+        if isinstance(split_size, str) and split_size.isdecimal():
+            split_size = int(split_size)
         if not isinstance(split_size, int) or split_size <= 0:
             split_size = None
         if page_size is None:
