@@ -19,7 +19,7 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
             }
         ]
     )
-    assert added[:4] == (0, 0, 0, 1)
+    assert added[:4] == (1, 0, 0, 0)
 
     items, total = await repo.list_uncollected_aventertainments_scenes(
         offset=0,
