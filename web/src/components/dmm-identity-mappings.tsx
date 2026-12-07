@@ -115,6 +115,10 @@ export function DmmIdentityMappings({
     return () => window.clearTimeout(timer);
   }, [message]);
   const pageCount = Math.max(1, Math.ceil((query.data?.total ?? 0) / pageSize));
+  const visibleEntries = query.data?.items ?? [];
+  const allVisibleSelected =
+    visibleEntries.length > 0 && visibleEntries.every((entry) => selected.includes(entry.name));
+  const someVisibleSelected = visibleEntries.some((entry) => selected.includes(entry.name));
   const filteredConflicts = conflicts.filter((item) => {
     if (!conflictSearch.trim()) return true;
     const needle = conflictSearch.trim();
@@ -426,6 +430,9 @@ export function DmmIdentityMappings({
                   批量删除
                 </Button>
               </Group>
+              <Text size="xs" c="dimmed">
+                勾选起点后按住 Shift 再勾选终点，可选择当前页范围。
+              </Text>
               {query.isLoading ? (
                 <Text>加载中…</Text>
               ) : (
@@ -436,21 +443,17 @@ export function DmmIdentityMappings({
                         <Table.Th w={44}>
                           <Checkbox
                             aria-label="选择当前页"
-                            checked={
-                              (query.data?.items.length ?? 0) > 0 &&
-                              (query.data?.items ?? []).every((entry) => selected.includes(entry.name))
-                            }
-                            indeterminate={
-                              (query.data?.items ?? []).some((entry) => selected.includes(entry.name)) &&
-                              !(query.data?.items ?? []).every((entry) => selected.includes(entry.name))
-                            }
+                            checked={allVisibleSelected}
+                            indeterminate={someVisibleSelected && !allVisibleSelected}
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
                               selectionAnchor.current = null;
                               setSelected((current) =>
                                 checked
-                                  ? [...new Set([...current, ...(query.data?.items ?? []).map((entry) => entry.name)])]
-                                  : current.filter((name) => !(query.data?.items ?? []).some((entry) => entry.name === name)),
+                                  ? [...new Set([...current, ...visibleEntries.map((entry) => entry.name)])]
+                                  : current.filter(
+                                      (name) => !visibleEntries.some((entry) => entry.name === name),
+                                    ),
                               );
                             }}
                           />
@@ -461,7 +464,7 @@ export function DmmIdentityMappings({
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                      {(query.data?.items ?? []).map((entry) => {
+                      {visibleEntries.map((entry) => {
                         const rowKey = `${entry.name}:${entryValue(entry)}`;
                         const editing = editingName === entry.name;
                         return (
@@ -474,15 +477,18 @@ export function DmmIdentityMappings({
                                   const checked = event.currentTarget.checked;
                                   const shiftKey = (event.nativeEvent as MouseEvent).shiftKey;
                                   const anchor = selectionAnchor.current;
-                                  const entries = query.data?.items ?? [];
                                   const anchorIndex = anchor
-                                    ? entries.findIndex((item) => item.name === anchor)
+                                    ? visibleEntries.findIndex((item) => item.name === anchor)
                                     : -1;
-                                  const currentIndex = entries.findIndex((item) => item.name === entry.name);
+                                  const currentIndex = visibleEntries.findIndex(
+                                    (item) => item.name === entry.name,
+                                  );
                                   if (shiftKey && anchorIndex >= 0 && currentIndex >= 0) {
                                     const start = Math.min(anchorIndex, currentIndex);
                                     const end = Math.max(anchorIndex, currentIndex);
-                                    const range = entries.slice(start, end + 1).map((item) => item.name);
+                                    const range = visibleEntries
+                                      .slice(start, end + 1)
+                                      .map((item) => item.name);
                                     setSelected((current) =>
                                       checked
                                         ? [...new Set([...current, ...range])]
