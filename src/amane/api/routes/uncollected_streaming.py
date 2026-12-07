@@ -318,6 +318,7 @@ _SITE_BASES = {
     "heyzo": "https://www.heyzo.com",
 }
 _STREAMING_PAGE_SIZE = 24
+_CARIBBEANCOM_PAGE_SIZE = 30
 _WS_URL_CACHE: dict[str, str] = {
     "10musume": "wss://ws.10musume.com/msjs/957/2sesflyt/websocket",
 }
@@ -731,10 +732,10 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
     total = _caribbeancom_total_count(first_html)
     if total is None:
         raise HTTPException(502, detail="Caribbeancom 搜索页未能解析结果总数")
-    if total <= 30:
+    if total <= _CARIBBEANCOM_PAGE_SIZE:
         return first_rows
 
-    page_count = (total + 30 - 1) // 30
+    page_count = (total + _CARIBBEANCOM_PAGE_SIZE - 1) // _CARIBBEANCOM_PAGE_SIZE
     collected = list(first_rows)
     for page in range(2, page_count + 1):
         _html, rows = await fetch_page(page)
