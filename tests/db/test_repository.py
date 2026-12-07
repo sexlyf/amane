@@ -2617,6 +2617,34 @@ class TestMetadataCurrentLibrary:
 
 class TestRawSnapshotMerge:
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_cached_scrape_removes_legacy_actor_ids_from_raw_snapshots(self, repo: Repository):
+        await repo.upsert_metadata(
+            "RAW-ACTOR-001",
+            raw={
+                "caribbeancom": {
+                    "title": "old",
+                    "actor_identities": [{"name": "Actor A", "id": "8532"}],
+                }
+            },
+        )
+
+        merged = await repo.upsert_metadata(
+            "RAW-ACTOR-001",
+            raw={
+                "10musume": {
+                    "title": "new",
+                    "actor_identities": [{"name": "Actor B", "id": "6526"}],
+                }
+            },
+            merge_raw=True,
+        )
+
+        assert merged.raw == {
+            "caribbeancom": {"title": "old"},
+            "10musume": {"title": "new"},
+        }
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_cached_scrape_merges_per_site_but_force_replaces(self, repo: Repository):
         await repo.upsert_metadata("RAW-001", raw={"site_a": {"title": "old"}})
         merged = await repo.upsert_metadata("RAW-001", raw={"site_b": {"title": "new"}}, merge_raw=True)
