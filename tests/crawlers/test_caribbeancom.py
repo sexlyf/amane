@@ -160,7 +160,7 @@ def test_detail_collects_unique_actor_identities_from_current_and_related_movies
 
 
 @pytest.mark.asyncio
-async def test_scrape_exposes_actor_identities_without_adding_related_actors_to_film() -> None:
+async def test_scrape_exposes_actor_identities_without_adding_related_actors_to_film(tmp_path) -> None:
     class Client:
         async def get_html(self, url: str, **kwargs: object) -> str:
             return """
