@@ -1,4 +1,4 @@
-"""Helpers for extracting shared streaming actor identities from movie JSON."""
+"""Helpers for extracting and persisting source-scoped actor identities."""
 
 from __future__ import annotations
 
