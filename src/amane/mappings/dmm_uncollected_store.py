@@ -49,11 +49,11 @@ class DmmUncollectedMappingStore:
         finally:
             Path(temporary).unlink(missing_ok=True)
 
-    def remember_actors(self, actresses: list[dict[str, Any]]) -> None:
+    def remember_actors(self, actresses: list[dict[str, Any]]) -> dict[str, Any]:
         """Persist DMM actor identities using the dedicated conflict-aware mapping store."""
         from .dmm_identity_store import DmmIdentityMappingStore
 
-        DmmIdentityMappingStore(self.directory.parent).remember_actor_identities(actresses)
+        return DmmIdentityMappingStore(self.directory.parent).remember_actor_identities(actresses)
 
     def resolve_actor(self, name: str) -> str | None:
         normalized_name = normalize_actor_name(name)
