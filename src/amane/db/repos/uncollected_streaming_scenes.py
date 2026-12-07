@@ -94,6 +94,19 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
             ).all()
         return {(str(source), str(number)): path for source, number, path in rows}
 
+    async def list_collected_streaming_numbers(self, numbers: list[str]) -> set[str]:
+        normalized = {number.strip().upper() for number in numbers if number.strip()}
+        if not normalized:
+            return set()
+        async with self._session() as session:
+            rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(
+                    func.upper(col(Metadata.number)).in_(normalized),
+                    col(Metadata.content_type) != ContentType.WESTERN,
+                )
+            )
+            return {str(value) for value in rows.all() if value}
+
     async def add_uncollected_streaming_scenes(
         self,
         scenes: list[dict[str, Any]],
