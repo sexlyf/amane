@@ -78,3 +78,16 @@ def test_caribbeancom_actor_identity_skips_invalid_and_already_quarantined_rows(
 
     assert store._read()["actors"] == {"新演员": "1234"}
     assert store.list_conflicts("actors") == before
+
+
+def test_caribbeancom_actor_identity_checks_all_existing_names_for_an_id(tmp_path):
+    store = _store(tmp_path)
+    store.save("actors", "旧名称 A", ["8532"])
+    store.save("actors", "旧名称 B", ["8532"])
+
+    store.remember_actor_identities([{"name": "新名称", "id": "8532"}])
+
+    assert store._read()["actors"] == {}
+    conflicts = store.list_conflicts("actors")
+    assert len(conflicts) == 2
+    assert all(row["reason"] == "id" for row in conflicts)
