@@ -15,7 +15,7 @@ from parsel import Selector
 from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
-from ...mappings.dmm_identity_store import DmmIdentityMappingStore
+from ...mappings.dmm_identity_store import AventertainmentsTagMappingStore
 from ...parsing.number_mapping import map_search_number
 from ..deps import RepoDep, RuntimeDep
 
@@ -54,8 +54,8 @@ class AventertainmentsSceneListResponse(BaseModel):
     per_page: int
 
 
-def _mapping_store(runtime: RuntimeDep) -> DmmIdentityMappingStore:
-    return DmmIdentityMappingStore(runtime.config.cold.data_dir, file_stem="aventertainments_uncollected")
+def _mapping_store(runtime: RuntimeDep) -> AventertainmentsTagMappingStore:
+    return AventertainmentsTagMappingStore(runtime.config.cold.data_dir)
 
 
 def _ensure_aventertainments_enabled(runtime: RuntimeDep) -> None:
