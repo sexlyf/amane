@@ -1233,6 +1233,14 @@ function DmmUncollectedModule() {
     label: name,
   }));
 
+  function startBuild(buildMode: "incremental" | "full") {
+    if (/[,，、;；|\\r\\n]/.test(tagInput)) {
+      notifications.show({ color: "red", message: "无码DVD模式下不支持多TAG建档" });
+      return;
+    }
+    buildMutation.mutate(buildMode);
+  }
+
   function searchExistingScenes() {
     setPerformerFilter(null);
     setNumberPrefixFilter(null);
@@ -1279,14 +1287,14 @@ function DmmUncollectedModule() {
                 variant="default"
                 loading={buildMutation.isPending}
                 disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("incremental")}
+                onClick={() => startBuild("incremental")}
               >
                 增量建档
               </Button>
               <Button
                 loading={buildMutation.isPending}
                 disabled={!performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("full")}
+                onClick={() => startBuild("full")}
               >
                 完整建档
               </Button>
