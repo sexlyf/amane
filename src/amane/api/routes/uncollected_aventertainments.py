@@ -180,6 +180,8 @@ async def _fetch_result_pages(
                 source="aventertainments",
             )
         except Exception as exc:
+            if getattr(exc, "http_status", None) == 404:
+                continue
             raise HTTPException(502, detail=f"AVEntertainments 检索请求失败：{exc}") from exc
         page_html = response.text
         for number, item in _product_cards(page_html, url, runtime.config.hot.scraping.number_mapping_rules).items():
