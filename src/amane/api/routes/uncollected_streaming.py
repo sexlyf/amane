@@ -390,6 +390,7 @@ async def _fetch_actor_rows(
 ) -> list[dict[str, Any]]:
     base = _SITE_BASES[source]
     page = 0
+    page_size: int | None = None
     collected: list[dict[str, Any]] = []
     while True:
         url = f"{base}/dyn/phpauto/movie_lists/actresses/list_{actor_id}_{page}.json"
@@ -420,15 +421,16 @@ async def _fetch_actor_rows(
         )
         if not isinstance(split_size, int) or split_size <= 0:
             split_size = None
+        if page_size is None:
+            page_size = split_size or len(rows)
 
         page += 1
         if total is not None:
-            page_size = split_size or len(rows)
             if len(collected) >= total or page >= (total + page_size - 1) // page_size:
                 break
         elif split_size is not None and len(rows) < split_size:
             break
-        elif split_size is None and len(rows) < _STREAMING_PAGE_SIZE:
+        elif split_size is None and len(rows) < page_size:
             break
         if page > 200_000:
             break
