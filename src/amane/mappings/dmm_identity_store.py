@@ -109,48 +109,60 @@ class IdentityMappingStore:
                     continue
 
                 existing_id = actors.get(name)
-                if existing_id is not None:
-                    existing_ids = self._ids(existing_id)
-                    if identifier in existing_ids and len(existing_ids) == 1:
-                        continue
+                existing_ids = self._ids(existing_id) if existing_id is not None else []
+                existing_names_for_id = [
+                    current_name
+                    for current_name, current_id in actors.items()
+                    if identifier in self._ids(current_id)
+                ]
+                if (
+                    existing_ids == [identifier]
+                    and existing_names_for_id == [name]
+                ):
+                    continue
+
+                if existing_id is not None and existing_ids != [identifier]:
                     actors.pop(name, None)
                     if name in added:
                         added.remove(name)
                     old_id = existing_ids[0] if existing_ids else ""
-                    conflict = {
-                        "reason": "name",
-                        "old": {"name": name, "id": old_id},
-                        "new": candidate,
-                    }
-                    new_conflicts.append(conflict)
-                    blocked_names.add(name)
-                    blocked_ids.update(value for value in existing_ids)
-                    blocked_ids.add(identifier)
-                    changed = True
-                    continue
-
-                existing_name = next(
-                    (
-                        current_name
-                        for current_name, current_id in actors.items()
-                        if identifier in self._ids(current_id)
-                    ),
-                    None,
-                )
-                if existing_name is not None:
-                    old_id = self._ids(actors.pop(existing_name))[0]
-                    if existing_name in added:
-                        added.remove(existing_name)
                     new_conflicts.append(
                         {
-                            "reason": "id",
-                            "old": {"name": existing_name, "id": old_id},
+                            "reason": "name",
+                            "old": {"name": name, "id": old_id},
                             "new": candidate,
                         }
                     )
-                    blocked_names.update((existing_name, name))
-                    blocked_ids.add(identifier)
+                    blocked_names.add(name)
+                    blocked_ids.update(existing_ids)
                     changed = True
+
+                if existing_names_for_id:
+                    for existing_name in existing_names_for_id:
+                        old_ids = self._ids(actors.pop(existing_name, None))
+                        if not old_ids:
+                            continue
+                        if existing_name in added:
+                            added.remove(existing_name)
+                        old_id = identifier if identifier in old_ids else old_ids[0]
+                        new_conflicts.append(
+                            {
+                                "reason": "id",
+                                "old": {"name": existing_name, "id": old_id},
+                                "new": candidate,
+                            }
+                        )
+                        blocked_names.add(existing_name)
+                        blocked_ids.update(old_ids)
+                        changed = True
+                    blocked_names.add(name)
+                    blocked_ids.add(identifier)
+                    continue
+
+                if existing_id is not None:
+                    blocked_names.add(name)
+                    blocked_ids.update(existing_ids)
+                    blocked_ids.add(identifier)
                     continue
 
                 actors[name] = identifier
