@@ -1,4 +1,4 @@
-"""Management store for DMM uncollected actor and TAG ID mappings."""
+"""Persistent identity mapping stores with independent file namespaces."""
 
 from __future__ import annotations
 
