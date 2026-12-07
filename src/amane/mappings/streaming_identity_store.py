@@ -141,9 +141,9 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
             value = self._read()["actors"].get(normalized)
         return self._ids(value) if value is not None else []
 
-    def remember_actors(self, values: list[dict[str, Any]]) -> None:
+    def remember_actors(self, values: list[dict[str, Any]]) -> dict[str, Any]:
         """Use the common identity-store conflict rules for the shared source namespace."""
-        self.remember_actor_identities(values)
+        return self.remember_actor_identities(values)
 
     def get_tag_ids(self, name: str) -> list[str]:
         with self._lock:
