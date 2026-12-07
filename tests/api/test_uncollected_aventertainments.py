@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 
 from amane.api.routes.uncollected_aventertainments import (
@@ -7,7 +10,6 @@ from amane.api.routes.uncollected_aventertainments import (
     _page_numbers,
     _product_cards,
 )
-
 
 def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
     html = """
@@ -37,7 +39,6 @@ def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
         == "https://imgs02.aventertainments.com/archive/jacket_images/dvd1hey-222.webp"
     )
 
-
 def test_product_card_applies_existing_number_mapping_rules_once() -> None:
     html = """
     <div class="single-slider-product">
@@ -55,11 +56,9 @@ def test_product_card_applies_existing_number_mapping_rules_once() -> None:
 
     assert list(results) == ["HEYZO-222"]
 
-
 def test_product_title_ignores_repeated_cast_count_placeholders() -> None:
     assert _actors_from_product_title("Title : 総勢12名 総勢12名") == []
     assert _actors_from_product_title("Title：天音りん、総勢12名") == ["天音りん"]
-
 
 def test_result_page_parser_discovers_linked_pages() -> None:
     html = """
@@ -72,11 +71,8 @@ def test_result_page_parser_discovers_linked_pages() -> None:
     assert _page_numbers(html) == {1, 2, 3}
 
 
-
 @pytest.mark.asyncio
 async def test_result_page_fetch_follows_pagination_links_recursively() -> None:
-    from urllib.parse import parse_qs, urlparse
-
     from amane.api.routes.uncollected_aventertainments import _fetch_result_pages
 
     requested_pages: list[int] = []
@@ -107,18 +103,12 @@ async def test_result_page_fetch_follows_pagination_links_recursively() -> None:
             requested_pages.append(page)
             return type("Response", (), {"text": pages[page]})()
 
-    runtime = type(
-        "Runtime",
-        (),
-        {
-            "web_client": FakeWebClient(),
-            "config": type(
-                "Config",
-                (),
-                {"hot": type("Hot", (), {"scraping": type("Scraping", (), {"number_mapping_rules": []})()})()},
-            )(),
-        },
-    )()
+    runtime = SimpleNamespace(
+        web_client=FakeWebClient(),
+        config=SimpleNamespace(
+            hot=SimpleNamespace(scraping=SimpleNamespace(number_mapping_rules=[]))
+        ),
+    )
 
     results = await _fetch_result_pages(
         runtime,
