@@ -13,6 +13,7 @@ from ...utils.text import normalize_long_text
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import ActorIdentityStore, remember_actor_identities
 
 _BASE_URL = "https://www.heyzo.com"
 _NUMBER_RE = re.compile(r"^HEYZO-(?P<digits>\d{4})$", re.IGNORECASE)
@@ -32,7 +33,10 @@ def _field_item(html: Selector, label: str) -> Selector | None:
     return None
 
 
-def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str], str | None]:
+def _detail(
+    html_text: str,
+    page_url: str,
+) -> tuple[dict[str, object], list[str], str | None, list[dict[str, str]]]:
     html = Selector(text=html_text)
 
     title = html.xpath(
@@ -102,10 +106,20 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
         "series": series,
         "tags": list(dict.fromkeys(tags)),
     }
-    return metadata, gallery, poster_url
+    return metadata, gallery, poster_url, actor_identities
 
 
 class HeyzoCrawler(Crawler):
+    def __init__(
+        self,
+        client,
+        config=None,
+        *,
+        actor_identity_mappings: ActorIdentityStore | None = None,
+    ):
+        super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings
+
     @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.HEYZO, base_url=_BASE_URL)
@@ -132,7 +146,13 @@ class HeyzoCrawler(Crawler):
             self.logger.warning("Heyzo 详情页访问失败", number=number, url=url, error=str(exc))
             return None
 
-        data, gallery, poster = _detail(html_text, url)
+        data, gallery, poster, actor_identities = _detail(html_text, url)
+        remember_actor_identities(
+            self._actor_identity_mappings,
+            actor_identities,
+            logger=self.logger,
+            source=str(self.name),
+        )
         title = data.get("title")
         if not isinstance(title, str) or not title:
             self.logger.warning("Heyzo 详情页缺少标题", number=number, url=url)
