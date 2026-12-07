@@ -25,6 +25,7 @@ from ..media.resource_refs import invalidate_removed_resource_urls
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
 from ..parsing import ContentType
+from ..parsing.number_mapping import map_search_number
 from ..plugins.models import SourceDescriptor, SourceTrait
 from ..utils.litepan_strm import read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
@@ -57,18 +58,6 @@ def _scrape_route_key(content_type: ContentType, number: str, streaming_rules: S
     if any(re.fullmatch(rule, number, flags=re.IGNORECASE) for rule in streaming_rules):
         return "uncensored_streaming"
     return "uncensored_dvd"
-
-
-def _map_search_number(number: str, rules: Sequence[str]) -> str:
-    """按用户配置顺序执行第一条完整匹配的番号映射; 不命中则保持原番号."""
-    for rule in rules:
-        pattern, replacement = (part.strip() for part in rule.split("=>", 1))
-        if re.fullmatch(pattern, number, flags=re.IGNORECASE):
-            # Mapping rules are commonly entered through JSON/config editors,
-            # where capture references are stored with escaped backslashes.
-            replacement = replacement.replace("\\\\", "\\")
-            return re.sub(pattern, replacement, number, count=1, flags=re.IGNORECASE)
-    return number
 
 
 def _release_from_local_number(number: str, file_path: str | None) -> str | None:
@@ -390,7 +379,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             and content_type != ContentType.WESTERN
             and route_key != "uncensored_streaming"
         ):
-            search_number = _map_search_number(match_number, self._config.scraping.number_mapping_rules)
+            search_number = map_search_number(match_number, self._config.scraping.number_mapping_rules)
 
         # Hanime1 单独取得本地文件路径，不改变其他来源共用的 file_path.
         hanime1_file_path = None
