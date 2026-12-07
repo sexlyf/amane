@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from amane.mappings.dmm_identity_store import IdentityMappingStore
 from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
@@ -88,3 +89,18 @@ def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
     conflicts = store.list_conflicts("actors")
     assert len(conflicts) == 1
     assert {conflicts[0]["old"]["id"], conflicts[0]["new"]["id"]} == {"8130", "5418"}
+
+
+
+def test_caribbeancom_actor_mapping_is_separate_from_three_source_shared_mapping(tmp_path):
+    shared = StreamingIdentityMappingStore(tmp_path)
+    caribbeancom = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
+
+    shared.save("actors", "Actor A", ["8130"])
+    caribbeancom.save("actors", "Actor A", ["7774"])
+
+    assert shared.get_actor_ids("Actor A") == ["8130"]
+    with caribbeancom._lock:
+        assert caribbeancom._ids(caribbeancom._read()["actors"]["Actor A"]) == ["7774"]
+    assert shared.file != caribbeancom.file
+    assert caribbeancom.file.name == "caribbeancom_actor_mappings.json"
