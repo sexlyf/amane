@@ -1062,7 +1062,7 @@ async def list_streaming_uncollected_scenes(
                 id=item.id,
                 number=item.number,
                 source=item.source,
-                delivery_date=item.delivery_date,
+                delivery_date=_normalize_delivery_date(item.delivery_date),
                 performers=performers,
                 poster_url=(
                     "/api/uncollected-streaming/images/"
