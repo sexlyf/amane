@@ -2478,3 +2478,69 @@ def test_number_mapping_requires_full_match_and_applies_capture_replacement():
     assert _map_search_number("red-163", rules) == "PRED-163"
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_caribbeancom_scrape_incrementally_remembers_page_actor_ids_separately(
+    repo: Repository,
+    resource_store,
+    tmp_path: Path,
+    monkeypatch,
+):
+    """正式刮削把当前页发现的演员 ID 增量写入 Caribbeancom 独立映射表。"""
+    from amane.handlers import scrape as scrape_module
+    from amane.mappings.dmm_identity_store import IdentityMappingStore
+    from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
+
+    async def fake_materialize_images(*args, **kwargs):
+        return SimpleNamespace(poster_urls=[], cover_urls=[], trailer_urls=[])
+
+    monkeypatch.setattr(scrape_module, "materialize_images", fake_materialize_images)
+
+    class CaribbeancomCrawler:
+        name = SiteName.CARIBBEANCOM
+
+        async def fetch(self, query, options=None) -> MediaMetadata:
+            return MediaMetadata(
+                number=query.number,
+                title="Caribbeancom Title",
+                actors=["白咲雪乃"],
+                actor_identities=[
+                    {"name": "白咲雪乃", "id": "8919"},
+                    {"name": "村上ことの", "id": "8532"},
+                    {"name": "村上ことの", "id": "8532"},
+                ],
+            )
+
+    caribbeancom_store = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
+    caribbeancom_store.save("actors", "既有演员", ["1000"])
+    shared_store = StreamingIdentityMappingStore(tmp_path)
+    h = ScrapeHandler(
+        repo=repo,
+        factory=FakeFactory({str(SiteName.CARIBBEANCOM): CaribbeancomCrawler()}),
+        resource_store=resource_store,
+        pipeline_config=_config_with({"uncensored_streaming": [SiteName.CARIBBEANCOM]}),
+        web_client=cast(Any, object()),
+        streaming_identity_mappings=shared_store,
+        caribbeancom_actor_mappings=caribbeancom_store,
+    )
+    media = await repo.create_media_file(library_id=1, path="/media/103126-001.mp4")
+
+    result = await h.handle(
+        ScrapePayload(
+            media_file_id=media.id,
+            number="103126-001",
+            content_type=ContentType.UNCENSORED,
+        )
+    )
+
+    assert result.success is True
+    assert caribbeancom_store._read()["actors"] == {
+        "既有演员": "1000",
+        "村上ことの": "8532",
+        "白咲雪乃": "8919",
+    }
+    assert shared_store.get_actor_ids("村上ことの") == []
+    metadata = await repo.get_metadata_by_number("103126-001", content_type=ContentType.UNCENSORED)
+    assert metadata is not None
+    assert [actor.name for actor in metadata.actors] == ["白咲雪乃"]
