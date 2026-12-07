@@ -11,6 +11,7 @@ from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import ActorIdentityStore, remember_actor_identities
 from ..parsing import normalize_long_text
 
 _BASE_URL = "https://www.caribbeancom.com"
@@ -203,21 +204,20 @@ def _trailer_urls(html: str) -> list[str]:
     return urls
 
 
-def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
+def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str], list[dict[str, str]]]:
     parser = _DetailParser()
     parser.feed(html)
     metadata: dict[str, object] = {
         "title": parser.title or None,
         "plot": parser.plot or None,
         "actors": parser.actors,
-        "actor_identities": parser.actor_identities,
         "release": parser.release.replace("/", "-") or None,
         "runtime": _runtime_minutes(parser.runtime),
         "series": parser.series or None,
         "tags": parser.tags,
     }
     gallery = [urljoin(page_url, item) for item in parser.gallery]
-    return metadata, gallery
+    return metadata, gallery, parser.actor_identities
 
 
 def _runtime_minutes(value: str) -> int | None:
@@ -229,7 +229,9 @@ def _runtime_minutes(value: str) -> int | None:
 
 
 class CaribbeancomCrawler(Crawler):
-    @classmethod
+    def __init__(self, client, config=None, *, actor_identity_mappings: ActorIdentityStore | None = None):
+        super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings    @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.CARIBBEANCOM, base_url=_BASE_URL)
 
@@ -258,7 +260,13 @@ class CaribbeancomCrawler(Crawler):
         if not requested:
             return None
         html = await self.client.get_html(url, headers={"Accept-Language": "ja,en;q=0.8"}, encoding="euc_jp")
-        metadata, extrafanart = _detail(html, url)
+        metadata, extrafanart, actor_identities = _detail(html, url)
+        remember_actor_identities(
+            self._actor_identity_mappings,
+            actor_identities,
+            logger=self.logger,
+            source=str(self.name),
+        )
         # This is the site's dedicated video-player poster, not a frame captured from the trailer.
         poster = f"{self.base_url}/moviepages/{requested}/images/l_l.jpg"
         return MediaMetadata(
@@ -268,7 +276,6 @@ class CaribbeancomCrawler(Crawler):
             title=metadata["title"] if isinstance(metadata["title"], str) else None,
             plot=metadata["plot"] if isinstance(metadata["plot"], str) else None,
             actors=film_actors(metadata["actors"] if isinstance(metadata["actors"], list) else []),
-            actor_identities=metadata["actor_identities"] if isinstance(metadata["actor_identities"], list) else [],
             release=metadata["release"] if isinstance(metadata["release"], str) else None,
             runtime=metadata["runtime"] if isinstance(metadata["runtime"], int) else None,
             series=metadata["series"] if isinstance(metadata["series"], str) else None,
