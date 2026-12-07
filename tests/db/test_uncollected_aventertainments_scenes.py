@@ -68,3 +68,19 @@ async def test_aventertainments_uncollected_skips_numbers_already_in_formal_meta
     items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_aventertainments_refresh_removes_only_collected_uncollected_record(repo: Repository) -> None:
+    await repo.add_uncollected_aventertainments_scenes(
+        [{"number": "HEY-224", "performers": [], "poster_path": "uncollected-scenes/aventertainments/posters/ave.webp"}]
+    )
+    await repo.upsert_metadata(number="HEY-224", actors=[])
+
+    deleted, paths = await repo.prune_collected_uncollected_aventertainments_scenes()
+
+    assert deleted == 1
+    assert paths == ["uncollected-scenes/aventertainments/posters/ave.webp"]
+    items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
+    assert total == 0
+    assert items == []
