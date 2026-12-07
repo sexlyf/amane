@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from amane.api.routes.uncollected_aventertainments import (
     _actors_from_product_title,
     _page_numbers,
