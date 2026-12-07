@@ -46,7 +46,7 @@ class _FakeClient:
 
 
 @pytest.mark.asyncio
-async def test_scrape_maps_metadata_and_filters_protected_images() -> None:
+async def test_scrape_maps_metadata_and_filters_protected_images(tmp_path) -> None:
     store = StreamingIdentityMappingStore(tmp_path)
     crawler = TenmusumeCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.10musume.com/dyn/phpauto/movie_details/movie_id/110426_01.json")
