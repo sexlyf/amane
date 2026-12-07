@@ -136,12 +136,13 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
 ) -> None:
     data_dir = app.state.runtime.config.cold.data_dir
     existing = await _seed_shared_scenes(repo, data_dir, suffix=".jpg")
-    searched = _install_shared_search(monkeypatch, app)
+    searched = _install_shared_search(monkeypatch)
     downloaded_urls: list[str] = []
     webp_bytes = b"RIFF0000WEBPnew poster"
 
     async def fake_download(url: str, destination: Path, **_kwargs) -> bool:
         downloaded_urls.append(url)
+        destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(webp_bytes)
         return True
 
