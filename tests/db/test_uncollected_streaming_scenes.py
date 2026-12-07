@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_streaming_uncollected_data_does_not_intersect_formal_metadata(
+async def test_streaming_uncollected_skips_numbers_already_in_formal_metadata(
     repo: Repository,
 ) -> None:
     await repo.upsert_metadata(number="123456_01", actors=[])
@@ -26,9 +26,35 @@ async def test_streaming_uncollected_data_does_not_intersect_formal_metadata(
         ]
     )
 
-    assert added[:3] == (1, 0, 0)
+    assert added[:4] == (0, 0, 0, 1)
+    items, total = await repo.list_uncollected_streaming_scenes(offset=0, limit=30)
+    assert total == 0
+    assert items == []
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_streaming_uncollected_number_is_global_across_sources(repo: Repository) -> None:
+    added = await repo.add_uncollected_streaming_scenes(
+        [
+            {
+                "source": "1pondo",
+                "number": "123456_001",
+                "delivery_date": "2026-12-07",
+                "performers": ["演员 A"],
+                "poster_path": None,
+            },
+            {
+                "source": "pacopacomama",
+                "number": "123456_001",
+                "delivery_date": "2026-12-06",
+                "performers": ["演员 B"],
+                "poster_path": None,
+            },
+        ]
+    )
+
+    assert added[:4] == (1, 0, 0, 0)
     items, total = await repo.list_uncollected_streaming_scenes(offset=0, limit=30)
     assert total == 1
-    assert items[0].source == "10musume"
-    assert items[0].number == "123456_01"
-    assert items[0].delivery_date == "2026-12-07"
+    assert items[0].number == "123456_001"
+    assert items[0].source == "1pondo"
