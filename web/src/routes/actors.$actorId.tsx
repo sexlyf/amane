@@ -465,7 +465,6 @@ const STREAMING_BUILD_SOURCES = [
   "10mu+1pon+paco",
   "Caribbeancom",
   "Heyzo",
-  "Tokyo-Hot",
 ];
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
