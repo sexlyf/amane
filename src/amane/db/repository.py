@@ -28,6 +28,7 @@ class Repository(
     repos.SavedQueriesRepoMixin,
     repos.SchedulesRepoMixin,
     repos.TasksRepoMixin,
+    repos.UncollectedAventertainmentsScenesRepoMixin,
     repos.UncollectedDmmScenesRepoMixin,
     repos.UncollectedScenesRepoMixin,
 ):
