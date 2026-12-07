@@ -271,14 +271,6 @@ export function StreamingUncollectedModule() {
               }}
             />
           </Group>
-          <Text size="xs" c="dimmed">
-            演员与 TAG 二选一；选择 10mu+1pon+paco 时会检索三个站点，记录保留各自真实来源。
-          </Text>
-          {selectedSource !== "10mu+1pon+paco" && (
-            <Text size="xs" c="dimmed">
-              当前来源保留独立选项；本次尚未接入该来源的专用检索接口。
-            </Text>
-          )}
           <Group justify="flex-end">
             <Button
               variant="default"
