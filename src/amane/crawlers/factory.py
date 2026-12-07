@@ -98,7 +98,6 @@ class CrawlerFactory:
         self._actor_instances: dict[str, ActorCrawler] = {}
         self._actor_translator: Translator | None = None
         self._streaming_actor_mappings: StreamingIdentityMappingStore | None = None
-        self._caribbeancom_actor_mappings: IdentityMappingStore | None = None
         self._heyzo_actor_mappings: IdentityMappingStore | None = None
 
     async def get(self, name: str) -> Crawler | FilmSourceProvider | None:
@@ -122,17 +121,6 @@ class CrawlerFactory:
                     client=client,
                     config=site_config,
                     actor_identity_mappings=self._streaming_actor_mappings,
-                )
-            elif self._data_dir is not None and name == "caribbeancom":
-                if self._caribbeancom_actor_mappings is None:
-                    self._caribbeancom_actor_mappings = IdentityMappingStore(
-                        self._data_dir,
-                        file_stem="caribbeancom_actor",
-                    )
-                instance = crawler_cls(
-                    client=client,
-                    config=site_config,
-                    actor_identity_mappings=self._caribbeancom_actor_mappings,
                 )
             elif self._data_dir is not None and name == "heyzo":
                 if self._heyzo_actor_mappings is None:
