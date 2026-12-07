@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func
 from sqlmodel import col, select
 
-from ..models import UncollectedStreamingScene
+from ..models import Metadata, UncollectedStreamingScene
 from .base import RepositoryMixinBase, acquire_write_lock
 
 
@@ -23,7 +24,7 @@ def _matches_performer(item: UncollectedStreamingScene, name: str) -> bool:
 
 
 class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
-    """Repository for the isolated 10mu+1pon+paco list; never queries Metadata."""
+    """Repository for the isolated 10mu+1pon+paco list; formal Metadata is read-only."""
 
     async def list_uncollected_streaming_scenes(
         self,
@@ -98,32 +99,39 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         *,
         full_update: bool = False,
     ) -> tuple[int, int, int, list[str]]:
-        normalized: dict[tuple[str, str], dict[str, Any]] = {}
+        normalized: dict[str, dict[str, Any]] = {}
         for scene in scenes:
             source = str(scene.get("source") or "").strip()
             number = _normalize_number(str(scene.get("number") or ""))
-            if source in {"10musume", "1pondo", "pacopacomama"} and number:
-                normalized.setdefault(
-                    (source, number),
-                    {**scene, "source": source, "number": number},
-                )
+            expected = r"[0-9]{6}_[0-9]{2}" if source == "10musume" else r"[0-9]{6}_[0-9]{3}"
+            if source in {"10musume", "1pondo", "pacopacomama"} and re.fullmatch(expected, number):
+                normalized.setdefault(number, {**scene, "source": source, "number": number})
         if not normalized:
             return 0, 0, 0, []
 
         async with self._session() as session:
             await acquire_write_lock(session)
-            added = updated = already_listed = 0
+            formal_rows = await session.exec(
+                select(func.upper(col(Metadata.number))).where(
+                    func.upper(col(Metadata.number)).in_([number.upper() for number in normalized])
+                )
+            )
+            collected = {str(value) for value in formal_rows.all() if value}
+            added = updated = already_listed = already_collected = 0
             replaced_paths: list[str] = []
-            for (source, number), scene in normalized.items():
+            for number, scene in normalized.items():
+                if number.upper() in collected:
+                    already_collected += 1
+                    continue
                 current = (
                     await session.exec(
                         select(UncollectedStreamingScene).where(
-                            col(UncollectedStreamingScene.source) == source,
                             col(UncollectedStreamingScene.number) == number,
                         )
                     )
                 ).first()
                 incoming_path = scene.get("poster_path")
+                source = str(scene["source"])
                 if current is not None:
                     if full_update:
                         current.delivery_date = str(scene.get("delivery_date") or "")
@@ -157,6 +165,23 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 added += 1
             await session.commit()
         return added, updated, already_listed, replaced_paths
+
+    async def prune_collected_uncollected_streaming_scenes(self) -> tuple[int, list[str]]:
+        async with self._session() as session:
+            formal_numbers = (await session.exec(select(func.upper(col(Metadata.number))))).all()
+            collected = {str(value) for value in formal_numbers if value}
+            if not collected:
+                return 0, []
+            items = list((await session.exec(
+                select(UncollectedStreamingScene).where(
+                    func.upper(col(UncollectedStreamingScene.number)).in_(collected)
+                )
+            )).all())
+            paths = [item.poster_path for item in items if item.poster_path]
+            for item in items:
+                await session.delete(item)
+            await session.commit()
+            return len(items), paths
 
     async def delete_uncollected_streaming_scene(
         self,
