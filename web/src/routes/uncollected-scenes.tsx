@@ -1317,8 +1317,8 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
     setNumberSearchInput("");
     setPerformerSearchInput("");
     setSearchFilters({ number: "", performer: "" });
-    setPerformerFilter(null);
-    setNumberPrefixFilter(null);
+    setPerformerFilter([]);
+    setNumberPrefixFilter([]);
     setPage(1);
   }
 
@@ -1855,8 +1855,8 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
     setNumberSearchInput("");
     setPerformerSearchInput("");
     setSearchFilters({ number: "", performer: "" });
-    setPerformerFilter(null);
-    setNumberPrefixFilter(null);
+    setPerformerFilter([]);
+    setNumberPrefixFilter([]);
     setPage(1);
   }
 
