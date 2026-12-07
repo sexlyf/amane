@@ -104,6 +104,23 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                                     *ids,
                                 ]))
 
+            id_owners: dict[str, list[str]] = {}
+            for name, raw_ids in data["actors"].items():
+                for identifier in self._ids(raw_ids):
+                    id_owners.setdefault(identifier, []).append(name)
+            for identifier, names in id_owners.items():
+                if len(names) < 2:
+                    continue
+                candidates = [{"name": name, "id": identifier} for name in names]
+                for name in names:
+                    data["actors"].pop(name, None)
+                for index in range(1, len(candidates)):
+                    conflicts["actors"].append({
+                        "reason": "id",
+                        "old": candidates[index - 1],
+                        "new": candidates[index],
+                    })
+
             data["actors"] = dict(sorted(data["actors"].items(), key=lambda item: item[0].casefold()))
             data["tags"] = dict(sorted(data["tags"].items(), key=lambda item: item[0].casefold()))
             self._write_file(self.file, data)
