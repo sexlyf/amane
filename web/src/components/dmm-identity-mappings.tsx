@@ -80,6 +80,7 @@ export function DmmIdentityMappings({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
+  const [batchDeleting, setBatchDeleting] = useState(false);
   const selectionAnchor = useRef<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftIds, setDraftIds] = useState("");
@@ -182,22 +183,31 @@ export function DmmIdentityMappings({
     }
   }
   async function batchRemoveSelected() {
-    if (!selected.length) return;
+    if (!selected.length || batchDeleting) return;
     const targets = [...selected];
-    const results = await Promise.allSettled(
-      targets.map((name) =>
-        request(`${apiBase}/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
-      ),
-    );
-    const deleted = targets.filter((_name, index) => results[index]?.status === "fulfilled");
-    setSelected((current) => current.filter((name) => !deleted.includes(name)));
-    selectionAnchor.current = null;
-    setMessage(
-      results.every((result) => result.status === "fulfilled")
-        ? `已删除 ${deleted.length} 条映射`
-        : `批量删除完成：成功 ${deleted.length} 条，失败 ${targets.length - deleted.length} 条`,
-    );
-    refresh();
+    const deleted: string[] = [];
+    setBatchDeleting(true);
+    try {
+      // Mapping stores are file-backed; delete sequentially to avoid concurrent read-modify-write races.
+      for (const name of targets) {
+        try {
+          await request(`${apiBase}/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" });
+          deleted.push(name);
+        } catch {
+          // Continue deleting the remaining selected entries.
+        }
+      }
+      setSelected((current) => current.filter((name) => !deleted.includes(name)));
+      selectionAnchor.current = null;
+      setMessage(
+        deleted.length === targets.length
+          ? `已删除 ${deleted.length} 条映射`
+          : `批量删除完成：成功 ${deleted.length} 条，失败 ${targets.length - deleted.length} 条`,
+      );
+      refresh();
+    } finally {
+      setBatchDeleting(false);
+    }
   }
   async function importFile(file: File, format: "json" | "excel") {
     try {
@@ -420,7 +430,8 @@ export function DmmIdentityMappings({
                   size="xs"
                   color="red"
                   variant="light"
-                  disabled={!selected.length}
+                  disabled={!selected.length || batchDeleting}
+                  loading={batchDeleting}
                   onClick={() => {
                     if (window.confirm(`确定删除选中的 ${selected.length} 条映射？`)) {
                       void batchRemoveSelected();
