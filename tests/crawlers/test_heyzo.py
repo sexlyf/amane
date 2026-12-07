@@ -154,9 +154,9 @@ def test_actor_page_extracts_other_actor_cards_and_ignores_page_number() -> None
 
     html = """
     <div class="MuiCardContent-root">
-      <a class="MuiButtonBase-root" href="/listpages/actor_407_1">櫻木梨乃</a>
-      <a class="MuiButtonBase-root" href="/listpages/actor_408_2">別の出演者</a>
-      <a href="/listpages/actor_407_3">櫻木梨乃</a>
+      <a class="MuiButtonBase-root name" href="/listpages/actor_407_1">櫻木梨乃</a>
+      <a class="MuiButtonBase-root name" href="/listpages/actor_408_2">別の出演者</a>
+      <a class="name" href="/listpages/actor_407_3">櫻木梨乃</a>\n      <a class="pagination" href="/listpages/actor_999_2">2</a>
       <a href="/movie/1206">作品リンク</a>
     </div>
     """
@@ -178,8 +178,8 @@ async def test_scrape_adds_actor_identities_found_on_actor_pages(tmp_path) -> No
             if url.startswith("https://www.heyzo.com/listpages/actor_"):
                 return """
                 <div class="MuiCardContent-root">
-                  <a href="/listpages/actor_407_1">櫻木梨乃</a>
-                  <a href="/listpages/actor_408_2">別の出演者</a>
+                  <a class="name" href="/listpages/actor_407_1">櫻木梨乃</a>
+                  <a class="name" href="/listpages/actor_408_2">別の出演者</a>
                 </div>
                 """
             raise AssertionError(f"unexpected URL: {url}")
