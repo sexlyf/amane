@@ -2852,35 +2852,6 @@ export const HealthResponseSchema = {
     title: 'HealthResponse'
 } as const;
 
-export const SavedQueryConfigSchema = {
-    properties: {
-        sql_timeout_ms: {
-            type: 'integer',
-            minimum: 50,
-            maximum: 60000,
-            default: 1000,
-            'x-hidden': true
-        },
-        result_cache_ttl_s: {
-            type: 'integer',
-            minimum: 60,
-            maximum: 86400,
-            default: 3600,
-            'x-hidden': true
-        },
-        result_cache_max_entries: {
-            type: 'integer',
-            minimum: 1,
-            maximum: 1000,
-            default: 64,
-            'x-hidden': true
-        }
-    },
-    type: 'object',
-    title: 'SavedQueryConfig',
-    description: '查询预设 SQL 执行与结果缓存策略.'
-} as const;
-
 export const HotSettingsSchema = {
     properties: {
         nfo_output: {
@@ -3476,15 +3447,6 @@ export const HotSettingsSchema = {
                 gfriends_repo: 'https://github.com/gfriends/gfriends'
             }
         },
-        saved_queries: {
-            $ref: '#/components/schemas/SavedQueryConfig',
-            default: {
-                sql_timeout_ms: 1000,
-                result_cache_ttl_s: 3600,
-                result_cache_max_entries: 64
-            },
-            'x-hidden': true
-        },
         network: {
             $ref: '#/components/schemas/NetworkConfig',
             default: {
@@ -3600,6 +3562,15 @@ export const HotSettingsSchema = {
             },
             type: 'object',
             title: 'Plugins',
+            'x-hidden': true
+        },
+        saved_queries: {
+            $ref: '#/components/schemas/SavedQueryConfig',
+            default: {
+                sql_timeout_ms: 1000,
+                result_cache_ttl_s: 3600,
+                result_cache_max_entries: 64
+            },
             'x-hidden': true
         }
     },
@@ -3968,7 +3939,7 @@ export const LLMConfigSchema = {
     },
     type: 'object',
     title: 'LLMConfig',
-    description: '凭据放 Hot, 可在 UI 修改并热生效; 翻译与中文映射建议共用请求调度器.'
+    description: '凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离.'
 } as const;
 
 export const LanguageSchema = {
@@ -7773,7 +7744,7 @@ export const RoutineTypeSchema = {
 export const SavedQueryBatchActionSchema = {
     type: 'string',
     enum: [
-        'delete',
+        'delete'
     ],
     title: 'SavedQueryBatchAction'
 } as const;
@@ -11417,4 +11388,36 @@ export const amane__api__routes__number_mappings__EntryUpdateSchema = {
         'id'
     ],
     title: 'EntryUpdate'
+} as const;
+
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            maximum: 60000,
+            minimum: 50,
+            default: 1000,
+            title: 'Sql Timeout Ms',
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 60,
+            default: 3600,
+            title: 'Result Cache Ttl S',
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            default: 64,
+            title: 'Result Cache Max Entries',
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
 } as const;

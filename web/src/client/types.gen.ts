@@ -1697,7 +1697,6 @@ export type HotSettings = {
     scraping?: ScrapingConfig;
     media_server?: MediaServerConfig;
     actor_scraping?: ActorScrapingConfig;
-    saved_queries?: SavedQueryConfig;
     network?: NetworkConfig;
     sr?: SrConfig;
     semantic?: SemanticConfig;
@@ -1713,6 +1712,7 @@ export type HotSettings = {
     plugins?: {
         [key: string]: PluginConfig;
     };
+    saved_queries?: SavedQueryConfig;
 };
 
 /**
@@ -1884,7 +1884,7 @@ export type JsonValue = unknown;
 /**
  * LLMConfig
  *
- * 凭据放 Hot, 可在 UI 修改并热生效; 翻译与中文映射建议共用请求调度器.
+ * 凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离.
  */
 export type LlmConfig = {
     /**
@@ -4049,14 +4049,8 @@ export type RescrapeTarget = 'metadata' | 'actor';
 export type RoutineType = 'cleanup' | 'upscale' | 'r18_import' | 'rescrape' | 'semantic_index';
 
 /**
- * SavedQueryConfig
+ * SavedQueryBatchAction
  */
-export type SavedQueryConfig = {
-    sql_timeout_ms?: number;
-    result_cache_ttl_s?: number;
-    result_cache_max_entries?: number;
-};
-
 export type SavedQueryBatchAction = 'delete';
 
 /**
@@ -6007,7 +6001,60 @@ export type AmaneApiRoutesNumberMappingsEntryUpdate = {
      * Title
      */
     title?: string | null;
-    export type TestMediaServerConnectionErrors = {
+    /**
+     * Actor
+     */
+    actor?: string | null;
+    /**
+     * Override Title
+     */
+    override_title?: string | null;
+};
+
+/**
+ * SavedQueryConfig
+ *
+ * 查询预设 SQL 执行与结果缓存策略.
+ */
+export type SavedQueryConfig = {
+    /**
+     * Sql Timeout Ms
+     */
+    sql_timeout_ms?: number;
+    /**
+     * Result Cache Ttl S
+     */
+    result_cache_ttl_s?: number;
+    /**
+     * Result Cache Max Entries
+     */
+    result_cache_max_entries?: number;
+};
+
+export type HealthCheckData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/health';
+};
+
+export type HealthCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthResponse;
+};
+
+export type HealthCheckResponse = HealthCheckResponses[keyof HealthCheckResponses];
+
+export type TestMediaServerConnectionData = {
+    body: MediaServerConfig;
+    path?: never;
+    query?: never;
+    url: '/api/config/media-server/test';
+};
+
+export type TestMediaServerConnectionErrors = {
     /**
      * Validation Error
      */
@@ -10636,7 +10683,420 @@ export type ImportActorMappingTableErrors = {
 export type ImportActorMappingTableError = ImportActorMappingTableErrors[keyof ImportActorMappingTableErrors];
 
 export type ImportActorMappingTableResponses = {
-    export type ListSavedQueriesErrors = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ListDmmMappingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search
+         */
+        search?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/dmm-mappings';
+};
+
+export type ListDmmMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListDmmMappingsError = ListDmmMappingsErrors[keyof ListDmmMappingsErrors];
+
+export type ListDmmMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type SaveDmmMappingData = {
+    body: AmaneApiRoutesDmmMappingsEntryUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings';
+};
+
+export type SaveDmmMappingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveDmmMappingError = SaveDmmMappingErrors[keyof SaveDmmMappingErrors];
+
+export type SaveDmmMappingResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DeleteDmmMappingData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Source
+         */
+        source: string;
+    };
+    url: '/api/dmm-mappings/item';
+};
+
+export type DeleteDmmMappingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteDmmMappingError = DeleteDmmMappingErrors[keyof DeleteDmmMappingErrors];
+
+export type DeleteDmmMappingResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteDmmMappingResponse = DeleteDmmMappingResponses[keyof DeleteDmmMappingResponses];
+
+export type BatchDeleteDmmMappingsData = {
+    body: AmaneApiRoutesDmmMappingsBatchDeleteRequest;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/batch-delete';
+};
+
+export type BatchDeleteDmmMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BatchDeleteDmmMappingsError = BatchDeleteDmmMappingsErrors[keyof BatchDeleteDmmMappingsErrors];
+
+export type BatchDeleteDmmMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ListDmmMappingExceptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/exceptions';
+};
+
+export type ListDmmMappingExceptionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type UpdateDmmMappingExceptionData = {
+    body: ExceptionUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/exceptions';
+};
+
+export type UpdateDmmMappingExceptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateDmmMappingExceptionError = UpdateDmmMappingExceptionErrors[keyof UpdateDmmMappingExceptionErrors];
+
+export type UpdateDmmMappingExceptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type SaveDmmMappingExceptionData = {
+    body: ExceptionUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/exceptions/save';
+};
+
+export type SaveDmmMappingExceptionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveDmmMappingExceptionError = SaveDmmMappingExceptionErrors[keyof SaveDmmMappingExceptionErrors];
+
+export type SaveDmmMappingExceptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ClearDmmMappingExceptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/exceptions/clear';
+};
+
+export type ClearDmmMappingExceptionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ExportDmmMappingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/dmm-mappings/export';
+};
+
+export type ExportDmmMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ImportDmmMappingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Mode
+         */
+        mode?: 'merge' | 'replace';
+    };
+    url: '/api/dmm-mappings/import';
+};
+
+export type ImportDmmMappingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImportDmmMappingsError = ImportDmmMappingsErrors[keyof ImportDmmMappingsErrors];
+
+export type ImportDmmMappingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetPathTemplateSchemaData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/libraries/path-template-schema';
+};
+
+export type GetPathTemplateSchemaResponses = {
+    /**
+     * Successful Response
+     */
+    200: PathTemplateSchemaResponse;
+};
+
+export type GetPathTemplateSchemaResponse = GetPathTemplateSchemaResponses[keyof GetPathTemplateSchemaResponses];
+
+export type ListLibrariesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/libraries';
+};
+
+export type ListLibrariesResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryListResponse;
+};
+
+export type ListLibrariesResponse = ListLibrariesResponses[keyof ListLibrariesResponses];
+
+export type CreateLibraryData = {
+    body: LibraryCreateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/libraries';
+};
+
+export type CreateLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateLibraryError = CreateLibraryErrors[keyof CreateLibraryErrors];
+
+export type CreateLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    201: LibraryResponse;
+};
+
+export type CreateLibraryResponse = CreateLibraryResponses[keyof CreateLibraryResponses];
+
+export type DeleteLibraryData = {
+    body?: never;
+    path: {
+        /**
+         * Library Id
+         */
+        library_id: number;
+    };
+    query?: never;
+    url: '/api/libraries/{library_id}';
+};
+
+export type DeleteLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteLibraryError = DeleteLibraryErrors[keyof DeleteLibraryErrors];
+
+export type DeleteLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteLibraryResponse = DeleteLibraryResponses[keyof DeleteLibraryResponses];
+
+export type GetLibraryData = {
+    body?: never;
+    path: {
+        /**
+         * Library Id
+         */
+        library_id: number;
+    };
+    query?: never;
+    url: '/api/libraries/{library_id}';
+};
+
+export type GetLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetLibraryError = GetLibraryErrors[keyof GetLibraryErrors];
+
+export type GetLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryResponse;
+};
+
+export type GetLibraryResponse = GetLibraryResponses[keyof GetLibraryResponses];
+
+export type UpdateLibraryData = {
+    body: LibraryUpdateRequest;
+    path: {
+        /**
+         * Library Id
+         */
+        library_id: number;
+    };
+    query?: never;
+    url: '/api/libraries/{library_id}';
+};
+
+export type UpdateLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateLibraryError = UpdateLibraryErrors[keyof UpdateLibraryErrors];
+
+export type UpdateLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryResponse;
+};
+
+export type UpdateLibraryResponse = UpdateLibraryResponses[keyof UpdateLibraryResponses];
+
+export type ClouddriveNotifyData = {
+    body: CloudDriveNotifyRequest;
+    path?: never;
+    query?: never;
+    url: '/api/webhooks/clouddrive';
+};
+
+export type ClouddriveNotifyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClouddriveNotifyError = ClouddriveNotifyErrors[keyof ClouddriveNotifyErrors];
+
+export type ClouddriveNotifyResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClouddriveNotifyResponse = ClouddriveNotifyResponses[keyof ClouddriveNotifyResponses];
+
+export type ListSavedQueriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/saved-queries';
+};
+
+export type ListSavedQueriesErrors = {
     /**
      * Validation Error
      */
