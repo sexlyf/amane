@@ -69,7 +69,7 @@ def test_detail_keeps_multiple_actor_links_separate_with_whitespace_between_them
 		
     <a class="spec__tag" href="/search/actor-b"><span>真白</span>愛梨</a>
     </span></li></ul>"""
-    data, _ = _detail(html, "https://www.caribbeancom.com/moviepages/081118-725/index.html")
+    data, _, _identities = _detail(html, "https://www.caribbeancom.com/moviepages/081118-725/index.html")
     assert data["actors"] == ["朝桐光", "真白愛梨"]
 
 
