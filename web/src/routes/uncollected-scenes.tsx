@@ -1557,7 +1557,13 @@ function AventertainmentsUncollectedModule() {
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
-    queryKey: ["uncollected-aventertainments-scenes", page, searchFilters, performerFilter, numberPrefixFilter],
+    queryKey: [
+      "uncollected-aventertainments-scenes",
+      page,
+      searchFilters,
+      performerFilter,
+      numberPrefixFilter,
+    ],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       if (searchFilters.number) params.set("query", searchFilters.number);
@@ -1602,7 +1608,9 @@ function AventertainmentsUncollectedModule() {
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
@@ -1616,7 +1624,9 @@ function AventertainmentsUncollectedModule() {
     onSuccess: () => {
       notifications.show({ message: "已从未收录名单移除", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
@@ -1629,7 +1639,9 @@ function AventertainmentsUncollectedModule() {
     onSuccess: (result) => {
       notifications.show({ message: "已清理 " + result.deleted + " 条已收录作品", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
