@@ -637,7 +637,7 @@ function DmmMappingsPage() {
       <div>
         <Title order={2}>DMM映射</Title>
         <Text c="dimmed" size="sm">
-          集中管理 DMM 与 AVEntertainments 刮削及未收录作品检索使用的映射关系。
+          集中管理 DMM 刮削及未收录作品检索使用的映射关系。
         </Text>
       </div>
       <Tabs defaultValue="harmony" keepMounted={false}>
@@ -645,7 +645,6 @@ function DmmMappingsPage() {
           <Tabs.Tab value="harmony">DMM和谐词映射</Tabs.Tab>
           <Tabs.Tab value="actors">DMM演员映射</Tabs.Tab>
           <Tabs.Tab value="tags">DMM标签映射</Tabs.Tab>
-          <Tabs.Tab value="aventertainments">aventertainments映射</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="harmony" pt="md">
           <HarmonyMappingPanel />
@@ -655,13 +654,6 @@ function DmmMappingsPage() {
         </Tabs.Panel>
         <Tabs.Panel value="tags" pt="md">
           <DmmIdentityMappings kind="tags" titleOverride="DMM标签映射" />
-        </Tabs.Panel>
-        <Tabs.Panel value="aventertainments" pt="md">
-          <DmmIdentityMappings
-            kind="tags"
-            apiBase="/api/uncollected-aventertainments/mapping-admin"
-            titleOverride="AVEntertainments TAG映射"
-          />
         </Tabs.Panel>
       </Tabs>
     </Stack>
