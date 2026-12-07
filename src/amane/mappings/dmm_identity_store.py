@@ -354,34 +354,57 @@ class IdentityMappingStore:
             return self._write_conflicts(kind, items)
 
     def save_conflict(self, kind: str, group_id: int, side: str, entry: dict[str, Any]) -> list[dict[str, Any]]:
+        if side not in {"old", "new"}:
+            raise ValueError("冲突记录侧别无效")
         validated = self._validate(kind, entry.get("name"), entry.get("ids") if kind == "tags" else [entry.get("id")])
         with self._lock:
             items = self.list_conflicts(kind)
             if group_id < 1 or group_id > len(items):
                 raise ValueError("冲突组不存在")
+            current_conflict = items[group_id - 1]
+            if not isinstance(current_conflict.get(side), dict):
+                raise ValueError("待保存的冲突记录不存在")
             mappings = self._read()[kind]
             conflict_names = {
                 item.get("name")
-                for item in (items[group_id - 1].get("old"), items[group_id - 1].get("new"))
+                for item in (current_conflict.get("old"), current_conflict.get("new"))
                 if isinstance(item, dict)
             }
-            if validated["name"] in mappings and validated["name"] not in conflict_names:
-                raise ValueError(f"同名映射已存在：{validated['name']}")
             if kind == "actors":
                 identifier = validated["ids"][0]
+                other_conflicts = [item for index, item in enumerate(items) if index != group_id - 1]
+                blocked_names = {
+                    conflict_side.get("name")
+                    for row in other_conflicts
+                    for conflict_side in (row.get("old"), row.get("new"))
+                    if isinstance(conflict_side, dict)
+                }
+                blocked_ids = {
+                    str(conflict_side.get("id"))
+                    for row in other_conflicts
+                    for conflict_side in (row.get("old"), row.get("new"))
+                    if isinstance(conflict_side, dict) and conflict_side.get("id") is not None
+                }
+                if validated["name"] in blocked_names or identifier in blocked_ids:
+                    raise ValueError("演员名称或 ID 仍处于其他映射冲突复查中")
+                existing_ids = self._ids(mappings.get(validated["name"]))
+                if existing_ids and existing_ids != [identifier]:
+                    raise ValueError(f"演员名称已映射到其他 ID：{validated['name']}")
                 duplicate_names = [
                     current_name
                     for current_name, current_value in mappings.items()
-                    if current_name not in conflict_names and identifier in self._ids(current_value)
+                    if current_name != validated["name"] and identifier in self._ids(current_value)
                 ]
                 if duplicate_names:
                     raise ValueError(f"演员 ID 已映射到其他名称：{identifier}（{'、'.join(duplicate_names)}）")
+            elif validated["name"] in mappings and validated["name"] not in conflict_names:
+                raise ValueError(f"同名映射已存在：{validated['name']}")
             mappings[validated["name"]] = validated["ids"] if kind == "tags" else validated["ids"][0]
             data = self._read()
             data[kind] = mappings
             self._write_file(self.file, data)
-            items[group_id - 1].pop(side, None)
-            if not items[group_id - 1].get("old") and not items[group_id - 1].get("new"):
+            current_conflict.pop(side, None)
+            if not current_conflict.get("old") and not current_conflict.get("new"):
                 items.pop(group_id - 1)
             return self._write_conflicts(kind, items)
 
@@ -434,14 +457,30 @@ class IdentityMappingStore:
                     else:
                         candidates.append({"name": name, "ids": existing_ids})
                 candidates.extend(incoming)
-                # Any repeated key is a conflict, even if the associated IDs are identical.
-                if len(candidates) > 1:
+                if kind == "actors":
+                    # Exact name/ID pairs are duplicates, not conflicts. Only distinct
+                    # IDs for one name are quarantined for manual review.
+                    unique_candidates = {
+                        (candidate["name"], candidate["id"]): candidate
+                        for candidate in candidates
+                    }
+                    candidates = list(unique_candidates.values())
+                    if len(candidates) > 1:
+                        current.pop(name, None)
+                        for old, new in pairwise(candidates):
+                            conflicts.append({"reason": "name", "old": old, "new": new})
+                    elif candidates:
+                        current[name] = candidates[0]["id"]
+                        if existing is None:
+                            added.append(name)
+                elif len(candidates) > 1:
+                    # TAG import keeps its existing duplicate-name review behavior.
                     current.pop(name, None)
                     for old, new in pairwise(candidates):
                         conflicts.append({"reason": "name", "old": old, "new": new})
                 else:
                     candidate = candidates[0]
-                    current[name] = candidate["ids"] if kind == "tags" else candidate["id"]
+                    current[name] = candidate["ids"]
                     added.append(name)
             if kind == "actors":
                 id_owners: dict[str, list[str]] = {}
