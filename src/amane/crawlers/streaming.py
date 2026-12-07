@@ -37,7 +37,7 @@ def actor_identities_from_json(actor: Any, actor_ids: Any) -> list[dict[str, str
 class ActorIdentityStore(Protocol):
     """Source-scoped persistent mapping store used directly by its crawler."""
 
-    def remember_actor_identities(self, values: list[dict[str, str]]) -> object: ...
+    def remember_actor_identities(self, values: list[dict[str, str]]) -> dict[str, Any]: ...
 
 
 def remember_actor_identities(
@@ -51,6 +51,13 @@ def remember_actor_identities(
     if store is None or not values:
         return
     try:
-        store.remember_actor_identities(values)
+        result = store.remember_actor_identities(values)
+        conflicts = result.get("conflicts")
+        if isinstance(conflicts, list) and conflicts:
+            logger.warning(
+                "actor identity mapping conflicts quarantined",
+                source=source,
+                conflict_count=len(conflicts),
+            )
     except (OSError, ValueError) as exc:
         logger.warning("actor identity mapping update failed", source=source, error=str(exc))
