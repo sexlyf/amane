@@ -38,7 +38,7 @@ def _actor_identities_from_page(html_text: str) -> list[dict[str, str]]:
     """从演员页面及其关联作品区域提取出现的所有 HEYZO 演员链接."""
     html = Selector(text=html_text)
     identities: list[dict[str, str]] = []
-    for anchor in html.xpath("//a[@href]"):
+    for anchor in html.xpath("//a[contains(concat(' ', normalize-space(@class), ' '), ' name ') and @href]"):
         href = anchor.attrib.get("href", "")
         match = _ACTOR_LINK_RE.search(href)
         if match is None:
@@ -77,7 +77,7 @@ def _detail(
                 continue
             actors.append(name)
             href = anchor.attrib.get("href", "")
-            # HEYZO 演员链接使用 /listpages/actor_<ID>.html；同时兼容旧版 /actor/<ID>。
+            # HEYZO 演员链接使用 /listpages/actor_<ID>_<页码>，页码不属于演员 ID。
             identity_match = _ACTOR_LINK_RE.search(href)
             if identity_match:
                 identity = {"name": name, "id": identity_match.group("actor_id")}
