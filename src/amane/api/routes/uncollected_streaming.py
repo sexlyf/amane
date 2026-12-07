@@ -770,22 +770,48 @@ def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
     return list(rows.values())
 
 
+def _caribbeancom_total_count(html: str) -> int | None:
+    text = unescape(re.sub(r"<[^>]+>", " ", html))
+    match = re.search(r"検索結果.{0,120}?([\\d,]+)\\s*件", text)
+    if not match:
+        match = re.search(r"([\\d,]+)\\s*件.{0,80}?検索結果", text)
+    if not match:
+        return None
+    return int(match.group(1).replace(",", ""))
+
+
 async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> list[dict[str, Any]]:
     base = _SITE_BASES["caribbeancom"]
-    collected: list[dict[str, Any]] = []
-    for page in range(1, 201):
+
+    async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]]]:
         url = base + path_for_page(page)
         try:
-            response = await runtime.web_client.request("GET", url, headers={"Accept": "text/html", "Referer": base + "/"}, source="caribbeancom")
-            html = response.text
+            response = await runtime.web_client.request(
+                "GET",
+                url,
+                headers={"Accept": "text/html", "Referer": base + "/"},
+                source="caribbeancom",
+            )
         except Exception as exc:
             raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
-        rows = _parse_caribbeancom_cards(html)
-        if not rows:
-            break
+        return response.text, _parse_caribbeancom_cards(response.text)
+
+    first_html, first_rows = await fetch_page(1)
+    if not first_rows:
+        return []
+
+    total = _caribbeancom_total_count(first_html)
+    if total is None:
+        raise HTTPException(502, detail="Caribbeancom 搜索页未能解析结果总数")
+    per_page = len(first_rows)
+    if per_page == 0 or total <= per_page:
+        return first_rows
+
+    page_count = (total + per_page - 1) // per_page
+    collected = list(first_rows)
+    for page in range(2, page_count + 1):
+        _html, rows = await fetch_page(page)
         collected.extend(rows)
-        if len(rows) < 30:
-            break
     return collected
 
 
