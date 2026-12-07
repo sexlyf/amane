@@ -990,10 +990,8 @@ async def _download_streaming_posters(
 
     async def save_one(scene: dict[str, Any]) -> dict[str, Any]:
         key = (scene["source"], scene["number"])
-        existing = existing_paths.get(key) or next(
-            (path for (_, number), path in existing_paths.items() if number == scene["number"] and path),
-            None,
-        )
+        # 海报只能复用同一来源、同一番号的记录，不能跨来源借用。
+        existing = existing_paths.get(key)
         if existing and not full_update:
             return {**scene, "poster_path": existing}
         image_url = scene.get("poster_url")
@@ -1122,10 +1120,7 @@ async def build_streaming_uncollected_scenes(
             scene["number"],
             {
                 **scene,
-                "poster_path": next(
-                    (path for (_, number), path in existing.items() if number == scene["number"]),
-                    None,
-                ),
+                "poster_path": existing.get((scene["source"], scene["number"])),
             },
         )
         for scene in scenes
