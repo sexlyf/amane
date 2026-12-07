@@ -61,6 +61,7 @@ function HarmonyMappingPanel() {
   const [conflictPage, setConflictPage] = useState(1);
   const [conflictDrafts, setConflictDrafts] = useState<Record<string, Entry>>({});
   const [selected, setSelected] = useState<string[]>([]);
+  const selectionAnchor = useRef<string | null>(null);
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const jsonRef = useRef<HTMLInputElement>(null);
   const pageSize = 30;
@@ -247,6 +248,7 @@ function HarmonyMappingPanel() {
                 setSearch(event.currentTarget.value);
                 setPage(1);
                 setSelected([]);
+                selectionAnchor.current = null;
               }}
             />
             <Text size="sm" c="dimmed">
@@ -374,6 +376,7 @@ function HarmonyMappingPanel() {
                             indeterminate={Boolean(someVisibleSelected && !allVisibleSelected)}
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
+                              selectionAnchor.current = null;
                               setSelected((current) =>
                                 checked
                                   ? [...new Set([...current, ...visibleSources])]
@@ -395,13 +398,33 @@ function HarmonyMappingPanel() {
                               checked={Boolean(selected.includes(entry.source))}
                               onChange={(event) => {
                                 const checked = event.currentTarget.checked;
-                                setSelected((current) =>
-                                  checked
-                                    ? current.includes(entry.source)
-                                      ? current
-                                      : [...current, entry.source]
-                                    : current.filter((source) => source !== entry.source),
+                                const shiftKey = (event.nativeEvent as MouseEvent).shiftKey;
+                                const anchor = selectionAnchor.current;
+                                const anchorIndex = anchor
+                                  ? visibleItems.findIndex((item) => item.source === anchor)
+                                  : -1;
+                                const currentIndex = visibleItems.findIndex(
+                                  (item) => item.source === entry.source,
                                 );
+                                if (shiftKey && anchorIndex >= 0 && currentIndex >= 0) {
+                                  const start = Math.min(anchorIndex, currentIndex);
+                                  const end = Math.max(anchorIndex, currentIndex);
+                                  const range = visibleItems
+                                    .slice(start, end + 1)
+                                    .map((item) => item.source);
+                                  setSelected((current) =>
+                                    checked
+                                      ? [...new Set([...current, ...range])]
+                                      : current.filter((source) => !range.includes(source)),
+                                  );
+                                } else {
+                                  selectionAnchor.current = entry.source;
+                                  setSelected((current) =>
+                                    checked
+                                      ? [...new Set([...current, entry.source])]
+                                      : current.filter((source) => source !== entry.source),
+                                  );
+                                }
                               }}
                             />
                           </Table.Td>
@@ -495,6 +518,7 @@ function HarmonyMappingPanel() {
                   onChange={(value) => {
                     setPage(value);
                     setSelected([]);
+                    selectionAnchor.current = null;
                   }}
                 />
               </Group>
