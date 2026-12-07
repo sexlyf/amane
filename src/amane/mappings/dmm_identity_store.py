@@ -252,6 +252,15 @@ class IdentityMappingStore:
                 raise ValueError(f"待编辑的映射不存在：{old_name}")
             if entry["name"] in mappings and entry["name"] != old_name:
                 raise ValueError(f"同名映射已存在：{entry['name']}")
+            if kind == "actors":
+                identifier = entry["ids"][0]
+                duplicate_names = [
+                    current_name
+                    for current_name, current_value in mappings.items()
+                    if current_name != old_name and identifier in self._ids(current_value)
+                ]
+                if duplicate_names:
+                    raise ValueError(f"演员 ID 已映射到其他名称：{identifier}（{'、'.join(duplicate_names)}）")
             if old_name and old_name != entry["name"]:
                 del mappings[old_name]
             mappings[entry["name"]] = entry["ids"] if kind == "tags" else entry["ids"][0]
@@ -324,6 +333,15 @@ class IdentityMappingStore:
             }
             if validated["name"] in mappings and validated["name"] not in conflict_names:
                 raise ValueError(f"同名映射已存在：{validated['name']}")
+            if kind == "actors":
+                identifier = validated["ids"][0]
+                duplicate_names = [
+                    current_name
+                    for current_name, current_value in mappings.items()
+                    if current_name not in conflict_names and identifier in self._ids(current_value)
+                ]
+                if duplicate_names:
+                    raise ValueError(f"演员 ID 已映射到其他名称：{identifier}（{'、'.join(duplicate_names)}）")
             mappings[validated["name"]] = validated["ids"] if kind == "tags" else validated["ids"][0]
             data = self._read()
             data[kind] = mappings
