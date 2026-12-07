@@ -4,12 +4,20 @@ import json
 
 from amane.api.routes.uncollected_streaming import (
     _normalize_caribbeancom_rows,
+    _normalize_delivery_date,
     _normalize_heyzo_movie,
     _normalize_streaming_rows,
     _parse_caribbeancom_cards,
     _parse_heyzo_page,
     _row_poster,
 )
+
+
+def test_delivery_date_normalization_preserves_date_only_values():
+    assert _normalize_delivery_date("2025-05-06T00:00:00.000Z") == "2025-05-06"
+    assert _normalize_delivery_date("2022-05-05") == "2022-05-05"
+    assert _normalize_delivery_date("$D2025-05-06T00:00:00.000Z") == "2025-05-06"
+    assert _normalize_delivery_date("not-a-date") == "not-a-date"
 
 
 def test_streaming_scene_parser_keeps_site_and_distribution_date():
