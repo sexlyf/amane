@@ -19,14 +19,14 @@ _SHARED_SCENES = [
         "source": "1pondo",
         "number": "123456_001",
         "delivery_date": "2026-12-02",
-        "performers": ["演员乙"],
+        "performers": ["演员甲"],
         "poster_url": "https://images.example/1pondo.webp",
     },
     {
         "source": "pacopacomama",
         "number": "654321_001",
         "delivery_date": "2026-12-03",
-        "performers": ["演员丙"],
+        "performers": ["演员甲"],
         "poster_url": "https://images.example/pacopacomama.webp",
     },
 ]
@@ -60,7 +60,7 @@ async def _seed_shared_scenes(
     return existing
 
 
-def _install_shared_search(monkeypatch, app) -> list[str]:
+def _install_shared_search(monkeypatch) -> list[str]:
     from amane.api.routes import uncollected_streaming
 
     searched: list[str] = []
@@ -88,7 +88,7 @@ async def test_shared_streaming_incremental_build_preserves_existing_posters(
 ) -> None:
     data_dir = app.state.runtime.config.cold.data_dir
     existing = await _seed_shared_scenes(repo, data_dir, suffix=".jpg")
-    searched = _install_shared_search(monkeypatch, app)
+    searched = _install_shared_search(monkeypatch)
 
     async def unexpected_download(*_args, **_kwargs):
         pytest.fail("三站共用增量建档不应重新下载已有海报")
