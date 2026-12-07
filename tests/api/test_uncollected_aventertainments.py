@@ -159,3 +159,142 @@ async def test_result_page_fetch_has_no_100_page_cap() -> None:
     )
 
     assert requested_pages == list(range(1, 102))
+
+
+@pytest.mark.asyncio
+async def test_build_incremental_reuses_existing_poster_without_downloading(monkeypatch, tmp_path) -> None:
+    from amane.api.routes.uncollected_aventertainments import (
+        AventertainmentsBuildRequest,
+        build_aventertainments_uncollected_scenes,
+    )
+
+    poster_path = "uncollected-scenes/aventertainments/posters/existing.webp"
+    poster_file = tmp_path / poster_path
+    poster_file.parent.mkdir(parents=True)
+    poster_file.write_bytes(b"existing poster")
+    saved_scenes: list[dict] = []
+
+    async def fake_search(request, runtime):
+        return {
+            "HEY-222": {
+                "number": "HEY-222",
+                "performers": ["天音りん"],
+                "poster_url": "https://imgs02.aventertainments.com/new/jacket_images/hey-222.webp",
+            }
+        }
+
+    class FakeWebClient:
+        async def download(self, *args, **kwargs):
+            pytest.fail("增量建档不应重新下载已有海报")
+
+    class FakeRepo:
+        async def list_uncollected_aventertainments_numbers(self):
+            return {"HEY-222"}
+
+        async def list_collected_aventertainments_numbers(self, numbers):
+            return set()
+
+        async def list_uncollected_aventertainments_scenes(self, **kwargs):
+            return ([SimpleNamespace(number="HEY-222", poster_path=poster_path)], 1)
+
+        async def add_uncollected_aventertainments_scenes(self, scenes, *, full_update):
+            saved_scenes.extend(scenes)
+            assert full_update is False
+            return 0, 0, 1, 0, []
+
+    monkeypatch.setattr(
+        "amane.api.routes.uncollected_aventertainments._search_aventertainments",
+        fake_search,
+    )
+    runtime = SimpleNamespace(
+        config=SimpleNamespace(cold=SimpleNamespace(data_dir=tmp_path)),
+        web_client=FakeWebClient(),
+    )
+
+    result = await build_aventertainments_uncollected_scenes(
+        AventertainmentsBuildRequest(performer="天音りん", build_mode="incremental"),
+        runtime,
+        FakeRepo(),
+    )
+
+    assert result == {
+        "matched": 1,
+        "added": 0,
+        "updated": 0,
+        "already_in_list": 1,
+        "already_collected": 0,
+    }
+    assert saved_scenes[0]["poster_path"] == poster_path
+    assert poster_file.read_bytes() == b"existing poster"
+
+
+@pytest.mark.asyncio
+async def test_build_full_update_downloads_replacement_poster_and_cleans_old_file(
+    monkeypatch, tmp_path
+) -> None:
+    from amane.api.routes.uncollected_aventertainments import (
+        AventertainmentsBuildRequest,
+        build_aventertainments_uncollected_scenes,
+    )
+
+    old_path = "uncollected-scenes/aventertainments/posters/old-poster.webp"
+    old_file = tmp_path / old_path
+    old_file.parent.mkdir(parents=True)
+    old_file.write_bytes(b"old poster")
+    saved_scenes: list[dict] = []
+    downloads: list[str] = []
+
+    async def fake_search(request, runtime):
+        return {
+            "HEY-223": {
+                "number": "HEY-223",
+                "performers": ["臼井さと美"],
+                "poster_url": "https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp",
+            }
+        }
+
+    class FakeWebClient:
+        async def download(self, url, destination, **kwargs):
+            downloads.append(url)
+            destination.write_bytes(b"RIFF\\x00\\x00\\x00\\x00WEBPnew poster")
+            return True
+
+    class FakeRepo:
+        async def list_uncollected_aventertainments_numbers(self):
+            return {"HEY-223"}
+
+        async def list_collected_aventertainments_numbers(self, numbers):
+            return set()
+
+        async def list_uncollected_aventertainments_scenes(self, **kwargs):
+            return ([SimpleNamespace(number="HEY-223", poster_path=old_path)], 1)
+
+        async def add_uncollected_aventertainments_scenes(self, scenes, *, full_update):
+            saved_scenes.extend(scenes)
+            assert full_update is True
+            return 0, 1, 0, 0, [old_path]
+
+    monkeypatch.setattr(
+        "amane.api.routes.uncollected_aventertainments._search_aventertainments",
+        fake_search,
+    )
+    runtime = SimpleNamespace(
+        config=SimpleNamespace(cold=SimpleNamespace(data_dir=tmp_path)),
+        web_client=FakeWebClient(),
+    )
+
+    result = await build_aventertainments_uncollected_scenes(
+        AventertainmentsBuildRequest(performer="臼井さと美", build_mode="full"),
+        runtime,
+        FakeRepo(),
+    )
+
+    new_path = saved_scenes[0]["poster_path"]
+    new_file = tmp_path / new_path
+    assert result["updated"] == 1
+    assert downloads == [
+        "https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp"
+    ]
+    assert new_file.is_file()
+    assert new_file.read_bytes() == b"RIFF\\x00\\x00\\x00\\x00WEBPnew poster"
+    assert not old_file.exists()
