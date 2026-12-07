@@ -3,18 +3,44 @@ from pathlib import Path
 from amane.mappings.dmm_identity_store import DmmIdentityMappingStore
 
 
-def test_actor_merge_quarantines_same_name_even_when_id_matches(tmp_path: Path) -> None:
+def test_actor_merge_skips_exact_duplicate_pair_and_adds_new_names(tmp_path: Path) -> None:
     store = DmmIdentityMappingStore(tmp_path)
     store.save("actors", "演员甲", ["12345"])
 
     result = store.import_rows("actors", [("演员甲", "12345"), ("演员乙", "67890")], "merge")
 
     assert result["added"] == ["演员乙"]
-    assert len(result["conflicts"]) == 1
-    assert store.list_entries("actors")["items"] == [{"name": "演员乙", "id": "67890"}]
-    conflict = store.list_conflicts("actors")[0]
-    assert conflict["old"] == {"name": "演员甲", "id": "12345"}
-    assert conflict["new"] == {"name": "演员甲", "id": "12345"}
+    assert result["conflicts"] == []
+    assert store.list_entries("actors")["items"] == [
+        {"name": "演员乙", "id": "67890"},
+        {"name": "演员甲", "id": "12345"},
+    ]
+    assert store.list_conflicts("actors") == []
+
+
+def test_actor_replace_deduplicates_identical_rows(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+
+    result = store.import_rows(
+        "actors",
+        [("演员甲", "12345"), ("演员甲", "12345"), ("演员甲", "12345")],
+        "replace",
+    )
+
+    assert result == {"added": ["演员甲"], "conflicts": []}
+    assert store.list_entries("actors")["items"] == [{"name": "演员甲", "id": "12345"}]
+    assert store.list_conflicts("actors") == []
+
+
+def test_incremental_actor_remember_is_idempotent_for_exact_pair(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+
+    first = store.remember_actor_identities([{"name": "演员甲", "id": "12345"}])
+    second = store.remember_actor_identities([{"name": "演员甲", "id": "12345"}])
+
+    assert first == {"added": ["演员甲"], "conflicts": []}
+    assert second == {"added": [], "conflicts": []}
+    assert store.list_entries("actors")["items"] == [{"name": "演员甲", "id": "12345"}]
 
 
 def test_actor_duplicate_name_with_different_ids_is_a_conflict(tmp_path: Path) -> None:
@@ -94,3 +120,52 @@ def test_actor_import_quarantines_one_id_under_different_names(tmp_path: Path) -
     assert len(result["conflicts"]) == 1
     assert result["conflicts"][0]["reason"] == "id"
     assert store.list_entries("actors")["items"] == []
+
+
+def test_actor_conflict_save_rejects_id_still_in_another_conflict_group(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store._write_conflicts(
+        "actors",
+        [
+            {
+                "reason": "id",
+                "old": {"name": "演员甲", "id": "12345"},
+                "new": {"name": "演员乙", "id": "12345"},
+            },
+            {
+                "reason": "id",
+                "old": {"name": "演员丙", "id": "12345"},
+                "new": {"name": "演员丁", "id": "12345"},
+            },
+        ],
+    )
+
+    try:
+        store.save_conflict("actors", 1, "old", {"name": "演员甲", "id": "12345"})
+    except ValueError as exc:
+        assert "其他映射冲突" in str(exc)
+    else:
+        raise AssertionError("an ID in another unresolved conflict must not be saved")
+
+
+def test_actor_conflict_save_does_not_overwrite_an_existing_name_with_another_id(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    store.save("actors", "演员甲", ["11111"])
+    store._write_conflicts(
+        "actors",
+        [
+            {
+                "reason": "name",
+                "old": {"name": "演员甲", "id": "12345"},
+                "new": {"name": "演员甲", "id": "67890"},
+            }
+        ],
+    )
+
+    try:
+        store.save_conflict("actors", 1, "old", {"name": "演员甲", "id": "12345"})
+    except ValueError as exc:
+        assert "已映射到其他 ID" in str(exc)
+    else:
+        raise AssertionError("conflict resolution must not overwrite an existing name mapping")
+
