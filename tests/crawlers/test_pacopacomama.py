@@ -50,6 +50,7 @@ class _FakeClient:
             "TitleEn": "Must not be used",
             "Desc": "日本語の原剧情",
             "DescEn": "Must not be used",
+            "Actor": "工藤れいか,戸田さやか",
             "ActressesJa": ["工藤れいか", "戸田さやか"],
             "ActressesEn": ["Must not be used"],
             "ActorID": [5244, 6631],
@@ -92,6 +93,10 @@ async def test_scrape_maps_only_requested_japanese_metadata() -> None:
     assert result.title == "人妻中出しベスト パート2"
     assert result.plot == "日本語の原剧情"
     assert [actor.name for actor in result.actors] == ["工藤れいか", "戸田さやか"]
+    assert result.actor_identities == [
+        {"name": "工藤れいか", "id": "5244"},
+        {"name": "戸田さやか", "id": "6631"},
+    ]
     assert result.studio == "パコパコママ"
     assert result.publisher == "Pacopacomama"
     assert result.release == "2026-11-05"
