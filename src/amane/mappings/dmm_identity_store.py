@@ -221,7 +221,12 @@ class DmmIdentityMappingStore:
         for name, raw_ids in rows:
             ids = [raw_ids] if kind == "actors" and not isinstance(raw_ids, list) else raw_ids
             entry = self._validate(kind, name, ids)
-            grouped.setdefault(entry["name"], []).append(entry)
+            candidate = (
+                {"name": entry["name"], "id": entry["ids"][0]}
+                if kind == "actors"
+                else entry
+            )
+            grouped.setdefault(entry["name"], []).append(candidate)
         with self._lock:
             data = self._read()
             current = {} if mode == "replace" else data[kind]
