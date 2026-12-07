@@ -61,7 +61,7 @@ def _detail(
             href = anchor.attrib.get("href", "")
             # HEYZO 演员链接使用 /listpages/actor_<ID>.html；同时兼容旧版 /actor/<ID>。
             identity_match = re.search(
-                r"/(?:listpages/actor[^/]*_|actor/)(?P<actor_id>\\d+)(?:\\.html)?/?(?:[?#].*)?$",
+                r"/(?:listpages/actor[^/]*_|actor/)(?P<actor_id>\d+)(?:\.html)?/?(?:[?#].*)?$",
                 href,
                 re.IGNORECASE,
             )
