@@ -44,10 +44,25 @@ class _DetailParser(HTMLParser):
         self._spec_text: list[str] = []
         self._actor_link_depth = 0
         self._actor_link_text: list[str] = []
+        self.actor_identities: list[dict[str, str]] = []
+        self._actor_identity_depth = 0
+        self._actor_identity_id = ""
+        self._actor_identity_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
         classes = set((a.get("class") or "").split())
+        if tag == "a" and a.get("itemprop") == "actor":
+            href = a.get("href") or ""
+            match = re.search(r"/search_act/(\\d+)(?:/|$)", href)
+            if match:
+                self._actor_identity_depth = 1
+                self._actor_identity_id = match.group(1)
+                self._actor_identity_text = []
+        elif self._actor_identity_depth and tag not in {
+            "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"
+        }:
+            self._actor_identity_depth += 1
         if tag == "a" and "gallery-item" in classes:
             href = a.get("href", "") or ""
             if (
@@ -91,6 +106,15 @@ class _DetailParser(HTMLParser):
         self._capture_text = []
 
     def handle_endtag(self, tag: str) -> None:
+        if self._actor_identity_depth:
+            self._actor_identity_depth -= 1
+            if self._actor_identity_depth == 0 and tag == "a":
+                name = re.sub(r"\\s+", " ", "".join(self._actor_identity_text)).strip()
+                identity = {"name": name, "id": self._actor_identity_id}
+                if name and identity not in self.actor_identities:
+                    self.actor_identities.append(identity)
+                self._actor_identity_id = ""
+                self._actor_identity_text = []
         if self._capture and not (self._capture == "plot" and tag == "br"):
             if self._capture == "plot" and tag in {"div", "p", "li", "ul", "ol", "blockquote"}:
                 self._capture_text.append("\n\n")
@@ -146,6 +170,8 @@ class _DetailParser(HTMLParser):
             self._spec_text.append(data)
             if self._actor_link_depth:
                 self._actor_link_text.append(data)
+        if self._actor_identity_depth:
+            self._actor_identity_text.append(data)
 
 
 def _trailer_urls(html: str) -> list[str]:
@@ -171,6 +197,7 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
         "title": parser.title or None,
         "plot": parser.plot or None,
         "actors": parser.actors,
+        "actor_identities": parser.actor_identities,
         "release": parser.release.replace("/", "-") or None,
         "runtime": _runtime_minutes(parser.runtime),
         "series": parser.series or None,
@@ -228,6 +255,7 @@ class CaribbeancomCrawler(Crawler):
             title=metadata["title"] if isinstance(metadata["title"], str) else None,
             plot=metadata["plot"] if isinstance(metadata["plot"], str) else None,
             actors=film_actors(metadata["actors"] if isinstance(metadata["actors"], list) else []),
+            actor_identities=metadata["actor_identities"] if isinstance(metadata["actor_identities"], list) else [],
             release=metadata["release"] if isinstance(metadata["release"], str) else None,
             runtime=metadata["runtime"] if isinstance(metadata["runtime"], int) else None,
             series=metadata["series"] if isinstance(metadata["series"], str) else None,
