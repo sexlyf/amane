@@ -22,6 +22,7 @@ from ..db.models import MediaIdentityType, TaskType
 from ..enums import ActorGender, MetadataField, SiteName
 from ..media import materialize_images
 from ..media.resource_refs import invalidate_removed_resource_urls
+from ..mappings.dmm_identity_store import IdentityMappingStore
 from ..mappings.streaming_identity_store import StreamingIdentityMappingStore
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
@@ -92,6 +93,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         source_catalog: Sequence[SourceDescriptor] | None = None,
         tag_mappings: TagMappingStore | None = None,
         streaming_identity_mappings: StreamingIdentityMappingStore | None = None,
+        caribbeancom_actor_mappings: IdentityMappingStore | None = None,
     ):
         super().__init__(payload_t=ScrapePayload, result_t=ScrapeResult)
         self._repo = repo
@@ -102,6 +104,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         self._translator = translator
         self._tag_mappings = tag_mappings
         self._streaming_identity_mappings = streaming_identity_mappings
+        self._caribbeancom_actor_mappings = caribbeancom_actor_mappings
         # 调度事实只从来源目录读取: 内置来源的 descriptor 由 profile() 合成, 插件来源由插件声明.
         catalog = source_catalog if source_catalog is not None else builtin_descriptors()
         self._multi_language_sources = frozenset(d.id for d in catalog if SourceTrait.MULTI_LANGUAGE in d.traits)
@@ -718,6 +721,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
         if route_key == "uncensored_streaming":
             self._remember_streaming_actor_identities(result.raw)
+            self._remember_caribbeancom_actor_identities(result.raw)
 
         if payload.content_type != ContentType.WESTERN:
             await finalize_media_file(self._repo, payload.media_file_id, meta.id)
@@ -773,6 +777,27 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             store.remember_actors(values)
         except (OSError, ValueError) as exc:
             current().warning("streaming actor identity mapping update failed", error=str(exc))
+
+    def _remember_caribbeancom_actor_identities(self, raw: dict[str, dict]) -> None:
+        """Persist page-discovered Caribbeancom actor IDs into its isolated mapping file."""
+        store = self._caribbeancom_actor_mappings
+        if store is None:
+            return
+
+        values: list[dict[str, str]] = []
+        for source_key, source_data in raw.items():
+            if source_key.split(":", 1)[0] != "caribbeancom":
+                continue
+            identities = source_data.get("actor_identities")
+            if isinstance(identities, list):
+                values.extend(item for item in identities if isinstance(item, dict))
+
+        if not values:
+            return
+        try:
+            store.remember_actor_identities(values)
+        except (OSError, ValueError) as exc:
+            current().warning("Caribbeancom actor identity mapping update failed", error=str(exc))
 
     async def _load_rules(self, names: RuleQuery) -> RulesByKind:
         """按本次聚合候选名读取分类规则; 读取失败必须中止刮削, 不能绕过规则继续取值."""
