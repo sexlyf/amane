@@ -29,11 +29,13 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
         offset: int,
         limit: int,
         query: str = "",
-        performer: list[str] | None = None,
-        number_prefix: list[str] | None = None,
+        performer: str | list[str] | None = None,
+        number_prefix: str | list[str] | None = None,
     ) -> tuple[list[UncollectedAventertainmentsScene], int]:
-        performers = [value.strip() for value in (performer or []) if value.strip()]
-        number_prefixes = [value.strip().upper() for value in (number_prefix or []) if value.strip()]
+        raw_performers = [performer] if isinstance(performer, str) else performer or []
+        raw_prefixes = [number_prefix] if isinstance(number_prefix, str) else number_prefix or []
+        performers = [value.strip() for value in raw_performers if value.strip()]
+        number_prefixes = [value.strip().upper() for value in raw_prefixes if value.strip()]
         conditions = []
         if query.strip():
             normalized_query = query.strip().upper()
