@@ -149,6 +149,7 @@ async def test_scrape_does_not_overwrite_existing_heyzo_actor_mapping(tmp_path) 
     assert conflicts[0]["old"] == {"name": "演员甲", "id": "999"}
     assert conflicts[0]["new"] == {"name": "演员甲", "id": "192"}
 
+
 def test_actor_page_extracts_other_actor_cards_and_ignores_page_number() -> None:
     from amane.crawlers.sites.heyzo import _actor_identities_from_page
 
@@ -156,7 +157,8 @@ def test_actor_page_extracts_other_actor_cards_and_ignores_page_number() -> None
     <div class="MuiCardContent-root">
       <a class="MuiButtonBase-root name" href="/listpages/actor_407_1">櫻木梨乃</a>
       <a class="MuiButtonBase-root name" href="/listpages/actor_408_2">別の出演者</a>
-      <a class="name" href="/listpages/actor_407_3">櫻木梨乃</a>\n      <a class="pagination" href="/listpages/actor_999_2">2</a>
+      <a class="name" href="/listpages/actor_407_3">櫻木梨乃</a>
+      <a class="pagination" href="/listpages/actor_999_2">2</a>
       <a href="/movie/1206">作品リンク</a>
     </div>
     """
