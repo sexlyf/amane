@@ -7,7 +7,7 @@ import pytest
 
 from amane.api.routes.uncollected_aventertainments import (
     _actors_from_product_title,
-    _page_numbers,
+    _total_pages,
     _product_cards,
 )
 
@@ -60,15 +60,24 @@ def test_product_title_ignores_repeated_cast_count_placeholders() -> None:
     assert _actors_from_product_title("Title : 総勢12名 総勢12名") == []
     assert _actors_from_product_title("Title：天音りん、総勢12名") == ["天音りん"]
 
-def test_result_page_parser_discovers_linked_pages() -> None:
+def test_result_page_parser_reads_actual_last_page() -> None:
     html = """
-    <div class="pagination">
-      <a href="/dvd/dept?lang=2&amp;cat=29&amp;subcat=202&amp;page=2">2</a>
-      <a onclick="JumpPage(3)">3</a>
+    <div class="pagination-rev">
+      <ul class="pagination">
+        <li class="active"><a href="#">1</a></li>
+        <li><a href="dept?page=2">2</a></li>
+        <li>...</li>
+        <li><a href="dept?page=17">17</a></li>
+      </ul>
     </div>
+    <script>
+      function JumpPage(TextValue) {
+        if (parseInt(TextValue.value) > 17) return false;
+      }
+    </script>
     """
 
-    assert _page_numbers(html) == {1, 2, 3}
+    assert _total_pages(html) == 17
 
 
 @pytest.mark.asyncio
@@ -117,3 +126,36 @@ async def test_result_page_fetch_follows_pagination_links_recursively() -> None:
 
     assert set(requested_pages) == {1, 2, 3, 4}
     assert set(results) == {"HEY-101", "HEY-102", "HEY-103", "HEY-104"}
+
+
+
+@pytest.mark.asyncio
+async def test_result_page_fetch_has_no_100_page_cap() -> None:
+    from amane.api.routes.uncollected_aventertainments import _fetch_result_pages
+
+    requested_pages: list[int] = []
+    html = """
+    <div class="pagination-rev"><ul class="pagination">
+      <li><a href="/dvd/dept?page=101">101</a></li>
+    </ul></div>
+    <script>if (parseInt(TextValue.value) > 101) return false;</script>
+    """
+
+    class FakeWebClient:
+        async def request(self, method, url, **kwargs):
+            requested_pages.append(int(parse_qs(urlparse(url).query)["page"][0]))
+            return type("Response", (), {"text": html})()
+
+    runtime = SimpleNamespace(
+        web_client=FakeWebClient(),
+        config=SimpleNamespace(
+            hot=SimpleNamespace(scraping=SimpleNamespace(number_mapping_rules=[]))
+        ),
+    )
+
+    await _fetch_result_pages(
+        runtime,
+        {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "202"},
+    )
+
+    assert requested_pages == list(range(1, 102))
