@@ -316,6 +316,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
 
     async def prune_collected_uncollected_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
+            await acquire_write_lock(session)
             collected_rows = await session.exec(
                 select(func.lower(col(Metadata.theporndb_uuid))).where(
                     Metadata.theporndb_uuid.is_not(None),
