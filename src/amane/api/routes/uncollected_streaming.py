@@ -731,11 +731,10 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
     total = _caribbeancom_total_count(first_html)
     if total is None:
         raise HTTPException(502, detail="Caribbeancom 搜索页未能解析结果总数")
-    per_page = len(first_rows)
-    if per_page == 0 or total <= per_page:
+    if total <= 30:
         return first_rows
 
-    page_count = (total + per_page - 1) // per_page
+    page_count = (total + 30 - 1) // 30
     collected = list(first_rows)
     for page in range(2, page_count + 1):
         _html, rows = await fetch_page(page)
