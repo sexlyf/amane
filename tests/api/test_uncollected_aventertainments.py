@@ -256,7 +256,7 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
     class FakeWebClient:
         async def download(self, url, destination, **kwargs):
             downloads.append(url)
-            destination.write_bytes(b"RIFF\\x00\\x00\\x00\\x00WEBPnew poster")
+            destination.write_bytes(b"RIFF0000WEBPnew poster")
             return True
 
     class FakeRepo:
@@ -296,5 +296,5 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
         "https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp"
     ]
     assert new_file.is_file()
-    assert new_file.read_bytes() == b"RIFF\\x00\\x00\\x00\\x00WEBPnew poster"
+    assert new_file.read_bytes() == b"RIFF0000WEBPnew poster"
     assert not old_file.exists()
