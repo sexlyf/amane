@@ -70,8 +70,6 @@ def test_actor_works_endpoint_is_shared_by_all_streaming_sources():
     import asyncio
     from types import SimpleNamespace
 
-    import pytest
-
     from amane.api.routes.uncollected_streaming import _fetch_actor_rows
 
     bases = {
