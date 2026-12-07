@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlmodel import col, select
 
+from ...parsing import ContentType
 from ..models import Metadata, UncollectedScene, UncollectedSceneActorBuild
 from .base import RepositoryMixinBase, acquire_write_lock
 
@@ -64,7 +65,10 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                    select(Metadata.id).where(
+                        func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
+                        col(Metadata.content_type) == ContentType.WESTERN,
+                    ).limit(1)
                 )
             ).first()
             if collected is not None:
@@ -309,7 +313,10 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
             collected_rows = await session.exec(
-                select(func.lower(col(Metadata.theporndb_uuid))).where(Metadata.theporndb_uuid.is_not(None))
+                select(func.lower(col(Metadata.theporndb_uuid))).where(
+                    Metadata.theporndb_uuid.is_not(None),
+                    col(Metadata.content_type) == ContentType.WESTERN,
+                )
             )
             collected = {str(value) for value in collected_rows.all() if value}
             if not collected:
