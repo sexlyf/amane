@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import mimetypes
 import re
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from parsel import Selector
 from pydantic import BaseModel, Field
@@ -157,6 +158,8 @@ async def _fetch_result_pages(
         "User-Agent": "Mozilla/5.0",
         "Accept-Language": "ja-JP,ja;q=0.9",
     }
+    path = params["_path"]
+    query_params = {key: value for key, value in params.items() if key != "_path"}
     pending = [1]
     visited: set[int] = set()
     results: dict[str, dict[str, Any]] = {}
@@ -165,8 +168,8 @@ async def _fetch_result_pages(
         if page_number in visited:
             continue
         visited.add(page_number)
-        query = urlencode({**params, "page": str(page_number)})
-        url = f"{_BASE_URL}{params.pop('_path')}?{query}"
+        query = urlencode({**query_params, "page": str(page_number)})
+        url = f"{_BASE_URL}{path}?{query}"
         try:
             response = await runtime.web_client.request(
                 "GET",
@@ -537,13 +540,10 @@ async def export_aventertainments_tag_mappings(runtime: RuntimeDep):
 
 @router.post("/mapping-admin/tags/import", include_in_schema=False)
 async def import_aventertainments_tag_mappings(
-    request,
+    request: Request,
     runtime: RuntimeDep,
     mode: Literal["merge", "replace"] = "merge",
 ) -> dict[str, Any]:
-    import json
-    from fastapi import Request
-
     try:
         raw = await request.body()
         payload = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=JSONObjectPairs)
