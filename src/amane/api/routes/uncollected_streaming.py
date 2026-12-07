@@ -647,7 +647,7 @@ def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
         if not match:
             continue
         number = match.group(1)
-        date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\\d{4}-\\d{2}-\\d{2})\s*</div>', block, re.I)
+        date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\d{4}-\d{2}-\d{2})\s*</div>', block, re.I)
         actors = [
             unescape(re.sub(r"<[^>]+>", "", value)).strip()
             for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.I | re.S)
