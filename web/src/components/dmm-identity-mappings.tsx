@@ -511,8 +511,9 @@ export function DmmIdentityMappings({
                 }}
               />
               <Text size="sm" c="dimmed">
-                同名记录不论 ID 是否相同，都会成对进入冲突复查。选择需要保留的一侧，可修改名称或 ID
-                后保存；另一侧可单独删除。
+                {actorMode
+                  ? "演员映射只有同名不同 ID 或同 ID 不同名时才进入冲突复查；姓名与 ID 完全相同视为重复。可修改需要保留的一侧后保存，另一侧可单独删除。"
+                  : "同名 TAG 记录进入冲突复查，可修改需要保留的一侧后保存，另一侧可单独删除。"}
               </Text>
               {visibleConflicts.length === 0 ? (
                 <Text c="dimmed" size="sm">
