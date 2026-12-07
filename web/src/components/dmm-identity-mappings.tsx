@@ -1,6 +1,7 @@
 import {
   Alert,
   Button,
+  Checkbox,
   Group,
   Pagination,
   Paper,
@@ -78,6 +79,8 @@ export function DmmIdentityMappings({
   const nameLabel = actorMode ? "演员名称" : "中文 TAG";
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string[]>([]);
+  const selectionAnchor = useRef<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftIds, setDraftIds] = useState("");
   const [editingName, setEditingName] = useState<string | null>(null);
@@ -165,11 +168,30 @@ export function DmmIdentityMappings({
     const url = `${apiBase}/${kind}/${encodeURIComponent(entry.name)}`;
     try {
       await request(url, { method: "DELETE" });
+      setSelected((current) => current.filter((name) => name !== entry.name));
       setMessage("映射已删除");
       refresh();
     } catch (error) {
       setMessage(`删除失败：${errorText(error)}`);
     }
+  }
+  async function batchRemoveSelected() {
+    if (!selected.length) return;
+    const targets = [...selected];
+    const results = await Promise.allSettled(
+      targets.map((name) =>
+        request(`${apiBase}/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
+      ),
+    );
+    const deleted = targets.filter((_name, index) => results[index]?.status === "fulfilled");
+    setSelected((current) => current.filter((name) => !deleted.includes(name)));
+    selectionAnchor.current = null;
+    setMessage(
+      results.every((result) => result.status === "fulfilled")
+        ? `已删除 ${deleted.length} 条映射`
+        : `批量删除完成：成功 ${deleted.length} 条，失败 ${targets.length - deleted.length} 条`,
+    );
+    refresh();
   }
   async function importFile(file: File, format: "json" | "excel") {
     try {
@@ -248,6 +270,8 @@ export function DmmIdentityMappings({
               onChange={(event) => {
                 setSearch(event.currentTarget.value);
                 setPage(1);
+                setSelected([]);
+                selectionAnchor.current = null;
               }}
             />
             <Text size="sm" c="dimmed">
@@ -382,6 +406,22 @@ export function DmmIdentityMappings({
         <Tabs.Panel value="existing" pt="md">
           <Paper p="md" withBorder>
             <Stack gap="sm">
+              <Group justify="space-between">
+                <Text size="sm">已选 {selected.length} 条</Text>
+                <Button
+                  size="xs"
+                  color="red"
+                  variant="light"
+                  disabled={!selected.length}
+                  onClick={() => {
+                    if (window.confirm(`确定删除选中的 ${selected.length} 条映射？`)) {
+                      void batchRemoveSelected();
+                    }
+                  }}
+                >
+                  批量删除
+                </Button>
+              </Group>
               {query.isLoading ? (
                 <Text>加载中…</Text>
               ) : (
@@ -389,6 +429,28 @@ export function DmmIdentityMappings({
                   <Table striped highlightOnHover>
                     <Table.Thead>
                       <Table.Tr>
+                        <Table.Th w={44}>
+                          <Checkbox
+                            aria-label="选择当前页"
+                            checked={
+                              (query.data?.items.length ?? 0) > 0 &&
+                              (query.data?.items ?? []).every((entry) => selected.includes(entry.name))
+                            }
+                            indeterminate={
+                              (query.data?.items ?? []).some((entry) => selected.includes(entry.name)) &&
+                              !(query.data?.items ?? []).every((entry) => selected.includes(entry.name))
+                            }
+                            onChange={(event) => {
+                              const checked = event.currentTarget.checked;
+                              selectionAnchor.current = null;
+                              setSelected((current) =>
+                                checked
+                                  ? [...new Set([...current, ...(query.data?.items ?? []).map((entry) => entry.name)])]
+                                  : current.filter((name) => !(query.data?.items ?? []).some((entry) => entry.name === name)),
+                              );
+                            }}
+                          />
+                        </Table.Th>
                         <Table.Th>{nameLabel}</Table.Th>
                         <Table.Th>ID</Table.Th>
                         <Table.Th w={150}>操作</Table.Th>
@@ -400,6 +462,39 @@ export function DmmIdentityMappings({
                         const editing = editingName === entry.name;
                         return (
                           <Table.Tr key={rowKey}>
+                            <Table.Td>
+                              <Checkbox
+                                aria-label={`选择 ${entry.name}`}
+                                checked={selected.includes(entry.name)}
+                                onChange={(event) => {
+                                  const checked = event.currentTarget.checked;
+                                  const shiftKey = (event.nativeEvent as MouseEvent).shiftKey;
+                                  const anchor = selectionAnchor.current;
+                                  const entries = query.data?.items ?? [];
+                                  const anchorIndex = anchor
+                                    ? entries.findIndex((item) => item.name === anchor)
+                                    : -1;
+                                  const currentIndex = entries.findIndex((item) => item.name === entry.name);
+                                  if (shiftKey && anchorIndex >= 0 && currentIndex >= 0) {
+                                    const start = Math.min(anchorIndex, currentIndex);
+                                    const end = Math.max(anchorIndex, currentIndex);
+                                    const range = entries.slice(start, end + 1).map((item) => item.name);
+                                    setSelected((current) =>
+                                      checked
+                                        ? [...new Set([...current, ...range])]
+                                        : current.filter((name) => !range.includes(name)),
+                                    );
+                                  } else {
+                                    selectionAnchor.current = entry.name;
+                                    setSelected((current) =>
+                                      checked
+                                        ? [...new Set([...current, entry.name])]
+                                        : current.filter((name) => name !== entry.name),
+                                    );
+                                  }
+                                }}
+                              />
+                            </Table.Td>
                             {editing ? (
                               <>
                                 <Table.Td>
@@ -475,7 +570,14 @@ export function DmmIdentityMappings({
                 <Text size="sm">
                   每页 30 条；当前第 {page} / {pageCount} 页
                 </Text>
-                <Pagination total={pageCount} value={page} onChange={setPage} />
+                <Pagination
+                  total={pageCount}
+                  value={page}
+                  onChange={(nextPage) => {
+                    setPage(nextPage);
+                    selectionAnchor.current = null;
+                  }}
+                />
               </Group>
             </Stack>
           </Paper>
