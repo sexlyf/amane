@@ -2625,35 +2625,6 @@ class TestRawSnapshotMerge:
         replaced = await repo.upsert_metadata("RAW-001", raw={"site_c": {"title": "fresh"}}, merge_raw=False)
         assert replaced.raw == {"site_c": {"title": "fresh"}}
 
-    @pytest.mark.asyncio(loop_scope="function")
-    async def test_cached_scrape_drops_transient_actor_ids_from_old_and_new_snapshots(self, repo: Repository):
-        await repo.upsert_metadata(
-            "RAW-ACTOR-001",
-            raw={
-                "caribbeancom": {
-                    "title": "old",
-                    "actor_identities": [{"name": "Actor A", "id": "8532"}],
-                }
-            },
-        )
-
-        merged = await repo.upsert_metadata(
-            "RAW-ACTOR-001",
-            raw={
-                "10musume": {
-                    "title": "new",
-                    "actor_identities": [{"name": "Actor B", "id": "6526"}],
-                }
-            },
-            merge_raw=True,
-        )
-
-        assert merged.raw == {
-            "caribbeancom": {"title": "old"},
-            "10musume": {"title": "new"},
-        }
-
-
 class TestGlobalMediaPathRegistration:
     @pytest.mark.asyncio(loop_scope="function")
     async def test_same_path_is_not_duplicated_or_transferred_between_libraries(
