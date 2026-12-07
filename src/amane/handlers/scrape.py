@@ -26,6 +26,9 @@ from ..observability import current
 from ..observability.models import SiteOutcomeKind
 from ..parsing import ContentType
 from ..parsing.number_mapping import map_search_number
+
+# Backward-compatible private alias for existing handler tests and integrations.
+_map_search_number = map_search_number
 from ..plugins.models import SourceDescriptor, SourceTrait
 from ..utils.litepan_strm import read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
