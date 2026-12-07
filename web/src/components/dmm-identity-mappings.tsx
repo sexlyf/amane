@@ -97,9 +97,7 @@ export function DmmIdentityMappings({
       ),
   });
   async function reloadConflicts() {
-    setConflicts(
-      await request<Conflict[]>(`${apiBase}/${kind}/conflicts`),
-    );
+    setConflicts(await request<Conflict[]>(`${apiBase}/${kind}/conflicts`));
   }
   useEffect(() => {
     void reloadConflicts().catch((error) => setMessage(`冲突列表读取失败：${errorText(error)}`));
@@ -126,7 +124,8 @@ export function DmmIdentityMappings({
     (sum, item) => sum + Number(Boolean(item.old)) + Number(Boolean(item.new)),
     0,
   );
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["identity-mappings", apiBase, kind] });
+  const refresh = () =>
+    void qc.invalidateQueries({ queryKey: ["identity-mappings", apiBase, kind] });
   const saveNew = useMutation({
     mutationFn: () =>
       request<Entry>(`${apiBase}/${kind}`, {
@@ -200,13 +199,10 @@ export function DmmIdentityMappings({
   }
   async function saveConflict(groupId: number, side: "old" | "new", entry: Entry) {
     try {
-      const items = await request<Conflict[]>(
-        `${apiBase}/${kind}/conflicts/save`,
-        {
-          method: "POST",
-          body: JSON.stringify({ group_id: groupId, side, entry }),
-        },
-      );
+      const items = await request<Conflict[]>(`${apiBase}/${kind}/conflicts/save`, {
+        method: "POST",
+        body: JSON.stringify({ group_id: groupId, side, entry }),
+      });
       setConflicts(items);
       setConflictDrafts({});
       setMessage("冲突记录已保存并加入正式映射");
@@ -217,13 +213,10 @@ export function DmmIdentityMappings({
   }
   async function deleteConflict(groupId: number, side: "old" | "new") {
     try {
-      const items = await request<Conflict[]>(
-        `${apiBase}/${kind}/conflicts`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ group_id: groupId, side, entry: null }),
-        },
-      );
+      const items = await request<Conflict[]>(`${apiBase}/${kind}/conflicts`, {
+        method: "PUT",
+        body: JSON.stringify({ group_id: groupId, side, entry: null }),
+      });
       setConflicts(items);
       setConflictDrafts({});
     } catch (error) {
@@ -301,11 +294,7 @@ export function DmmIdentityMappings({
                 Excel 导入
               </Button>
             )}
-            <Button
-              component="a"
-              variant="light"
-              href={`${apiBase}/${kind}/export`}
-            >
+            <Button component="a" variant="light" href={`${apiBase}/${kind}/export`}>
               JSON 导出
             </Button>
             <input
@@ -493,10 +482,7 @@ export function DmmIdentityMappings({
                   variant="subtle"
                   disabled={!conflicts.length}
                   onClick={() => {
-                    void request(
-                      `${apiBase}/${kind}/conflicts/clear`,
-                      { method: "POST" },
-                    )
+                    void request(`${apiBase}/${kind}/conflicts/clear`, { method: "POST" })
                       .then(() => {
                         setConflicts([]);
                         setConflictDrafts({});
