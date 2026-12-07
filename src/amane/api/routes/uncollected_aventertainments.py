@@ -210,7 +210,10 @@ async def _fetch_result_pages(
             )
         except Exception as exc:
             if getattr(exc, "http_status", None) == 404:
-                continue
+                raise HTTPException(
+                    502,
+                    detail=f"AVEntertainments 第 {page_number} 页无法访问，分页采集未完成",
+                ) from exc
             raise HTTPException(502, detail=f"AVEntertainments 检索请求失败：{exc}") from exc
         collect_page(response.text, url)
     return results
