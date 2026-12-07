@@ -454,25 +454,13 @@ function TitleDetailPage() {
     updateOverflow();
 
     const observer = new ResizeObserver(updateOverflow);
-    const mutationObserver = new MutationObserver(updateOverflow);
-    if (plotElement) {
-      observer.observe(plotElement);
-      mutationObserver.observe(plotElement, { childList: true, characterData: true, subtree: true });
-    }
-    if (originalPlotElement) {
+    if (plotElement && data?.metadata.plot != null) observer.observe(plotElement);
+    if (originalPlotElement && data?.metadata.original_plot != null) {
       observer.observe(originalPlotElement);
-      mutationObserver.observe(originalPlotElement, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
     }
 
-    return () => {
-      observer.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, []);
+    return () => observer.disconnect();
+  }, [data?.metadata.plot, data?.metadata.original_plot]);
 
   if (!validId) {
     return (
