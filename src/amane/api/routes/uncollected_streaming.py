@@ -6,26 +6,37 @@ import json
 import mimetypes
 import re
 import uuid
+from html import unescape
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlencode, urljoin, urlparse
+from urllib.parse import quote, urlencode, urljoin, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from ...mappings.dmm_identity_store import IdentityMappingStore
 from ...mappings.streaming_identity_store import StreamingIdentityMappingStore
+from ...parsing.actor_name import normalize_actor_name
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/uncollected-streaming", tags=["uncollected-streaming"])
 
-StreamingSource = Literal["10musume", "1pondo", "pacopacomama"]
+StreamingSource = Literal["10musume", "1pondo", "pacopacomama", "caribbeancom"]
+StreamingBuildSource = Literal["10mu+1pon+paco", "caribbeancom"]
 MappingKind = Literal["actors", "tags"]
 
 
 def _mapping_store(runtime: RuntimeDep) -> StreamingIdentityMappingStore:
     try:
         return StreamingIdentityMappingStore(runtime.config.cold.data_dir)
+    except ValueError as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
+
+
+def _caribbeancom_mapping_store(runtime: RuntimeDep) -> IdentityMappingStore:
+    try:
+        return IdentityMappingStore(runtime.config.cold.data_dir, file_stem="caribbeancom_actor")
     except ValueError as exc:
         raise HTTPException(404, detail=str(exc)) from exc
 
@@ -178,11 +189,77 @@ async def delete_streaming_identity_mapping(
     return {"deleted": True}
 
 
+
+@router.get("/caribbeancom-mapping-admin/actors", include_in_schema=False)
+async def list_caribbeancom_actor_mappings(runtime: RuntimeDep, search: str = "", limit: int = Query(default=30, ge=1, le=200), offset: int = Query(default=0, ge=0)) -> dict[str, Any]:
+    return _caribbeancom_mapping_store(runtime).list_entries("actors", search, limit, offset)
+
+
+@router.put("/caribbeancom-mapping-admin/actors", include_in_schema=False)
+async def save_caribbeancom_actor_mapping(req: StreamingMappingRequest, runtime: RuntimeDep) -> dict[str, Any]:
+    try:
+        return _caribbeancom_mapping_store(runtime).save("actors", req.name, [req.id] if req.id else [], req.original_name)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.get("/caribbeancom-mapping-admin/actors/conflicts", include_in_schema=False)
+async def list_caribbeancom_actor_mapping_conflicts(runtime: RuntimeDep) -> list[dict[str, Any]]:
+    return _caribbeancom_mapping_store(runtime).list_conflicts("actors")
+
+
+@router.put("/caribbeancom-mapping-admin/actors/conflicts", include_in_schema=False)
+async def update_caribbeancom_actor_mapping_conflict(req: StreamingConflictRequest, runtime: RuntimeDep) -> list[dict[str, Any]]:
+    try:
+        return _caribbeancom_mapping_store(runtime).update_conflict("actors", req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/caribbeancom-mapping-admin/actors/conflicts/save", include_in_schema=False)
+async def save_caribbeancom_actor_mapping_conflict(req: StreamingConflictRequest, runtime: RuntimeDep) -> list[dict[str, Any]]:
+    if req.entry is None:
+        raise HTTPException(400, detail="冲突记录不能为空")
+    try:
+        return _caribbeancom_mapping_store(runtime).save_conflict("actors", req.group_id, req.side, req.entry)
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+
+
+@router.post("/caribbeancom-mapping-admin/actors/conflicts/clear", include_in_schema=False)
+async def clear_caribbeancom_actor_mapping_conflicts(runtime: RuntimeDep) -> dict[str, bool]:
+    _caribbeancom_mapping_store(runtime).clear_conflicts("actors")
+    return {"cleared": True}
+
+
+@router.get("/caribbeancom-mapping-admin/actors/export", include_in_schema=False)
+async def export_caribbeancom_actor_mappings(runtime: RuntimeDep) -> JSONResponse:
+    return JSONResponse(_caribbeancom_mapping_store(runtime).export_data("actors"), headers={"Content-Disposition": 'attachment; filename="caribbeancom_actors.json"'})
+
+
+@router.post("/caribbeancom-mapping-admin/actors/import", include_in_schema=False)
+async def import_caribbeancom_actor_mappings(request: Request, runtime: RuntimeDep, mode: Literal["merge", "replace"] = "merge") -> dict[str, Any]:
+    try:
+        raw = await request.body()
+        payload = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=JSONObjectPairs)
+        return _caribbeancom_mapping_store(runtime).import_rows("actors", _mapping_rows(payload, "actors"), mode)
+    except (UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(400, detail=f"JSON 导入失败：{exc}") from exc
+
+
+@router.delete("/caribbeancom-mapping-admin/actors/{name}", include_in_schema=False)
+async def delete_caribbeancom_actor_mapping(name: str, runtime: RuntimeDep) -> dict[str, bool]:
+    if not _caribbeancom_mapping_store(runtime).delete("actors", name):
+        raise HTTPException(404, detail="映射不存在")
+    return {"deleted": True}
+
+
 # Scene collection is intentionally isolated from the formal metadata library.
 # Actor/TAG mappings are shared across sources; every scene row retains its real source.
 class StreamingBuildRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
+    source: StreamingBuildSource = "10mu+1pon+paco"
     build_mode: Literal["incremental", "full"] = "incremental"
 
 
@@ -213,6 +290,7 @@ _SITE_BASES = {
     "10musume": "https://www.10musume.com",
     "1pondo": "https://www.1pondo.tv",
     "pacopacomama": "https://www.pacopacomama.com",
+    "caribbeancom": "https://www.caribbeancom.com",
 }
 _STREAMING_PAGE_SIZE = 24
 _WS_URL_CACHE: dict[str, str] = {
@@ -559,6 +637,84 @@ async def _search_streaming_source(
     return _normalize_streaming_rows(source, rows)
 
 
+
+def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
+    """Parse the same entry-card structure from actor and TAG result pages."""
+    rows: dict[str, dict[str, Any]] = {}
+    blocks = re.findall(r'<div\\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\\s*/\\.entry\\s*-->)', html, re.I | re.S)
+    for block in blocks:
+        match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\\.html["\']', block, re.I)
+        if not match:
+            continue
+        number = match.group(1)
+        date = re.search(r'<div\\s+class=["\']meta-data["\']>\\s*(\\d{4}-\\d{2}-\\d{2})\\s*</div>', block, re.I)
+        actors = [
+            unescape(re.sub(r"<[^>]+>", "", value)).strip()
+            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.I | re.S)
+        ]
+        rows.setdefault(number, {
+            "MovieID": number,
+            "Release": date.group(1) if date else "",
+            "ActressesJa": list(dict.fromkeys(name for name in actors if name)),
+            "Poster": f"https://www.caribbeancom.com/moviepages/{number}/images/l_l.jpg",
+        })
+    return list(rows.values())
+
+
+async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> list[dict[str, Any]]:
+    base = _SITE_BASES["caribbeancom"]
+    collected: list[dict[str, Any]] = []
+    for page in range(1, 201):
+        url = base + path_for_page(page)
+        try:
+            response = await runtime.web_client.request("GET", url, headers={"Accept": "text/html", "Referer": base + "/"}, source="caribbeancom")
+            html = response.text
+        except Exception as exc:
+            raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
+        rows = _parse_caribbeancom_cards(html)
+        if not rows:
+            break
+        collected.extend(rows)
+        if len(rows) < 30:
+            break
+    return collected
+
+
+def _normalize_caribbeancom_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in rows:
+        number = row.get("MovieID")
+        if not isinstance(number, str) or not re.fullmatch(r"[0-9]{6}-[0-9]{3}", number) or number in seen:
+            continue
+        seen.add(number)
+        result.append({
+            "source": "caribbeancom",
+            "number": number,
+            "delivery_date": str(row.get("Release") or "").strip(),
+            "performers": _strings(row.get("ActressesJa")),
+            "poster_url": row.get("Poster") if isinstance(row.get("Poster"), str) else None,
+        })
+    return result
+
+
+async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: str) -> list[dict[str, Any]]:
+    if performer:
+        store = _caribbeancom_mapping_store(runtime)
+        with store._lock:
+            raw_ids = store._read()["actors"].get(normalize_actor_name(performer))
+        identifiers = store._ids(raw_ids) if raw_ids is not None else []
+        if len(identifiers) > 1:
+            raise HTTPException(409, detail=f"Caribbeancom 存在同名演员 ID 冲突：{performer}")
+        if not identifiers:
+            return []
+        rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/search_act/{quote(identifiers[0], safe='')}/{page}.html")
+    else:
+        term = quote(tag.strip(), safe="")
+        rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/listpages/{term}{page}.htm")
+    return _normalize_caribbeancom_rows(rows)
+
+
 def _image_suffix(path: Path) -> str | None:
     try:
         header = path.read_bytes()[:12]
@@ -689,16 +845,19 @@ async def build_streaming_uncollected_scenes(
     performer, tag = req.performer.strip(), req.tag.strip()
     if bool(performer) == bool(tag):
         raise HTTPException(422, detail="演员和 TAG 必须且只能填写其中一项")
-    results_by_source = await asyncio.gather(
-        *(_search_streaming_source(runtime, source, performer, tag) for source in _SITE_BASES)
-    )
+    if req.source == "caribbeancom":
+        results_by_source = [await _search_caribbeancom_source(runtime, performer, tag)]
+    else:
+        results_by_source = await asyncio.gather(
+            *(_search_streaming_source(runtime, source, performer, tag) for source in ("10musume", "1pondo", "pacopacomama"))
+        )
     scenes_by_number: dict[str, dict[str, Any]] = {}
     for source_scenes in results_by_source:
         for scene in source_scenes:
             scenes_by_number.setdefault(scene["number"], scene)
     scenes = list(scenes_by_number.values())
     if not scenes:
-        raise HTTPException(404, detail="三个流媒体来源均未找到可用作品；请检查对应来源的演员或 TAG 映射")
+        raise HTTPException(404, detail="当前刮削源未找到可用作品；请检查演员映射或 TAG")
     existing = await repo.list_uncollected_streaming_poster_paths()
     collected_numbers = await repo.list_collected_streaming_numbers([scene["number"] for scene in scenes])
     downloadable_scenes = [scene for scene in scenes if scene["number"].upper() not in collected_numbers]

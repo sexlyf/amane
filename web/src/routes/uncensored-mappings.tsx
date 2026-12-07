@@ -12,7 +12,7 @@ function UncensoredMappingsPage() {
       <div>
         <Title order={2}>映射管理</Title>
         <Text c="dimmed" size="sm">
-          各未收录模式的映射独立保存；10musume、1pondo、Pacopacomama 共用演员与 TAG 映射。
+          各未收录模式的映射独立保存；10musume、1pondo、Pacopacomama 共用演员与 TAG 映射，Caribbeancom 演员映射单独保存。
         </Text>
       </div>
       <Tabs defaultValue="aventertainments-tags" keepMounted={false}>
@@ -20,6 +20,7 @@ function UncensoredMappingsPage() {
           <Tabs.Tab value="aventertainments-tags">AVEntertainments TAG映射</Tabs.Tab>
           <Tabs.Tab value="streaming-actors">10mu+1pon+paco 演员映射</Tabs.Tab>
           <Tabs.Tab value="streaming-tags">10mu+1pon+paco TAG映射</Tabs.Tab>
+          <Tabs.Tab value="caribbeancom-actors">Caribbeancom演员映射</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="aventertainments-tags" pt="md">
           <Paper p="md" withBorder>
@@ -48,6 +49,11 @@ function UncensoredMappingsPage() {
               titleOverride="10mu+1pon+paco TAG映射"
               excelImportEnabled={false}
             />
+          </Paper>
+        </Tabs.Panel>
+        <Tabs.Panel value="caribbeancom-actors" pt="md">
+          <Paper p="md" withBorder>
+            <DmmIdentityMappings kind="actors" apiBase="/api/uncollected-streaming/caribbeancom-mapping-admin" titleOverride="Caribbeancom演员映射" excelImportEnabled={false} />
           </Paper>
         </Tabs.Panel>
       </Tabs>
