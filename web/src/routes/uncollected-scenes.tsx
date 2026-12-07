@@ -2579,8 +2579,12 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
 function UncollectedModule({ config, isActive }: { config: ModuleConfig; isActive: boolean }) {
   if (config.kind === "western") return <WesternUncollectedModule isActive={isActive} />;
   if (config.kind === "japanese-censored") return <DmmUncollectedModule isActive={isActive} />;
-  if (config.kind === "japanese-dvd") return <AventertainmentsUncollectedModule isActive={isActive} />;
-  if (config.kind === "japanese-streaming") return <StreamingUncollectedModule isActive={isActive} />;
+  if (config.kind === "japanese-dvd") {
+    return <AventertainmentsUncollectedModule isActive={isActive} />;
+  }
+  if (config.kind === "japanese-streaming") {
+    return <StreamingUncollectedModule isActive={isActive} />;
+  }
   return <DemoUncollectedModule config={config} />;
 }
 
