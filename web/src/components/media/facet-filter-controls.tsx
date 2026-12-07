@@ -3,7 +3,7 @@
  * 另含条目类型与关联文件相位筛选.
  */
 
-import { Collapse, MultiSelect, Select, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Collapse, Select, SimpleGrid, Stack, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -164,15 +164,23 @@ export function FacetFilterControls({
           {t("search.advancedHint")}
         </Text>
         <SimpleGrid cols={{ base: 1, xs: 2, sm: 3, md: 4 }} spacing="sm">
-          <MultiSelect
+          <Select
             label={t("search.library")}
-            placeholder={libraryIds.length > 0 ? undefined : t("search.libraryAll")}
-            data={libraries.map((library) => ({ value: String(library.id), label: library.name }))}
-            value={libraryIds.map(String)}
-            onChange={(values) =>
-              onLibrariesChange(values.map(Number).filter((id) => Number.isInteger(id) && id > 0))
-            }
-            clearable
+            placeholder={t("search.libraryAll")}
+            data={libraries.map((library) => ({
+              value: String(library.id),
+              label: library.name,
+              disabled: libraryIds.includes(library.id),
+            }))}
+            value={null}
+            searchable
+            onChange={(value) => {
+              if (value == null) return;
+              const id = Number(value);
+              if (!Number.isInteger(id) || id <= 0 || libraryIds.includes(id)) return;
+              onLibrariesChange([...libraryIds, id]);
+            }}
+            nothingFoundMessage={t("search.facetEmpty")}
             size="sm"
           />
           {FACET_KINDS.map((kind) => (
