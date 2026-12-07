@@ -61,6 +61,7 @@
     "strmSyncTasks": "STRM同步任务",
     "chineseMappings": "中文映射",
     "dmmMappings": "DMM映射",
+    "uncensoredMappings": "无码映射",
     "numberMappings": "番号映射管理",
     "actorMappings": "演员映射管理",
     "oshashSubmissions": "OSHASH 提交管理"
