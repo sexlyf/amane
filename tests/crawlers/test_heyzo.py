@@ -119,11 +119,10 @@ async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) ->
     assert len(result.extrafanart) == 3
     assert mappings.file.name == "heyzo_actor_mappings.json"
     assert mappings.list_entries("actors")["items"] == [
-        {"name": "演员甲", "id": "192"},
         {"name": "演员乙", "id": "456"},
+        {"name": "演员甲", "id": "192"},
     ]
     assert "actor_identities" not in result.model_dump()
-
 
 
 @pytest.mark.asyncio(loop_scope="function")
@@ -193,10 +192,10 @@ async def test_scrape_adds_actor_identities_found_on_actor_pages(tmp_path) -> No
 
     assert result is not None
     assert mappings.list_entries("actors")["items"] == [
-        {"name": "演员甲", "id": "192"},
-        {"name": "演员乙", "id": "456"},
-        {"name": "櫻木梨乃", "id": "407"},
         {"name": "別の出演者", "id": "408"},
+        {"name": "櫻木梨乃", "id": "407"},
+        {"name": "演员乙", "id": "456"},
+        {"name": "演员甲", "id": "192"},
     ]
     assert client.urls == [
         "https://www.heyzo.com/movie/1206",
