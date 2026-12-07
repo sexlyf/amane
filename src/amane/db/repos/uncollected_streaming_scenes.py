@@ -134,6 +134,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 source = str(scene["source"])
                 if current is not None:
                     if full_update:
+                        current.source = source
                         current.delivery_date = str(scene.get("delivery_date") or "")
                         current.performers = list(scene.get("performers") or [])
                         if (
@@ -148,6 +149,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                         updated += 1
                     else:
                         if current.poster_path is None and incoming_path:
+                            current.source = source
                             current.poster_path = incoming_path
                             current.updated_at = datetime.now(UTC)
                             session.add(current)
