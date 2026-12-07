@@ -209,8 +209,7 @@ function DemoSceneCard({
   const visibleActors = scene.actors
     .toSorted(
       (a, b) =>
-        demoActorGenderOrder(a, scene.actorGenders) -
-        demoActorGenderOrder(b, scene.actorGenders),
+        demoActorGenderOrder(a, scene.actorGenders) - demoActorGenderOrder(b, scene.actorGenders),
     )
     .slice(0, config.poster === "landscape" ? 3 : 2);
 
@@ -922,7 +921,8 @@ function actorGenderOrder(gender: SceneGender): number {
 }
 
 function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: () => void }) {
-  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers
+    .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
 
   return (
@@ -1044,7 +1044,8 @@ type DmmBuildResult = {
 };
 
 function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => void }) {
-  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers
+    .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 2);
 
   return (
@@ -1252,7 +1253,13 @@ function DmmUncollectedModule() {
       <Card withBorder radius="md" padding="md">
         <Stack gap="sm">
           <Group grow align="end" wrap="nowrap">
-            <TextInput label="刮削源" value="DMM" readOnly aria-label="刮削源" style={{ flex: "1 1 0", minWidth: 0 }} />
+            <TextInput
+              label="刮削源"
+              value="DMM"
+              readOnly
+              aria-label="刮削源"
+              style={{ flex: "1 1 0", minWidth: 0 }}
+            />
             <TextInput
               label="演员"
               placeholder="输入演员名称（可留空）"
@@ -1451,7 +1458,8 @@ function AventertainmentsSceneCard({
   scene: AventertainmentsScene;
   onDelete: () => void;
 }) {
-  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers
+    .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
 
   return (
