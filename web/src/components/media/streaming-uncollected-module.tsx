@@ -305,7 +305,7 @@ export function StreamingUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新名单
+            刷新并清理已收录
           </Button>
         </Group>
         <Group gap="xs" align="end" wrap="wrap">
