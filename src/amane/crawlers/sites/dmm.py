@@ -290,9 +290,16 @@ class DmmCrawler(Crawler):
             return None
 
         if self._uncollected_mappings is not None:
-            self._uncollected_mappings.remember_actors(
+            identity_result = self._uncollected_mappings.remember_actors(
                 [{"id": actress.id, "name": actress.name} for actress in data.actresses]
             )
+            conflicts = identity_result.get("conflicts")
+            if isinstance(conflicts, list) and conflicts:
+                self.logger.warning(
+                    "actor identity mapping conflicts quarantined",
+                    source=str(self.name),
+                    conflict_count=len(conflicts),
+                )
 
         runtime = int(data.duration / 60) if data.duration else None
 
