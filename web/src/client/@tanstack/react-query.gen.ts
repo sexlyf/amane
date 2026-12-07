@@ -57,6 +57,11 @@ export const healthCheckOptions = (options?: Options<HealthCheckData>) => queryO
     queryKey: healthCheckQueryKey(options)
 });
 
+/**
+ * Test Media Server Connection
+ *
+ * 测试 Emby/Jellyfin 连接与 API Key, 不写入配置; 掩码值复用已保存密钥.
+ */
 export const testMediaServerConnectionMutation = (options?: Partial<Options<TestMediaServerConnectionData>>): UseMutationOptions<TestMediaServerConnectionResponse, TestMediaServerConnectionError, Options<TestMediaServerConnectionData>> => {
     const mutationOptions: UseMutationOptions<TestMediaServerConnectionResponse, TestMediaServerConnectionError, Options<TestMediaServerConnectionData>> = {
         mutationFn: async (fnOptions) => {
@@ -3605,7 +3610,7 @@ export const listSavedQueriesOptions = (options?: Options<ListSavedQueriesData>)
 /**
  * Create Saved Query
  *
- * 手动创建: 无会话归属, 直接已保留.
+ * 创建独立查询预设.
  */
 export const createSavedQueryMutation = (options?: Partial<Options<CreateSavedQueryData>>): UseMutationOptions<CreateSavedQueryResponse, CreateSavedQueryError, Options<CreateSavedQueryData>> => {
     const mutationOptions: UseMutationOptions<CreateSavedQueryResponse, CreateSavedQueryError, Options<CreateSavedQueryData>> = {
