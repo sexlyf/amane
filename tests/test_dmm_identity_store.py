@@ -91,6 +91,22 @@ def test_actor_mapping_rejects_reusing_an_id_for_another_name(tmp_path: Path) ->
         raise AssertionError("duplicate actor ID should be rejected")
 
 
+def test_existing_actor_name_with_multiple_ids_is_migrated_to_conflicts(tmp_path: Path) -> None:
+    store = DmmIdentityMappingStore(tmp_path)
+    data = store._read()
+    data["actors"] = {"演员甲": ["12345", "67890"]}
+    store._write_file(store.file, data)
+
+    migrated = DmmIdentityMappingStore(tmp_path)
+
+    assert migrated.list_entries("actors")["items"] == []
+    conflicts = migrated.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["reason"] == "name"
+    assert conflicts[0]["old"] == {"name": "演员甲", "id": "12345"}
+    assert conflicts[0]["new"] == {"name": "演员甲", "id": "67890"}
+
+
 def test_existing_actor_mappings_with_duplicate_ids_are_migrated_to_conflicts(tmp_path: Path) -> None:
     store = DmmIdentityMappingStore(tmp_path)
     data = store._read()
