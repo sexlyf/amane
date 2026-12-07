@@ -154,6 +154,7 @@ function HarmonyMappingPanel() {
     onSuccess: (result) => {
       setMessage(`已删除 ${result.deleted} 条映射`);
       setSelected([]);
+      selectionAnchor.current = null;
       refresh();
     },
     onError: (error) => setMessage(`批量删除失败：${errorText(error)}`),
@@ -187,6 +188,7 @@ function HarmonyMappingPanel() {
       await reloadConflicts();
       setConflictPage(1);
       setSelected([]);
+      selectionAnchor.current = null;
       if (mode === "replace") {
         setMessage(`整体替换完成，共 ${result.replaced ?? 0} 条映射`);
       } else {
