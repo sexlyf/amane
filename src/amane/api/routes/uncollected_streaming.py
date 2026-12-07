@@ -641,16 +641,16 @@ async def _search_streaming_source(
 def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
     """Parse the same entry-card structure from actor and TAG result pages."""
     rows: dict[str, dict[str, Any]] = {}
-    blocks = re.findall(r'<div\\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\\s*/\\.entry\\s*-->)', html, re.I | re.S)
+    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.I | re.S)
     for block in blocks:
-        match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\\.html["\']', block, re.I)
+        match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.I)
         if not match:
             continue
         number = match.group(1)
-        date = re.search(r'<div\\s+class=["\']meta-data["\']>\\s*(\\d{4}-\\d{2}-\\d{2})\\s*</div>', block, re.I)
+        date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\\d{4}-\\d{2}-\\d{2})\s*</div>', block, re.I)
         actors = [
             unescape(re.sub(r"<[^>]+>", "", value)).strip()
-            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.I | re.S)
+            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.I | re.S)
         ]
         rows.setdefault(number, {
             "MovieID": number,

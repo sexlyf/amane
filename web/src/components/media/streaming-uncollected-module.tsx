@@ -247,7 +247,6 @@ export function StreamingUncollectedModule() {
               data={[
                 { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
                 { value: "caribbeancom", label: "Caribbeancom" },
-                { value: "Caribbeancom", label: "Caribbeancom" },
                 { value: "Heyzo", label: "Heyzo" },
                 { value: "Tokyo-Hot", label: "Tokyo-Hot" },
               ]}
