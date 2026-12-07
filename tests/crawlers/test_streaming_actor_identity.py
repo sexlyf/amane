@@ -54,3 +54,29 @@ def test_actor_ids_are_not_part_of_media_metadata_or_raw_snapshots() -> None:
     )
 
     assert "actor_identities" not in metadata.model_dump()
+
+
+@pytest.mark.asyncio
+async def test_factory_injects_shared_streaming_and_isolated_caribbeancom_actor_stores(tmp_path):
+    from amane.crawlers.factory import CrawlerFactory
+
+    class FakeHttpClient:
+        def for_source(self, name, config=None):
+            return object()
+
+    factory = CrawlerFactory(FakeHttpClient(), data_dir=tmp_path)
+    tenmusume = await factory.get("10musume")
+    pondo = await factory.get("1pondo")
+    pacopacomama = await factory.get("pacopacomama")
+    caribbeancom = await factory.get("caribbeancom")
+
+    assert tenmusume is not None
+    assert pondo is not None
+    assert pacopacomama is not None
+    assert caribbeancom is not None
+    shared = tenmusume._actor_identity_mappings
+    assert shared is pondo._actor_identity_mappings is pacopacomama._actor_identity_mappings
+    assert shared.file.name == "streaming_uncollected_mappings.json"
+    isolated = caribbeancom._actor_identity_mappings
+    assert isolated is not shared
+    assert isolated.file.name == "caribbeancom_actor_mappings.json"
