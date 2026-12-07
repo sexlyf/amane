@@ -67,7 +67,7 @@ def _ensure_aventertainments_enabled(runtime: RuntimeDep) -> None:
 
 def _page_numbers(text: str) -> set[int]:
     html = Selector(text=text)
-    values = html.xpath("//a/@href | //a/@onclick | //*[@data-page]/@data-page").getall()
+    values = html.xpath("//@href | //@onclick | //@onchange | //@data-page").getall()
     pages = {1}
     for value in values:
         for match in re.finditer(
@@ -78,7 +78,7 @@ def _page_numbers(text: str) -> set[int]:
             page = int(match.group(1))
             if page > 0:
                 pages.add(page)
-    for value in html.xpath("//input/@max | //input/@data-last-page").getall():
+    for value in html.xpath("//*[contains(translate(@id, 'PAGE', 'page'), 'page') or contains(translate(@name, 'PAGE', 'page'), 'page')]/@max | //*[@data-last-page]/@data-last-page").getall():
         if value.isdecimal() and int(value) > 0:
             pages.add(int(value))
     return pages
