@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import func
 from sqlmodel import col, select
 
+from ...parsing import ContentType
 from ..models import Metadata, UncollectedStreamingScene
 from .base import RepositoryMixinBase, acquire_write_lock
 
@@ -113,7 +114,8 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             formal_rows = await session.exec(
                 select(func.upper(col(Metadata.number))).where(
-                    func.upper(col(Metadata.number)).in_([number.upper() for number in normalized])
+                    func.upper(col(Metadata.number)).in_([number.upper() for number in normalized]),
+                    col(Metadata.content_type) != ContentType.WESTERN,
                 )
             )
             collected = {str(value) for value in formal_rows.all() if value}
@@ -170,7 +172,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
 
     async def prune_collected_uncollected_streaming_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
-            formal_numbers = (await session.exec(select(func.upper(col(Metadata.number))))).all()
+            formal_numbers = (await session.exec(select(func.upper(col(Metadata.number))).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
             collected = {str(value) for value in formal_numbers if value}
             if not collected:
                 return 0, []
