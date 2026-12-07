@@ -206,3 +206,49 @@ def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
     assert scene["number"] == "HEYZO-119"
     assert scene["delivery_date"] == "2026-11-19"
     assert scene["poster_url"] == "https://www.heyzo.com/contents/3000/119/images/player_thumbnail.jpg"
+
+
+def test_heyzo_fetch_uses_total_count_and_per_page_for_pagination():
+    import asyncio
+    from types import SimpleNamespace
+
+    from amane.api.routes.uncollected_streaming import _fetch_heyzo_pages
+
+    def page_html(page, movie_id):
+        payload = {
+            "pageNumber": page,
+            "totalCount": 31,
+            "perPage": 30,
+            "movies": [{
+                "movie_id": str(movie_id),
+                "monthly_start_date": "2026-12-01",
+                "actors": [{"actor_name": "演员甲"}],
+            }],
+        }
+        flight_data = json.dumps(payload, ensure_ascii=False)
+        return f"<script>self.__next_f.push([1,{json.dumps(flight_data, ensure_ascii=False)}])</script>"
+
+    class _TextResponse:
+        def __init__(self, html):
+            self.text = html
+
+    class _TextClient:
+        def __init__(self):
+            self.calls = []
+
+        async def request(self, method, url, **kwargs):
+            self.calls.append((method, url, kwargs))
+            page = 1 if url.endswith("_1") else 2
+            return _TextResponse(page_html(page, 3850 + page))
+
+    client = _TextClient()
+    runtime = SimpleNamespace(web_client=client)
+
+    rows = asyncio.run(_fetch_heyzo_pages(runtime, "actor", "1351"))
+
+    assert [row["movie_id"] for row in rows] == ["3851", "3852"]
+    assert [call[1] for call in client.calls] == [
+        "https://www.heyzo.com/listpages/actor_1351_1",
+        "https://www.heyzo.com/listpages/actor_1351_2",
+    ]
+    assert all(call[2]["headers"]["Accept"] == "text/html" for call in client.calls)
