@@ -631,7 +631,7 @@ async def test_incremental_actor_build_skips_existing_scene_even_when_image_diff
 
         async def exec(self, _statement: Any) -> FakeResult:
             self.exec_calls += 1
-            return FakeResult([] if self.exec_calls == 1 else ["scene-1"])
+            return FakeResult(["scene-1"] if self.exec_calls == 1 else [])
 
         def add(self, instance: Any) -> None:
             self.added.append(instance)
@@ -708,10 +708,8 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
 
         async def exec(self, _statement: Any) -> FakeResult:
             self.exec_calls += 1
-            if self.exec_calls == 1:
+            if self.exec_calls in {1, 2}:
                 return FakeResult([])
-            if self.exec_calls == 2:
-                return FakeResult(["scene-1"])
             return FakeResult([existing_item])
 
         def add(self, instance: Any) -> None:
