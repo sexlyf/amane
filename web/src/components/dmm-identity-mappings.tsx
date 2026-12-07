@@ -88,7 +88,7 @@ export function DmmIdentityMappings({
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const jsonRef = useRef<HTMLInputElement>(null);
   const excelRef = useRef<HTMLInputElement>(null);
-  const queryKey = ["dmm-identity-mappings", kind, search, page];
+  const queryKey = ["identity-mappings", apiBase, kind, search, page];
   const query = useQuery({
     queryKey,
     queryFn: () =>
@@ -103,7 +103,7 @@ export function DmmIdentityMappings({
   }
   useEffect(() => {
     void reloadConflicts().catch((error) => setMessage(`冲突列表读取失败：${errorText(error)}`));
-  }, [kind]);
+  }, [apiBase, kind]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(null), 5000);
@@ -126,7 +126,7 @@ export function DmmIdentityMappings({
     (sum, item) => sum + Number(Boolean(item.old)) + Number(Boolean(item.new)),
     0,
   );
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["dmm-identity-mappings", kind] });
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["identity-mappings", apiBase, kind] });
   const saveNew = useMutation({
     mutationFn: () =>
       request<Entry>(`${apiBase}/${kind}`, {
