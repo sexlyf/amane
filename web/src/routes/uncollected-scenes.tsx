@@ -1234,7 +1234,7 @@ function DmmUncollectedModule() {
   }));
 
   function startBuild(buildMode: "incremental" | "full") {
-    if (/[,，、;；|\\r\\n]/.test(tagInput)) {
+    if (/[,，、;；|\r\n]/.test(tagInput)) {
       notifications.show({ color: "red", message: "无码DVD模式下不支持多TAG建档" });
       return;
     }
