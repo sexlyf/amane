@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlmodel import col, select
 
 from ...parsing import ContentType
@@ -32,13 +32,17 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         *,
         offset: int,
         limit: int,
-        source: str = "",
+        source: list[str] | None = None,
         query: str = "",
-        performer: str = "",
+        performer: list[str] | None = None,
     ) -> tuple[list[UncollectedStreamingScene], int]:
+        sources = [value.strip() for value in (source or []) if value.strip()]
+        performers = [value.strip() for value in (performer or []) if value.strip()]
         conditions = []
-        if source:
-            conditions.append(col(UncollectedStreamingScene.source) == source)
+        if sources:
+            conditions.append(
+                col(UncollectedStreamingScene.source).in_(sources)
+            )
         if query.strip():
             needle = query.strip().casefold()
             conditions.append(func.lower(col(UncollectedStreamingScene.number)).like(f"{needle}%"))
@@ -51,9 +55,13 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 col(UncollectedStreamingScene.created_at).desc(),
                 col(UncollectedStreamingScene.id).asc(),
             )
-            if performer.strip():
+            if performers:
                 candidates = list((await session.exec(stmt)).all())
-                matched = [item for item in candidates if _matches_performer(item, performer)]
+                matched = [
+                    item
+                    for item in candidates
+                    if any(_matches_performer(item, name) for name in performers)
+                ]
                 return matched[offset : offset + limit], len(matched)
             count_stmt = select(func.count()).select_from(UncollectedStreamingScene)
             if conditions:
