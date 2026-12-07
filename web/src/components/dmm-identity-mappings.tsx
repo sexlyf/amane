@@ -461,7 +461,12 @@ export function DmmIdentityMappings({
                               selectionAnchor.current = null;
                               setSelected((current) =>
                                 checked
-                                  ? [...new Set([...current, ...visibleEntries.map((entry) => entry.name)])]
+                                  ? [
+                                      ...new Set([
+                                        ...current,
+                                        ...visibleEntries.map((entry) => entry.name),
+                                      ]),
+                                    ]
                                   : current.filter(
                                       (name) => !visibleEntries.some((entry) => entry.name === name),
                                     ),
