@@ -378,7 +378,9 @@ function PosterFaceCropField({ name, form }: { name: string; form: SchemaFormIns
   );
 }
 
-function escapeRegex(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, "\\function parseLitePan115FileId(template: string, sampleUrl: string): string {"); }
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+}
 
 function parseLitePan115FileId(template: string, sampleUrl: string): string {
   const placeholders = [...template.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
