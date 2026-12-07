@@ -34,6 +34,12 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                 "actors": self.list_conflicts("actors"),
                 "tags": self.list_conflicts("tags"),
             }
+            conflicted_actor_names = {
+                side.get("name")
+                for row in conflicts["actors"]
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict) and isinstance(side.get("name"), str)
+            }
 
             for source in self.SOURCES:
                 legacy_file = self.directory / f"{source}_uncollected_mappings.json"
@@ -50,7 +56,7 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                         for raw_name, raw_ids in legacy_actors.items():
                             name = normalize_actor_name(raw_name)
                             ids = self._ids(raw_ids)
-                            if not name or not ids:
+                            if not name or not ids or name in conflicted_actor_names:
                                 continue
                             current = self._ids(data["actors"].get(name))
                             combined = list(dict.fromkeys([*current, *ids]))
@@ -58,6 +64,7 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                                 data["actors"][name] = combined[0]
                             else:
                                 data["actors"].pop(name, None)
+                                conflicted_actor_names.add(name)
                                 for index in range(1, len(combined)):
                                     conflicts["actors"].append({
                                         "reason": "name",
