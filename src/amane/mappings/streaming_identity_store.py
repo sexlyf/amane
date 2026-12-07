@@ -42,6 +42,27 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
             }
 
             for source in self.SOURCES:
+                for kind in ("actors", "tags"):
+                    legacy_conflicts = self.directory / f"{source}_uncollected_{kind}_exceptions.json"
+                    if not legacy_conflicts.exists():
+                        continue
+                    try:
+                        rows = json.loads(legacy_conflicts.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError) as exc:
+                        raise ValueError(f"{source} 旧映射冲突文件读取失败：{exc}") from exc
+                    if isinstance(rows, list):
+                        conflicts[kind].extend(row for row in rows if isinstance(row, dict))
+
+            conflicted_actor_names = {
+                side.get("name")
+                for row in conflicts["actors"]
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict) and isinstance(side.get("name"), str)
+            }
+            for name in conflicted_actor_names:
+                data["actors"].pop(name, None)
+
+            for source in self.SOURCES:
                 legacy_file = self.directory / f"{source}_uncollected_mappings.json"
                 if legacy_file.exists():
                     try:
@@ -82,16 +103,6 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                                     *self._ids(data["tags"].get(name)),
                                     *ids,
                                 ]))
-
-                for kind in ("actors", "tags"):
-                    legacy_conflicts = self.directory / f"{source}_uncollected_{kind}_exceptions.json"
-                    if legacy_conflicts.exists():
-                        try:
-                            rows = json.loads(legacy_conflicts.read_text(encoding="utf-8"))
-                        except (OSError, json.JSONDecodeError) as exc:
-                            raise ValueError(f"{source} 旧映射冲突文件读取失败：{exc}") from exc
-                        if isinstance(rows, list):
-                            conflicts[kind].extend(row for row in rows if isinstance(row, dict))
 
             data["actors"] = dict(sorted(data["actors"].items(), key=lambda item: item[0].casefold()))
             data["tags"] = dict(sorted(data["tags"].items(), key=lambda item: item[0].casefold()))
