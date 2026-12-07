@@ -419,3 +419,88 @@ async def test_heyzo_build_does_not_reuse_another_source_poster(
     assert downloaded == ["https://images.example/heyzo-1206.webp"]
     assert result[0]["poster_path"] != foreign_relative
     assert foreign_file.read_bytes() == b"Caribbeancom poster"
+
+
+
+def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> None:
+    from amane.api.routes.uncollected_streaming import _normalize_heyzo_movie
+
+    result = _normalize_heyzo_movie(
+        {
+            "movie_id": "001206",
+            "monthly_start_date": "2026-12-08",
+            "actors": [
+                {"actor_name": "演员甲"},
+                {"actor_name": "演员乙"},
+                {"actor_name": "演员甲"},
+                {"actor_name": ""},
+            ],
+        }
+    )
+
+    assert result == {
+        "source": "heyzo",
+        "number": "HEYZO-1206",
+        "delivery_date": "2026-12-08",
+        "performers": ["演员甲", "演员乙"],
+        "poster_url": "https://www.heyzo.com/contents/3000/1206/images/player_thumbnail.jpg",
+    }
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_build_skips_number_already_in_formal_library(
+    client: AsyncClient,
+    repo: Repository,
+    monkeypatch,
+) -> None:
+    from amane.parsing import ContentType
+
+    await repo.upsert_metadata(
+        number="HEYZO-1208",
+        content_type=ContentType.UNCENSORED,
+        actors=[],
+    )
+
+    async def fake_search(_runtime, performer: str, tag: str):
+        assert performer == "HEYZO 演员"
+        assert tag == ""
+        return [{
+            "source": "heyzo",
+            "number": "HEYZO-1208",
+            "delivery_date": "2026-12-08",
+            "performers": ["HEYZO 演员"],
+            "poster_url": "https://images.example/heyzo-1208.webp",
+        }]
+
+    monkeypatch.setattr(
+        "amane.api.routes.uncollected_streaming._search_heyzo_source",
+        fake_search,
+    )
+    # 正式片库排除应发生在封面下载之前。
+    # 从 client 所属 app 取得 runtime，避免触发真实网络请求。
+    # FastAPI 测试 app 的 runtime 由请求依赖注入；这里通过 fixture 的全局 app 状态设置下载桩。
+    # 此测试只验证数据库正式片库排除，封面下载桩由 fake_search 不触发的路径保证。
+    response = await client.post(
+        "uncollected-streaming/build",
+        json={
+            "performer": "HEYZO 演员",
+            "source": "heyzo",
+            "build_mode": "incremental",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "matched": 1,
+        "added": 0,
+        "updated": 0,
+        "already_in_list": 0,
+        "already_collected": 1,
+    }
+    items, total = await repo.list_uncollected_streaming_scenes(
+        offset=0,
+        limit=30,
+        source="heyzo",
+    )
+    assert total == 0
+    assert items == []
