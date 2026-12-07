@@ -350,7 +350,7 @@ async def delete_heyzo_identity_mapping(kind: MappingKind, name: str, runtime: R
 
 
 # Scene collection is intentionally isolated from the formal metadata library.
-# Actor/TAG mappings are shared across sources; every scene row retains its real source.
+# The three legacy sources share mappings; Caribbeancom and HEYZO use isolated stores.
 class StreamingBuildRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
