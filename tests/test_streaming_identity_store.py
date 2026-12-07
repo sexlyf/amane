@@ -153,6 +153,10 @@ def test_caribbeancom_actor_mapping_is_separate_from_three_source_shared_mapping
         assert caribbeancom._ids(caribbeancom._read()["actors"]["Actor A"]) == ["7774"]
     assert shared.file != caribbeancom.file
     assert caribbeancom.file.name == "caribbeancom_actor_mappings.json"
+    dmm = IdentityMappingStore(tmp_path, file_stem="dmm_uncollected")
+    dmm.remember_actor_identities([{"name": "Actor A", "id": "9999"}])
+    assert dmm.list_conflicts("actors") == []
+    assert dmm.file not in {shared.file, caribbeancom.file}
 
 
 def test_heyzo_actor_and_tag_mappings_are_isolated_from_other_sources(tmp_path):
