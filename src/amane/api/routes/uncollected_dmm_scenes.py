@@ -376,7 +376,7 @@ async def list_dmm_uncollected_scenes(
             DmmSceneResponse(
                 id=item.id or 0,
                 number=item.number,
-                delivery_date=item.delivery_date,
+                delivery_date=_delivery_date(item.delivery_date),
                 performers=[
                     DmmPerformerResponse(
                         name=name,
