@@ -36,10 +36,11 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
     assert repeated[:4] == (0, 0, 1, 0)
 
     updated = await repo.add_uncollected_aventertainments_scenes(
-        [{"number": "HEY-222", "performers": ["咲乃柑菜"], "poster_path": None}],
+        [{"number": "HEY-222", "performers": ["咲乃柑菜"], "poster_path": "uncollected-scenes/aventertainments/posters/replaced.webp"}],
         full_update=True,
     )
     assert updated[:4] == (0, 1, 0, 0)
+    assert updated[4] == ["uncollected-scenes/aventertainments/posters/example.webp"]
 
     items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
     assert total == 1
@@ -47,5 +48,5 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
 
     deleted, poster_path = await repo.delete_uncollected_aventertainments_scene("hey-222")
     assert deleted is True
-    assert poster_path == "uncollected-scenes/aventertainments/posters/example.webp"
+    assert poster_path == "uncollected-scenes/aventertainments/posters/replaced.webp"
     assert await repo.list_uncollected_aventertainments_numbers() == set()
