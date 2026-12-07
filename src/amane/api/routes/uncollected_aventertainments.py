@@ -85,7 +85,7 @@ def _page_numbers(text: str) -> set[int]:
 
 
 def _actors_from_product_title(value: str) -> list[str]:
-    parts = re.split(r"\s*[:：]\s*", " ".join(value.split()), maxsplit=1)
+    parts = re.split(r"\s*[:：]\s*", " ".join(value.split()))
     if len(parts) < 2:
         return []
     actors: list[str] = []
