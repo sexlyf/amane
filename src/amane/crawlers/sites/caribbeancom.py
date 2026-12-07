@@ -60,7 +60,20 @@ class _DetailParser(HTMLParser):
                 self._actor_identity_id = match.group(1)
                 self._actor_identity_text = []
         elif self._actor_identity_depth and tag not in {
-            "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
         }:
             self._actor_identity_depth += 1
         if tag == "a" and "gallery-item" in classes:
