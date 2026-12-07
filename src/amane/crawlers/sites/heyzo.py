@@ -50,12 +50,25 @@ def _detail(
 
     actor_item = _field_item(html, "出演")
     actors: list[str] = []
+    actor_identities: list[dict[str, str]] = []
     if actor_item is not None:
         for anchor in actor_item.xpath(".//a"):
             raw_name = anchor.xpath("string(.)").get() or ""
-            name = re.sub(r"\s+", " ", raw_name).strip()
-            if name:
-                actors.append(name)
+            name = re.sub(r"\\s+", " ", raw_name).strip()
+            if not name:
+                continue
+            actors.append(name)
+            href = anchor.attrib.get("href", "")
+            # HEYZO 演员链接使用 /listpages/actor_<ID>.html；同时兼容旧版 /actor/<ID>。
+            identity_match = re.search(
+                r"/(?:listpages/actor[^/]*_|actor/)(?P<actor_id>\\d+)(?:\\.html)?/?(?:[?#].*)?$",
+                href,
+                re.IGNORECASE,
+            )
+            if identity_match:
+                identity = {"name": name, "id": identity_match.group("actor_id")}
+                if identity not in actor_identities:
+                    actor_identities.append(identity)
 
     series_item = _field_item(html, "シリーズ")
     series = None
