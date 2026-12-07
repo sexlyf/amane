@@ -116,6 +116,35 @@ def test_legacy_streaming_migration_quarantines_one_id_under_multiple_names(tmp_
     assert conflicts[0]["new"] == {"name": "Actor B", "id": "8130"}
 
 
+def test_legacy_streaming_conflicts_are_migrated_and_keep_names_quarantined(tmp_path):
+    directory = tmp_path / "mappings"
+    directory.mkdir()
+    (directory / "10musume_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "8130"}, "tags": {}}),
+        encoding="utf-8",
+    )
+    (directory / "10musume_uncollected_actors_exceptions.json").write_text(
+        json.dumps(
+            [
+                {
+                    "reason": "name",
+                    "old": {"name": "Actor A", "id": "8130"},
+                    "new": {"name": "Actor A", "id": "5418"},
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    store = StreamingIdentityMappingStore(tmp_path)
+
+    assert store.get_actor_ids("Actor A") == []
+    conflicts = store.list_conflicts("actors")
+    assert len(conflicts) == 1
+    assert conflicts[0]["old"] == {"name": "Actor A", "id": "8130"}
+    assert conflicts[0]["new"] == {"name": "Actor A", "id": "5418"}
+
+
 def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
     directory = tmp_path / "mappings"
     directory.mkdir()
