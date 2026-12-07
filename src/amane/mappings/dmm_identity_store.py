@@ -13,8 +13,8 @@ from ..parsing.actor_name import normalize_actor_name
 from .dmm_uncollected_store import DmmUncollectedMappingStore
 
 
-class DmmIdentityMappingStore:
-    """Manage actor/TAG mappings while preserving the crawler's existing JSON format."""
+class IdentityMappingStore:
+    """Manage isolated actor/TAG identity mappings while preserving the JSON format."""
 
     def __init__(self, data_dir: Path, *, file_stem: str = "dmm_uncollected") -> None:
         self.directory = data_dir / "mappings"
@@ -265,3 +265,17 @@ class DmmIdentityMappingStore:
         with self._lock:
             data = self._read()
         return {"actors": dict(sorted(data["actors"].items())), "tags": dict(sorted(data["tags"].items()))}
+
+
+class DmmIdentityMappingStore(IdentityMappingStore):
+    """DMM actor/TAG mappings, stored in their existing dedicated files."""
+
+    def __init__(self, data_dir: Path) -> None:
+        super().__init__(data_dir, file_stem="dmm_uncollected")
+
+
+class AventertainmentsTagMappingStore(IdentityMappingStore):
+    """AVEntertainments TAG mappings, isolated from DMM mapping data."""
+
+    def __init__(self, data_dir: Path) -> None:
+        super().__init__(data_dir, file_stem="aventertainments_uncollected")
