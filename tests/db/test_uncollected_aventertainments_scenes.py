@@ -94,8 +94,8 @@ async def test_aventertainments_uncollected_filters_match_any_selected_value(
     await repo.add_uncollected_aventertainments_scenes(
         [
             {"number": "HEY-225", "performers": ["演员 A"], "poster_path": None},
-            {"number": "HEY-226", "performers": ["演员 B"], "poster_path": None},
-            {"number": "HEY-227", "performers": ["演员 A"], "poster_path": None},
+            {"number": "ABC-226", "performers": ["演员 B"], "poster_path": None},
+            {"number": "XYZ-227", "performers": ["演员 A"], "poster_path": None},
         ]
     )
 
@@ -103,8 +103,8 @@ async def test_aventertainments_uncollected_filters_match_any_selected_value(
         offset=0,
         limit=30,
         performer=["演员 A", "演员 B"],
-        number_prefix=["HEY-225", "HEY-226"],
+        number_prefix=["HEY", "ABC"],
     )
 
     assert total == 2
-    assert {item.number for item in items} == {"HEY-225", "HEY-226"}
+    assert {item.number for item in items} == {"HEY-225", "ABC-226"}
