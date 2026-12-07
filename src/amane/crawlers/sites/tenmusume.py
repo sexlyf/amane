@@ -8,7 +8,7 @@ from typing import Any
 from ...enums import SiteName
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ..streaming import actor_identities_from_json
+from ..streaming import ActorIdentityStore, actor_identities_from_json, remember_actor_identities
 
 _BASE_URL = "https://www.10musume.com"
 _DETAIL_PATH = "/dyn/phpauto/movie_details/movie_id/{}.json"
@@ -63,6 +63,9 @@ def _sample_trailers(value: Any) -> list[str]:
 
 
 class TenmusumeCrawler(Crawler):
+    def __init__(self, client, config=None, *, actor_identity_mappings: ActorIdentityStore | None = None):
+        super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings
     @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.TENMUSUME, base_url=_BASE_URL)
@@ -114,6 +117,13 @@ class TenmusumeCrawler(Crawler):
         extra: list[str] = []
         trailers = _sample_trailers(data.get("SampleFiles"))
         # MemberFiles is intentionally never read: it contains restricted content.
+        identities = actor_identities_from_json(data.get("Actor"), data.get("ActorID"))
+        remember_actor_identities(
+            self._actor_identity_mappings,
+            identities,
+            logger=self.logger,
+            source=str(self.name),
+        )
         return MediaMetadata(
             number=number,
             studio="天然むすめ",
@@ -121,7 +131,6 @@ class TenmusumeCrawler(Crawler):
             title=title if isinstance(title, str) and title.strip() else None,
             plot=plot if isinstance(plot, str) and plot.strip() else None,
             actors=film_actors(actors),
-            actor_identities=actor_identities_from_json(data.get("Actor"), data.get("ActorID")),
             release=release,
             runtime=runtime,
             series=(data.get("Series") if isinstance(data.get("Series"), str) else None)
