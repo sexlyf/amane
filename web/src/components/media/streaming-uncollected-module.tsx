@@ -70,6 +70,32 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function deleteUncollectedRecords(
+  scope: "page" | "all",
+  currentPageKeys: { source: StreamingScene["source"]; number: string }[],
+): Promise<number> {
+  let keys = currentPageKeys;
+  if (scope === "all") {
+    const first = await request<SceneList>("/api/uncollected-streaming?page=1&per_page=30");
+    const items = [...first.items];
+    const totalPages = Math.ceil(first.total / first.per_page);
+    for (let currentPage = 2; currentPage <= totalPages; currentPage += 1) {
+      const next = await request<SceneList>(
+        "/api/uncollected-streaming?page=" + currentPage + "&per_page=30",
+      );
+      items.push(...next.items);
+    }
+    keys = items.map(({ source, number }) => ({ source, number }));
+  }
+  for (const { source, number } of keys) {
+    await request(
+      `/api/uncollected-streaming/${source}/${encodeURIComponent(number)}`,
+      { method: "DELETE" },
+    );
+  }
+  return keys.length;
+}
+
 const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
   "10musume": "10musume",
   "1pondo": "1pondo",
@@ -213,6 +239,43 @@ export function StreamingUncollectedModule() {
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
 
+  const listDeleteMutation = useMutation({
+    mutationFn: ({ scope, keys }: {
+      scope: "page" | "all";
+      keys: { source: StreamingScene["source"]; number: string }[];
+    }) => deleteUncollectedRecords(scope, keys),
+    onSuccess: (count, variables) => {
+      notifications.show({
+        message:
+          variables.scope === "page"
+            ? `已删除当前页 ${count} 条作品`
+            : `已清空当前模式，共删除 ${count} 条作品`,
+        color: "blue",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+    onError: (error) => {
+      notifications.show({ message: error.message, color: "red" });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+  });
+
+  function deleteCurrentPage() {
+    const keys = (list?.items ?? []).map(({ source, number }) => ({ source, number }));
+    if (keys.length === 0) return;
+    if (window.confirm("是否删除当前页面的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "page", keys });
+    }
+  }
+
+  function clearAllScenes() {
+    if (window.confirm("是否清空当前模式下的全部作品？")) {
+      listDeleteMutation.mutate({ scope: "all", keys: [] });
+    }
+  }
+
   const refreshMutation = useMutation({
     mutationFn: () =>
       request<{ deleted: number }>("/api/uncollected-streaming/refresh", { method: "POST" }),
@@ -308,55 +371,81 @@ export function StreamingUncollectedModule() {
             刷新并清理已收录
           </Button>
         </Group>
-        <Group gap="xs" align="end" wrap="wrap">
-          <TextInput
-            size="sm"
-            label="番号"
-            placeholder="输入番号或前缀"
-            value={numberSearchInput}
-            onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
-          />
-          <TextInput
-            size="sm"
-            label="演员精确检索"
-            placeholder="输入演员完整名称"
-            value={performerSearchInput}
-            onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
-          />
-          <Button
-            size="sm"
-            onClick={() => {
-              setSearchFilters({
-                performer: performerSearchInput.trim(),
-                number: numberSearchInput.trim(),
-              });
-              setPage(1);
-            }}
-          >
-            搜索
-          </Button>
-          <Button
-            size="sm"
-            variant="default"
-            onClick={() => {
-              setNumberSearchInput("");
-              setPerformerSearchInput("");
-              setSearchFilters({ performer: "", number: "" });
-              setPage(1);
-            }}
-          >
-            清空检索
-          </Button>
-          <ActionIcon
-            size="lg"
-            variant={filtersOpen ? "light" : "default"}
-            color={filtersOpen ? "blue" : "gray"}
-            aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <IconFilter size={18} />
-          </ActionIcon>
+        <Group justify="space-between" align="end" gap="sm" wrap="wrap">
+          <Group gap="xs" align="end" wrap="wrap">
+            <TextInput
+              size="sm"
+              label="番号"
+              placeholder="输入番号或前缀"
+              value={numberSearchInput}
+              onChange={(event) => setNumberSearchInput(event.currentTarget.value)}
+            />
+            <TextInput
+              size="sm"
+              label="演员精确检索"
+              placeholder="输入演员完整名称"
+              value={performerSearchInput}
+              onChange={(event) => setPerformerSearchInput(event.currentTarget.value)}
+            />
+            <Button
+              size="sm"
+              onClick={() => {
+                setSearchFilters({
+                  performer: performerSearchInput.trim(),
+                  number: numberSearchInput.trim(),
+                });
+                setPage(1);
+              }}
+            >
+              搜索
+            </Button>
+            <Button
+              size="sm"
+              variant="default"
+              onClick={() => {
+                setNumberSearchInput("");
+                setPerformerSearchInput("");
+                setSearchFilters({ performer: "", number: "" });
+                setPage(1);
+              }}
+            >
+              清空检索
+            </Button>
+            <ActionIcon
+              size="lg"
+              variant={filtersOpen ? "light" : "default"}
+              color={filtersOpen ? "blue" : "gray"}
+              aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <IconFilter size={18} />
+            </ActionIcon>
+          </Group>
+          <Group gap="xs" align="end">
+            <Button
+              size="sm"
+              color="red"
+              variant="light"
+              leftSection={<IconTrash size={15} />}
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending || (list?.items.length ?? 0) === 0}
+              onClick={deleteCurrentPage}
+            >
+              删除
+            </Button>
+            <Button
+              size="sm"
+              color="red"
+              variant="outline"
+              loading={listDeleteMutation.isPending}
+              disabled={listDeleteMutation.isPending}
+              onClick={clearAllScenes}
+            >
+              清空
+            </Button>
+          </Group>
         </Group>
+
         <Collapse expanded={filtersOpen}>
           <Group gap="sm" align="end" wrap="wrap">
             <Select
