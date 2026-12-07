@@ -234,7 +234,7 @@ export function DmmIdentityMappings({
         <Title order={3}>{title}</Title>
         <Text c="dimmed" size="sm">
           {actorMode
-            ? "维护演员名称与唯一 ID 的对应关系；同名记录一律进入冲突复查。"
+            ? "维护演员名称与唯一 ID 的对应关系；同名不同 ID、同 ID 不同名均进入冲突复查。"
             : "维护中文 TAG 与 ID 的对应关系；一个中文 TAG 可以对应多个 ID，同名导入记录一律进入冲突复查。"}
         </Text>
       </div>
