@@ -17,7 +17,7 @@ import { apiFetch } from "@/lib/api-token";
 
 type Kind = "actors" | "tags";
 type Entry = { name: string; id: string } | { name: string; ids: string[] };
-type Conflict = { group_id: number; reason: "name"; old?: Entry; new?: Entry };
+type Conflict = { group_id: number; reason: "name" | "id"; old?: Entry; new?: Entry };
 const pageSize = 30;
 const conflictPageSize = 10;
 
@@ -523,7 +523,7 @@ export function DmmIdentityMappings({
                   <Paper key={item.group_id} p="sm" withBorder>
                     <Stack gap="sm">
                       <Text fw={700}>
-                        冲突组 #{item.group_id} · {nameLabel}重复
+                        冲突组 #{item.group_id} · {item.reason === "id" ? "ID" : nameLabel}重复
                       </Text>
                       {(["old", "new"] as const).map((side) => {
                         const entry = item[side];
