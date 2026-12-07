@@ -1310,7 +1310,7 @@ function DmmUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新名单
+            刷新并清理已收录
           </Button>
         </Group>
 
@@ -1745,7 +1745,7 @@ function AventertainmentsUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新名单
+            刷新并清理已收录
           </Button>
         </Group>
 
@@ -2077,7 +2077,7 @@ function WesternUncollectedModule() {
             loading={refreshMutation.isPending}
             onClick={() => refreshMutation.mutate()}
           >
-            刷新名单
+            刷新并清理已收录
           </Button>
         </Group>
 
