@@ -71,7 +71,7 @@ def _page_numbers(text: str) -> set[int]:
     pages = {1}
     for value in values:
         for match in re.finditer(
-            r"(?:[?&]page\s*=\s*|page\s*=\s*|JumpPage\s*\(\s*['"]?|data-page\s*=\s*['\"]?)(\d+)",
+            r"(?:[?&]page\s*=\s*|page\s*=\s*|JumpPage\s*\(\s*['\"]?|data-page\s*=\s*['\"]?)(\d+)",
             value,
             re.IGNORECASE,
         ):
