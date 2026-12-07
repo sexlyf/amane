@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+import pytest
+
+from amane.crawlers.streaming import actor_identities_from_json
+
+
+@pytest.mark.parametrize(
+    ("actor", "actor_ids", "expected"),
+    [
+        ("椎名ゆい", [6526], [{"name": "椎名ゆい", "id": "6526"}]),
+        (
+            "碧しの,佐々木ゆき,橋本りん,夏目なな",
+            [1868, 4503, 4569, 4670],
+            [
+                {"name": "碧しの", "id": "1868"},
+                {"name": "佐々木ゆき", "id": "4503"},
+                {"name": "橋本りん", "id": "4569"},
+                {"name": "夏目なな", "id": "4670"},
+            ],
+        ),
+        ("碧しの, 佐々木ゆき", ["1868", "4503"], [
+            {"name": "碧しの", "id": "1868"},
+            {"name": "佐々木ゆき", "id": "4503"},
+        ]),
+    ],
+)
+def test_actor_identities_pair_actor_names_with_ids_in_order(actor, actor_ids, expected):
+    assert actor_identities_from_json(actor, actor_ids) == expected
+
+
+@pytest.mark.parametrize(
+    ("actor", "actor_ids"),
+    [
+        ("碧しの,佐々木ゆき", [1868]),
+        ("碧しの", [1868, 4503]),
+        ("碧しの,,佐々木ゆき", [1868, 4503, 4569]),
+        ("碧しの,佐々木ゆき", [1868, "invalid"]),
+        ("碧しの", "1868"),
+        (["碧しの"], [1868]),
+    ],
+)
+def test_actor_identities_reject_incomplete_or_malformed_pairs(actor, actor_ids):
+    assert actor_identities_from_json(actor, actor_ids) == []
