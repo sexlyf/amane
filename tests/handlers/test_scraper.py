@@ -430,7 +430,7 @@ class TestScrapeHandler:
         monkeypatch.setattr(scrape_module, "materialize_images", fake_materialize_images)
 
         class StreamingCrawler:
-            name = SiteName.PONDO
+            name = site
 
             async def fetch(self, query, options=None) -> MediaMetadata:
                 return MediaMetadata(
