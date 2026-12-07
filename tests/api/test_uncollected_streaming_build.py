@@ -465,18 +465,21 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     async def fake_search(_runtime, performer: str, tag: str):
         assert performer == "HEYZO 演员"
         assert tag == ""
-        return [{
-            "source": "heyzo",
-            "number": "HEYZO-1208",
-            "delivery_date": "2026-12-08",
-            "performers": ["HEYZO 演员"],
-            "poster_url": "https://images.example/heyzo-1208.webp",
-        }]
+        return [
+            {
+                "source": "heyzo",
+                "number": "HEYZO-1208",
+                "delivery_date": "2026-12-08",
+                "performers": ["HEYZO 演员"],
+                "poster_url": "https://images.example/heyzo-1208.webp",
+            }
+        ]
 
     monkeypatch.setattr(
         "amane.api.routes.uncollected_streaming._search_heyzo_source",
         fake_search,
     )
+
     async def unexpected_download(*_args, **_kwargs):
         pytest.fail("已进入正式片库的 HEYZO 作品不应下载或重新建档")
 
