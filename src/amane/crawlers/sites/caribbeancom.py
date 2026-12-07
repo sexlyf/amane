@@ -12,7 +12,6 @@ from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import normalize_long_text
-from ..streaming import ActorIdentityStore, remember_actor_identities
 
 _BASE_URL = "https://www.caribbeancom.com"
 _NUMBER_RE = re.compile(r"[0-9]{6}-[0-9]{3}")
@@ -45,38 +44,10 @@ class _DetailParser(HTMLParser):
         self._spec_text: list[str] = []
         self._actor_link_depth = 0
         self._actor_link_text: list[str] = []
-        self.actor_identities: list[dict[str, str]] = []
-        self._actor_identity_depth = 0
-        self._actor_identity_id = ""
-        self._actor_identity_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
         classes = set((a.get("class") or "").split())
-        if tag == "a" and a.get("itemprop") == "actor":
-            href = a.get("href") or ""
-            match = re.search(r"/search_act/(\d+)(?:/|$)", href)
-            if match:
-                self._actor_identity_depth = 1
-                self._actor_identity_id = match.group(1)
-                self._actor_identity_text = []
-        elif self._actor_identity_depth and tag not in {
-            "area",
-            "base",
-            "br",
-            "col",
-            "embed",
-            "hr",
-            "img",
-            "input",
-            "link",
-            "meta",
-            "param",
-            "source",
-            "track",
-            "wbr",
-        }:
-            self._actor_identity_depth += 1
         if tag == "a" and "gallery-item" in classes:
             href = a.get("href", "") or ""
             if (
@@ -120,15 +91,6 @@ class _DetailParser(HTMLParser):
         self._capture_text = []
 
     def handle_endtag(self, tag: str) -> None:
-        if self._actor_identity_depth:
-            self._actor_identity_depth -= 1
-            if self._actor_identity_depth == 0 and tag == "a":
-                name = re.sub(r"\s+", " ", "".join(self._actor_identity_text)).strip()
-                identity = {"name": name, "id": self._actor_identity_id}
-                if name and identity not in self.actor_identities:
-                    self.actor_identities.append(identity)
-                self._actor_identity_id = ""
-                self._actor_identity_text = []
         if self._capture and not (self._capture == "plot" and tag == "br"):
             if self._capture == "plot" and tag in {"div", "p", "li", "ul", "ol", "blockquote"}:
                 self._capture_text.append("\n\n")
@@ -184,8 +146,6 @@ class _DetailParser(HTMLParser):
             self._spec_text.append(data)
             if self._actor_link_depth:
                 self._actor_link_text.append(data)
-        if self._actor_identity_depth:
-            self._actor_identity_text.append(data)
 
 
 def _trailer_urls(html: str) -> list[str]:
@@ -204,7 +164,7 @@ def _trailer_urls(html: str) -> list[str]:
     return urls
 
 
-def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str], list[dict[str, str]]]:
+def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
     parser = _DetailParser()
     parser.feed(html)
     metadata: dict[str, object] = {
@@ -217,7 +177,7 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str], lis
         "tags": parser.tags,
     }
     gallery = [urljoin(page_url, item) for item in parser.gallery]
-    return metadata, gallery, parser.actor_identities
+    return metadata, gallery
 
 
 def _runtime_minutes(value: str) -> int | None:
@@ -229,9 +189,8 @@ def _runtime_minutes(value: str) -> int | None:
 
 
 class CaribbeancomCrawler(Crawler):
-    def __init__(self, client, config=None, *, actor_identity_mappings: ActorIdentityStore | None = None):
+    def __init__(self, client, config=None):
         super().__init__(client=client, config=config)
-        self._actor_identity_mappings = actor_identity_mappings
 
     @classmethod
     def profile(cls) -> CrawlerProfile:
@@ -262,13 +221,7 @@ class CaribbeancomCrawler(Crawler):
         if not requested:
             return None
         html = await self.client.get_html(url, headers={"Accept-Language": "ja,en;q=0.8"}, encoding="euc_jp")
-        metadata, extrafanart, actor_identities = _detail(html, url)
-        remember_actor_identities(
-            self._actor_identity_mappings,
-            actor_identities,
-            logger=self.logger,
-            source=str(self.name),
-        )
+        metadata, extrafanart = _detail(html, url)
         # This is the site's dedicated video-player poster, not a frame captured from the trailer.
         poster = f"{self.base_url}/moviepages/{requested}/images/l_l.jpg"
         return MediaMetadata(
