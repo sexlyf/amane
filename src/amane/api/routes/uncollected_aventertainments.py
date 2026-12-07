@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import re
+import uuid
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
@@ -269,7 +270,7 @@ async def _download_posters(
         if not image_url:
             return {**scene, "poster_path": existing_path}
         stem = hashlib.sha256(number.encode("utf-8")).hexdigest()
-        temporary = poster_dir / (stem + ".download")
+        temporary = poster_dir / (stem + "." + uuid.uuid4().hex + ".download")
         async with semaphore:
             ok = await runtime.web_client.download(
                 image_url,
