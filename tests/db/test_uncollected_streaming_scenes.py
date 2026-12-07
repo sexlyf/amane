@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from amane.parsing import ContentType
+
 if TYPE_CHECKING:
     from amane.db.repository import Repository
 
@@ -12,7 +14,7 @@ if TYPE_CHECKING:
 async def test_streaming_uncollected_skips_numbers_already_in_formal_metadata(
     repo: Repository,
 ) -> None:
-    await repo.upsert_metadata(number="123456_01", actors=[])
+    await repo.upsert_metadata(number="123456_01", content_type=ContentType.UNCENSORED, actors=[])
 
     added = await repo.add_uncollected_streaming_scenes(
         [
@@ -71,7 +73,7 @@ async def test_streaming_refresh_removes_collected_record_across_sources(repo: R
             "poster_path": "uncollected-scenes/streaming/pacopacomama/posters/paco.webp",
         }]
     )
-    await repo.upsert_metadata(number="123456_002", actors=[])
+    await repo.upsert_metadata(number="123456_002", content_type=ContentType.UNCENSORED, actors=[])
 
     deleted, paths = await repo.prune_collected_uncollected_streaming_scenes()
 
