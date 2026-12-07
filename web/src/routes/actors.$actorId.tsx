@@ -461,13 +461,13 @@ const ACTOR_BUILD_MODES = [
   { value: "western", label: "欧美" },
 ];
 
-const STREAMING_BUILD_SOURCES = [
+type StreamingBuildSource = "10mu+1pon+paco" | "caribbeancom" | "heyzo";
+
+const STREAMING_BUILD_SOURCES: { value: StreamingBuildSource; label: string }[] = [
   { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
   { value: "caribbeancom", label: "Caribbeancom" },
   { value: "heyzo", label: "HEYZO" },
-] as const;
-
-type StreamingBuildSource = (typeof STREAMING_BUILD_SOURCES)[number]["value"];
+];
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
