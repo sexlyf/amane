@@ -70,6 +70,8 @@ def _page_numbers(text: str) -> set[int]:
     values = html.xpath("//@href | //@onclick | //@onchange | //@data-page").getall()
     pages = {1}
     for value in values:
+        if value.isdecimal() and int(value) > 0:
+            pages.add(int(value))
         for match in re.finditer(
             r"(?:[?&]page\s*=\s*|page\s*=\s*|JumpPage\s*\(\s*['\"]?|data-page\s*=\s*['\"]?)(\d+)",
             value,
