@@ -188,6 +188,7 @@ class IdentityMappingStore:
             actors = data["actors"]
             conflicts = self.list_conflicts("actors")
             added = []
+            changed = False
             for name, raw_ids in list(actors.items()):
                 ids = self._ids(raw_ids)
                 if len(ids) > 1:
@@ -195,11 +196,29 @@ class IdentityMappingStore:
                     candidates = [{"name": name, "id": identifier} for identifier in ids]
                     for old, new in pairwise(candidates):
                         added.append({"reason": "name", "old": old, "new": new})
-                elif len(ids) == 1:
+                    changed = True
+                elif len(ids) == 1 and raw_ids != ids[0]:
                     actors[name] = ids[0]
-            if added:
+                    changed = True
+
+            id_owners: dict[str, list[str]] = {}
+            for name, raw_id in actors.items():
+                for identifier in self._ids(raw_id):
+                    id_owners.setdefault(identifier, []).append(name)
+            for identifier, names in id_owners.items():
+                if len(names) < 2:
+                    continue
+                candidates = [{"name": name, "id": identifier} for name in names]
+                for name in names:
+                    actors.pop(name, None)
+                for old, new in pairwise(candidates):
+                    added.append({"reason": "id", "old": old, "new": new})
+                changed = True
+
+            if changed:
                 data["actors"] = actors
                 self._write_file(self.file, data)
+            if added:
                 self._write_conflicts("actors", conflicts + added)
 
     @staticmethod
@@ -253,7 +272,22 @@ class IdentityMappingStore:
             if entry["name"] in mappings and entry["name"] != old_name:
                 raise ValueError(f"同名映射已存在：{entry['name']}")
             if kind == "actors":
+                conflicts = self.list_conflicts("actors")
+                blocked_names = {
+                    side.get("name")
+                    for row in conflicts
+                    for side in (row.get("old"), row.get("new"))
+                    if isinstance(side, dict)
+                }
+                blocked_ids = {
+                    str(side.get("id"))
+                    for row in conflicts
+                    for side in (row.get("old"), row.get("new"))
+                    if isinstance(side, dict) and side.get("id") is not None
+                }
                 identifier = entry["ids"][0]
+                if entry["name"] in blocked_names or identifier in blocked_ids:
+                    raise ValueError("演员名称或 ID 仍处于映射冲突复查中")
                 duplicate_names = [
                     current_name
                     for current_name, current_value in mappings.items()
@@ -370,10 +404,27 @@ class IdentityMappingStore:
             grouped.setdefault(entry["name"], []).append(candidate)
         with self._lock:
             data = self._read()
+            previous_conflicts = self.list_conflicts(kind)
             current = {} if mode == "replace" else data[kind]
             conflicts: list[dict[str, Any]] = []
             added: list[str] = []
+            blocked_names = {
+                side.get("name")
+                for row in previous_conflicts
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict)
+            }
+            blocked_ids = {
+                str(side.get("id"))
+                for row in previous_conflicts
+                for side in (row.get("old"), row.get("new"))
+                if isinstance(side, dict) and side.get("id") is not None
+            }
             for name, incoming in grouped.items():
+                if kind == "actors" and (
+                    name in blocked_names or any(candidate["id"] in blocked_ids for candidate in incoming)
+                ):
+                    continue
                 existing = current.get(name) if mode == "merge" else None
                 candidates: list[dict[str, Any]] = []
                 if existing is not None:
@@ -392,11 +443,26 @@ class IdentityMappingStore:
                     candidate = candidates[0]
                     current[name] = candidate["ids"] if kind == "tags" else candidate["id"]
                     added.append(name)
+            if kind == "actors":
+                id_owners: dict[str, list[str]] = {}
+                for name, raw_id in current.items():
+                    for identifier in self._ids(raw_id):
+                        id_owners.setdefault(identifier, []).append(name)
+                for identifier, names in id_owners.items():
+                    if len(names) < 2:
+                        continue
+                    candidates = [{"name": name, "id": identifier} for name in names]
+                    for name in names:
+                        current.pop(name, None)
+                        if name in added:
+                            added.remove(name)
+                    for old, new in pairwise(candidates):
+                        conflicts.append({"reason": "id", "old": old, "new": new})
+
             data[kind] = current
             self._write_file(self.file, data)
             if conflicts:
-                previous = self.list_conflicts(kind)
-                self._write_conflicts(kind, previous + conflicts)
+                self._write_conflicts(kind, previous_conflicts + conflicts)
             return {"added": added, "conflicts": conflicts}
 
     def export_data(self, kind: str) -> dict[str, Any]:
