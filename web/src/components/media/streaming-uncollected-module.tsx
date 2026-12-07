@@ -300,8 +300,7 @@ export function StreamingUncollectedModule() {
         </Stack>
       </Card>
 
-      {true ? (
-        <Stack gap="sm">
+      <Stack gap="sm">
           <Group justify="space-between" align="center">
           <Box>
             <Title order={4}>未收录名单</Title>
@@ -434,8 +433,7 @@ export function StreamingUncollectedModule() {
             <Pagination total={totalPages} value={page} onChange={setPage} />
           </Group>
         )}
-        </Stack>
-      ) : null}
+      </Stack>
     </Stack>
   );
 }
