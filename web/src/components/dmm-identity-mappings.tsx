@@ -339,7 +339,9 @@ export function DmmIdentityMappings({
         </Stack>
       </Paper>
       {message && <Alert>{message}</Alert>}
-      {conflictsQuery.isError && <Alert color="red">冲突列表读取失败：{errorText(conflictsQuery.error)}</Alert>}
+      {conflictsQuery.isError && (
+        <Alert color="red">冲突列表读取失败：{errorText(conflictsQuery.error)}</Alert>
+      )}
       <Paper p="md" withBorder>
         <Stack gap="sm">
           <Title order={4}>新增映射</Title>
