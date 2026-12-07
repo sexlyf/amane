@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import json
+
 from amane.api.routes.uncollected_streaming import (
     _normalize_caribbeancom_rows,
+    _normalize_heyzo_movie,
     _normalize_streaming_rows,
     _parse_caribbeancom_cards,
+    _parse_heyzo_page,
     _row_poster,
 )
 
@@ -159,3 +163,46 @@ def test_caribbeancom_actor_and_tag_cards_share_number_date_actor_and_poster_par
     assert scenes[0]["delivery_date"] == "2026-11-28"
     assert scenes[0]["performers"] == ["田中莉乃"]
     assert scenes[0]["poster_url"] == "https://www.caribbeancom.com/moviepages/112826-001/images/l_l.jpg"
+
+
+def test_heyzo_flight_parser_extracts_movie_fields_and_real_pagination():
+    payload = {
+        "pageNumber": 1,
+        "totalCount": 79,
+        "perPage": 30,
+        "movies": [
+            {
+                "movie_id": "003851",
+                "monthly_start_date": "2026-12-01",
+                "actors": [{"actor_name": "演员甲"}, {"actor_name": "演员乙"}],
+                "categories": [{"category_name": "TAG甲"}],
+            }
+        ],
+    }
+    flight_data = json.dumps(payload, ensure_ascii=False)
+    html = f"<script>self.__next_f.push([1,{json.dumps(flight_data, ensure_ascii=False)}])</script>"
+
+    movies, total, per_page, page_number = _parse_heyzo_page(html)
+    scene = _normalize_heyzo_movie(movies[0])
+
+    assert (total, per_page, page_number) == (79, 30, 1)
+    assert scene == {
+        "source": "heyzo",
+        "number": "HEYZO-3851",
+        "delivery_date": "2026-12-01",
+        "performers": ["演员甲", "演员乙"],
+        "poster_url": "https://www.heyzo.com/contents/3000/3851/images/player_thumbnail.jpg",
+    }
+
+
+def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
+    scene = _normalize_heyzo_movie({
+        "movie_id": "000119",
+        "monthly_start_date": "$D2026-11-19",
+        "actors": [{"actor_name": "演员甲"}],
+    })
+
+    assert scene is not None
+    assert scene["number"] == "HEYZO-119"
+    assert scene["delivery_date"] == "2026-11-19"
+    assert scene["poster_url"] == "https://www.heyzo.com/contents/3000/119/images/player_thumbnail.jpg"
