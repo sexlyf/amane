@@ -379,7 +379,7 @@ function PosterFaceCropField({ name, form }: { name: string; form: SchemaFormIns
 }
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function parseLitePan115FileId(template: string, sampleUrl: string): string {
