@@ -131,3 +131,52 @@ async def test_connectivity_probes_actual_detail_page() -> None:
     outcome = await crawler.check_connectivity()
     assert isinstance(outcome, ConnectivityOutcome)
     assert outcome.status.value == "ok"
+
+
+def test_detail_collects_unique_actor_identities_from_current_and_related_movies() -> None:
+    html = """
+    <ul>
+      <li><span class="spec-title">出演</span><span class="spec-content">
+        <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
+      </span></li>
+    </ul>
+    <section class="related-movies">
+      <a itemprop="actor" itemscope="" itemtype="http://schema.org/Person"
+         href="/search_act/8532/1.html" onclick="ga4RelatedMovies('Text', '村上ことの')">
+        <span itemprop="name">村上ことの</span>
+      </a>
+      <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
+      <a itemprop="actor" href="/search_act/8532/1.html"><span itemprop="name">村上ことの</span></a>
+    </section>
+    """
+    data, _ = _detail(html, "https://www.caribbeancom.com/moviepages/072926-001/index.html")
+
+    assert data["actors"] == ["白咲雪乃"]
+    assert data["actor_identities"] == [
+        {"name": "白咲雪乃", "id": "8919"},
+        {"name": "村上ことの", "id": "8532"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_scrape_exposes_actor_identities_without_adding_related_actors_to_film() -> None:
+    class Client:
+        async def get_html(self, url: str, **kwargs: object) -> str:
+            return """
+            <ul><li><span class="spec-title">出演</span><span class="spec-content">
+              <a itemprop="actor" href="/search_act/8919/1.html"><span itemprop="name">白咲雪乃</span></a>
+            </span></li></ul>
+            <div class="related-movies">
+              <a itemprop="actor" href="/search_act/8532/1.html"><span itemprop="name">村上ことの</span></a>
+            </div>
+            """
+
+    crawler = CaribbeancomCrawler(Client())  # type: ignore[arg-type]
+    result = await crawler._scrape("https://www.caribbeancom.com/moviepages/103126-001/index.html")
+
+    assert result is not None
+    assert [actor.name for actor in result.actors] == ["白咲雪乃"]
+    assert result.actor_identities == [
+        {"name": "白咲雪乃", "id": "8919"},
+        {"name": "村上ことの", "id": "8532"},
+    ]
