@@ -461,7 +461,13 @@ const ACTOR_BUILD_MODES = [
   { value: "western", label: "欧美" },
 ];
 
-const STREAMING_BUILD_SOURCES = ["10mu+1pon+paco", "Caribbeancom", "Heyzo"];
+const STREAMING_BUILD_SOURCES = [
+  { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
+  { value: "caribbeancom", label: "Caribbeancom" },
+  { value: "heyzo", label: "HEYZO" },
+] as const;
+
+type StreamingBuildSource = (typeof STREAMING_BUILD_SOURCES)[number]["value"];
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -476,7 +482,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<ActorBuildMode>("western");
   const [numberQuery, setNumberQuery] = useState("");
-  const [source, setSource] = useState<string | null>(null);
+  const [source, setSource] = useState<StreamingBuildSource | null>(null);
   const [tag, setTag] = useState("");
   const performer = actorName.trim();
   const statusQuery = useQuery({
@@ -578,6 +584,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         body: JSON.stringify({
           performer,
           tag: "",
+          source: source ?? "10mu+1pon+paco",
           build_mode: buildMode,
         }),
       }),
@@ -585,7 +592,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       notifications.show({
         color: "blue",
         message:
-          `10mu+1pon+paco 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
+          `无码流媒体建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
           `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
@@ -608,15 +615,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       return;
     }
     if (mode === "japanese-streaming") {
-      if (source === "10mu+1pon+paco") {
-        streamingBuildMutation.mutate(modeType);
-      } else {
-        const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
-        notifications.show({
-          color: "blue",
-          message: `${modeLabel}界面已就绪；当前选择的流媒体来源尚未接入检索接口`,
-        });
-      }
+      streamingBuildMutation.mutate(modeType);
       return;
     }
     const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
@@ -690,7 +689,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 aria-label="刮削源"
                 data={STREAMING_BUILD_SOURCES}
                 value={source}
-                onChange={setSource}
+                onChange={(value) => setSource(value as StreamingBuildSource | null)}
                 searchable
                 clearable
               />
