@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
-
 from amane.crawlers import registry
 from amane.crawlers.sites.pondo import PondoCrawler, _number, _public_gallery
 from amane.enums import SiteName
+from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
 def test_pondo_registered() -> None:
