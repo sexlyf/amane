@@ -10,6 +10,7 @@ from .oshash import OshashRepoMixin
 from .schedules import SchedulesRepoMixin
 from .saved_queries import SavedQueriesRepoMixin
 from .tasks import TasksRepoMixin
+from .uncollected_aventertainments_scenes import UncollectedAventertainmentsScenesRepoMixin
 from .uncollected_dmm_scenes import UncollectedDmmScenesRepoMixin
 from .uncollected_scenes import UncollectedScenesRepoMixin
 
@@ -24,6 +25,7 @@ __all__ = [
     "SchedulesRepoMixin",
     "SavedQueriesRepoMixin",
     "TasksRepoMixin",
+    "UncollectedAventertainmentsScenesRepoMixin",
     "UncollectedDmmScenesRepoMixin",
     "UncollectedScenesRepoMixin",
 ]
