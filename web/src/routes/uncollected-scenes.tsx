@@ -186,6 +186,14 @@ function CoverPlaceholder({ kind, landscape }: { kind: ModuleKind; landscape: bo
   );
 }
 
+function demoActorGenderOrder(name: string, actorGenders: DemoScene["actorGenders"]): number {
+  const gender = actorGenders?.[name] ?? "unknown";
+  if (gender === "female") return 0;
+  if (gender === "transgender_female") return 1;
+  if (gender === "male") return 2;
+  return 3;
+}
+
 function DemoSceneCard({
   scene,
   config,
@@ -198,20 +206,12 @@ function DemoSceneCard({
   const isWestern = config.kind === "western";
   const isStreaming = config.kind === "japanese-streaming";
   const actorsLabel = scene.actors.join("、");
-  const visibleActors = [...scene.actors]
-    .sort((a, b) => {
-      const order = (name: string) => {
-        const gender = scene.actorGenders?.[name] ?? "unknown";
-        return gender === "female"
-          ? 0
-          : gender === "transgender_female"
-            ? 1
-            : gender === "male"
-              ? 2
-              : 3;
-      };
-      return order(a) - order(b);
-    })
+  const visibleActors = scene.actors
+    .toSorted(
+      (a, b) =>
+        demoActorGenderOrder(a, scene.actorGenders) -
+        demoActorGenderOrder(b, scene.actorGenders),
+    )
     .slice(0, config.poster === "landscape" ? 3 : 2);
 
   return (
@@ -922,8 +922,7 @@ function actorGenderOrder(gender: SceneGender): number {
 }
 
 function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: () => void }) {
-  const actors = [...scene.performers]
-    .sort((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
 
   return (
@@ -1045,8 +1044,7 @@ type DmmBuildResult = {
 };
 
 function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => void }) {
-  const actors = [...scene.performers]
-    .sort((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 2);
 
   return (
@@ -1453,8 +1451,7 @@ function AventertainmentsSceneCard({
   scene: AventertainmentsScene;
   onDelete: () => void;
 }) {
-  const actors = [...scene.performers]
-    .sort((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
+  const actors = scene.performers.toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
 
   return (
