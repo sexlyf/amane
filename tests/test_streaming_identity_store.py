@@ -77,6 +77,10 @@ def test_legacy_actor_id_disagreement_becomes_a_conflict(tmp_path):
         json.dumps({"actors": {"Actor A": "5418"}, "tags": {}}),
         encoding="utf-8",
     )
+    (directory / "pacopacomama_uncollected_mappings.json").write_text(
+        json.dumps({"actors": {"Actor A": "8130"}, "tags": {}}),
+        encoding="utf-8",
+    )
 
     store = StreamingIdentityMappingStore(tmp_path)
 
