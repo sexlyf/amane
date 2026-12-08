@@ -52,15 +52,9 @@ _FIELD_HINT: dict[MetadataField, str] = {
 }
 
 _PLOT_FORMAT_HINT = (
-    "翻译时必须保留原文自然段的数量、顺序和段落边界 (以空行分隔). "
-    "段落内部的单换行可根据目标语言的阅读习惯自然调整, 不要求逐个照搬. "
-    "不得合并或拆分自然段, 不得改变段落顺序."
+    "完整翻译原文的全部内容, 保持信息顺序, 不得遗漏、重复、概括或自行添加内容. "
+    "译文段落和换行可按照目标语言的自然阅读习惯重新组织, 不要求与原文段落数量或换行位置一致."
 )
-
-
-def _plot_paragraph_count(text: str) -> int:
-    """统计由空行分隔的非空自然段, 不限制段落内部的单换行."""
-    return sum(bool(part.strip()) for part in re.split(r"\r?\n[ \t\r]*\r?\n+", text.strip()))
 
 TARGET_LANG_PLACEHOLDER = "{target_lang}"
 """自定义提示词中引用目标语言名的占位符."""
@@ -219,16 +213,13 @@ class LLMTranslator:
             if cached is not None:
                 return cached
 
-        # 短简介仍然一次性翻译, 只检查自然段边界; 段落内部换行允许模型自然调整.
+        # 短简介整篇请求; 允许模型按目标语言习惯重新组织段落和换行.
         if len(text) < _PLOT_PARAGRAPH_THRESHOLD:
             result = await self._ask(
                 system_prompt=system_prompt,
                 user_prompt=text,
             )
             if not result:
-                return None
-            if _plot_paragraph_count(result) != _plot_paragraph_count(text):
-                logger.warning("Plot translation changed paragraph structure")
                 return None
         else:
             # 长简介按空行分隔自然段, 保留原文段落之间的分隔符.
@@ -251,7 +242,7 @@ class LLMTranslator:
                     user_prompt = (
                         "以下是此前已经翻译的段落, 仅用于理解上下文, 不要重复翻译:\n"
                         f"{context}\n\n"
-                        "请只翻译下面这一段, 段落内部换行可自然调整, 不要拆分或合并自然段:\n"
+                        "请只翻译下面这一段, 完整保留信息和顺序; 译文排版可自然调整:\n"
                         f"{part}"
                     )
 
@@ -260,10 +251,6 @@ class LLMTranslator:
                     user_prompt=user_prompt,
                 )
                 if not translated:
-                    return None
-
-                if _plot_paragraph_count(translated) != _plot_paragraph_count(part):
-                    logger.warning("Plot paragraph translation changed paragraph structure")
                     return None
 
                 translated_parts.append(translated)
