@@ -446,6 +446,7 @@ class WriteMode(StrEnum):
 
     AUTO = "auto"
     MANUAL = "manual"
+    INTERNAL = "internal"
 
 
 type UserTagLinkAction = Literal["attach", "detach"]
