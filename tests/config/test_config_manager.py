@@ -490,8 +490,8 @@ class TestScrapingPriorityMigration:
             SiteName.PACOPACOMAMA,
             SiteName.HEYZO,
             SiteName.TOKYO_HOT,
-            SiteName.AVSOX,
         ]
+        assert SiteName.AVSOX not in routes["uncensored_streaming"]
         assert SiteName.CARIBBEANCOMPR not in routes["uncensored_streaming"]
         assert SiteName.D2PASS not in routes["uncensored_streaming"]
         assert routes[ContentType.FC2] == [SiteName.FC2]
@@ -910,9 +910,9 @@ class TestBskBackendAvailability:
             BrowserConfig(bsk_path=str(tmp_path / "absent"), backend=BrowserBackendName.BSK)
 
 
-def test_default_uncensored_streaming_route_appends_avsox() -> None:
+def test_default_uncensored_streaming_route_excludes_avsox() -> None:
     cfg = ScrapingConfig()
-    assert cfg.content_routes["uncensored_streaming"][-1] == SiteName.AVSOX
+    assert SiteName.AVSOX not in cfg.content_routes["uncensored_streaming"]
 
 
 def test_default_actor_source_orders() -> None:
