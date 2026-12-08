@@ -379,7 +379,10 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         theporndb_uuid = payload.theporndb_uuid
         # 同番号内的 OSHASH / 115 ID 冲突由 finalize_western_scrape 原子转移到本次确认的 UUID.
         search_number = match_number
-        if content_type != ContentType.WESTERN:
+        if content_type != ContentType.WESTERN and (
+            payload.metadata_id is not None
+            or (payload.allow_number_variants and route_key != "uncensored_streaming")
+        ):
             search_number = map_search_number(match_number, self._config.scraping.number_mapping_rules)
 
         # Hanime1 单独取得本地文件路径，不改变其他来源共用的 file_path.
