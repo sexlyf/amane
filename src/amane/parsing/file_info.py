@@ -244,7 +244,6 @@ def _streaming_sources(number: str | None) -> tuple[str, ...]:
     )
 
 
-
 _WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
 _WESTERN_PARSE = re.compile(r"(.+?)[-_.]2?0?(\d{2}[-.]\d{2}[-.]\d{2})$")
 
