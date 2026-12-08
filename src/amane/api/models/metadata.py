@@ -152,6 +152,12 @@ class MetadataDetailResponse(BaseModel):
     series_ids: dict[str, int] = Field(default_factory=dict)
 
 
+class MetadataTranslateRequest(BaseModel):
+    """详情页手动翻译仅允许标题与剧情字段."""
+
+    field: Literal["title", "plot"]
+
+
 class MergeRequest(BaseModel):
     selections: dict[str, str] = Field(description="field_name -> source_key 映射")
 
