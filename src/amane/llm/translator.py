@@ -150,11 +150,11 @@ class LLMTranslator:
             # 缓存读取也放在合并范围内: 若在登记之外读取, 命中与登记之间仍可能各自请求一次.
             if field == MetadataField.PLOT:
                 return await self._coalescer.run(
-                    (text, target, field, system),
+                    (text, target, field, system, use_cache),
                     lambda: self._translate_plot_llm(text, target, system, use_cache=use_cache),
                 )
             return await self._coalescer.run(
-                (text, target, field, system),
+                (text, target, field, system, use_cache),
                 lambda: self._translate_llm(text, target, field, system, use_cache=use_cache),
             )
 
@@ -183,7 +183,7 @@ class LLMTranslator:
             system = build_actor_system_prompt(field)
             # 与普通翻译共用缓存、请求合并器和应用级请求调度器, 但提示词及缓存键独立.
             return await self._coalescer.run(
-                (text, target, field, system),
+                (text, target, field, system, use_cache),
                 lambda: self._translate_llm(text, target, field, system, use_cache=use_cache),
             )
 
