@@ -174,7 +174,7 @@ class TestScrapeHandler:
     async def test_matching_streaming_sources_are_all_queried_before_selecting_result(
         self, repo: Repository, resource_store
     ):
-        """1Pondo 未命中不能阻止同番号格式的 Pacopacomama 独立检索。"""
+        """即使 1Pondo 已返回结果，也必须独立请求同格式的 Pacopacomama。"""
 
         class EmptyPondoCrawler:
             def __init__(self):
@@ -182,7 +182,7 @@ class TestScrapeHandler:
 
             async def fetch(self, query, options=None) -> MediaMetadata | None:
                 self.calls += 1
-                return None
+                return MediaMetadata(number=query.number, title="1Pondo result")
 
         class PacopacomamaCrawler:
             def __init__(self):
@@ -217,8 +217,8 @@ class TestScrapeHandler:
         assert paco.calls == 1
         metadata = await repo.get_metadata_by_number("102910_123", content_type=ContentType.UNCENSORED)
         assert metadata is not None
-        assert metadata.title == "Pacopacomama result"
-        assert metadata.field_sources["title"] == str(SiteName.PACOPACOMAMA)
+        assert metadata.title == "1Pondo result"
+        assert metadata.field_sources["title"] == str(SiteName.PONDO)
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_hanime1_receives_existing_local_file_path_on_first_scrape(
