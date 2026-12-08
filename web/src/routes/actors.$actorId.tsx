@@ -477,6 +477,11 @@ const STREAMING_BUILD_SOURCES: { value: StreamingBuildSource; label: string }[] 
   { value: "heyzo", label: "HEYZO" },
 ];
 
+function showBuildFailure(error: unknown) {
+  const reason = error instanceof Error && error.message.trim() ? error.message : "未知原因";
+  notifications.show({ color: "red", message: `建档失败：${reason}` });
+}
+
 function saveActorBuildResult(
   module: UncollectedBuildModule,
   mode: "incremental" | "full",
@@ -562,7 +567,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const dmmBuildMutation = useMutation({
@@ -582,7 +587,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const aventertainmentsBuildMutation = useMutation({
@@ -607,7 +612,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         queryKey: ["uncollected-aventertainments-scene-facets"],
       });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const streamingBuildMutation = useMutation({
@@ -628,7 +633,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   function handleBuild(modeType: "incremental" | "full") {
