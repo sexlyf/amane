@@ -330,19 +330,15 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
               label="演员"
               placeholder="输入演员名称"
               value={performerInput}
-              onChange={(event) => {
-                setPerformerInput(event.currentTarget.value);
-                if (event.currentTarget.value) setTagInput("");
-              }}
+              disabled={Boolean(tagInput.trim())}
+              onChange={(event) => setPerformerInput(event.currentTarget.value)}
             />
             <TextInput
               label="TAG"
               placeholder="输入 TAG"
               value={tagInput}
-              onChange={(event) => {
-                setTagInput(event.currentTarget.value);
-                if (event.currentTarget.value) setPerformerInput("");
-              }}
+              disabled={Boolean(performerInput.trim())}
+              onChange={(event) => setTagInput(event.currentTarget.value)}
             />
           </Group>
           <Group justify="flex-end">
