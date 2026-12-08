@@ -459,7 +459,10 @@ class ScrapingConfig(BaseModel):
         default_factory=list,
         json_schema_extra={"x-ordered": True},
         title="未收录管理番号映射规则",
-        description="将无码 DVD 源站返回的番号映射为本地片库番号; 每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号.",
+        description=(
+            "将无码 DVD 源站返回的番号映射为本地片库番号; "
+            "每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号."
+        ),
     )
 
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
