@@ -650,15 +650,16 @@ async def test_short_plot_translation_allows_internal_line_break_changes():
 
 
 @pytest.mark.asyncio
-async def test_short_plot_translation_rejects_changed_paragraph_count():
-    """短简介自然段数量发生变化时仍拒绝保存, 避免段落被合并或拆分."""
+async def test_short_plot_translation_allows_paragraph_reflow():
+    """短简介允许模型按目标语言习惯重新组织自然段."""
     original = "第一自然段\n\n第二自然段"
-    model, _ = _recording_model("合并后的单一自然段")
+    translated = "合并排版后的完整译文"
+    model, _ = _recording_model(translated)
     t = _translator(model)
 
     result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
 
-    assert result is None
+    assert result == translated
 
 
 @pytest.mark.asyncio
