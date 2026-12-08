@@ -489,7 +489,7 @@ async def build_uncollected_scenes(
     req: SceneSearchFilterRequest,
     runtime: RuntimeDep,
     repo: RepoDep,
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     """按检索条件搜索全部分页并一次性幂等写入未收录名单."""
     result = await _search_uncollected_scenes(req, runtime, repo)
     scenes = [
@@ -516,12 +516,22 @@ async def build_uncollected_scenes(
     )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
+    matched = len(scenes)
+    written = added + (updated if req.build_mode == "full" else 0)
+    unavailable = max(
+        0,
+        matched
+        - already_collected
+        - (written if req.build_mode == "full" else already_listed + added),
+    )
     return {
-        "matched": len(scenes),
-        "added": added,
+        "matched": matched,
+        "added": written,
         "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
+        "unavailable": unavailable,
+        "build_mode": req.build_mode,
     }
 
 

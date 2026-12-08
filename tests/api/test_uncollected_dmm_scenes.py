@@ -107,6 +107,8 @@ async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
         "updated": 0,
         "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "incremental",
     }
     assert saved_scenes[0]["poster_path"] == poster_path
     assert poster_file.is_file()
@@ -164,7 +166,7 @@ async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(
         async def add_uncollected_dmm_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is True
-            return 0, 1, 0, 0, [old_path]
+            return 0, 1, 1, 0, [old_path]
 
     monkeypatch.setattr(
         "amane.api.routes.uncollected_dmm_scenes._search_dmm_scenes",
@@ -185,10 +187,12 @@ async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(
     new_file = tmp_path / new_path
     assert result == {
         "matched": 1,
-        "added": 0,
+        "added": 1,
         "updated": 1,
-        "already_in_list": 0,
+        "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "full",
     }
     assert downloaded_urls == ["https://images.example/dmm-replacement.jpg"]
     assert new_path != old_path

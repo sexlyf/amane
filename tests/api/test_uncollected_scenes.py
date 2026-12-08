@@ -741,7 +741,7 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
         full_update=True,
     )
 
-    assert result == (0, 1, 0, 0, ["https://img.example/old.jpg"])
+    assert result == (0, 1, 1, 0, ["https://img.example/old.jpg"])
     assert existing_item.title == "New title"
     assert existing_item.date == "2026-12-04"
     assert existing_item.studio == "New studio"

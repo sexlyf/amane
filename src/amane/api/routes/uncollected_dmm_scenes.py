@@ -628,7 +628,7 @@ async def build_dmm_uncollected_scenes(
     req: DmmBuildRequest,
     runtime: RuntimeDep,
     repo: RepoDep,
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     store = _mapping_store(runtime)
     results = await _search_dmm_scenes(req, runtime, store)
     existing_numbers = await repo.list_uncollected_dmm_numbers()
@@ -672,12 +672,22 @@ async def build_dmm_uncollected_scenes(
     )
     if replaced_paths:
         _remove_poster_paths(runtime, replaced_paths)
+    matched = len(results)
+    written = added + (updated if req.build_mode == "full" else 0)
+    unavailable = max(
+        0,
+        matched
+        - already_collected
+        - (written if req.build_mode == "full" else already_listed + added),
+    )
     return {
-        "matched": len(results),
-        "added": added,
+        "matched": matched,
+        "added": written,
         "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
+        "unavailable": unavailable,
+        "build_mode": req.build_mode,
     }
 
 

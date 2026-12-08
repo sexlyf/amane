@@ -32,6 +32,8 @@ type BuildResult = {
   updated: number;
   already_in_list: number;
   already_collected: number;
+  unavailable: number;
+  build_mode: "incremental" | "full";
 };
 
 type Performer = {
@@ -217,12 +219,16 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
-          `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
+    onSuccess: (result, buildMode) => {
+      useUIStore.getState().setLastUncollectedBuildResult({
+        module: "streaming",
+        mode: buildMode,
+        matched: result.matched,
+        collected: result.already_collected,
+        listed: result.already_in_list,
+        unavailable: result.unavailable,
+        added: result.added,
+        completedAt: new Date().toISOString(),
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });

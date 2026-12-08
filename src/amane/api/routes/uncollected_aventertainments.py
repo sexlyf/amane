@@ -385,7 +385,7 @@ async def build_aventertainments_uncollected_scenes(
     req: AventertainmentsBuildRequest,
     runtime: RuntimeDep,
     repo: RepoDep,
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     results = await _search_aventertainments(req, runtime)
     existing_numbers = await repo.list_uncollected_aventertainments_numbers()
     collected_numbers = await repo.list_collected_aventertainments_numbers(list(results))
@@ -426,12 +426,22 @@ async def build_aventertainments_uncollected_scenes(
     )
     if replaced_paths:
         _remove_poster_paths(runtime, replaced_paths)
+    matched = len(results)
+    written = added + (updated if req.build_mode == "full" else 0)
+    unavailable = max(
+        0,
+        matched
+        - already_collected
+        - (written if req.build_mode == "full" else already_listed + added),
+    )
     return {
-        "matched": len(results),
-        "added": added,
+        "matched": matched,
+        "added": written,
         "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
+        "unavailable": unavailable,
+        "build_mode": req.build_mode,
     }
 
 

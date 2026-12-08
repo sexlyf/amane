@@ -223,6 +223,8 @@ async def test_build_incremental_reuses_existing_poster_without_downloading(monk
         "updated": 0,
         "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "incremental",
     }
     assert saved_scenes[0]["poster_path"] == poster_path
     assert poster_file.read_bytes() == b"existing poster"
@@ -272,7 +274,7 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
         async def add_uncollected_aventertainments_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is True
-            return 0, 1, 0, 0, [old_path]
+            return 0, 1, 1, 0, [old_path]
 
     monkeypatch.setattr(
         "amane.api.routes.uncollected_aventertainments._search_aventertainments",
@@ -291,7 +293,10 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
 
     new_path = saved_scenes[0]["poster_path"]
     new_file = tmp_path / new_path
+    assert result["added"] == 1
     assert result["updated"] == 1
+    assert result["already_in_list"] == 1
+    assert result["unavailable"] == 0
     assert downloads == [
         "https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp"
     ]

@@ -36,7 +36,11 @@ import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chi
 import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
-import { useUIStore } from "@/stores/ui";
+import {
+  type UncollectedBuildModule,
+  type UncollectedBuildResult,
+  useUIStore,
+} from "@/stores/ui";
 import { StreamingUncollectedModule } from "@/components/media/streaming-uncollected-module";
 
 export const Route = createFileRoute("/uncollected-scenes")({
@@ -903,7 +907,52 @@ type BuildResult = {
   updated: number;
   already_in_list: number;
   already_collected: number;
+  unavailable: number;
+  build_mode: "incremental" | "full";
 };
+
+function saveBuildResult(
+  module: UncollectedBuildModule,
+  mode: "incremental" | "full",
+  result: BuildResult,
+) {
+  useUIStore.getState().setLastUncollectedBuildResult({
+    module,
+    mode,
+    matched: result.matched,
+    collected: result.already_collected,
+    listed: result.already_in_list,
+    unavailable: result.unavailable,
+    added: result.added,
+    completedAt: new Date().toISOString(),
+  });
+}
+
+function BuildResultSummary({ result }: { result: UncollectedBuildResult | undefined }) {
+  if (!result) return null;
+  const moduleLabels: Record<UncollectedBuildModule, string> = {
+    western: "欧美",
+    dmm: "DMM",
+    aventertainments: "AVEntertainments",
+    streaming: "无码流媒体",
+  };
+  return (
+    <Group gap={7} align="center" wrap="wrap">
+      <Badge size="sm" variant="light">{moduleLabels[result.module]}</Badge>
+      <Badge size="sm" color={result.mode === "full" ? "violet" : "blue"} variant="light">
+        {result.mode === "full" ? "完整" : "增量"}
+      </Badge>
+      <Text size="xs" c="dimmed">建档完成</Text>
+      <Text size="xs">
+        命中 <Text component="span" fw={700} c="blue">{result.matched}</Text>
+        {" "}片库 <Text component="span" fw={700} c="blue">{result.collected}</Text>
+        {" "}名单 <Text component="span" fw={700} c="blue">{result.listed}</Text>
+        {" "}未获取 <Text component="span" fw={700} c="blue">{result.unavailable}</Text>
+        {" "}新增 <Text component="span" fw={700} c="blue">{result.added}</Text>
+      </Text>
+    </Group>
+  );
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -1062,13 +1111,7 @@ type DmmSceneList = {
   per_page: number;
 };
 
-type DmmBuildResult = {
-  matched: number;
-  added: number;
-  updated: number;
-  already_in_list: number;
-  already_collected: number;
-};
+type DmmBuildResult = BuildResult;
 
 function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => void }) {
   const actors = scene.performers
@@ -1210,13 +1253,8 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveBuildResult("dmm", buildMode, result);
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
@@ -1735,13 +1773,8 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveBuildResult("aventertainments", buildMode, result);
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
@@ -2154,13 +2187,8 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveBuildResult("western", buildMode, result);
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
@@ -2593,6 +2621,7 @@ function UncollectedModule({ config, isActive }: { config: ModuleConfig; isActiv
 
 function UncollectedScenesPage() {
   const [activeModule, setActiveModule] = useState<ModuleKind>("japanese-censored");
+  const lastBuildResult = useUIStore((state) => state.lastUncollectedBuildResult);
 
   const descriptions: Record<ModuleKind, string> = {
     "japanese-censored": "有码作品",
@@ -2604,7 +2633,10 @@ function UncollectedScenesPage() {
   return (
     <Stack gap="md">
       <Box>
-        <Title order={2}>未收录影片管理</Title>
+        <Group gap="sm" align="center" wrap="wrap">
+          <Title order={2}>未收录影片管理</Title>
+          <BuildResultSummary result={lastBuildResult ?? undefined} />
+        </Group>
         <Text size="sm" c="dimmed" mt={4}>
           选择作品类别，分别管理对应来源的未收录作品。
         </Text>

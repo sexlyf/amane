@@ -111,6 +111,8 @@ async def test_shared_streaming_incremental_build_preserves_existing_posters(
         "updated": 0,
         "already_in_list": 3,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "incremental",
     }
     assert set(searched) == {"10musume", "1pondo", "pacopacomama"}
 
@@ -160,10 +162,12 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
     assert response.status_code == 200
     assert response.json() == {
         "matched": 3,
-        "added": 0,
+        "added": 3,
         "updated": 3,
-        "already_in_list": 0,
+        "already_in_list": 3,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "full",
     }
     assert set(searched) == {"10musume", "1pondo", "pacopacomama"}
     assert set(downloaded_urls) == {
@@ -265,6 +269,8 @@ async def test_heyzo_incremental_build_adds_new_number_and_preserves_existing_re
         "updated": 0,
         "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "incremental",
     }
     assert searched == [("HEYZO 演员", "")]
     # 增量模式不重抓已存在作品的封面，只为新作品下载封面。
@@ -348,10 +354,12 @@ async def test_heyzo_full_build_updates_existing_record_and_replaces_poster(
     assert response.status_code == 200
     assert response.json() == {
         "matched": 1,
-        "added": 0,
+        "added": 1,
         "updated": 1,
-        "already_in_list": 0,
+        "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "full",
     }
     assert downloaded == [updated_scene["poster_url"]]
     assert not old_file.exists()
@@ -500,6 +508,8 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
         "updated": 0,
         "already_in_list": 0,
         "already_collected": 1,
+        "unavailable": 0,
+        "build_mode": "incremental",
     }
     items, total = await repo.list_uncollected_streaming_scenes(
         offset=0,

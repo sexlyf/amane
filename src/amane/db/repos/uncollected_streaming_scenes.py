@@ -163,6 +163,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 incoming_path = scene.get("poster_path")
                 source = str(scene["source"])
                 if current is not None:
+                    already_listed += 1
                     if full_update:
                         current.source = source
                         current.delivery_date = str(scene.get("delivery_date") or "")
@@ -183,7 +184,6 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                             current.poster_path = incoming_path
                             current.updated_at = datetime.now(UTC)
                             session.add(current)
-                        already_listed += 1
                     continue
                 session.add(
                     UncollectedStreamingScene(

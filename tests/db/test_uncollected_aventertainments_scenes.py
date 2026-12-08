@@ -41,7 +41,7 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
         [{"number": "HEY-222", "performers": ["咲乃柑菜"], "poster_path": "uncollected-scenes/aventertainments/posters/replaced.webp"}],
         full_update=True,
     )
-    assert updated[:4] == (0, 1, 0, 0)
+    assert updated[:4] == (0, 1, 1, 0)
     assert updated[4] == ["uncollected-scenes/aventertainments/posters/example.webp"]
 
     items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)

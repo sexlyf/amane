@@ -1066,7 +1066,7 @@ async def build_streaming_uncollected_scenes(
     req: StreamingBuildRequest,
     runtime: RuntimeDep,
     repo: RepoDep,
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     performer, tag = req.performer.strip(), req.tag.strip()
     if bool(performer) == bool(tag):
         raise HTTPException(422, detail="演员和 TAG 必须且只能填写其中一项")
@@ -1111,12 +1111,22 @@ async def build_streaming_uncollected_scenes(
     )
     if replaced_paths:
         _remove_streaming_poster_paths(runtime, replaced_paths)
+    matched = len(scenes)
+    written = added + (updated if req.build_mode == "full" else 0)
+    unavailable = max(
+        0,
+        matched
+        - already_collected
+        - (written if req.build_mode == "full" else already_listed + added),
+    )
     return {
-        "matched": len(scenes),
-        "added": added,
+        "matched": matched,
+        "added": written,
         "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
+        "unavailable": unavailable,
+        "build_mode": req.build_mode,
     }
 
 

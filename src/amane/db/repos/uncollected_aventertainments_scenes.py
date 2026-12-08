@@ -149,6 +149,7 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
                     continue
                 current = existing.get(number)
                 if current is not None:
+                    already_listed += 1
                     incoming_path = scene.get("poster_path")
                     if full_update:
                         if current.poster_path and current.poster_path != incoming_path:
@@ -163,7 +164,6 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
                             current.poster_path = incoming_path
                             current.updated_at = datetime.now(UTC)
                             session.add(current)
-                        already_listed += 1
                     continue
                 session.add(
                     UncollectedAventertainmentsScene(

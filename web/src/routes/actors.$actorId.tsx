@@ -67,7 +67,7 @@ import { DEFAULT_METADATA_SORT_PREFERENCE, METADATA_SORT_OPTIONS } from "@/lib/m
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
 import { ProxyImage } from "@/components/media/proxy-image";
-import { useUIStore } from "@/stores/ui";
+import { type UncollectedBuildModule, useUIStore } from "@/stores/ui";
 
 const CHUNK = 30;
 const AVATAR_WIDTH = 240;
@@ -450,6 +450,8 @@ type ActorUncollectedBuildResult = {
   updated: number;
   already_in_list: number;
   already_collected: number;
+  unavailable: number;
+  build_mode: "incremental" | "full";
 };
 
 type ActorBuildMode = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
@@ -468,6 +470,23 @@ const STREAMING_BUILD_SOURCES: { value: StreamingBuildSource; label: string }[] 
   { value: "caribbeancom", label: "Caribbeancom" },
   { value: "heyzo", label: "HEYZO" },
 ];
+
+function saveActorBuildResult(
+  module: UncollectedBuildModule,
+  mode: "incremental" | "full",
+  result: ActorUncollectedBuildResult,
+) {
+  useUIStore.getState().setLastUncollectedBuildResult({
+    module,
+    mode,
+    matched: result.matched,
+    collected: result.already_collected,
+    listed: result.already_in_list,
+    unavailable: result.unavailable,
+    added: result.added,
+    completedAt: new Date().toISOString(),
+  });
+}
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -509,13 +528,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           }),
         },
       ),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("western", buildMode, result);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
@@ -534,13 +548,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `DMM 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("dmm", buildMode, result);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
@@ -561,13 +570,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           }),
         },
       ),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `AVEntertainments 建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("aventertainments", buildMode, result);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
@@ -588,13 +592,8 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           build_mode: buildMode,
         }),
       }),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `无码流媒体建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，` +
-          `覆盖更新 ${result.updated} 条，名单已有 ${result.already_in_list} 条`,
-      });
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("streaming", buildMode, result);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },
