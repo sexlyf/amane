@@ -442,13 +442,9 @@ class TestScrapingPriorityMigration:
         assert set(cfg.content_routes) == _SCRAPE_ROUTE_KEYS
         assert cfg.content_routes[ContentType.FC2] == ScrapingConfig().content_routes[ContentType.FC2]
 
-    def test_uncensored_streaming_number_rules_are_validated(self):
-        cfg = ScrapingConfig.model_validate(
-            {"uncensored_streaming_number_rules": [r"[0-9]{6}[-_][0-9]{2,3}", "N[0-9]+"]}
-        )
-        assert cfg.uncensored_streaming_number_rules == [r"[0-9]{6}[-_][0-9]{2,3}", "N[0-9]+"]
-        with pytest.raises(ValidationError, match="无效的无码流媒体番号规则"):
-            ScrapingConfig(uncensored_streaming_number_rules=["["])
+    def test_removed_uncensored_streaming_number_rules_are_ignored(self):
+        cfg = ScrapingConfig.model_validate({"uncensored_streaming_number_rules": ["["]})
+        assert not hasattr(cfg, "uncensored_streaming_number_rules")
 
     def test_number_mapping_rules_are_validated(self):
         cfg = ScrapingConfig.model_validate({"number_mapping_rules": [r"^(RED)-([0-9]+)$ => RED\\2"]})
