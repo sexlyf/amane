@@ -447,11 +447,12 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             await self.report_progress(current, progress_total, message)
 
         # 出站: 执行获取图 (execute_graph), 声明依赖的来源在第二段; 按 use_cache 复用 raw 快照.
+        selected_streaming_site: str | None = None
         if route_key == "uncensored_streaming":
             # 所有匹配来源独立并发检索; 全部完成后再按固定来源顺序选择单一完整结果.
             from ..aggregate.models import AggregateResult
 
-            async def _fetch_streaming_site(site: str):
+            async def _fetch_streaming_site(site: str) -> AggregateResult | None:
                 crawler = crawlers.get(site)
                 if crawler is None:
                     return None
