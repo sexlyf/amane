@@ -171,6 +171,56 @@ class TestScrapeHandler:
         assert metadata.title == "Mock Title"
 
     @pytest.mark.asyncio(loop_scope="function")
+    async def test_matching_streaming_sources_are_all_queried_before_selecting_result(
+        self, repo: Repository, resource_store
+    ):
+        """1Pondo 未命中不能阻止同番号格式的 Pacopacomama 独立检索。"""
+
+        class EmptyPondoCrawler:
+            def __init__(self):
+                self.calls = 0
+
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                self.calls += 1
+                return None
+
+        class PacopacomamaCrawler:
+            def __init__(self):
+                self.calls = 0
+
+            async def fetch(self, query, options=None) -> MediaMetadata:
+                self.calls += 1
+                return MediaMetadata(number=query.number, title="Pacopacomama result")
+
+        pondo = EmptyPondoCrawler()
+        paco = PacopacomamaCrawler()
+        h = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory(
+                {
+                    str(SiteName.PONDO): pondo,
+                    str(SiteName.PACOPACOMAMA): paco,
+                }
+            ),
+            resource_store=resource_store,
+            pipeline_config=_config_with(
+                {"uncensored_streaming": [SiteName.PONDO, SiteName.PACOPACOMAMA]}
+            ),
+        )
+
+        result = await h.handle(
+            ScrapePayload(number="102910_123", content_type=ContentType.UNCENSORED)
+        )
+
+        assert result.success is True
+        assert pondo.calls == 1
+        assert paco.calls == 1
+        metadata = await repo.get_metadata_by_number("102910_123", content_type=ContentType.UNCENSORED)
+        assert metadata is not None
+        assert metadata.title == "Pacopacomama result"
+        assert metadata.field_sources["title"] == str(SiteName.PACOPACOMAMA)
+
+    @pytest.mark.asyncio(loop_scope="function")
     async def test_hanime1_receives_existing_local_file_path_on_first_scrape(
         self, repo: Repository, resource_store, tmp_path: Path
     ):
