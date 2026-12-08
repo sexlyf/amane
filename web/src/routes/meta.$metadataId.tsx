@@ -1049,8 +1049,16 @@ function TitleDetailPage() {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item
+                  disabled={item.content_type === "western"}
                   onClick={() =>
-                    scrapeMutation.mutate({ body: { type: "scrape", number: item.number } })
+                    scrapeMutation.mutate({
+                      body: {
+                        type: "scrape",
+                        number: item.number,
+                        metadata_id: item.id,
+                        content_type: item.content_type,
+                      },
+                    })
                   }
                 >
                   <Text size="sm">{t("common:actions.scrapeNormal")}</Text>
@@ -1059,9 +1067,19 @@ function TitleDetailPage() {
                   </Text>
                 </Menu.Item>
                 <Menu.Item
+                  disabled={item.content_type === "western" && !item.theporndb_uuid}
                   onClick={() =>
                     scrapeMutation.mutate({
-                      body: { type: "scrape", number: item.number, use_cache: [] },
+                      body: {
+                        type: "scrape",
+                        number: item.number,
+                        metadata_id: item.id,
+                        content_type: item.content_type,
+                        ...(item.content_type === "western"
+                          ? { theporndb_uuid: item.theporndb_uuid ?? undefined }
+                          : {}),
+                        use_cache: [],
+                      },
                     })
                   }
                 >
