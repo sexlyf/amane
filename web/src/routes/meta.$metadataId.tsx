@@ -308,19 +308,21 @@ function TitleDetailPage() {
 
   function manualTranslateAction(field: "title" | "plot", label: string) {
     return (
-      <Tooltip label={label}>
-        <ActionIcon
-          variant="subtle"
-          size="sm"
-          color="blue"
-          aria-label={label}
-          loading={translatingField === field}
-          disabled={translatingField !== null}
-          onClick={() => void handleManualTranslate(field)}
-        >
-          <IconLanguage size={16} />
-        </ActionIcon>
-      </Tooltip>
+      <Box style={{ flexShrink: 0 }}>
+        <Tooltip label={label}>
+          <ActionIcon
+            variant="subtle"
+            size="xs"
+            color="blue"
+            aria-label={label}
+            loading={translatingField === field}
+            disabled={translatingField !== null}
+            onClick={() => void handleManualTranslate(field)}
+          >
+            <IconLanguage size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
     );
   }
 
@@ -397,8 +399,7 @@ function TitleDetailPage() {
   const [lockTarget, setLockTarget] = useState<{ id: number; fields: MetadataField[] } | null>(
     null,
   );
-  // 锁写入串行化: 在途点击合并为最后目标, 结算后补发.
-  const queuedLocksRef = useRef<{ id: number; fields: MetadataField[] } | null>(null);
+  // 锁写入串行化: 在途点击合并为最后目标, 结算后补发.  const queuedLocksRef = useRef<{ id: number; fields: MetadataField[] } | null>(null);
   const lockMutation = useMutation({
     ...setMetadataLocksMutation(),
     onSuccess: async (_data, variables) => {
@@ -630,7 +631,7 @@ function TitleDetailPage() {
   return (
     // 下沿留出的空白比其余三边大得多: 滚到底时末尾的卡片不贴视口底边, 还能再滚一截.
     <Stack gap="md" pb="calc(var(--amane-vh) * 0.1)">
-      <Group align="flex-start" wrap="wrap" gap="lg" style={{ flexDirection: "row-reverse" }}>
+      <Group align="flex-start" wrap="wrap" gap={44} style={{ flexDirection: "row-reverse" }}>
         <Stack gap="xs" style={{ flex: "3 1 360px", minWidth: 280 }}>
           <div
             style={{
@@ -797,8 +798,7 @@ function TitleDetailPage() {
                     aria-label={t("detail.playTrailer")}
                     onClick={openTrailer}
                     style={{ opacity: 0.88 }}
-                  >
-                    <IconPlayerPlay size={24} />
+                  >                    <IconPlayerPlay size={24} />
                   </ActionIcon>
                 )}
               </div>
@@ -866,19 +866,71 @@ function TitleDetailPage() {
             {(item.title || item.original_title) && (
               <Stack gap={2}>
                 {item.title && (
-                  <Group gap={4} align="center" wrap="nowrap">
-                    <Text c="dimmed">{item.title}</Text>
-                    <LockToggle {...lockProps("title")} />
+                  <Group
+                    gap={2}
+                    align="center"
+                    wrap="nowrap"
+                    style={{
+                      width: "min(calc(100% + 44px), calc(100vw - 32px))",
+                      minWidth: 0,
+                    }}
+                  >
+                    <Box style={{ flex: "0 1 auto", minWidth: 0 }}>
+                      <Tooltip label={item.title}>
+                        <Text
+                          c="dimmed"
+                          style={{
+                            display: "block",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.title}
+                        </Text>
+                      </Tooltip>
+                    </Box>
+                    <Box style={{ flexShrink: 0 }}>
+                      <LockToggle {...lockProps("title")} />
+                    </Box>
                     {item.original_title &&
                       manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
                 {item.original_title && (
-                  <Group gap={4} align="center" wrap="nowrap">
-                    <Text size="sm" c="dimmed">
-                      {t("detail.fields.originalTitle")}: {item.original_title}
+                  <Group
+                    gap={2}
+                    align="center"
+                    wrap="nowrap"
+                    style={{
+                      width: "min(calc(100% + 44px), calc(100vw - 32px))",
+                      minWidth: 0,
+                    }}
+                  >
+                    <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
+                      {t("detail.fields.originalTitle")}:
                     </Text>
-                    {!item.title && <LockToggle {...lockProps("title")} />}
+                    <Box style={{ flex: "0 1 auto", minWidth: 0 }}>
+                      <Tooltip label={item.original_title}>
+                        <Text
+                          size="sm"
+                          c="dimmed"
+                          style={{
+                            display: "block",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.original_title}
+                        </Text>
+                      </Tooltip>
+                    </Box>
+                    {!item.title && (
+                      <Box style={{ flexShrink: 0 }}>
+                        <LockToggle {...lockProps("title")} />
+                      </Box>
+                    )}
                     {!item.title && item.original_title &&
                       manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
@@ -1197,8 +1249,7 @@ function TitleDetailPage() {
                       : t(FIELD_LABEL_KEY[field]);
                   return (
                     <Menu.Item
-                      key={field}
-                      onClick={() => toggleLock(field)}
+                      key={field}                      onClick={() => toggleLock(field)}
                       leftSection={isLocked ? <IconLock size={14} /> : <IconLockOpen size={14} />}
                       rightSection={isLocked ? <IconCheck size={14} /> : undefined}
                     >
