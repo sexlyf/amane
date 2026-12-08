@@ -700,7 +700,7 @@
       },
       "number_mapping_rules": {
         "label": "番号映射规则",
-        "description": "将本地番号转换为送往源站检索的番号。"
+        "description": "用于将本地番号转换为源站检索所需的番号变体；例如 `^(RED)-([0-9]+)$ => RED\\g<2>`，可将 `RED-163` 转换为 `RED163`。如果设置了此规则，建议同步设置下方的「未收录管理番号映射规则」作为反向映射。未匹配规则时保留原番号。"
       },
       "uncollected_number_mapping_rules": {
         "label": "未收录管理番号映射规则",
