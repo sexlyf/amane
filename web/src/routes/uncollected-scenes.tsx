@@ -1316,7 +1316,7 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
         message:
           variables.scope === "page"
             ? `已删除当前页 ${count} 条作品`
-            : `已清空当前模式，共删除 ${count} 条作品`,
+            : `已清空当前名单，共删除 ${count} 条作品`,
         color: "blue",
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
@@ -1347,7 +1347,7 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
     mutationFn: () =>
       requestJson<{ deleted: number }>("/api/uncollected-dmm-scenes/refresh", { method: "POST" }),
     onSuccess: () => {
-      notifications.show({ message: "已刷新未收录名单", color: "blue" });
+      notifications.show({ message: "已刷新名单并清理已收录作品", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
@@ -1847,7 +1847,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
         message:
           variables.scope === "page"
             ? `已删除当前页 ${count} 条作品`
-            : `已清空当前模式，共删除 ${count} 条作品`,
+            : `已清空当前名单，共删除 ${count} 条作品`,
         color: "blue",
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
@@ -1880,7 +1880,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
         method: "POST",
       }),
     onSuccess: () => {
-      notifications.show({ message: "已刷新未收录名单", color: "blue" });
+      notifications.show({ message: "已刷新名单并清理已收录作品", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
@@ -2168,7 +2168,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
 
 export function WesternUncollectedModule({
   isActive,
-  apiPrefix = apiPrefix,
+  apiPrefix = "/api/uncollected-scenes",
   queryKeyPrefix = "uncollected-scenes",
   showBuilder = true,
   listTitle = "未收录名单",
@@ -2260,7 +2260,7 @@ export function WesternUncollectedModule({
       deleteUncollectedRecords<SavedScene>(
         scope,
         keys,
-        "/api/uncollected-scenes",
+        apiPrefix,
         (item) => item.theporndb_uuid,
         (key) =>
           requestJson<{ deleted: boolean }>(
@@ -2273,7 +2273,7 @@ export function WesternUncollectedModule({
         message:
           variables.scope === "page"
             ? `已删除当前页 ${count} 条作品`
-            : `已清空当前模式，共删除 ${count} 条作品`,
+            : `已清空当前名单，共删除 ${count} 条作品`,
         color: "blue",
       });
       void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
@@ -2306,7 +2306,7 @@ export function WesternUncollectedModule({
     mutationFn: () =>
       requestJson<{ deleted: number }>(apiPrefix + "/refresh", { method: "POST" }),
     onSuccess: () => {
-      notifications.show({ message: "已刷新未收录名单", color: "blue" });
+      notifications.show({ message: "已刷新名单并清理已收录作品", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
       void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
       void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });

@@ -181,10 +181,10 @@ function WesternSubscriptionsPage() {
                 <TextInput label="配信日期（固定 ≥）" placeholder="YYYY-MM-DD" value={form.date} onChange={e=>setForm(v=>({...v,date:e.currentTarget.value}))}/>
                 <Stack gap={5}><Text size="sm" fw={500}>模式</Text><SegmentedControl fullWidth value={form.mode} onChange={value=>setForm(v=>({...v,mode:value as Mode}))} data={[{label:"自动",value:"auto"},{label:"手动",value:"manual"}]}/></Stack>
                 {form.mode==="auto"?<>
-                  <NumberInput label="更新频率" min={1} max={31} step={1} allowDecimal={false}
+                  <NumberInput label="更新频率" min={form.intervalUnit === "days" ? 1 : 24} max={form.intervalUnit === "days" ? 31 : 744} step={1} allowDecimal={false}
                     value={form.intervalValue===""?"":Number(form.intervalValue)}
                     onChange={value=>setForm(v=>({...v,intervalValue:String(value)}))}/>
-                  <Select label="频率单位" value={form.intervalUnit} onChange={value=>setForm(v=>({...v,intervalUnit:(value as "hours"|"days")??"days"}))}
+                  <Select label="频率单位" value={form.intervalUnit} onChange={value=>setForm(v=>{const unit=(value as "hours"|"days")??"days";const hours=Number(v.intervalValue)*(v.intervalUnit==="days"?24:1);return {...v,intervalUnit:unit,intervalValue:String(unit==="days"?hours/24:hours)};})}
                     data={[{label:"天",value:"days"},{label:"小时",value:"hours"}]}/>
                 </>:<Box/>}
               </SimpleGrid>
