@@ -24,7 +24,7 @@ from ..media import materialize_images
 from ..media.resource_refs import invalidate_removed_resource_urls
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
-from ..parsing import ContentType
+from ..parsing import ContentType, uncensored_streaming_sources
 from ..parsing.number_mapping import map_search_number
 
 # Backward-compatible private alias for existing handler tests and integrations.
@@ -54,31 +54,17 @@ class CrawlerFactoryLike(Protocol):
     async def get_crawlers(self, names: Iterable[str]) -> dict[str, CrawlerLike]: ...
 
 
-_UNCENSORED_STREAMING_PATTERNS: tuple[tuple[str, str], ...] = (
-    (str(SiteName.PONDO), r"[0-9]{6}_[0-9]{3}"),
-    (str(SiteName.PACOPACOMAMA), r"[0-9]{6}_[0-9]{3}"),
-    (str(SiteName.TENMUSUME), r"[0-9]{6}_[0-9]{2}"),
-    (str(SiteName.CARIBBEANCOM), r"[0-9]{6}-[0-9]{3}"),
-    (str(SiteName.HEYZO), r"HEYZO-[0-9]{4}"),
-    (str(SiteName.TOKYO_HOT), r"N[0-9]+"),
-)
-
-
 def _uncensored_streaming_sites(number: str, enabled_sites: Sequence[str]) -> list[str]:
-    """按内部固定番号格式选择所有匹配且已启用的流媒体来源; 同格式来源会同时入选."""
+    """按全局番号解析结果选择所有匹配且已启用的流媒体来源."""
     enabled = {str(site) for site in enabled_sites}
-    return [
-        site
-        for site, pattern in _UNCENSORED_STREAMING_PATTERNS
-        if site in enabled and re.fullmatch(pattern, number, flags=re.IGNORECASE)
-    ]
+    return [site for site in uncensored_streaming_sources(number) if site in enabled]
 
 
 def _scrape_route_key(content_type: ContentType, number: str) -> str:
-    """无码按内部固定番号格式分流; 未命中流媒体格式时进入 DVD."""
+    """无码按全局番号解析结果分流; 未命中流媒体格式时进入 DVD."""
     if content_type != ContentType.UNCENSORED:
         return str(content_type)
-    if any(re.fullmatch(pattern, number, flags=re.IGNORECASE) for _, pattern in _UNCENSORED_STREAMING_PATTERNS):
+    if uncensored_streaming_sources(number):
         return "uncensored_streaming"
     return "uncensored_dvd"
 
