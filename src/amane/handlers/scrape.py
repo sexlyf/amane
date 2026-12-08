@@ -113,10 +113,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         bind_contextvars(number=match_number, library_number=library_number)
 
         content_type = payload.content_type
+        force_western_request = content_type == ContentType.WESTERN and not payload.use_cache
         progress_total = len(SCALAR_FIELDS) + _PROGRESS_POST_STEPS
         rec = current()
         if payload.theporndb_uuid and content_type != ContentType.WESTERN:
             return TaskResult(success=False, error="ThePornDB UUID 只能用于 WESTERN 刮削")
+        if force_western_request and not payload.theporndb_uuid:
+            return TaskResult(success=False, error="欧美强制刮削需要 ThePornDB UUID")
 
         identity_metadata = None
         if payload.metadata_id is not None:
@@ -126,19 +129,19 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             if identity_metadata.content_type != content_type:
                 return TaskResult(success=False, error="重新刮削的内容类型与原 Metadata 不一致")
             if content_type == ContentType.WESTERN and payload.theporndb_uuid:
-                # 手动 UUID 优先定位本地作品; 命中时复用 UUID 档案, 不受旧 metadata_id 快照影响.
-                uuid_metadata = await self._repo.get_metadata_by_theporndb_uuid(payload.theporndb_uuid)
-                if uuid_metadata is not None:
-                    identity_metadata = uuid_metadata
-                elif (
-                    identity_metadata.theporndb_uuid
-                    and payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
+                # 强制刮削按调用方指定的 Metadata ID 锁定目标; 不预先按 UUID 查询本地作品.
+                if identity_metadata.theporndb_uuid and (
+                    payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
                 ):
-                    return TaskResult(success=False, error="手动指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
-        elif content_type == ContentType.WESTERN and payload.theporndb_uuid:
+                    return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
+            match_number = identity_metadata.number
+            library_number = match_number
+        elif content_type == ContentType.WESTERN and payload.theporndb_uuid and not force_western_request:
             identity_metadata = await self._repo.get_metadata_by_theporndb_uuid(payload.theporndb_uuid)
         elif content_type != ContentType.WESTERN:
             identity_metadata = await self._repo.get_metadata_by_number(library_number, content_type=content_type)
+
+        bind_contextvars(number=match_number, library_number=library_number)
 
         # 当前文件先读取出来; WESTERN 可由 OSHASH 定位, 不能仅凭番号确定.
         file = None
@@ -173,13 +176,14 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             )
 
         western_candidate_ids: list[int] = []
-        if content_type == ContentType.WESTERN:
+        if content_type == ContentType.WESTERN and not force_western_request:
             western_candidates = await self._repo.list_western_metadata_by_number(match_number)
             western_candidate_ids = [item.id for item in western_candidates if item.id is not None]
 
-        # 手动指定 UUID 且本地已存在时, 直接复用本地档案并建立身份关联, 不请求官网.
+        # 普通 UUID 关联任务可复用本地档案; 强制刮削必须请求 ThePornDB.
         if (
-            content_type == ContentType.WESTERN
+            not force_western_request
+            and content_type == ContentType.WESTERN
             and payload.theporndb_uuid
             and identity_metadata is not None
             and identity_metadata.theporndb_uuid
@@ -377,11 +381,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         theporndb_uuid = payload.theporndb_uuid
         # 同番号内的 OSHASH / 115 ID 冲突由 finalize_western_scrape 原子转移到本次确认的 UUID.
         search_number = match_number
-        if (
-            payload.allow_number_variants
-            and content_type != ContentType.WESTERN
-            and route_key != "uncensored_streaming"
-        ):
+        if content_type != ContentType.WESTERN:
             search_number = map_search_number(match_number, self._config.scraping.number_mapping_rules)
 
         # Hanime1 单独取得本地文件路径，不改变其他来源共用的 file_path.
@@ -662,7 +662,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 )
             meta = await self._repo.finalize_western_scrape(
                 theporndb_uuid=theporndb_uuid,
-                number=payload.number,
+                number=match_number,
                 metadata_id=payload.metadata_id,
                 media_file_id=payload.media_file_id,
                 oshash=file_hash,
