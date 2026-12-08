@@ -24,6 +24,7 @@ from .file_info import (
     parse_file_info,
     shows_uncensored,
     split_number,
+    uncensored_streaming_sources,
     summarize_file_phases,
 )
 
@@ -54,6 +55,7 @@ __all__ = [
     "shows_uncensored",
     "split_actor_aliases",
     "split_number",
+    "uncensored_streaming_sources",
     "strip_uncensored_marker",
     "summarize_file_phases",
 ]
