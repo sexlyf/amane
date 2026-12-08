@@ -33,7 +33,7 @@ from ...handlers import (
     UpscalePayload,
     UpscaleResult,
 )
-from ...parsing import ContentType, parse_file_info
+from ...parsing import ContentType, FileInfo, parse_file_info
 
 
 class TaskChildStatusCounts(BaseModel):
@@ -157,9 +157,8 @@ class TaskWorkerResponse(BaseModel):
     paused: bool
 
 
-def _scrape_content_type(number: str, requested: ContentType | None) -> ContentType:
+def _scrape_content_type(parsed: FileInfo, requested: ContentType | None) -> ContentType:
     """固定流媒体番号以全局解析结果为准; 其它类型保留用户明确指定的覆盖值."""
-    parsed = parse_file_info(text=number)
     if parsed.streaming_sources:
         return parsed.content_type
     return requested or parsed.content_type
@@ -223,10 +222,11 @@ class ScrapeRequest(BaseModel):
             if media is None:
                 return None
             if self.number is not None:
+                parsed = parse_file_info(text=self.number)
                 return ScrapePayload(
                     number=self.number,
                     library_number=self.library_number,
-                    content_type=_scrape_content_type(self.number, self.content_type),
+                    content_type=_scrape_content_type(parsed, self.content_type),
                     media_file_id=self.media_id,
                     metadata_id=self.metadata_id,
                     theporndb_uuid=self.theporndb_uuid,
@@ -237,17 +237,18 @@ class ScrapeRequest(BaseModel):
             assert parsed.number is not None
             return ScrapePayload(
                 number=parsed.number,
-                content_type=_scrape_content_type(parsed.number, self.content_type),
+                content_type=_scrape_content_type(parsed, self.content_type),
                 media_file_id=self.media_id,
                 metadata_id=self.metadata_id,
                 theporndb_uuid=self.theporndb_uuid,
                 use_cache=self.use_cache,
             )
         assert self.number is not None
+        parsed = parse_file_info(text=self.number)
         return ScrapePayload(
             number=self.number,
             library_number=self.library_number,
-            content_type=_scrape_content_type(self.number, self.content_type),
+            content_type=_scrape_content_type(parsed, self.content_type),
             metadata_id=self.metadata_id,
             theporndb_uuid=self.theporndb_uuid,
             allow_number_variants=False,
