@@ -113,7 +113,7 @@ def test_aventertainments_product_numbers_come_from_image_filenames() -> None:
       <p class="product-price"><span class="text-discontinue">在庫切れです</span></p>
     </div>
     """
-    results = _product_cards(html, "https://www.aventertainments.com/dvd/idoldetail", [])
+    results = _product_cards(html, "https://www.aventertainments.com/dvd/idoldetail")
 
     assert set(results) == {"PT-02", "RED098"}
     assert results["PT-02"]["poster_url"] == (
@@ -122,3 +122,20 @@ def test_aventertainments_product_numbers_come_from_image_filenames() -> None:
     assert results["RED098"]["poster_url"] == (
         "https://imgs02.aventertainments.com/archive/jacket_images/dvd1red098.webp"
     )
+
+
+def test_aventertainments_product_cards_deduplicate_source_numbers_before_mapping() -> None:
+    html = """
+    <div class="single-slider-product">
+      <img src="/archive/jacket_images/dvd1red106.webp">
+      <p class="product-title">RED106: 演员甲</p>
+    </div>
+    <div class="single-slider-product">
+      <img src="/archive/jacket_images/dvd1red106.webp">
+      <p class="product-title">RED106: 演员乙</p>
+    </div>
+    """
+    results = _product_cards(html, "https://www.aventertainments.com/dvd/idoldetail")
+
+    assert list(results) == ["RED106"]
+    assert results["RED106"]["performers"] == ["演员甲", "演员乙"]
