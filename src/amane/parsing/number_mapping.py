@@ -14,3 +14,8 @@ def map_search_number(number: str, rules: Sequence[str]) -> str:
             replacement = replacement.replace("\\\\", "\\")
             return re.sub(pattern, replacement, number, count=1, flags=re.IGNORECASE)
     return number
+
+
+def map_uncollected_number(number: str, rules: Sequence[str]) -> str:
+    """将源站返回的番号映射为未收录数据库使用的本地番号."""
+    return map_search_number(number, rules)
