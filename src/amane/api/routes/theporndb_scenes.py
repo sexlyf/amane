@@ -167,16 +167,23 @@ async def _fetch_api_pages(
 
         meta = payload.get("meta")
         pagination = meta.get("pagination") if isinstance(meta, dict) else None
-        last_page = meta.get("last_page") if isinstance(meta, dict) else None
-        if type(last_page) is not int and isinstance(pagination, dict):
+        # ThePornDB 当前 REST 响应以 meta.last 表示最后一页; 兼容旧版分页字段.
+        last_page = meta.get("last") if isinstance(meta, dict) else None
+        if last_page is None and isinstance(meta, dict):
+            last_page = meta.get("last_page")
+        if last_page is None and isinstance(pagination, dict):
             last_page = pagination.get("last_page") or pagination.get("total_pages")
         if isinstance(last_page, str) and last_page.isdecimal():
             last_page = int(last_page)
-        if type(last_page) is int and last_page > 0:
+        if last_page is not None:
+            if type(last_page) is not int or not 1 <= last_page <= 10_000:
+                raise HTTPException(502, detail=error_detail)
             if page >= last_page:
                 break
         elif len(batch) < page_size:
-            break
+            # 没有分页元数据时, 短页可安全判定结束; 满页缺少边界则拒绝猜测,
+            # 避免漏页或遇到异常 API 响应时无限递增页码.
+            raise HTTPException(502, detail=error_detail)
         page += 1
     return items
 
