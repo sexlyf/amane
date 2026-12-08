@@ -399,7 +399,8 @@ function TitleDetailPage() {
   const [lockTarget, setLockTarget] = useState<{ id: number; fields: MetadataField[] } | null>(
     null,
   );
-  // 锁写入串行化: 在途点击合并为最后目标, 结算后补发.  const queuedLocksRef = useRef<{ id: number; fields: MetadataField[] } | null>(null);
+  // 锁写入串行化: 在途点击合并为最后目标, 结算后补发.
+  const queuedLocksRef = useRef<{ id: number; fields: MetadataField[] } | null>(null);
   const lockMutation = useMutation({
     ...setMetadataLocksMutation(),
     onSuccess: async (_data, variables) => {
@@ -798,7 +799,8 @@ function TitleDetailPage() {
                     aria-label={t("detail.playTrailer")}
                     onClick={openTrailer}
                     style={{ opacity: 0.88 }}
-                  >                    <IconPlayerPlay size={24} />
+                  >
+                    <IconPlayerPlay size={24} />
                   </ActionIcon>
                 )}
               </div>
@@ -1249,7 +1251,8 @@ function TitleDetailPage() {
                       : t(FIELD_LABEL_KEY[field]);
                   return (
                     <Menu.Item
-                      key={field}                      onClick={() => toggleLock(field)}
+                      key={field}
+                      onClick={() => toggleLock(field)}
                       leftSection={isLocked ? <IconLock size={14} /> : <IconLockOpen size={14} />}
                       rightSection={isLocked ? <IconCheck size={14} /> : undefined}
                     >
