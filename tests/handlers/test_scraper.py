@@ -396,12 +396,12 @@ class TestScrapeHandler:
 
         media = await repo.create_media_file(
             library_id=1,
-            path="/media/HEYZO-1234.mp4",
+            path="/media/102910_123.mp4",
         )
         result = await h.handle(
             ScrapePayload(
                 media_file_id=media.id,
-                number="HEYZO-1234",
+                number="102910_123",
                 content_type=ContentType.UNCENSORED,
             )
         )
@@ -457,12 +457,12 @@ class TestScrapeHandler:
 
         media = await repo.create_media_file(
             library_id=1,
-            path="/media/HEYZO-1234.mp4",
+            path="/media/N0001.mp4",
         )
         result = await h.handle(
             ScrapePayload(
                 media_file_id=media.id,
-                number="HEYZO-1234",
+                number="N0001",
                 content_type=ContentType.UNCENSORED,
             )
         )
@@ -2447,7 +2447,7 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
     )
     config.scraping.number_mapping_rules = [
         r"^LOCAL-(\d+)$ => REMOTE-\1",
-        r"^HEYZO-(\d+)$ => PONDO-\1",
+        r"^102910_(\d+)$ => PONDO-\1",
     ]
     handler = ScrapeHandler(
         repo=repo,
@@ -2462,7 +2462,7 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
         title="Old censored title",
     )
     uncensored = await repo.upsert_metadata(
-        number="HEYZO-1234",
+        number="102910_123",
         content_type=ContentType.UNCENSORED,
         title="Old streaming title",
     )
@@ -2488,14 +2488,14 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
 
     assert censored_result.success is True
     assert uncensored_result.success is True
-    assert [query.number for query in queries] == ["REMOTE-123", "PONDO-1234"]
-    assert [query.original_number for query in queries] == ["LOCAL-123", "HEYZO-1234"]
+    assert [query.number for query in queries] == ["REMOTE-123", "PONDO-123"]
+    assert [query.original_number for query in queries] == ["LOCAL-123", "102910_123"]
 
     saved_censored = await repo.get_metadata(censored.id)
     saved_uncensored = await repo.get_metadata(uncensored.id)
     assert saved_censored is not None and saved_censored.number == "LOCAL-123"
     assert saved_censored.title == "Mapped scrape result"
-    assert saved_uncensored is not None and saved_uncensored.number == "HEYZO-1234"
+    assert saved_uncensored is not None and saved_uncensored.number == "102910_123"
     assert saved_uncensored.title == "Mapped scrape result"
 
 
