@@ -1078,8 +1078,6 @@ async def build_streaming_uncollected_scenes(
         results_by_source = await asyncio.gather(
             *(_search_streaming_source(runtime, source, performer, tag) for source in ("10musume", "1pondo", "pacopacomama"))
         )
-    if performer:
-        await repo.record_uncollected_scene_actor_build(performer, req.source)
     scenes_by_number: dict[str, dict[str, Any]] = {}
     for source_scenes in results_by_source:
         for scene in source_scenes:
@@ -1111,6 +1109,8 @@ async def build_streaming_uncollected_scenes(
         saved,
         full_update=req.build_mode == "full",
     )
+    if performer:
+        await repo.record_uncollected_scene_actor_build(performer, req.source)
     if replaced_paths:
         _remove_streaming_poster_paths(runtime, replaced_paths)
     matched = len(scenes)

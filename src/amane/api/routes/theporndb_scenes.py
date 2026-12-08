@@ -492,8 +492,6 @@ async def build_uncollected_scenes(
 ) -> dict[str, int | str]:
     """按检索条件搜索全部分页并一次性幂等写入未收录名单."""
     result = await _search_uncollected_scenes(req, runtime, repo)
-    if req.record_actor_name.strip():
-        await repo.record_uncollected_scene_actor_build(req.record_actor_name, "western")
     scenes = [
         {
             "theporndb_uuid": scene["id"],
@@ -515,6 +513,8 @@ async def build_uncollected_scenes(
         scenes,
         full_update=req.build_mode == "full",
     )
+    if req.record_actor_name.strip():
+        await repo.record_uncollected_scene_actor_build(req.record_actor_name, "western")
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
     matched = len(scenes)

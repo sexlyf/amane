@@ -631,8 +631,6 @@ async def build_dmm_uncollected_scenes(
 ) -> dict[str, int | str]:
     store = _mapping_store(runtime)
     results = await _search_dmm_scenes(req, runtime, store)
-    if req.performer.strip():
-        await repo.record_uncollected_scene_actor_build(req.performer, "dmm")
     existing_numbers = await repo.list_uncollected_dmm_numbers()
     collected_numbers = await repo.list_collected_dmm_numbers(list(results))
     existing_paths = {
@@ -672,6 +670,8 @@ async def build_dmm_uncollected_scenes(
         saved,
         full_update=req.build_mode == "full",
     )
+    if req.performer.strip():
+        await repo.record_uncollected_scene_actor_build(req.performer, "dmm")
     if replaced_paths:
         _remove_poster_paths(runtime, replaced_paths)
     matched = len(results)
