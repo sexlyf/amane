@@ -37,14 +37,14 @@ if TYPE_CHECKING:
         ("102910_12", ["10musume"]),
         ("103126-001", ["caribbeancom"]),
         ("HEYZO-1234", ["heyzo"]),
-        ("N0001", ["tokyo-hot"]),
-        ("N123456", ["tokyo-hot"]),
+        ("N0001", ["tokyo_hot"]),
+        ("N123456", ["tokyo_hot"]),
     ],
 )
 def test_uncensored_streaming_sources_use_fixed_number_patterns(number: str, expected_sites: list[str]) -> None:
     from amane.handlers.scrape import _uncensored_streaming_sites
 
-    enabled = ["1pondo", "pacopacomama", "10musume", "caribbeancom", "heyzo", "tokyo-hot", "avsox"]
+    enabled = ["1pondo", "pacopacomama", "10musume", "caribbeancom", "heyzo", "tokyo_hot", "avsox"]
     assert _scrape_route_key(ContentType.UNCENSORED, number) == "uncensored_streaming"
     assert _uncensored_streaming_sites(number, enabled) == expected_sites
 
