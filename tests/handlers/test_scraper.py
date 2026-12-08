@@ -2445,7 +2445,7 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
     ]
     handler = ScrapeHandler(
         repo=repo,
-        factory=FakeFactory({"javdb": javdb_crawler, "pondo": pondo_crawler}),
+        factory=FakeFactory({"javdb": javdb_crawler, str(SiteName.PONDO): pondo_crawler}),
         resource_store=resource_store,
         pipeline_config=config,
     )
