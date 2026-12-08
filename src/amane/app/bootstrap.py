@@ -77,6 +77,8 @@ class AppSession:
 
     async def aclose(self) -> None:
         logger.info("shutting down amane service")
+        if self.runtime.western_subscription_service is not None:
+            await self.runtime.western_subscription_service.stop()
         await self.runtime.event_bus.close_all()
         if self._emitter_task is not None:
             self._emitter_task.cancel()
@@ -86,8 +88,6 @@ class AppSession:
             await self.runtime.strm_sync_service.stop()
         if self.runtime.watcher_service is not None:
             await self.runtime.watcher_service.stop()
-        if self.runtime.western_subscription_service is not None:
-            await self.runtime.western_subscription_service.stop()
         await self._feed_service.stop()
         self._feed_task.cancel()
         with suppress(asyncio.CancelledError):

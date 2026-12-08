@@ -1,5 +1,5 @@
-from datetime import date as Date
-from typing import Annotated, Literal
+from datetime import UTC, date as Date
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
@@ -114,6 +114,9 @@ def _task_response(
     total_count: int,
     runtime: RuntimeDep,
 ) -> WesternSubscriptionTaskResponse:
+    last_success_at = task.last_success_at
+    if last_success_at is not None and last_success_at.tzinfo is None:
+        last_success_at = last_success_at.replace(tzinfo=UTC)
     return WesternSubscriptionTaskResponse(
         id=task.id,
         performer=task.performer,
@@ -123,7 +126,7 @@ def _task_response(
         mode=task.mode,  # type: ignore[arg-type]
         interval_hours=task.interval_hours,
         auto_enabled=task.auto_enabled,
-        last_success_at=task.last_success_at.isoformat() if task.last_success_at else None,
+        last_success_at=last_success_at.isoformat() if last_success_at else None,
         last_added_count=task.last_added_count,
         total_count=total_count,
         error=task.error,
@@ -160,7 +163,9 @@ def _female_performer_facets(
     )
 
 
-async def _scene_response(item, local_actor_by_name) -> WesternSubscriptionSceneResponse:
+async def _scene_response(
+    item: Any, local_actor_by_name: dict[str, tuple[int, ActorGender]]
+) -> WesternSubscriptionSceneResponse:
     assert item.id is not None
     performers: list[WesternSubscriptionPerformerResponse] = []
     for performer in item.performers or []:
