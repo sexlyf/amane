@@ -492,6 +492,12 @@ function saveActorBuildResult(
     added: result.added,
     completedAt: new Date().toISOString(),
   });
+  notifications.show({
+    color: "blue",
+    message:
+      `建档完成：命中 ${result.matched} 片库 ${result.already_collected} 名单 ${result.already_in_list} ` +
+      `未获取 ${result.unavailable} 新增 ${result.added}`,
+  });
 }
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
