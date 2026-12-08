@@ -910,6 +910,11 @@ type BuildResult = {
   build_mode: "incremental" | "full";
 };
 
+function showBuildFailure(error: unknown) {
+  const reason = error instanceof Error && error.message.trim() ? error.message : "未知原因";
+  notifications.show({ color: "red", message: `建档失败：${reason}` });
+}
+
 function saveBuildResult(
   module: UncollectedBuildModule,
   mode: "incremental" | "full",
@@ -1259,7 +1264,7 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const deleteMutation = useMutation({
@@ -1782,7 +1787,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
         queryKey: ["uncollected-aventertainments-scene-facets"],
       });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const deleteMutation = useMutation({
@@ -2196,7 +2201,7 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const deleteMutation = useMutation({
