@@ -2474,6 +2474,7 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
             metadata_id=uncensored.id,
             content_type=ContentType.UNCENSORED,
             allow_number_variants=False,
+            use_cache=set(),
         )
     )
 
