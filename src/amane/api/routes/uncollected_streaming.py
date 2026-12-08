@@ -504,13 +504,21 @@ async def _fetch_actor_rows(
                 or getattr(error_response, "status_code", None)
                 or getattr(error_response, "status", None)
             )
-            if status is None and re.search(r"\\bHTTP\\s*404\\b", str(exc), re.IGNORECASE):
+            if status is None and re.search(r"\bHTTP\s*404\b", str(exc), re.IGNORECASE):
                 status = 404
+            try:
+                status = int(status) if status is not None else None
+            except (TypeError, ValueError):
+                status = None
             if status == 404:
                 return collected
             raise HTTPException(502, detail=f"{source} 演员作品请求失败：{exc}") from exc
 
         response_status = getattr(response, "status_code", None) or getattr(response, "status", None)
+        try:
+            response_status = int(response_status) if response_status is not None else None
+        except (TypeError, ValueError):
+            response_status = None
         if response_status == 404:
             return collected
         if isinstance(response_status, int) and response_status >= 400:
