@@ -677,10 +677,13 @@ async def _search_streaming_source(
 
 
 def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
-    """Parse the same entry-card structure from actor and TAG result pages."""
+    """Parse Caribbeancom entries only; discard cards from other channels."""
     rows: dict[str, dict[str, Any]] = {}
     blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.I | re.S)
     for block in blocks:
+        channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.I)
+        if not channel or "is-carib" not in channel.group(1).split():
+            continue
         match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.I)
         if not match:
             continue
@@ -734,34 +737,12 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
             raise HTTPException(502, detail="Caribbeancom 搜索结果总数为 0，但页面包含作品")
         return []
 
-    expected_first_page_rows = min(total, _CARIBBEANCOM_PAGE_SIZE)
-    if len(first_rows) != expected_first_page_rows:
-        raise HTTPException(
-            502,
-            detail=(
-                "Caribbeancom 首页面作品数量异常："
-                f"预期 {expected_first_page_rows} 条，实际解析到 {len(first_rows)} 条"
-            ),
-        )
-    if total <= _CARIBBEANCOM_PAGE_SIZE:
-        return first_rows
-
+    # 网站总数包含其他频道的作品，只用于计算需要请求的页数。
+    # 解析结果已经过滤为 is-carib，因此不能再用原始总数校验过滤后的行数。
     page_count = (total + _CARIBBEANCOM_PAGE_SIZE - 1) // _CARIBBEANCOM_PAGE_SIZE
     collected = list(first_rows)
     for page in range(2, page_count + 1):
         _html, rows = await fetch_page(page)
-        expected_rows = min(
-            _CARIBBEANCOM_PAGE_SIZE,
-            total - (page - 1) * _CARIBBEANCOM_PAGE_SIZE,
-        )
-        if len(rows) != expected_rows:
-            raise HTTPException(
-                502,
-                detail=(
-                    f"Caribbeancom 第 {page} 页作品数量异常："
-                    f"预期 {expected_rows} 条，实际解析到 {len(rows)} 条"
-                ),
-            )
         collected.extend(rows)
     return collected
 
