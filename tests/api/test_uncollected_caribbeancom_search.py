@@ -63,10 +63,16 @@ async def test_caribbeancom_tag_search_keeps_existing_url_format(monkeypatch) ->
     assert requested_paths == ["/listpages/%E7%86%9F%E5%A5%B31.htm"]
 
 
-def _caribbeancom_result_page(total: int, numbers: list[str]) -> str:
+def _caribbeancom_result_page(
+    total: int,
+    numbers: list[str],
+    channels: list[str] | None = None,
+) -> str:
+    channels = channels or ["is-carib"] * len(numbers)
     cards = "".join(
-        f'<div class="entry"><a href="/moviepages/{number}/index.html">Movie</a><!-- /.entry -->'
-        for number in numbers
+        f'<div class="entry"><div class="tag-channel {channel}">Channel</div>'
+        f'<a href="/moviepages/{number}/index.html">Movie</a><!-- /.entry -->'
+        for number, channel in zip(numbers, channels, strict=True)
     )
     return f"<h1>検索結果 ({total:,}件)</h1>{cards}"
 
@@ -94,6 +100,48 @@ async def test_caribbeancom_fetches_only_one_page_when_total_fits_first_page() -
     assert len(rows) == 20
     assert requested_urls == [
         "https://www.caribbeancom.com/search/test/1.html"
+    ]
+
+
+def test_caribbeancom_parser_keeps_only_is_carib_entries() -> None:
+    html = _caribbeancom_result_page(
+        3,
+        ["100000-001", "100000-002", "100000-003"],
+        ["is-carib", "is-pcm", "is-carib"],
+    )
+
+    rows = uncollected_streaming._parse_caribbeancom_cards(html)
+
+    assert [row["MovieID"] for row in rows] == ["100000-001", "100000-003"]
+
+
+@pytest.mark.asyncio
+async def test_caribbeancom_paginates_by_original_total_but_counts_only_carib_entries() -> None:
+    requested_urls: list[str] = []
+    first_page_numbers = [f"100000-{index:03d}" for index in range(1, 31)]
+    second_page_numbers = ["200000-001"]
+
+    class FakeWebClient:
+        async def request(self, _method, url, **_kwargs):
+            requested_urls.append(url)
+            if url.endswith("/1.html"):
+                channels = ["is-carib"] * 12 + ["is-pcm"] * 18
+                html = _caribbeancom_result_page(31, first_page_numbers, channels)
+            else:
+                html = _caribbeancom_result_page(31, second_page_numbers, ["is-pcm"])
+            return type("Response", (), {"text": html})()
+
+    runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
+    rows = await uncollected_streaming._fetch_caribbeancom_pages(
+        runtime,
+        lambda page: f"/search/test/{page}.html",
+    )
+
+    assert len(rows) == 12
+    assert all(row["MovieID"].startswith("100000-") for row in rows)
+    assert requested_urls == [
+        "https://www.caribbeancom.com/search/test/1.html",
+        "https://www.caribbeancom.com/search/test/2.html",
     ]
 
 
