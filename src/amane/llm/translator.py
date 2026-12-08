@@ -133,13 +133,19 @@ class LLMTranslator:
         self._field_prompts: Mapping[MetadataField, str] = field_prompts or {}
 
     async def translate(
-        self, text: str, target: Language, field: MetadataField, *, use_cache: bool = True
+        self,
+        text: str,
+        target: Language,
+        field: MetadataField,
+        *,
+        use_cache: bool = True,
+        force_llm: bool = False,
     ) -> str | None:
         text = text.strip()
         if not text:
             return None
 
-        if needs_llm_translation(text, target):
+        if force_llm or needs_llm_translation(text, target):
             system = build_system_prompt(
                 target,
                 field,
