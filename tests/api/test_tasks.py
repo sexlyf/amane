@@ -34,6 +34,25 @@ def test_file_derived_scrape_allows_automatic_number_variants() -> None:
     assert payload.allow_number_variants is True
 
 
+def test_metadata_scrape_payload_targets_existing_metadata_and_uuid() -> None:
+    from amane.parsing import ContentType
+
+    request = ScrapeRequest(
+        number="Local-Western-001",
+        metadata_id=42,
+        content_type=ContentType.WESTERN,
+        theporndb_uuid="scene-42",
+        use_cache=set(),
+    )
+    payload = request.build_payload(None)
+    assert payload is not None
+    assert payload.metadata_id == 42
+    assert payload.number == "Local-Western-001"
+    assert payload.content_type is ContentType.WESTERN
+    assert payload.theporndb_uuid == "scene-42"
+    assert payload.use_cache == set()
+
+
 class TestListTasks:
     @pytest.mark.asyncio(loop_scope="function")
     async def test_list_empty(self, client: AsyncClient, stop_worker: None):
