@@ -1006,22 +1006,23 @@ function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: ()
     .slice(0, 3);
 
   return (
-    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+    <Card
+      withBorder
+      padding={0}
+      radius="md"
+      style={{ position: "relative", overflow: "hidden" }}
+    >
       <Box pos="relative">
         <AspectRatio ratio={1.5}>
-          <Box
-            bg="var(--mantine-color-default-hover)"
-            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
-          >
-            <Image
-              src={scene.image_url ? proxyImageUrl(scene.image_url, "theporndb") : undefined}
-              alt={scene.title}
-              w="100%"
-              h="100%"
-              fit="cover"
-              fallbackSrc=""
-            />
-          </Box>
+          <Image
+            src={scene.image_url ? proxyImageUrl(scene.image_url, "theporndb") : undefined}
+            alt={scene.title}
+            w="100%"
+            h="100%"
+            fit="cover"
+            fallbackSrc=""
+            style={{ display: "block" }}
+          />
         </AspectRatio>
         <Tooltip label="从未收录名单移除">
           <ActionIcon
@@ -1037,7 +1038,7 @@ function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: ()
         </Tooltip>
       </Box>
 
-      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
+      <Stack gap={4} p="sm" style={{ minWidth: 0 }}>
         <Text fw={600} size="sm" lineClamp={1} title={scene.title}>
           {scene.title || "—"}
         </Text>
@@ -1123,29 +1124,37 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
     .slice(0, 2);
 
   return (
-    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+    <Card
+      withBorder
+      padding={0}
+      radius="md"
+      style={{ position: "relative", overflow: "hidden" }}
+    >
       <Box pos="relative">
         <AspectRatio ratio={0.7}>
-          <Box
-            bg="var(--mantine-color-default-hover)"
-            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
-          >
-            {scene.poster_url ? (
-              <Image src={scene.poster_url} alt={scene.number} w="100%" h="100%" fit="cover" />
-            ) : (
-              <Box
-                w="100%"
-                h="100%"
-                style={{
-                  display: "grid",
-                  placeItems: "center",
-                  color: "var(--mantine-color-dimmed)",
-                }}
-              >
-                <Text size="xs">暂无海报</Text>
-              </Box>
-            )}
-          </Box>
+          {scene.poster_url ? (
+            <Image
+              src={scene.poster_url}
+              alt={scene.number}
+              w="100%"
+              h="100%"
+              fit="cover"
+              style={{ display: "block" }}
+            />
+          ) : (
+            <Box
+              bg="var(--mantine-color-default-hover)"
+              w="100%"
+              h="100%"
+              style={{
+                display: "grid",
+                placeItems: "center",
+                color: "var(--mantine-color-dimmed)",
+              }}
+            >
+              <Text size="xs">暂无海报</Text>
+            </Box>
+          )}
         </AspectRatio>
         <Tooltip label="从未收录名单移除">
           <ActionIcon
@@ -1160,7 +1169,7 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
           </ActionIcon>
         </Tooltip>
       </Box>
-      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
+      <Stack gap={4} p="sm" style={{ minWidth: 0 }}>
         <Text fw={700} size="sm" lineClamp={1} title={scene.number}>
           {scene.number}
         </Text>
@@ -1639,29 +1648,37 @@ function AventertainmentsSceneCard({
     .slice(0, 3);
 
   return (
-    <Card withBorder padding="sm" radius="md" style={{ position: "relative" }}>
+    <Card
+      withBorder
+      padding={0}
+      radius="md"
+      style={{ position: "relative", overflow: "hidden" }}
+    >
       <Box pos="relative">
         <AspectRatio ratio={0.7}>
-          <Box
-            bg="var(--mantine-color-default-hover)"
-            style={{ overflow: "hidden", borderRadius: "var(--mantine-radius-sm)" }}
-          >
-            {scene.poster_url ? (
-              <Image src={scene.poster_url} alt={scene.number} w="100%" h="100%" fit="cover" />
-            ) : (
-              <Box
-                w="100%"
-                h="100%"
-                style={{
-                  display: "grid",
-                  placeItems: "center",
-                  color: "var(--mantine-color-dimmed)",
-                }}
-              >
-                <Text size="xs">暂无海报</Text>
-              </Box>
-            )}
-          </Box>
+          {scene.poster_url ? (
+            <Image
+              src={scene.poster_url}
+              alt={scene.number}
+              w="100%"
+              h="100%"
+              fit="cover"
+              style={{ display: "block" }}
+            />
+          ) : (
+            <Box
+              bg="var(--mantine-color-default-hover)"
+              w="100%"
+              h="100%"
+              style={{
+                display: "grid",
+                placeItems: "center",
+                color: "var(--mantine-color-dimmed)",
+              }}
+            >
+              <Text size="xs">暂无海报</Text>
+            </Box>
+          )}
         </AspectRatio>
         <Tooltip label="从未收录名单移除">
           <ActionIcon
@@ -1676,7 +1693,7 @@ function AventertainmentsSceneCard({
           </ActionIcon>
         </Tooltip>
       </Box>
-      <Stack gap={4} mt="sm" style={{ minWidth: 0 }}>
+      <Stack gap={4} p="sm" style={{ minWidth: 0 }}>
         <Text fw={700} size="sm" lineClamp={1} title={scene.number}>
           {scene.number}
         </Text>
