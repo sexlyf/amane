@@ -33,7 +33,7 @@ from ...handlers import (
     UpscalePayload,
     UpscaleResult,
 )
-from ...parsing import ContentType, infer_content_type, parse_file_info
+from ...parsing import ContentType, parse_file_info
 
 
 class TaskChildStatusCounts(BaseModel):
@@ -157,6 +157,14 @@ class TaskWorkerResponse(BaseModel):
     paused: bool
 
 
+def _scrape_content_type(number: str, requested: ContentType | None) -> ContentType:
+    """固定流媒体番号以全局解析结果为准; 其它类型保留用户明确指定的覆盖值."""
+    parsed = parse_file_info(text=number)
+    if parsed.streaming_sources:
+        return parsed.content_type
+    return requested or parsed.content_type
+
+
 class ScrapeRequest(BaseModel):
     number: str | None = Field(default=None)
     library_number: str | None = Field(default=None, description="手动指定刮削的最终片库番号；未提供时沿用 number")
@@ -218,7 +226,7 @@ class ScrapeRequest(BaseModel):
                 return ScrapePayload(
                     number=self.number,
                     library_number=self.library_number,
-                    content_type=self.content_type or infer_content_type(self.number),
+                    content_type=_scrape_content_type(self.number, self.content_type),
                     media_file_id=self.media_id,
                     metadata_id=self.metadata_id,
                     theporndb_uuid=self.theporndb_uuid,
@@ -229,7 +237,7 @@ class ScrapeRequest(BaseModel):
             assert parsed.number is not None
             return ScrapePayload(
                 number=parsed.number,
-                content_type=self.content_type or parsed.content_type,
+                content_type=_scrape_content_type(parsed.number, self.content_type),
                 media_file_id=self.media_id,
                 metadata_id=self.metadata_id,
                 theporndb_uuid=self.theporndb_uuid,
@@ -239,7 +247,7 @@ class ScrapeRequest(BaseModel):
         return ScrapePayload(
             number=self.number,
             library_number=self.library_number,
-            content_type=self.content_type or infer_content_type(self.number),
+            content_type=_scrape_content_type(self.number, self.content_type),
             metadata_id=self.metadata_id,
             theporndb_uuid=self.theporndb_uuid,
             allow_number_variants=False,
