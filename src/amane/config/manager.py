@@ -123,11 +123,6 @@ _DEFAULT_CONTENT_ROUTES: dict[str, list[SiteName]] = {
     ContentType.AMATEUR.value: [SiteName.MGSTAGE, SiteName.DMM],
     ContentType.HENTAI.value: [SiteName.DMM, SiteName.HANIME1],
 }
-_DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES = [
-    r"[0-9]{6}[-_][0-9]{2,3}",
-    r"N[0-9]+",
-    r"HEYZO-[0-9]{4}",
-]
 
 
 class R18Config(BaseModel):
@@ -455,12 +450,6 @@ class ScrapingConfig(BaseModel):
     )
     """按刮削路由键配置来源; 无码 DVD 与流媒体分别选择, 业务 ContentType 仍共用 UNCENSORED."""
 
-    uncensored_streaming_number_rules: list[str] = Field(
-        default_factory=lambda: list(_DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES),
-        json_schema_extra={"x-ordered": True},
-        description="无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.",
-    )
-
     number_mapping_rules: list[str] = Field(
         default_factory=list,
         json_schema_extra={"x-ordered": True},
@@ -534,17 +523,6 @@ class ScrapingConfig(BaseModel):
             routes, {key: [str(site) for site in sites] for key, sites in _DEFAULT_CONTENT_ROUTES.items()}
         )
 
-    @field_validator("uncensored_streaming_number_rules")
-    @classmethod
-    def _valid_uncensored_streaming_number_rules(cls, value: list[str]) -> list[str]:
-        rules = list(dict.fromkeys(rule.strip() for rule in value if rule.strip()))
-        for rule in rules:
-            try:
-                re.compile(rule, re.IGNORECASE)
-            except re.error as exc:
-                raise ValueError(f"无效的无码流媒体番号规则 {rule!r}: {exc}") from exc
-        return rules
-
     @field_validator("number_mapping_rules")
     @classmethod
     def _valid_number_mapping_rules(cls, value: list[str]) -> list[str]:
@@ -590,11 +568,12 @@ class ScrapingConfig(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _drop_removed_fields(cls, data: Any) -> Any:
-        """丢弃已移除的 skip_existing / write_nfo / debug_capture."""
+        """丢弃已移除的配置字段, 并兼容旧版无码流媒体番号规则."""
         if isinstance(data, dict):
             data.pop("skip_existing", None)
             data.pop("write_nfo", None)
             data.pop("debug_capture", None)
+            data.pop("uncensored_streaming_number_rules", None)
         return data
 
     @model_validator(mode="before")
