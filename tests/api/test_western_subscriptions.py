@@ -1,6 +1,7 @@
 import pytest
 from httpx2 import AsyncClient
 
+from amane.api.routes.theporndb_scenes import _resolve_exact_site_details
 from amane.db.repository import Repository
 
 
@@ -18,6 +19,31 @@ async def test_western_subscription_requires_a_search_condition_and_date(client:
         json={"performer": "Performer A", "date": "", "mode": "manual", "interval_hours": None},
     )
     assert missing_date.status_code == 422
+
+@pytest.mark.asyncio
+async def test_subscription_site_resolver_uses_theporndb_short_name_as_site_slug():
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self):
+            return {
+                "data": [{"id": 4611, "name": "Evil Angel", "short_name": "evilangel"}],
+                "meta": {"last": 1},
+            }
+
+    class FakeClient:
+        async def get(self, endpoint, *, params, headers):
+            assert endpoint == "https://api.theporndb.net/sites"
+            assert params == {"q": "Evil Angel", "per_page": 25, "page": 1}
+            assert headers == {"Authorization": "Bearer token"}
+            return FakeResponse()
+
+    assert await _resolve_exact_site_details(FakeClient(), "token", "Evil Angel") == (
+        4611,
+        "evilangel",
+        "Evil Angel",
+    )
 
 
 @pytest.mark.asyncio

@@ -224,7 +224,8 @@ async def _resolve_exact_site_details(
     if len(unique) > 1:
         raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
     site_id, site = next(iter(unique.items()))
-    slug = site.get("slug") or site.get("url_slug") or site.get("site")
+    # SitesResource exposes short_name as the REST query slug (e.g. evilangel).
+    slug = site.get("short_name") or site.get("slug") or site.get("url_slug") or site.get("site")
     if not isinstance(slug, str) or not slug.strip():
         url = site.get("url") or site.get("site_url")
         if isinstance(url, str) and url.strip():
