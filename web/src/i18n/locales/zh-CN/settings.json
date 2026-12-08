@@ -699,7 +699,12 @@
         "description": "每行一条正则表达式，按完整番号匹配且不区分大小写。"
       },
       "number_mapping_rules": {
-        "label": "番号映射规则"
+        "label": "番号映射规则",
+        "description": "将本地番号转换为送往源站检索的番号。"
+      },
+      "uncollected_number_mapping_rules": {
+        "label": "未收录管理番号映射规则",
+        "description": "将无码 DVD 源站返回的番号转换为本地片库番号；不符合规则的番号保持原样。"
       },
       "mosaic_rules": {
         "label": "无码识别规则词",
