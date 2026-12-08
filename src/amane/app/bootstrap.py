@@ -32,6 +32,7 @@ from ..scheduler.feeds import FeedService
 from ..scheduler.service import WatcherService
 from ..scheduler.strm_sync import StrmSyncService
 from ..scheduler.worker import AsyncWorker
+from ..scheduler.western_subscriptions import WesternSubscriptionService
 from ..semantic import SemanticService
 from ..saved_queries import SavedQueryService
 from ..utils.random_logging import run_random_logging
@@ -85,6 +86,8 @@ class AppSession:
             await self.runtime.strm_sync_service.stop()
         if self.runtime.watcher_service is not None:
             await self.runtime.watcher_service.stop()
+        if self.runtime.western_subscription_service is not None:
+            await self.runtime.western_subscription_service.stop()
         await self._feed_service.stop()
         self._feed_task.cancel()
         with suppress(asyncio.CancelledError):
@@ -271,6 +274,7 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         watcher_service=watcher_service,
         strm_sync_service=strm_sync_service,
         feed_service=feed_service,
+        western_subscription_service=WesternSubscriptionService(repo, config),
         safe_dirs=safe_dirs,
         api_token=api_token,
         image_token=image_token,
@@ -299,6 +303,9 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         browser=stack.browser,
     )
 
+
+    if runtime.western_subscription_service is not None:
+        await runtime.western_subscription_service.start()
 
     logger.info("amane service ready")
     return AppSession(

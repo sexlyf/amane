@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from httpx2 import AsyncClient, Timeout
@@ -203,6 +204,37 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
     if len(unique) > 1:
         raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
     return next(iter(unique))
+
+
+async def _resolve_exact_site_details(
+    client: AsyncClient, token: str, name: str
+) -> tuple[int, str, str] | None:
+    """解析制作商数字 ID、URL slug 与官方名称, 用于重建 REST /scenes 查询."""
+    data = await _fetch_api_pages(
+        client,
+        "https://api.theporndb.net/sites",
+        {"q": name},
+        {"Authorization": f"Bearer {token}"},
+        error_detail="ThePornDB 制作商搜索返回了无效响应",
+    )
+    matches = [item for item in data if item.get("name") == name and item.get("id") is not None]
+    unique = {int(item["id"]): item for item in matches}
+    if not unique:
+        return None
+    if len(unique) > 1:
+        raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
+    site_id, site = next(iter(unique.items()))
+    slug = site.get("slug") or site.get("url_slug") or site.get("site")
+    if not isinstance(slug, str) or not slug.strip():
+        url = site.get("url") or site.get("site_url")
+        if isinstance(url, str) and url.strip():
+            slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    if not isinstance(slug, str) or not slug.strip():
+        raise HTTPException(502, detail=f"ThePornDB 制作商资料缺少站点标识：{name}")
+    canonical_name = site.get("name")
+    if not isinstance(canonical_name, str) or not canonical_name.strip():
+        raise HTTPException(502, detail=f"ThePornDB 制作商资料缺少正式名称：{name}")
+    return site_id, slug.strip(), canonical_name.strip()
 
 
 async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:

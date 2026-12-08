@@ -94,6 +94,7 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
                 task.performer_id = None
             if task.studio != studio:
                 task.studio_id = None
+                task.studio_slug = None
             if task.tag != tag:
                 task.tag_id = None
             was_auto = task.mode == "auto"
@@ -139,6 +140,38 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             if task is None:
                 return False
             await session.delete(task)
+            await session.commit()
+            return True
+
+    async def set_western_subscription_resolved_ids(
+        self,
+        task_id: str,
+        *,
+        performer_id: int | None,
+        performer_name: str,
+        studio_id: int | None,
+        studio_name: str,
+        studio_slug: str | None,
+        tag_id: str | None,
+        tag_name: str,
+    ) -> bool:
+        async with self._session() as session:
+            await acquire_write_lock(session)
+            task = await session.get(WesternSubscriptionTask, task_id)
+            if task is None:
+                return False
+            task.performer_id = performer_id
+            if performer_name:
+                task.performer = performer_name
+            task.studio_id = studio_id
+            if studio_name:
+                task.studio = studio_name
+            task.studio_slug = studio_slug
+            task.tag_id = tag_id
+            if tag_name:
+                task.tag = tag_name
+            task.updated_at = datetime.now(UTC)
+            session.add(task)
             await session.commit()
             return True
 

@@ -301,6 +301,7 @@ class WesternSubscriptionTask(SQLModel, table=True):
     performer_id: int | None = Field(default=None)
     studio: str = Field(default="", max_length=200)
     studio_id: int | None = Field(default=None)
+    studio_slug: str | None = Field(default=None, max_length=200)
     tag: str = Field(default="", max_length=200)
     tag_id: str | None = Field(default=None, max_length=100)
     date: str = Field(nullable=False, index=True)

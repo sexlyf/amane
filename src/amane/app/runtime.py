@@ -47,6 +47,7 @@ from ..playback import PlaybackFactory, PlaybackState
 from ..plugins.manager import PluginManager
 from ..plugins.packaging import install_plugin_path, install_plugin_zip, uninstall_plugin_tree
 from ..scheduler.worker import MAIN_LOOP_STOP_TIMEOUT, AsyncWorker
+from ..scheduler.western_subscriptions import WesternSubscriptionService
 from ..semantic import SemanticService
 from ..saved_queries import SavedQueryService
 from ..tags.mapping import TagMappingStore
@@ -234,6 +235,7 @@ class AppRuntime:
     watcher_service: WatcherService | None = None
     strm_sync_service: StrmSyncService | None = None
     feed_service: FeedService | None = None
+    western_subscription_service: WesternSubscriptionService | None = None
     safe_dirs: list[Path] | None = field(default_factory=list)
     api_token: str | None = None
     image_token: str | None = None
