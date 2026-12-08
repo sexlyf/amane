@@ -208,6 +208,27 @@ _DIGIT_PREFIX_CATALOG = re.compile(r"[A-Z]{1,4}\d{1,4}-\d{2,4}[A-Z]?")
 _DMM_CONCAT = re.compile(r"([A-Z]{2,})00(\d{3})")
 _TMA_NUMBER = re.compile(r"T\d{2}-?\d{3,}")
 _SIX_DIGIT_CATALOG = re.compile(r"(?<!\d)\d{6}[-_]\d{2,4}(?!\d)")
+
+# 六个无码流媒体来源的固定番号格式. 同格式来源保留为多个候选, 不在解析阶段猜测具体站点.
+UNCENSORED_STREAMING_NUMBER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("1pondo", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
+    ("pacopacomama", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
+    ("10musume", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{2})(?![A-Z0-9])", re.IGNORECASE)),
+    ("caribbeancom", re.compile(r"(?<![A-Z0-9])([0-9]{6}-[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
+    ("heyzo", re.compile(r"(?<![A-Z0-9])(HEYZO-[0-9]{4})(?![A-Z0-9])", re.IGNORECASE)),
+    ("tokyo_hot", re.compile(r"(?<![A-Z0-9])(N[0-9]+)(?![A-Z0-9])", re.IGNORECASE)),
+)
+
+
+def uncensored_streaming_sources(number: str) -> tuple[str, ...]:
+    """返回番号匹配的所有流媒体来源; 相同格式的来源会同时返回."""
+    value = number.strip()
+    return tuple(
+        source
+        for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS
+        if pattern.fullmatch(value)
+    )
+
 _WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
 _WESTERN_PARSE = re.compile(r"(.+?)[-_.]2?0?(\d{2}[-.]\d{2}[-.]\d{2})$")
 
@@ -569,6 +590,14 @@ def _match(basename: str, escape_strings: list[str], *, generic: bool) -> tuple[
     """命中已知形态则 (番号, 类型), 否则 None. 不含文件名回退."""
     t = _prepare(basename, escape_strings)
     c, escaped, dated = t.catalog, t.escaped, t.dated
+
+    # 固定流媒体番号优先于通用目录号, 统一由全局解析层识别.
+    for _, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS:
+        if m := pattern.search(escaped):
+            number = m.group(1)
+            if number.upper().startswith("N"):
+                number = number.lower()
+            return number, ContentType.UNCENSORED
 
     # 这 24 个无码 BD 系列必须先于旧的宽泛正则提取，避免 CW/MCB/MK/SM/S2M 等短前缀截断。
     series_pattern = "|".join(re.escape(p) for p in sorted(_UNCENSORED_BD_SERIES, key=len, reverse=True))
