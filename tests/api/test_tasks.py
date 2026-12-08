@@ -34,6 +34,19 @@ def test_file_derived_scrape_allows_automatic_number_variants() -> None:
     assert payload.allow_number_variants is True
 
 
+@pytest.mark.parametrize(
+    "number",
+    ["102910_123", "102910_12", "103126-001", "HEYZO-1234", "N123456"],
+)
+def test_global_streaming_parse_overrides_stale_scrape_content_type(number: str) -> None:
+    from amane.parsing import ContentType
+
+    request = ScrapeRequest(number=number, content_type=ContentType.CENSORED)
+    payload = request.build_payload(None)
+    assert payload is not None
+    assert payload.content_type is ContentType.UNCENSORED
+
+
 def test_metadata_scrape_payload_targets_existing_metadata_and_uuid() -> None:
     from amane.parsing import ContentType
 
