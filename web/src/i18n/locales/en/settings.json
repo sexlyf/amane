@@ -699,7 +699,12 @@
         "description": "One regular expression per line; full-number matching, case-insensitive."
       },
       "number_mapping_rules": {
-        "label": "Number Mapping Rules"
+        "label": "Number Mapping Rules",
+        "description": "Converts local numbers into the format used for source-site searches."
+      },
+      "uncollected_number_mapping_rules": {
+        "label": "Uncollected Management Number Mapping Rules",
+        "description": "Converts numbers returned by uncensored DVD sources into local library numbers; unmatched numbers are kept unchanged."
       },
       "mosaic_rules": {
         "label": "Uncensored Recognition Keywords",
