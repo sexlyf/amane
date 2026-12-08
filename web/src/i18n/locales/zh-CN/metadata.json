@@ -109,6 +109,9 @@
       "extrafanart": "剧照",
       "sourceUrls": "来源链接"
     },
+    "manualTranslateTitle": "手动翻译标题",
+    "manualTranslatePlot": "手动翻译剧情",
+    "manualTranslateSuccess": "手动翻译完成",
     "connections": "关联文件",
     "noFiles": "无关联文件",
     "openInLibrary": "在媒体库中查看",
