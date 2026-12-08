@@ -230,6 +230,10 @@
         "label": "文件 ID",
         "description": "手动刮削无需指定"
       },
+      "metadata_id": {
+        "label": "元数据 ID",
+        "description": "重新刮削时锁定原元数据记录，避免站点返回不同番号时新建作品"
+      },
       "theporndb_uuid": {
         "label": "场景 ID",
         "description": "ThePornDB 中的场景 ID"
