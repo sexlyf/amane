@@ -414,13 +414,11 @@ def test_parse_file_info(case: _Case) -> None:
 def test_fixed_streaming_formats_are_recognized_globally(
     number: str, expected_sources: tuple[str, ...], expected_number: str
 ) -> None:
-    from amane.parsing import uncensored_streaming_sources
-
     info = parse_file_info(text=number)
     assert info.number == expected_number
     assert info.content_type is ContentType.UNCENSORED
     assert info.number_content_type is ContentType.UNCENSORED
-    assert uncensored_streaming_sources(number) == expected_sources
+    assert info.streaming_sources == expected_sources
 
 
 # --- 无路径: 同一 parse_file_info 的字段包装 ---
