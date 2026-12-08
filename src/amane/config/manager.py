@@ -455,6 +455,13 @@ class ScrapingConfig(BaseModel):
         description="通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.",
     )
 
+    uncollected_number_mapping_rules: list[str] = Field(
+        default_factory=list,
+        json_schema_extra={"x-ordered": True},
+        title="未收录管理番号映射规则",
+        description="将无码 DVD 源站返回的番号映射为本地片库番号; 每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号.",
+    )
+
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
 
     litepan_strm_path_template: str = Field(
@@ -522,7 +529,7 @@ class ScrapingConfig(BaseModel):
             routes, {key: [str(site) for site in sites] for key, sites in _DEFAULT_CONTENT_ROUTES.items()}
         )
 
-    @field_validator("number_mapping_rules")
+    @field_validator("number_mapping_rules", "uncollected_number_mapping_rules")
     @classmethod
     def _valid_number_mapping_rules(cls, value: list[str]) -> list[str]:
         rules = list(dict.fromkeys(rule.strip() for rule in value if rule.strip()))
