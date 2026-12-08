@@ -98,7 +98,7 @@ class CrawlerFactory:
         self._actor_instances: dict[str, ActorCrawler] = {}
         self._actor_translator: Translator | None = None
         self._streaming_actor_mappings: StreamingIdentityMappingStore | None = None
-        self._heyzo_actor_mappings: IdentityMappingStore | None = None
+        self._heyzo_uncollected_mappings: IdentityMappingStore | None = None
 
     async def get(self, name: str) -> Crawler | FilmSourceProvider | None:
         """内置来源与插件来源共用一份实例缓存; 分派只在此处, 下游只依赖结构性协议."""
@@ -123,15 +123,15 @@ class CrawlerFactory:
                     actor_identity_mappings=self._streaming_actor_mappings,
                 )
             elif self._data_dir is not None and name == "heyzo":
-                if self._heyzo_actor_mappings is None:
-                    self._heyzo_actor_mappings = IdentityMappingStore(
+                if self._heyzo_uncollected_mappings is None:
+                    self._heyzo_uncollected_mappings = IdentityMappingStore(
                         self._data_dir,
-                        file_stem="heyzo_actor",
+                        file_stem="heyzo_uncollected",
                     )
                 instance = crawler_cls(
                     client=client,
                     config=site_config,
-                    actor_identity_mappings=self._heyzo_actor_mappings,
+                    actor_identity_mappings=self._heyzo_uncollected_mappings,
                 )
             # R18DevCrawler 额外注入只读 DB.
             elif cls is R18DevCrawler:

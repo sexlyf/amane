@@ -100,7 +100,7 @@ class _FakeClient:
 async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) -> None:
     from amane.mappings.dmm_identity_store import IdentityMappingStore
 
-    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_actor")
+    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_uncollected")
     crawler = HeyzoCrawler(
         _FakeClient(),  # type: ignore[arg-type]
         actor_identity_mappings=mappings,
@@ -117,7 +117,7 @@ async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) ->
     assert result.poster_urls == []
     assert result.original_poster_urls is None
     assert len(result.extrafanart) == 3
-    assert mappings.file.name == "heyzo_actor_mappings.json"
+    assert mappings.file.name == "heyzo_uncollected_mappings.json"
     assert mappings.list_entries("actors")["items"] == [
         {"name": "演员乙", "id": "456"},
         {"name": "演员甲", "id": "192"},
@@ -126,10 +126,10 @@ async def test_scrape_returns_single_cover_and_heyzo_company_fields(tmp_path) ->
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_scrape_does_not_overwrite_existing_heyzo_actor_mapping(tmp_path) -> None:
+async def test_scrape_does_not_overwrite_existing_heyzo_mapping(tmp_path) -> None:
     from amane.mappings.dmm_identity_store import IdentityMappingStore
 
-    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_actor")
+    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_uncollected")
     mappings.save("actors", "演员甲", ["999"])
 
     crawler = HeyzoCrawler(
@@ -185,7 +185,7 @@ async def test_scrape_adds_actor_identities_found_on_actor_pages(tmp_path) -> No
                 """
             raise AssertionError(f"unexpected URL: {url}")
 
-    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_actor")
+    mappings = IdentityMappingStore(tmp_path, file_stem="heyzo_uncollected")
     client = ActorPageClient()
     crawler = HeyzoCrawler(client, actor_identity_mappings=mappings)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.heyzo.com/movie/1206")
