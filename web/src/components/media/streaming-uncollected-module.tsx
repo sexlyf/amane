@@ -63,6 +63,11 @@ type Facets = {
   sources: string[];
 };
 
+function showBuildFailure(error: unknown) {
+  const reason = error instanceof Error && error.message.trim() ? error.message : "未知原因";
+  notifications.show({ color: "red", message: `建档失败：${reason}` });
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
   if (!response.ok) {
@@ -234,7 +239,7 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
 
   const deleteMutation = useMutation({
