@@ -2416,8 +2416,6 @@ def test_number_mapping_requires_full_match_and_applies_capture_replacement():
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
 
-
-
 @pytest.mark.asyncio(loop_scope="function")
 async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored_streaming(
     repo: Repository, resource_store
@@ -2490,7 +2488,9 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
     saved_censored = await repo.get_metadata(censored.id)
     saved_uncensored = await repo.get_metadata(uncensored.id)
     assert saved_censored is not None and saved_censored.number == "LOCAL-123"
+    assert saved_censored.title == "Mapped scrape result"
     assert saved_uncensored is not None and saved_uncensored.number == "HEYZO-1234"
+    assert saved_uncensored.title == "Mapped scrape result"
 
 
 @pytest.mark.asyncio(loop_scope="function")
