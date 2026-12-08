@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from amane.api.routes.uncollected_aventertainments import (
     AventertainmentsBuildRequest,
+    _fetch_result_pages,
     _product_cards,
     _search_aventertainments,
 )
@@ -139,3 +140,42 @@ def test_aventertainments_product_cards_deduplicate_source_numbers_before_mappin
 
     assert list(results) == ["RED106"]
     assert results["RED106"]["performers"] == ["演员甲", "演员乙"]
+
+
+@pytest.mark.asyncio
+async def test_aventertainments_fetch_maps_after_source_dedup_and_merges_local_number_variants() -> None:
+    html = """
+    <div class="single-slider-product">
+      <img src="/archive/jacket_images/dvd1red106.webp">
+      <p class="product-title">RED106: 演员甲</p>
+    </div>
+    <div class="single-slider-product">
+      <img src="/archive/jacket_images/dvd1red106.webp">
+      <p class="product-title">RED106: 演员乙</p>
+    </div>
+    <div class="single-slider-product">
+      <img src="/archive/jacket_images/dvd1red-106.webp">
+      <p class="product-title">RED-106: 演员丙</p>
+    </div>
+    """
+
+    class FakeWebClient:
+        async def request(self, *args, **kwargs):
+            return SimpleNamespace(text=html)
+
+    runtime = SimpleNamespace(
+        web_client=FakeWebClient(),
+        config=SimpleNamespace(
+            hot=SimpleNamespace(
+                scraping=SimpleNamespace(
+                    number_mapping_rules=[r"RED([0-9]+)=>WRONG-\\1"],
+                    uncollected_number_mapping_rules=[r"RED([0-9]+)=>RED-\\1"],
+                )
+            )
+        ),
+    )
+
+    results = await _fetch_result_pages(runtime, {"_path": "/dvd/idoldetail"})
+
+    assert list(results) == ["RED-106"]
+    assert results["RED-106"]["performers"] == ["演员甲", "演员乙", "演员丙"]
