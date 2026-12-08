@@ -29,7 +29,6 @@ import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chi
 type BuildResult = {
   matched: number;
   added: number;
-  updated: number;
   already_in_list: number;
   already_collected: number;
   unavailable: number;

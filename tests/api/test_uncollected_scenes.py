@@ -539,11 +539,8 @@ def test_scene_cover_prefers_rest_cover_fields_then_falls_back_to_graphql_images
 
 
 @pytest.mark.asyncio
-async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
+async def test_actor_build_status_is_recorded_independently_of_scene_batch() -> None:
     class FakeResult:
-        def all(self) -> list[Any]:
-            return []
-
         def first(self) -> None:
             return None
 
@@ -583,12 +580,22 @@ async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
     session = FakeSession()
     repo = TestRepo(session)
 
-    result = await repo.add_uncollected_scenes([], actor_name="  Actor Name  ")
+    await repo.record_uncollected_scene_actor_build("  Actor Name  ", "western")
 
-    assert result == (0, 0, 0, 0, [])
     assert session.committed
     assert len(session.added) == 1
     assert session.added[0].actor_name == "Actor Name"
+    assert session.added[0].mode == "western"
+
+
+@pytest.mark.asyncio
+async def test_empty_scene_batch_does_not_write_actor_build_status() -> None:
+    class TestRepo(UncollectedScenesRepoMixin):
+        def _session(self) -> Any:
+            raise AssertionError("empty scene batches must not open a database session")
+
+    repo = TestRepo()
+    assert await repo.add_uncollected_scenes([]) == (0, 0, 0, 0, [])
 
 
 @pytest.mark.asyncio

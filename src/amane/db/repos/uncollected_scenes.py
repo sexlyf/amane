@@ -102,8 +102,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         self,
         scenes: list[dict[str, Any]],
         *,
-        actor_name: str | None = None,
-        actor_build_mode: str = "western",
         full_update: bool = False,
     ) -> tuple[int, int, int, int, list[str]]:
         """批量建档; 增量模式完全跳过已存在记录, 完整模式覆盖更新已存在记录."""
@@ -112,8 +110,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             uuid = str(scene.get("theporndb_uuid") or "").strip().casefold()
             if uuid:
                 normalized.setdefault(uuid, {**scene, "theporndb_uuid": uuid})
-        normalized_actor_name = actor_name.strip() if isinstance(actor_name, str) else ""
-        if not normalized and not normalized_actor_name:
+        if not normalized:
             return 0, 0, 0, 0, []
 
         uuids = list(normalized)
@@ -173,18 +170,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                         )
                     )
                     added += 1
-            if normalized_actor_name:
-                actor_name = normalized_actor_name
-                actor_record = (
-                    await session.exec(
-                        select(UncollectedSceneActorBuild).where(
-                            col(UncollectedSceneActorBuild.mode) == actor_build_mode,
-                            col(UncollectedSceneActorBuild.actor_name) == actor_name,
-                        )
-                    )
-                ).first()
-                if actor_record is None:
-                    session.add(UncollectedSceneActorBuild(mode=actor_build_mode, actor_name=actor_name))
             await session.commit()
             return added, updated, already_listed, already_collected, replaced_image_urls
 

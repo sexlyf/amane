@@ -904,7 +904,6 @@ type WesternFilters = {
 type BuildResult = {
   matched: number;
   added: number;
-  updated: number;
   already_in_list: number;
   already_collected: number;
   unavailable: number;
@@ -2625,6 +2624,14 @@ function UncollectedModule({ config, isActive }: { config: ModuleConfig; isActiv
 function UncollectedScenesPage() {
   const [activeModule, setActiveModule] = useState<ModuleKind>("japanese-censored");
   const lastBuildResult = useUIStore((state) => state.lastUncollectedBuildResult);
+  const resultModule: UncollectedBuildModule =
+    activeModule === "japanese-censored"
+      ? "dmm"
+      : activeModule === "japanese-dvd"
+        ? "aventertainments"
+        : activeModule === "japanese-streaming"
+          ? "streaming"
+          : "western";
 
   const descriptions: Record<ModuleKind, string> = {
     "japanese-censored": "有码作品",
@@ -2638,7 +2645,7 @@ function UncollectedScenesPage() {
       <Box>
         <Group gap="sm" align="center" wrap="wrap">
           <Title order={2}>未收录影片管理</Title>
-          <BuildResultSummary result={lastBuildResult ?? undefined} />
+          <BuildResultSummary result={lastBuildResult[resultModule]} />
         </Group>
         <Text size="sm" c="dimmed" mt={4}>
           选择作品类别，分别管理对应来源的未收录作品。

@@ -447,7 +447,6 @@ function ActorDetailPage() {
 type ActorUncollectedBuildResult = {
   matched: number;
   added: number;
-  updated: number;
   already_in_list: number;
   already_collected: number;
   unavailable: number;

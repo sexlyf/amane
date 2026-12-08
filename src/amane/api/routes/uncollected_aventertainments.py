@@ -434,10 +434,16 @@ async def build_aventertainments_uncollected_scenes(
         - already_collected
         - (written if req.build_mode == "full" else already_listed + added),
     )
+    added_count = max(
+        0,
+        matched
+        - already_collected
+        - unavailable
+        - (already_listed if req.build_mode == "incremental" else 0),
+    )
     return {
         "matched": matched,
-        "added": written,
-        "updated": updated,
+        "added": added_count,
         "already_in_list": already_listed,
         "already_collected": already_collected,
         "unavailable": unavailable,
