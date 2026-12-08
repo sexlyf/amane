@@ -2422,15 +2422,19 @@ def test_number_mapping_requires_full_match_and_applies_capture_replacement():
 async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored_streaming(
     repo: Repository, resource_store
 ):
+    queries = []
+
     class RecordingCrawler:
-        def __init__(self):
-            self.queries = []
+        def __init__(self, name):
+            self.name = name
+            self.queries = queries
 
         async def fetch(self, query, options=None) -> MediaMetadata:
             self.queries.append(query)
             return MediaMetadata(number=query.number, title="Mapped scrape result")
 
-    crawler = RecordingCrawler()
+    javdb_crawler = RecordingCrawler(SiteName.JAVDB)
+    pondo_crawler = RecordingCrawler(SiteName.PONDO)
     config = _config_with(
         {
             ContentType.CENSORED: [SiteName.JAVDB],
@@ -2443,7 +2447,7 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
     ]
     handler = ScrapeHandler(
         repo=repo,
-        factory=FakeFactory({"javdb": crawler, "pondo": crawler}),
+        factory=FakeFactory({"javdb": javdb_crawler, "pondo": pondo_crawler}),
         resource_store=resource_store,
         pipeline_config=config,
     )
@@ -2480,8 +2484,8 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
 
     assert censored_result.success is True
     assert uncensored_result.success is True
-    assert [query.number for query in crawler.queries] == ["REMOTE-123", "PONDO-1234"]
-    assert [query.original_number for query in crawler.queries] == ["LOCAL-123", "HEYZO-1234"]
+    assert [query.number for query in queries] == ["REMOTE-123", "PONDO-1234"]
+    assert [query.original_number for query in queries] == ["LOCAL-123", "HEYZO-1234"]
 
     saved_censored = await repo.get_metadata(censored.id)
     saved_uncensored = await repo.get_metadata(uncensored.id)
@@ -2498,6 +2502,8 @@ async def test_forced_western_metadata_scrape_requests_uuid_before_any_local_uui
     assert metadata.id is not None
 
     class RecordingWesternCrawler:
+        name = SiteName.THEPORNDB
+
         def __init__(self):
             self.queries = []
 
