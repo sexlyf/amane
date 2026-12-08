@@ -161,6 +161,7 @@ class ScrapeRequest(BaseModel):
     number: str | None = Field(default=None)
     library_number: str | None = Field(default=None, description="手动指定刮削的最终片库番号；未提供时沿用 number")
     media_id: int | None = Field(default=None, description="MediaFile ID. 通常仅用于内部提交任务，手动提交无需指定")
+    metadata_id: int | None = Field(default=None, description="重新刮削时锁定原 Metadata，避免按网站返回番号另建作品")
     theporndb_uuid: str | None = Field(default=None, description="WESTERN 手动指定的 ThePornDB UUID")
     content_type: ContentType | None = Field(
         default=None, description="内容类型; 未给出时: 仅 media_id 按文件路径推断, 有 number 时按番号推断"
@@ -219,6 +220,7 @@ class ScrapeRequest(BaseModel):
                     library_number=self.library_number,
                     content_type=self.content_type or infer_content_type(self.number),
                     media_file_id=self.media_id,
+                    metadata_id=self.metadata_id,
                     theporndb_uuid=self.theporndb_uuid,
                     allow_number_variants=False,
                     use_cache=self.use_cache,
@@ -229,6 +231,7 @@ class ScrapeRequest(BaseModel):
                 number=parsed.number,
                 content_type=self.content_type or parsed.content_type,
                 media_file_id=self.media_id,
+                metadata_id=self.metadata_id,
                 theporndb_uuid=self.theporndb_uuid,
                 use_cache=self.use_cache,
             )
@@ -237,6 +240,7 @@ class ScrapeRequest(BaseModel):
             number=self.number,
             library_number=self.library_number,
             content_type=self.content_type or infer_content_type(self.number),
+            metadata_id=self.metadata_id,
             theporndb_uuid=self.theporndb_uuid,
             allow_number_variants=False,
             use_cache=self.use_cache,
