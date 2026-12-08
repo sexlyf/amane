@@ -111,6 +111,9 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
     async def handle(self, payload: ScrapePayload) -> TaskResult[ScrapeResult]:
         match_number = payload.number
+        parsed_number = parse_file_info(text=match_number)
+        if parsed_number.streaming_sources:
+            payload.content_type = parsed_number.content_type
         library_number = payload.library_number or match_number
         if payload.content_type == ContentType.WESTERN and payload.library_number is not None:
             return TaskResult(success=False, error="WESTERN 不支持独立片库番号")
@@ -128,8 +131,6 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             identity_metadata = await self._repo.get_metadata(payload.metadata_id)
             if identity_metadata is None:
                 return TaskResult(success=False, error=f"Metadata {payload.metadata_id} 不存在")
-            if identity_metadata.content_type != content_type:
-                return TaskResult(success=False, error="重新刮削的内容类型与原 Metadata 不一致")
             if content_type == ContentType.WESTERN and payload.theporndb_uuid:
                 # 强制刮削按调用方指定的 Metadata ID 锁定目标; 不预先按 UUID 查询本地作品.
                 if identity_metadata.theporndb_uuid and (
@@ -138,6 +139,12 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
             match_number = identity_metadata.number
             library_number = match_number
+            parsed_number = parse_file_info(text=match_number)
+            if parsed_number.streaming_sources:
+                payload.content_type = parsed_number.content_type
+                content_type = payload.content_type
+            if identity_metadata.content_type != content_type:
+                return TaskResult(success=False, error="重新刮削的内容类型与原 Metadata 不一致")
         elif content_type == ContentType.WESTERN and payload.theporndb_uuid and not force_western_request:
             identity_metadata = await self._repo.get_metadata_by_theporndb_uuid(payload.theporndb_uuid)
         elif content_type != ContentType.WESTERN:
@@ -240,7 +247,6 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         cover_locked = "cover_urls" in existing_locks or "thumb_urls" in existing_locks
 
         # 业务内容类型与执行路由分离; 无码根据完整番号规则分流, 未命中默认进入 DVD.
-        parsed_number = parse_file_info(text=match_number)
         route_key = _scrape_route_key(content_type, parsed_number)
         configured_route = self._config.scraping.content_routes.get(route_key)
         route = (
