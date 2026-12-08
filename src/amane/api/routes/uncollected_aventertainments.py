@@ -105,15 +105,19 @@ def _product_cards(text: str, page_url: str, number_rules: list[str]) -> dict[st
         '//*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product ")]'
     )
     for card in cards:
-        item_no = ""
-        for raw_href in card.xpath(".//a[@href]/@href").getall():
-            values = parse_qs(urlparse(urljoin(page_url, raw_href)).query).get("item_no") or []
-            if values:
-                item_no = values[0].strip()
-                break
-        if not item_no.upper().startswith("DVD1"):
+        raw_image = card.xpath(
+            './/*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product__image ")]//img[@src][1]/@src'
+        ).get()
+        if not raw_image:
+            raw_image = card.xpath(".//img[@src][1]/@src").get()
+        if not isinstance(raw_image, str) or not raw_image.strip():
             continue
-        source_number = item_no[4:].strip()
+
+        image_url = urljoin(page_url, raw_image.strip())
+        image_stem = Path(urlparse(image_url).path).stem
+        if not image_stem.upper().startswith("DVD1"):
+            continue
+        source_number = image_stem[4:].strip()
         if not source_number:
             continue
         number = map_search_number(source_number, number_rules).strip().upper()
@@ -128,16 +132,10 @@ def _product_cards(text: str, page_url: str, number_rules: list[str]) -> dict[st
             if value.strip()
         )
         actors = _actors_from_product_title(title)
-        raw_image = card.xpath(
-            './/*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product__image ")]//img[@src][1]/@src'
-        ).get()
-        if not raw_image:
-            raw_image = card.xpath(".//img[@src][1]/@src").get()
-        poster_url = urljoin(page_url, raw_image.strip()) if isinstance(raw_image, str) and raw_image.strip() else None
-        if poster_url:
-            parsed = urlparse(poster_url)
-            if parsed.scheme not in {"http", "https"} or parsed.hostname not in _IMAGE_HOSTS:
-                poster_url = None
+        poster_url = image_url
+        parsed = urlparse(poster_url)
+        if parsed.scheme not in {"http", "https"} or parsed.hostname not in _IMAGE_HOSTS:
+            poster_url = None
 
         current = results.get(number)
         if current is None:
@@ -458,7 +456,7 @@ async def delete_aventertainments_uncollected_scene(
 
 
 @router.post("/refresh", include_in_schema=False)
-async def refresh_aventertainments_uncollected_scenes(repo: RepoDep, runtime: RuntimeDep) -> dict[str, int]:
+async def refresh_aventertainments_uncollected_scenes(repo: RepoDep, runtime: RuntimeDep) -> dict[str, int | str]:
     deleted, paths = await repo.prune_collected_uncollected_aventertainments_scenes()
     if paths:
         _remove_poster_paths(runtime, paths)

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from amane.api.routes.uncollected_aventertainments import (
     AventertainmentsBuildRequest,
+    _product_cards,
     _search_aventertainments,
 )
 
@@ -43,7 +44,6 @@ async def test_aventertainments_actor_search_uses_actor_name_directly(monkeypatc
         {"_path": "/dvd/idoldetail", "lang": "2", "cat": "29", "idol": "椎名みゆ"}
     ]
     assert list(results) == ["HEY-222"]
-
 
 
 @pytest.mark.asyncio
@@ -91,3 +91,34 @@ async def test_aventertainments_search_rejects_multiple_tags() -> None:
 
     assert error.value.status_code == 422
     assert error.value.detail == "无码DVD模式下不支持多TAG建档"
+
+
+def test_aventertainments_product_numbers_come_from_image_filenames() -> None:
+    html = """
+    <div class="single-slider-product">
+      <a href="/cart/add?item_no=DVD1WRONG-999&amp;pro=111">
+        <div class="single-slider-product__image">
+          <img src="/archive/jacket_images/dvd1pt-02.webp">
+        </div>
+      </a>
+      <p class="product-title">PT-02: 演员甲</p>
+    </div>
+    <div class="single-slider-product">
+      <a href="/dvd/detail?pro=222">
+        <div class="single-slider-product__image">
+          <img src="https://imgs02.aventertainments.com/archive/jacket_images/dvd1red098.webp">
+        </div>
+      </a>
+      <p class="product-title">RED098: 演员乙</p>
+      <p class="product-price"><span class="text-discontinue">在庫切れです</span></p>
+    </div>
+    """
+    results = _product_cards(html, "https://www.aventertainments.com/dvd/idoldetail", [])
+
+    assert set(results) == {"PT-02", "RED098"}
+    assert results["PT-02"]["poster_url"] == (
+        "https://www.aventertainments.com/archive/jacket_images/dvd1pt-02.webp"
+    )
+    assert results["RED098"]["poster_url"] == (
+        "https://imgs02.aventertainments.com/archive/jacket_images/dvd1red098.webp"
+    )
