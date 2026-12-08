@@ -54,8 +54,8 @@ class TestMetadataHttp:
         calls: list[tuple[str, Language, MetadataField, bool]] = []
 
         class StubTranslator:
-            async def translate(self, text, target, field, *, use_cache=True):
-                calls.append((text, target, field, use_cache))
+            async def translate(self, text, target, field, *, use_cache=True, force_llm=False):
+                calls.append((text, target, field, use_cache, force_llm))
                 return "新标题"
 
         monkeypatch.setattr("amane.api.routes.metadata.build_translator", lambda **kwargs: StubTranslator())
@@ -68,7 +68,7 @@ class TestMetadataHttp:
         assert body["plot"] == "现有剧情"
         assert body["original_plot"] == "Original plot"
         assert body["locked_fields"] == ["title"]
-        assert calls == [("Original title", Language.ZH_CN, MetadataField.TITLE, False)]
+        assert calls == [("Original title", Language.ZH_CN, MetadataField.TITLE, False, True)]
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_manual_plot_translation_uses_original_plot_and_reports_failure(
@@ -95,10 +95,11 @@ class TestMetadataHttp:
         )
 
         class FailedTranslator:
-            async def translate(self, text, target, field, *, use_cache=True):
+            async def translate(self, text, target, field, *, use_cache=True, force_llm=False):
                 assert text == "Original plot to translate"
                 assert field is MetadataField.PLOT
                 assert use_cache is False
+                assert force_llm is True
                 return None
 
         monkeypatch.setattr("amane.api.routes.metadata.build_translator", lambda **kwargs: FailedTranslator())
