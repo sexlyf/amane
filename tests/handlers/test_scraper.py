@@ -2438,8 +2438,8 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
         }
     )
     config.scraping.number_mapping_rules = [
-        r"^LOCAL-(\\d+)$ => REMOTE-\\1",
-        r"^HEYZO-(\\d+)$ => PONDO-\\1",
+        r"^LOCAL-(\d+)$ => REMOTE-\1",
+        r"^HEYZO-(\d+)$ => PONDO-\1",
     ]
     handler = ScrapeHandler(
         repo=repo,
