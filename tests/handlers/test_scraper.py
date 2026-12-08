@@ -20,7 +20,7 @@ from amane.handlers._common import refresh_media_association
 from amane.handlers.scrape import _release_from_local_number, _scrape_route_key
 from amane.library import CleanupInventory, InventorySource, InventoryStore, LibraryFileKind, LibraryHit, scan_inventory
 from amane.observability import Recorder
-from amane.parsing import ContentType
+from amane.parsing import ContentType, parse_file_info
 from amane.plugins.models import SourceDescriptor
 
 if TYPE_CHECKING:
@@ -45,24 +45,27 @@ def test_uncensored_streaming_sources_use_fixed_number_patterns(number: str, exp
     from amane.handlers.scrape import _uncensored_streaming_sites
 
     enabled = ["1pondo", "pacopacomama", "10musume", "caribbeancom", "heyzo", "tokyo_hot", "avsox"]
-    assert _scrape_route_key(ContentType.UNCENSORED, number) == "uncensored_streaming"
-    assert _uncensored_streaming_sites(number, enabled) == expected_sites
+    parsed = parse_file_info(text=number)
+    assert parsed.streaming_sources == tuple(expected_sites)
+    assert _scrape_route_key(ContentType.UNCENSORED, parsed) == "uncensored_streaming"
+    assert _uncensored_streaming_sites(parsed, enabled) == expected_sites
 
 
 @pytest.mark.parametrize("number", ["XHEYZO-1234", "HEYZO-123", "HEYZO-12345", "RED-163", "102910_0123"])
 def test_uncensored_route_defaults_to_dvd_when_fixed_number_pattern_does_not_match(number: str) -> None:
-    assert _scrape_route_key(ContentType.UNCENSORED, number) == "uncensored_dvd"
+    assert _scrape_route_key(ContentType.UNCENSORED, parse_file_info(text=number)) == "uncensored_dvd"
 
 
 def test_uncensored_streaming_dispatch_respects_enabled_sources() -> None:
     from amane.handlers.scrape import _uncensored_streaming_sites
 
-    assert _uncensored_streaming_sites("102910_123", ["1pondo", "avsox"]) == ["1pondo"]
-    assert _uncensored_streaming_sites("102910_123", ["avsox"]) == []
+    parsed = parse_file_info(text="102910_123")
+    assert _uncensored_streaming_sites(parsed, ["1pondo", "avsox"]) == ["1pondo"]
+    assert _uncensored_streaming_sites(parsed, ["avsox"]) == []
 
 
 def test_non_uncensored_route_keeps_content_type_key() -> None:
-    assert _scrape_route_key(ContentType.CENSORED, "MIDV-123") == ContentType.CENSORED.value
+    assert _scrape_route_key(ContentType.CENSORED, parse_file_info(text="MIDV-123")) == ContentType.CENSORED.value
 
 
 def test_release_date_can_be_recovered_from_local_caribbean_number() -> None:
