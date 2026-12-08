@@ -1,3 +1,4 @@
+import asyncio
 import re
 from collections.abc import Iterable, Sequence
 from datetime import date
@@ -54,11 +55,31 @@ class CrawlerFactoryLike(Protocol):
     async def get_crawlers(self, names: Iterable[str]) -> dict[str, CrawlerLike]: ...
 
 
-def _scrape_route_key(content_type: ContentType, number: str, streaming_rules: Sequence[str]) -> str:
-    """无码按解析后的完整番号选择刮削路由; 未命中流媒体规则时默认进入 DVD."""
+_UNCENSORED_STREAMING_PATTERNS: tuple[tuple[str, str], ...] = (
+    (str(SiteName.PONDO), r"[0-9]{6}_[0-9]{3}"),
+    (str(SiteName.PACOPACOMAMA), r"[0-9]{6}_[0-9]{3}"),
+    (str(SiteName.TENMUSUME), r"[0-9]{6}_[0-9]{2}"),
+    (str(SiteName.CARIBBEANCOM), r"[0-9]{6}-[0-9]{3}"),
+    (str(SiteName.HEYZO), r"HEYZO-[0-9]{4}"),
+    (str(SiteName.TOKYO_HOT), r"N[0-9]+"),
+)
+
+
+def _uncensored_streaming_sites(number: str, enabled_sites: Sequence[str]) -> list[str]:
+    """按内部固定番号格式选择所有匹配且已启用的流媒体来源; 同格式来源会同时入选."""
+    enabled = {str(site) for site in enabled_sites}
+    return [
+        site
+        for site, pattern in _UNCENSORED_STREAMING_PATTERNS
+        if site in enabled and re.fullmatch(pattern, number, flags=re.IGNORECASE)
+    ]
+
+
+def _scrape_route_key(content_type: ContentType, number: str) -> str:
+    """无码按内部固定番号格式分流; 未命中流媒体格式时进入 DVD."""
     if content_type != ContentType.UNCENSORED:
         return str(content_type)
-    if any(re.fullmatch(rule, number, flags=re.IGNORECASE) for rule in streaming_rules):
+    if any(re.fullmatch(pattern, number, flags=re.IGNORECASE) for _, pattern in _UNCENSORED_STREAMING_PATTERNS):
         return "uncensored_streaming"
     return "uncensored_dvd"
 
@@ -236,12 +257,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         cover_locked = "cover_urls" in existing_locks or "thumb_urls" in existing_locks
 
         # 业务内容类型与执行路由分离; 无码根据完整番号规则分流, 未命中默认进入 DVD.
-        route_key = _scrape_route_key(
-            content_type,
-            match_number,
-            self._config.scraping.uncensored_streaming_number_rules,
+        route_key = _scrape_route_key(content_type, match_number)
+        configured_route = self._config.scraping.content_routes.get(route_key)
+        route = (
+            _uncensored_streaming_sites(match_number, configured_route or [])
+            if route_key == "uncensored_streaming"
+            else configured_route
         )
-        route = self._config.scraping.content_routes.get(route_key)
         if not route:
             rec.warning("no eligible crawlers for scrape route", route=route_key, content_type=content_type)
             return TaskResult(success=False, error=f"刮削路由 {route_key} 没有可用来源")
@@ -427,75 +449,52 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
         # 出站: 执行获取图 (execute_graph), 声明依赖的来源在第二段; 按 use_cache 复用 raw 快照.
         if route_key == "uncensored_streaming":
-            # 无码流媒体按用户配置顺序逐站尝试, 首个有效结果即停止.
-            # 不使用字段聚合并发，避免后续站点在前一站已成功时仍被请求。
-            sequential_failed: list[str] = []
-            sequential_queried: list[str] = []
-            result = None
-            selected_streaming_site: str | None = None
-            for site in route:
-                crawler = crawlers.get(str(site))
+            # 所有匹配来源独立并发检索; 全部完成后再按固定来源顺序选择单一完整结果.
+            from ..aggregate.models import AggregateResult
+
+            async def _fetch_streaming_site(site: str):
+                crawler = crawlers.get(site)
                 if crawler is None:
-                    continue
-                one = await aggregate(
+                    return None
+                return await aggregate(
                     q,
-                    {str(site): crawler},
-                    compile_priority([str(site)], {}, self._config.scraping.field_blacklist),
+                    {site: crawler},
+                    compile_priority([site], {}, self._config.scraping.field_blacklist),
                     field_language,
                     db_data.raw if db_data else None,
                     on_progress=_on_fetch_progress,
                     multi_lang_sites=self._multi_language_sources,
-                    deferred_sites=frozenset({str(site)} if str(site) in self._partial_sources else ()),
+                    deferred_sites=frozenset({site} if site in self._partial_sources else ()),
                     load_rules=self._load_rules,
                 )
-                sequential_queried.extend(one.sites_queried)
-                sequential_failed.extend(one.failed_sites)
-                if one.raw:
-                    selected_streaming_site = str(site)
-                    result = one
-                    # Caribbeancompr 映射命中后, D2Pass 只作为发行日期补充源;
-                    # 其余字段绝不合并. 映射未命中时, 下一个循环项仍可用 D2Pass 提供完整元数据.
-                    if str(site) == str(SiteName.CARIBBEANCOMPR) and str(SiteName.D2PASS) in crawlers:
-                        d2pass = crawlers[str(SiteName.D2PASS)]
-                        date_result = await aggregate(
-                            q,
-                            {str(SiteName.D2PASS): d2pass},
-                            compile_priority([str(SiteName.D2PASS)], {}, self._config.scraping.field_blacklist),
-                            field_language,
-                            None,
-                            on_progress=_on_fetch_progress,
-                            multi_lang_sites=self._multi_language_sources,
-                        )
-                        sequential_queried.extend(date_result.sites_queried)
-                        sequential_failed.extend(date_result.failed_sites)
-                        if not result.metadata.release and date_result.metadata.release:
-                            result.metadata.release = date_result.metadata.release
-                            result.field_sources["release"] = str(SiteName.D2PASS)
-                        if date_result.raw:
-                            result.raw.update(date_result.raw)
-                    if (
-                        str(site) in {str(SiteName.CARIBBEANCOMPR), str(SiteName.CARIBBEANCOM)}
-                        and not result.metadata.release
-                    ):
-                        fallback_release = _release_from_local_number(match_number, file.path if file else None)
-                        if fallback_release:
-                            result.metadata.release = fallback_release
-                            result.field_sources["release"] = str(site)
-                    break
-            if result is None:
-                from ..aggregate.models import AggregatedMetadata, AggregateResult
 
+            site_results = await asyncio.gather(*(_fetch_streaming_site(site) for site in route))
+            queried = [name for one in site_results if one is not None for name in one.sites_queried]
+            failed = [name for one in site_results if one is not None for name in one.failed_sites]
+            selected_index = next(
+                (index for index, one in enumerate(site_results) if one is not None and one.raw),
+                None,
+            )
+            if selected_index is None:
                 result = AggregateResult(
                     metadata=AggregatedMetadata(number=library_number),
                     field_sources={},
-                    failed_sites=list(dict.fromkeys(sequential_failed)),
-                    sites_queried=list(dict.fromkeys(sequential_queried)),
+                    failed_sites=list(dict.fromkeys(failed)),
+                    sites_queried=list(dict.fromkeys(queried)),
                     raw={},
                     log="",
                 )
             else:
-                result.failed_sites = list(dict.fromkeys(sequential_failed))
-                result.sites_queried = list(dict.fromkeys(sequential_queried))
+                result = site_results[selected_index]
+                assert result is not None
+                selected_streaming_site = route[selected_index]
+                result.failed_sites = list(dict.fromkeys(failed))
+                result.sites_queried = list(dict.fromkeys(queried))
+                if selected_streaming_site == str(SiteName.CARIBBEANCOM) and not result.metadata.release:
+                    fallback_release = _release_from_local_number(match_number, file.path if file else None)
+                    if fallback_release:
+                        result.metadata.release = fallback_release
+                        result.field_sources["release"] = selected_streaming_site
         else:
             result = await aggregate(
                 q,
