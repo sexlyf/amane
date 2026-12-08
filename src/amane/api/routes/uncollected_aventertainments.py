@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
 from ...mappings.dmm_identity_store import AventertainmentsTagMappingStore
-from ...parsing.number_mapping import map_search_number
+from ...parsing.number_mapping import map_uncollected_number
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/uncollected-aventertainments", tags=["uncollected-aventertainments"])
@@ -98,7 +98,7 @@ def _actors_from_product_title(value: str) -> list[str]:
     return actors
 
 
-def _product_cards(text: str, page_url: str, number_rules: list[str]) -> dict[str, dict[str, Any]]:
+def _product_cards(text: str, page_url: str) -> dict[str, dict[str, Any]]:
     html = Selector(text=text)
     results: dict[str, dict[str, Any]] = {}
     cards = html.xpath(
@@ -120,7 +120,7 @@ def _product_cards(text: str, page_url: str, number_rules: list[str]) -> dict[st
         source_number = image_stem[4:].strip()
         if not source_number:
             continue
-        number = map_search_number(source_number, number_rules).strip().upper()
+        number = source_number.strip().upper()
         if not number:
             continue
 
@@ -176,11 +176,7 @@ async def _fetch_result_pages(
     results: dict[str, dict[str, Any]] = {}
 
     def collect_page(page_html: str, url: str) -> None:
-        for number, item in _product_cards(
-            page_html,
-            url,
-            runtime.config.hot.scraping.number_mapping_rules,
-        ).items():
+        for number, item in _product_cards(page_html, url).items():
             current = results.get(number)
             if current is None:
                 results[number] = item
@@ -207,7 +203,26 @@ async def _fetch_result_pages(
                 ) from exc
             raise HTTPException(502, detail=f"AVEntertainments 检索请求失败：{exc}") from exc
         collect_page(response.text, url)
-    return results
+
+    # 先按源站原始番号完成跨页去重，再统一转换为本地番号并二次去重。
+    mapped_results: dict[str, dict[str, Any]] = {}
+    for source_number, scene in results.items():
+        number = map_uncollected_number(
+            source_number,
+            runtime.config.hot.scraping.uncollected_number_mapping_rules,
+        ).strip().upper()
+        if not number:
+            continue
+        current = mapped_results.get(number)
+        if current is None:
+            mapped_results[number] = {**scene, "number": number}
+            continue
+        current["performers"] = list(
+            dict.fromkeys([*current.get("performers", []), *scene.get("performers", [])])
+        )
+        if not current.get("poster_url") and scene.get("poster_url"):
+            current["poster_url"] = scene["poster_url"]
+    return mapped_results
 
 
 async def _search_aventertainments(
