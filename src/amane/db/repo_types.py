@@ -438,10 +438,10 @@ class UserTagUpdates(TypedDict, total=False):
 
 
 class WriteMode(StrEnum):
-    """Metadata / Actor 字段写入策略: ``AUTO`` 供自动刮削, ``MANUAL`` 供手动写入.
+    """Metadata / Actor 字段写入策略.
 
-    默认 ``AUTO``: 自动写入者漏传策略时只会未加锁, 不会误加锁.
-    语义见 docs/dev/data-model.md「字段锁定」.
+    AUTO 跳过锁定字段; MANUAL 写入并锁定本次修改字段; INTERNAL 绕过锁定但保留原锁定集合.
+    默认 AUTO, 避免自动写入者漏传策略时覆盖锁定字段.
     """
 
     AUTO = "auto"
