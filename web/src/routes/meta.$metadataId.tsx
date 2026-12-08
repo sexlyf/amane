@@ -28,6 +28,7 @@ import {
   IconGitMerge,
   IconLock,
   IconLockOpen,
+  IconLanguage,
   IconPencil,
   IconPhoto,
   IconPhotoOff,
@@ -122,11 +123,13 @@ function FieldBlock({
   label,
   children,
   lock,
+  action,
   alignValue = false,
 }: {
   label: string;
   children: ReactNode;
   lock?: LockProps<MetadataField>;
+  action?: ReactNode;
   alignValue?: boolean;
 }) {
   return (
@@ -136,6 +139,7 @@ function FieldBlock({
           {label}
         </Text>
         {lock && <LockToggle {...lock} />}
+        {action}
       </Group>
       <div
         style={alignValue ? { display: "flex", alignItems: "center", minHeight: 24 } : undefined}
@@ -169,6 +173,7 @@ function TitleDetailPage() {
   const coverUploadRef = useRef<HTMLInputElement>(null);
   const posterUploadRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState<"cover" | "poster" | null>(null);
+  const [translatingField, setTranslatingField] = useState<"title" | "plot" | null>(null);
   const [coverLightboxOpen, coverLightbox] = useDisclosure(false);
   const [playingTrailer, setPlayingTrailer] = useState(false);
   // 播放失败的预告片地址: 只对该地址有效, 记录之外 (条目切换或重新刮削换了地址) 一律不算失败.
@@ -269,6 +274,55 @@ function TitleDetailPage() {
       if (kind === "poster" && posterUploadRef.current) posterUploadRef.current.value = "";
     }
   };
+
+  async function handleManualTranslate(field: "title" | "plot") {
+    if (translatingField) return;
+    setTranslatingField(field);
+    try {
+      const response = await apiFetch(`/api/metadata/${id}/translate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ field }),
+      });
+      if (!response.ok) {
+        let message = t("common:toast.operationFailed");
+        try {
+          const payload = (await response.json()) as { detail?: string };
+          if (payload.detail) message = payload.detail;
+        } catch {
+          // Keep the generic error when the response is not JSON.
+        }
+        throw new Error(message);
+      }
+      notifications.show({ message: t("detail.manualTranslateSuccess"), color: "blue" });
+      invalidateDetail();
+    } catch (err) {
+      notifications.show({
+        message: err instanceof Error ? err.message : t("common:toast.operationFailed"),
+        color: "red",
+      });
+    } finally {
+      setTranslatingField(null);
+    }
+  }
+
+  function manualTranslateAction(field: "title" | "plot", label: string) {
+    return (
+      <Tooltip label={label}>
+        <ActionIcon
+          variant="subtle"
+          size="sm"
+          color="blue"
+          aria-label={label}
+          loading={translatingField === field}
+          disabled={translatingField !== null}
+          onClick={() => void handleManualTranslate(field)}
+        >
+          <IconLanguage size={16} />
+        </ActionIcon>
+      </Tooltip>
+    );
+  }
 
   const scrapeMutation = useMutation({
     ...submitTaskMutation(),
@@ -815,6 +869,8 @@ function TitleDetailPage() {
                   <Group gap={4} align="center" wrap="nowrap">
                     <Text c="dimmed">{item.title}</Text>
                     <LockToggle {...lockProps("title")} />
+                    {item.original_title &&
+                      manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
                 {item.original_title && (
@@ -823,6 +879,8 @@ function TitleDetailPage() {
                       {t("detail.fields.originalTitle")}: {item.original_title}
                     </Text>
                     {!item.title && <LockToggle {...lockProps("title")} />}
+                    {!item.title && item.original_title &&
+                      manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
               </Stack>
@@ -977,7 +1035,15 @@ function TitleDetailPage() {
           {(item.plot || item.original_plot) && (
             <Stack gap="sm">
               {item.plot && (
-                <FieldBlock label={t("detail.fields.plot")} lock={lockProps("plot")}>
+                <FieldBlock
+                  label={t("detail.fields.plot")}
+                  lock={lockProps("plot")}
+                  action={
+                    item.original_plot
+                      ? manualTranslateAction("plot", t("detail.manualTranslatePlot"))
+                      : undefined
+                  }
+                >
                   <Text
                     ref={plotTextRef}
                     size="sm"
@@ -997,6 +1063,11 @@ function TitleDetailPage() {
                 <FieldBlock
                   label={t("detail.fields.originalPlot")}
                   lock={!item.plot ? lockProps("plot") : undefined}
+                  action={
+                    !item.plot && item.original_plot
+                      ? manualTranslateAction("plot", t("detail.manualTranslatePlot"))
+                      : undefined
+                  }
                 >
                   <Text
                     ref={originalPlotTextRef}
