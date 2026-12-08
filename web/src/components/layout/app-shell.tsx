@@ -83,6 +83,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/libraries", labelKey: "nav.libraries", icon: IconFolders },
       { to: "/uncollected-scenes", labelKey: "nav.uncollectedScenes", icon: IconMovie },
+      { to: "/western-subscriptions", labelKey: "nav.westernSubscriptions", icon: IconWorldSearch },
       { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
       { to: "/tag-mappings", labelKey: "nav.chineseMappings", icon: IconTags },
       { to: "/dmm-mappings", labelKey: "nav.dmmMappings", icon: IconListDetails },

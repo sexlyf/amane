@@ -1006,7 +1006,7 @@ function actorGenderOrder(gender: SceneGender): number {
   return 3;
 }
 
-function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: () => void }) {
+function WesternSceneCard({ scene, onDelete, removeLabel = "从未收录名单移除" }: { scene: SavedScene; onDelete: () => void; removeLabel?: string }) {
   const actors = scene.performers
     .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
@@ -1030,7 +1030,7 @@ function WesternSceneCard({ scene, onDelete }: { scene: SavedScene; onDelete: ()
             style={{ display: "block" }}
           />
         </AspectRatio>
-        <Tooltip label="从未收录名单移除">
+        <Tooltip label={removeLabel}>
           <ActionIcon
             color="red"
             variant="filled"
@@ -2166,7 +2166,21 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
   );
 }
 
-function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
+export function WesternUncollectedModule({
+  isActive,
+  apiPrefix = apiPrefix,
+  queryKeyPrefix = "uncollected-scenes",
+  showBuilder = true,
+  listTitle = "未收录名单",
+  removeLabel = "从未收录名单移除",
+}: {
+  isActive: boolean;
+  apiPrefix?: string;
+  queryKeyPrefix?: string;
+  showBuilder?: boolean;
+  listTitle?: string;
+  removeLabel?: string;
+}) {
   const coverCardSize = useUIStore((state) => state.cardSizes.metaCover);
   const minCardWidth = getPosterGridMinCardWidth(coverCardSize);
   const queryClient = useQueryClient();
@@ -2184,22 +2198,22 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
   const [page, setPage] = useState(1);
 
   const listQuery = useQuery({
-    queryKey: ["uncollected-scenes", page, filters, searchFilters],
+    queryKey: [queryKeyPrefix, page, filters, searchFilters],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), per_page: "30" });
       for (const performer of filters.performer) params.append("performer", performer);
       for (const studio of filters.studio) params.append("studio", studio);
       if (searchFilters.performer) params.set("performer_name", searchFilters.performer);
       if (searchFilters.studio) params.set("studio_name", searchFilters.studio);
-      return requestJson<SceneList>("/api/uncollected-scenes?" + params.toString());
+      return requestJson<SceneList>(apiPrefix + "?" + params.toString());
     },
     refetchInterval: 30_000,
     refetchOnWindowFocus: "always",
   });
 
   const facetsQuery = useQuery({
-    queryKey: ["uncollected-scene-facets"],
-    queryFn: () => requestJson<SceneFacets>("/api/uncollected-scenes/facets"),
+    queryKey: [queryKeyPrefix + "-facets"],
+    queryFn: () => requestJson<SceneFacets>(apiPrefix + "/facets"),
     refetchInterval: 30_000,
     refetchOnWindowFocus: "always",
   });
@@ -2220,23 +2234,23 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
     onSuccess: (result, buildMode) => {
       saveBuildResult("western", buildMode, result);
       setPage(1);
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });
     },
     onError: (error) => showBuildFailure(error),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (uuid: string) =>
-      requestJson<{ deleted: boolean }>("/api/uncollected-scenes/" + encodeURIComponent(uuid), {
+      requestJson<{ deleted: boolean }>(apiPrefix + "/" + encodeURIComponent(uuid), {
         method: "DELETE",
       }),
     onSuccess: () => {
-      notifications.show({ message: "已从未收录名单移除", color: "blue" });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+      notifications.show({ message: "已从名单移除作品", color: "blue" });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
@@ -2250,7 +2264,7 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
         (item) => item.theporndb_uuid,
         (key) =>
           requestJson<{ deleted: boolean }>(
-            "/api/uncollected-scenes/" + encodeURIComponent(key),
+            apiPrefix + "/" + encodeURIComponent(key),
             { method: "DELETE" },
           ),
       ),
@@ -2262,15 +2276,15 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
             : `已清空当前模式，共删除 ${count} 条作品`,
         color: "blue",
       });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });
     },
     onError: (error) => {
       notifications.show({ message: error.message, color: "red" });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });
     },
   });
 
@@ -2283,19 +2297,19 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
   }
 
   function clearAllScenes() {
-    if (window.confirm("是否清空当前模式下的全部作品？")) {
+    if (window.confirm("是否清空当前名单中的全部作品？")) {
       listDeleteMutation.mutate({ scope: "all", keys: [] });
     }
   }
 
   const refreshMutation = useMutation({
     mutationFn: () =>
-      requestJson<{ deleted: number }>("/api/uncollected-scenes/refresh", { method: "POST" }),
+      requestJson<{ deleted: number }>(apiPrefix + "/refresh", { method: "POST" }),
     onSuccess: () => {
       notifications.show({ message: "已刷新未收录名单", color: "blue" });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-facets"] });
+      void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix + "-status"] });
     },
     onError: (error) => notifications.show({ message: error.message, color: "red" }),
   });
@@ -2364,53 +2378,57 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
 
   return (
     <Stack gap="md">
-      <Title order={2}>建档检索</Title>
-      <Card withBorder radius="md" padding="md">
-        <Stack gap="sm">
-          <Group grow align="end" wrap="nowrap">
-            <TextInput
-              label="制作商"
-              placeholder="输入 ThePornDB 制作商名称"
-              value={studioInput}
-              onChange={(event) => setStudioInput(event.currentTarget.value)}
-            />
-            <TextInput
-              label="演员"
-              placeholder="展示名或别名，完全匹配"
-              value={performerInput}
-              onChange={(event) => setPerformerInput(event.currentTarget.value)}
-            />
-            <TextInput
-              label="TAG"
-              placeholder="输入 ThePornDB TAG，完全匹配"
-              value={tagInput}
-              onChange={(event) => setTagInput(event.currentTarget.value)}
-            />
-          </Group>
-          <Group justify="flex-end">
-            <Button
-              variant="default"
-              loading={buildMutation.isPending}
-              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate("incremental")}
-            >
-              增量建档
-            </Button>
-            <Button
-              loading={buildMutation.isPending}
-              disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-              onClick={() => buildMutation.mutate("full")}
-            >
-              完整建档
-            </Button>
-          </Group>
-        </Stack>
-      </Card>
+{showBuilder && (
+      <>
+        <Title order={2}>建档检索</Title>
+        <Card withBorder radius="md" padding="md">
+          <Stack gap="sm">
+            <Group grow align="end" wrap="nowrap">
+              <TextInput
+                label="制作商"
+                placeholder="输入 ThePornDB 制作商名称"
+                value={studioInput}
+                onChange={(event) => setStudioInput(event.currentTarget.value)}
+              />
+              <TextInput
+                label="演员"
+                placeholder="展示名或别名，完全匹配"
+                value={performerInput}
+                onChange={(event) => setPerformerInput(event.currentTarget.value)}
+              />
+              <TextInput
+                label="TAG"
+                placeholder="输入 ThePornDB TAG，完全匹配"
+                value={tagInput}
+                onChange={(event) => setTagInput(event.currentTarget.value)}
+              />
+            </Group>
+            <Group justify="flex-end">
+              <Button
+                variant="default"
+                loading={buildMutation.isPending}
+                disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("incremental")}
+              >
+                增量建档
+              </Button>
+              <Button
+                loading={buildMutation.isPending}
+                disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+                onClick={() => buildMutation.mutate("full")}
+              >
+                完整建档
+              </Button>
+            </Group>
+          </Stack>
+        </Card>
+      </>
+    )}
 
       <Stack gap="sm">
         <Group justify="space-between" align="center">
           <Box>
-            <Title order={4}>未收录名单</Title>
+            <Title order={4}>{listTitle}</Title>
             <Text size="xs" c="dimmed">
               当前显示 {list?.items.length ?? 0} / 全部 {list?.total ?? 0} 条
             </Text>
@@ -2606,8 +2624,8 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
         ) : (list?.items.length ?? 0) === 0 ? (
           <Text size="sm" c="dimmed" ta="center" py="xl">
             {activeFilters.length > 0 || filters.performer.length > 0 || filters.studio.length > 0
-              ? "没有符合筛选条件的未收录影片"
-              : "暂无未收录影片"}
+              ? "没有符合筛选条件的作品"
+              : "暂无作品"}
           </Text>
         ) : (
           <SimpleGrid
@@ -2621,6 +2639,7 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
               <WesternSceneCard
                 key={scene.id}
                 scene={scene}
+                removeLabel={removeLabel}
                 onDelete={() => deleteMutation.mutate(scene.theporndb_uuid)}
               />
             ))}
