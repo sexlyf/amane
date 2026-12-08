@@ -1124,7 +1124,7 @@ class MetadataRepoMixin(RepositoryMixinBase):
                     metadata.image_sources or {},
                     _locked_image_urls(metadata, locked),
                 )
-            else:
+            elif mode is WriteMode.MANUAL:
                 metadata.locked_fields = _merge_auto_locks(updates, locked)
                 if "image_sources" in updates:
                     updates["image_sources"] = {**(metadata.image_sources or {}), **updates["image_sources"]}
