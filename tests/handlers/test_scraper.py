@@ -2416,3 +2416,128 @@ def test_number_mapping_requires_full_match_and_applies_capture_replacement():
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
 
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored_streaming(
+    repo: Repository, resource_store
+):
+    class RecordingCrawler:
+        def __init__(self):
+            self.queries = []
+
+        async def fetch(self, query, options=None) -> MediaMetadata:
+            self.queries.append(query)
+            return MediaMetadata(number=query.number, title="Mapped scrape result")
+
+    crawler = RecordingCrawler()
+    config = _config_with(
+        {
+            ContentType.CENSORED: [SiteName.JAVDB],
+            "uncensored_streaming": [SiteName.PONDO],
+        }
+    )
+    config.scraping.number_mapping_rules = [
+        r"^LOCAL-(\\d+)$ => REMOTE-\\1",
+        r"^HEYZO-(\\d+)$ => PONDO-\\1",
+    ]
+    handler = ScrapeHandler(
+        repo=repo,
+        factory=FakeFactory({"javdb": crawler, "pondo": crawler}),
+        resource_store=resource_store,
+        pipeline_config=config,
+    )
+
+    censored = await repo.upsert_metadata(
+        number="LOCAL-123",
+        content_type=ContentType.CENSORED,
+        title="Old censored title",
+    )
+    uncensored = await repo.upsert_metadata(
+        number="HEYZO-1234",
+        content_type=ContentType.UNCENSORED,
+        title="Old streaming title",
+    )
+    assert censored.id is not None and uncensored.id is not None
+
+    censored_result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-999",
+            metadata_id=censored.id,
+            content_type=ContentType.CENSORED,
+            allow_number_variants=False,
+        )
+    )
+    uncensored_result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-888",
+            metadata_id=uncensored.id,
+            content_type=ContentType.UNCENSORED,
+            allow_number_variants=False,
+        )
+    )
+
+    assert censored_result.success is True
+    assert uncensored_result.success is True
+    assert [query.number for query in crawler.queries] == ["REMOTE-123", "PONDO-1234"]
+    assert [query.original_number for query in crawler.queries] == ["LOCAL-123", "HEYZO-1234"]
+
+    saved_censored = await repo.get_metadata(censored.id)
+    saved_uncensored = await repo.get_metadata(uncensored.id)
+    assert saved_censored is not None and saved_censored.number == "LOCAL-123"
+    assert saved_uncensored is not None and saved_uncensored.number == "HEYZO-1234"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_forced_western_metadata_scrape_requests_uuid_before_any_local_uuid_lookup(
+    repo: Repository, resource_store, monkeypatch: pytest.MonkeyPatch
+):
+    number = "LocalWestern.26.12.08"
+    metadata = await repo.upsert_western_metadata("scene-force-request", number)
+    assert metadata.id is not None
+
+    class RecordingWesternCrawler:
+        def __init__(self):
+            self.queries = []
+
+        async def fetch(self, query, options=None) -> MediaMetadata:
+            self.queries.append(query)
+            return MediaMetadata.model_validate(
+                {
+                    "number": "SITE-RETURNED-DIFFERENT-NUMBER",
+                    "title": "Fresh Western Title",
+                    "external_id": "scene-force-request",
+                }
+            )
+
+    crawler = RecordingWesternCrawler()
+
+    async def reject_local_uuid_lookup(_theporndb_uuid: str):
+        raise AssertionError("强制刮削请求网站前不应按 UUID 检索本地 Metadata")
+
+    monkeypatch.setattr(repo, "get_metadata_by_theporndb_uuid", reject_local_uuid_lookup)
+    handler = ScrapeHandler(
+        repo=repo,
+        factory=FakeFactory({"theporndb": crawler}),
+        resource_store=resource_store,
+        pipeline_config=_config_with({ContentType.WESTERN: [SiteName.THEPORNDB]}),
+    )
+
+    result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-NUMBER",
+            metadata_id=metadata.id,
+            content_type=ContentType.WESTERN,
+            theporndb_uuid="scene-force-request",
+            use_cache=set(),
+        )
+    )
+
+    assert result.success is True
+    assert len(crawler.queries) == 1
+    assert crawler.queries[0].theporndb_uuid == "scene-force-request"
+    assert crawler.queries[0].number == number
+    saved = await repo.get_metadata(metadata.id)
+    assert saved is not None
+    assert saved.number == number
+    assert saved.title == "Fresh Western Title"
