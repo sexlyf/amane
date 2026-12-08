@@ -1,8 +1,8 @@
 """同一译文键的并发请求合并.
 
 多个任务并发刮削同一番号的不同分集时, 翻译阶段会拿到相同的源文本. 不合并则每个任务各请求一次模型:
-既重复计费, 也因采样不同使同一部作品的标题不一致, 整理时落到不同目录. 合并键与译文缓存键同源
-(源文本, 目标语言, 字段, system 提示词).
+既重复计费, 也因采样不同使同一部作品的标题不一致, 整理时落到不同目录. 合并键包含缓存读取策略
+(源文本, 目标语言, 字段, system 提示词, 是否允许读取缓存), 避免强制重译请求合并到缓存命中请求.
 
 会话级对象: 热重载会重建 translator, 合并状态留在会话层, 过渡期内旧、新 worker 仍共用一次请求.
 """
@@ -12,8 +12,8 @@ from collections.abc import Awaitable, Callable
 
 from ..enums import Language, MetadataField
 
-type TranslationKey = tuple[str, Language, MetadataField, str]
-"""合并键: 源文本, 目标语言, 字段, system 提示词."""
+type TranslationKey = tuple[str, Language, MetadataField, str, bool]
+"""合并键: 源文本, 目标语言, 字段, system 提示词, 是否允许读取缓存."""
 
 
 class TranslationCoalescer:
