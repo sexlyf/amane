@@ -143,7 +143,7 @@ def test_aventertainments_product_cards_deduplicate_source_numbers_before_mappin
 
 
 @pytest.mark.asyncio
-async def test_aventertainments_fetch_maps_after_source_dedup_and_merges_local_number_variants() -> None:
+async def test_aventertainments_fetch_maps_after_source_dedup_and_merges_variants() -> None:
     html = """
     <div class="single-slider-product">
       <img src="/archive/jacket_images/dvd1red106.webp">
