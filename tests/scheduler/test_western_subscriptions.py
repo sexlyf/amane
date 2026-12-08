@@ -1,5 +1,6 @@
 import asyncio
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -47,7 +48,7 @@ def test_latest_valid_scene_date_ignores_invalid_dates_and_does_not_depend_on_or
 
 
 @pytest.mark.asyncio
-async def test_western_subscription_tasks_share_one_serial_queue():
+async def test_western_subscription_tasks_share_one_serial_queue(monkeypatch: pytest.MonkeyPatch):
     class FakeRepo:
         async def list_western_subscription_tasks(self):
             return []
@@ -55,7 +56,7 @@ async def test_western_subscription_tasks_share_one_serial_queue():
         async def get_western_subscription_task(self, task_id: str):
             return SimpleNamespace(mode="manual", auto_enabled=False)
 
-    service = WesternSubscriptionService(FakeRepo(), SimpleNamespace())
+    service = WesternSubscriptionService(cast(Any, FakeRepo()), cast(Any, SimpleNamespace()))
     active = 0
     maximum = 0
     completed: list[str] = []
@@ -68,7 +69,7 @@ async def test_western_subscription_tasks_share_one_serial_queue():
         completed.append(task_id)
         active -= 1
 
-    service._execute_task = fake_execute
+    monkeypatch.setattr(service, "_execute_task", fake_execute)
     await service.start()
     await service.enqueue("task-a", immediate=True)
     await service.enqueue("task-b", immediate=True)
