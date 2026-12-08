@@ -1,4 +1,3 @@
-import asyncio
 import re
 from collections.abc import Iterable, Sequence
 from datetime import date
@@ -468,7 +467,10 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     load_rules=self._load_rules,
                 )
 
-            site_results = await asyncio.gather(*(_fetch_streaming_site(site) for site in route))
+            # Repository 使用同一 AsyncSession, 因此独立聚合按序执行; 但无论前一来源是否命中, 都会请求完全部匹配来源.
+            site_results = []
+            for site in route:
+                site_results.append(await _fetch_streaming_site(site))
             queried = [name for one in site_results if one is not None for name in one.sites_queried]
             failed = [name for one in site_results if one is not None for name in one.failed_sites]
             selected_index = next(
