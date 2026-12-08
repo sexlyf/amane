@@ -114,11 +114,23 @@ const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
 function StreamingSceneCard({ scene, onDelete }: { scene: StreamingScene; onDelete: () => void }) {
   const image = scene.poster_url ? (proxyImageUrl(scene.poster_url) ?? scene.poster_url) : null;
   return (
-    <Card withBorder padding="sm" radius="md">
+    <Card
+      withBorder
+      padding={0}
+      radius="md"
+      style={{ position: "relative", overflow: "hidden" }}
+    >
       <Box pos="relative">
         <AspectRatio ratio={1.5}>
           {image ? (
-            <Image src={image} alt={scene.number} fit="contain" />
+            <Image
+              src={image}
+              alt={scene.number}
+              w="100%"
+              h="100%"
+              fit="cover"
+              style={{ display: "block" }}
+            />
           ) : (
             <Box
               bg="var(--mantine-color-default-hover)"
@@ -143,7 +155,7 @@ function StreamingSceneCard({ scene, onDelete }: { scene: StreamingScene; onDele
           </ActionIcon>
         </Tooltip>
       </Box>
-      <Stack gap={5} mt="sm">
+      <Stack gap={5} p="sm">
         <Text fw={700} size="sm" lineClamp={1} title={scene.number}>
           番号：{scene.number}
         </Text>
