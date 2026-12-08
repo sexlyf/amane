@@ -66,6 +66,7 @@ class FileInfo:
     has_external_subtitle: bool = False
     mosaic: Mosaic | None = None
     definition: str | None = None
+    streaming_sources: tuple[str, ...] = ()
 
     @property
     def has_subtitle(self) -> bool:
@@ -232,14 +233,16 @@ UNCENSORED_STREAMING_NUMBER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = 
 )
 
 
-def uncensored_streaming_sources(number: str) -> tuple[str, ...]:
-    """返回番号匹配的所有流媒体来源; 相同格式的来源会同时返回."""
-    value = number.strip()
+def _streaming_sources(number: str | None) -> tuple[str, ...]:
+    """从已解析番号取得所有匹配来源; 相同格式的来源会同时返回."""
+    if not number:
+        return ()
     return tuple(
         source
         for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS
-        if pattern.fullmatch(value)
+        if pattern.fullmatch(number.strip())
     )
+
 
 
 _WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
@@ -377,6 +380,7 @@ def parse_file_info(
         has_external_subtitle=has_external_subtitle,
         mosaic=mosaic,
         definition=_detect_definition(basename),
+        streaming_sources=_streaming_sources(number),
     )
 
 
