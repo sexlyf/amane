@@ -110,8 +110,6 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         library_number = payload.library_number or match_number
         if payload.content_type == ContentType.WESTERN and payload.library_number is not None:
             return TaskResult(success=False, error="WESTERN 不支持独立片库番号")
-        bind_contextvars(number=match_number, library_number=library_number)
-
         content_type = payload.content_type
         force_western_request = content_type == ContentType.WESTERN and not payload.use_cache
         progress_total = len(SCALAR_FIELDS) + _PROGRESS_POST_STEPS
