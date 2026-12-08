@@ -712,10 +712,21 @@ def _caribbeancom_total_count(html: str) -> int | None:
     return int(match.group(1).replace(",", ""))
 
 
+def _caribbeancom_entry_count(html: str) -> int:
+    """Count every result card, including cards from channels we discard."""
+    return len(
+        re.findall(
+            r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)',
+            html,
+            re.I | re.S,
+        )
+    )
+
+
 async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> list[dict[str, Any]]:
     base = _SITE_BASES["caribbeancom"]
 
-    async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]]]:
+    async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]], int]:
         url = base + path_for_page(page)
         try:
             response = await runtime.web_client.request(
@@ -726,23 +737,44 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
             )
         except Exception as exc:
             raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
-        return response.text, _parse_caribbeancom_cards(response.text)
+        html = response.text
+        return html, _parse_caribbeancom_cards(html), _caribbeancom_entry_count(html)
 
-    first_html, first_rows = await fetch_page(1)
+    first_html, first_rows, first_entry_count = await fetch_page(1)
     total = _caribbeancom_total_count(first_html)
     if total is None:
         raise HTTPException(502, detail="Caribbeancom 搜索页未能解析结果总数")
     if total == 0:
-        if first_rows:
+        if first_entry_count:
             raise HTTPException(502, detail="Caribbeancom 搜索结果总数为 0，但页面包含作品")
         return []
 
-    # 网站总数包含其他频道的作品，只用于计算需要请求的页数。
-    # 解析结果已经过滤为 is-carib，因此不能再用原始总数校验过滤后的行数。
     page_count = (total + _CARIBBEANCOM_PAGE_SIZE - 1) // _CARIBBEANCOM_PAGE_SIZE
+    expected_first_count = min(total, _CARIBBEANCOM_PAGE_SIZE)
+    if first_entry_count != expected_first_count:
+        raise HTTPException(
+            502,
+            detail=(
+                "Caribbeancom 首页面作品数量异常："
+                f"预期 {expected_first_count} 条，实际解析到 {first_entry_count} 条"
+            ),
+        )
+
     collected = list(first_rows)
     for page in range(2, page_count + 1):
-        _html, rows = await fetch_page(page)
+        _html, rows, entry_count = await fetch_page(page)
+        expected_count = min(
+            _CARIBBEANCOM_PAGE_SIZE,
+            total - (page - 1) * _CARIBBEANCOM_PAGE_SIZE,
+        )
+        if entry_count != expected_count:
+            raise HTTPException(
+                502,
+                detail=(
+                    f"Caribbeancom 第 {page} 页作品数量异常："
+                    f"预期 {expected_count} 条，实际解析到 {entry_count} 条"
+                ),
+            )
         collected.extend(rows)
     return collected
 
