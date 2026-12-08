@@ -211,10 +211,22 @@ _SIX_DIGIT_CATALOG = re.compile(r"(?<!\d)\d{6}[-_]\d{2,4}(?!\d)")
 
 # 六个无码流媒体来源的固定番号格式. 同格式来源保留为多个候选, 不在解析阶段猜测具体站点.
 UNCENSORED_STREAMING_NUMBER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("1pondo", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
-    ("pacopacomama", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
-    ("10musume", re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{2})(?![A-Z0-9])", re.IGNORECASE)),
-    ("caribbeancom", re.compile(r"(?<![A-Z0-9])([0-9]{6}-[0-9]{3})(?![A-Z0-9])", re.IGNORECASE)),
+    (
+        "1pondo",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "pacopacomama",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "10musume",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{2})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "caribbeancom",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}-[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
     ("heyzo", re.compile(r"(?<![A-Z0-9])(HEYZO-[0-9]{4})(?![A-Z0-9])", re.IGNORECASE)),
     ("tokyo_hot", re.compile(r"(?<![A-Z0-9])(N[0-9]+)(?![A-Z0-9])", re.IGNORECASE)),
 )
@@ -228,6 +240,7 @@ def uncensored_streaming_sources(number: str) -> tuple[str, ...]:
         for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS
         if pattern.fullmatch(value)
     )
+
 
 _WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
 _WESTERN_PARSE = re.compile(r"(.+?)[-_.]2?0?(\d{2}[-.]\d{2}[-.]\d{2})$")
