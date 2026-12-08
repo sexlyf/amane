@@ -536,7 +536,7 @@ async def translate_metadata_field(
         raise HTTPException(status_code=503, detail="LLM 翻译服务不可用")
 
     try:
-        translated = await translator.translate(original, target, field, use_cache=False)
+        translated = await translator.translate(original, target, field, use_cache=False, force_llm=True)
     except Exception as exc:
         logger.warning("manual metadata translation failed", metadata_id=metadata_id, field=field.value, error=str(exc))
         raise HTTPException(status_code=502, detail="翻译请求失败，原字段未修改") from exc
