@@ -142,6 +142,25 @@ async def test_translate_routing(text, target, model_called):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "text,target",
+    [
+        ("後愛上你", Language.ZH_CN),  # 纯汉字日文标题不能被自动语言判断拦截
+        ("你好世界", Language.ZH_CN),  # 手动重译也允许重新请求模型
+        ("Hello world", Language.EN),  # 已是目标语言也允许明确重译
+    ],
+)
+async def test_force_llm_bypasses_language_routing(text, target):
+    model, calls = _recording_model("强制请求译文")
+    t = _translator(model)
+
+    result = await t.translate(text, target, MetadataField.TITLE, use_cache=False, force_llm=True)
+
+    assert result == "强制请求译文"
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
 async def test_zhconv_conversion():
     """繁→简由内置 zhconv 完成, 不经模型."""
     model, calls = _recording_model()
