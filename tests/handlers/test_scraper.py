@@ -1386,7 +1386,6 @@ class TestContentRoutesFiltering:
             str(SiteName.PACOPACOMAMA),
             str(SiteName.HEYZO),
             str(SiteName.TOKYO_HOT),
-            str(SiteName.AVSOX),
         ]
         assert routes[ContentType.CHINESE.value] == []
         assert routes[ContentType.WESTERN.value] == [str(SiteName.THEPORNDB)]
