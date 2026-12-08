@@ -496,9 +496,32 @@ async def _fetch_actor_rows(
                 headers={"Accept": "application/json", "Referer": f"{base}/"},
                 source=source,
             )
+        except Exception as exc:
+            error_response = getattr(exc, "response", None)
+            status = (
+                getattr(exc, "status_code", None)
+                or getattr(exc, "status", None)
+                or getattr(error_response, "status_code", None)
+                or getattr(error_response, "status", None)
+            )
+            if status is None and re.search(r"\\bHTTP\\s*404\\b", str(exc), re.IGNORECASE):
+                status = 404
+            if status == 404:
+                return collected
+            raise HTTPException(502, detail=f"{source} 演员作品请求失败：{exc}") from exc
+
+        response_status = getattr(response, "status_code", None) or getattr(response, "status", None)
+        if response_status == 404:
+            return collected
+        if isinstance(response_status, int) and response_status >= 400:
+            raise HTTPException(
+                502,
+                detail=f"{source} 演员作品请求失败：HTTP {response_status}",
+            )
+        try:
             payload = response.json()
         except Exception as exc:
-            raise HTTPException(502, detail=f"{source} 演员作品请求失败：{exc}") from exc
+            raise HTTPException(502, detail=f"{source} 演员作品 JSON 解析失败：{exc}") from exc
         rows, total = _rows_from_payload(payload)
         if not rows:
             break
