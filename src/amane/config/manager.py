@@ -115,7 +115,6 @@ _DEFAULT_CONTENT_ROUTES: dict[str, list[SiteName]] = {
         SiteName.PACOPACOMAMA,
         SiteName.HEYZO,
         SiteName.TOKYO_HOT,
-        SiteName.AVSOX,
     ],
     ContentType.CHINESE.value: [],
     ContentType.WESTERN.value: [SiteName.THEPORNDB],
