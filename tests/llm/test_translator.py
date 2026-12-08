@@ -473,6 +473,38 @@ async def test_distinct_texts_translate_separately():
 
 
 @pytest.mark.asyncio
+async def test_forced_translation_does_not_join_cacheable_request(cache):
+    """手动强制重译不能合并到正在读取旧缓存的自动翻译请求."""
+    await cache.put("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH, "旧译文")
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingReadCache:
+        async def get(self, text, target, field, system_prompt):
+            cached = await cache.get(text, target, field, system_prompt)
+            started.set()
+            await release.wait()
+            return cached
+
+        async def put(self, text, target, field, system_prompt, translation):
+            await cache.put(text, target, field, system_prompt, translation)
+
+    model, calls = _recording_model("新译文")
+    t = _translator(model, BlockingReadCache())
+    automatic = asyncio.create_task(t.translate("Hello world", Language.ZH_CN, MetadataField.TITLE))
+    await started.wait()
+
+    forced = await t.translate("Hello world", Language.ZH_CN, MetadataField.TITLE, use_cache=False)
+    release.set()
+
+    assert forced == "新译文"
+    assert await automatic == "旧译文"
+    assert len(calls) == 1
+    assert await cache.get("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH) == "新译文"
+    await cache.close()
+
+
+@pytest.mark.asyncio
 async def test_forced_translation_joins_in_flight_request(cache):
     """use_cache=False 的并发调用不读取缓存, 但共用同一次重译, 不重复请求."""
     await cache.put("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH, "旧译文")
