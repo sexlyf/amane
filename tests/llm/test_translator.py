@@ -636,6 +636,46 @@ async def test_plot_translation_switches_at_configured_threshold(length, expecte
 
 
 @pytest.mark.asyncio
+async def test_short_plot_translation_allows_internal_line_break_changes():
+    """短简介允许模型调整自然段内部换行, 但保留自然段边界."""
+    original = "第一行原文\n第二行原文\n\n第二自然段"
+    translated = "第一自然段完整译文\n\n第二自然段译文"
+    model, calls = _recording_model(translated)
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+
+    assert result == translated
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_short_plot_translation_rejects_changed_paragraph_count():
+    """短简介自然段数量发生变化时仍拒绝保存, 避免段落被合并或拆分."""
+    original = "第一自然段\n\n第二自然段"
+    model, _ = _recording_model("合并后的单一自然段")
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+
+    assert result is None
+
+
+@pytest.mark.asyncio
+async def test_long_plot_translation_allows_internal_line_break_changes():
+    """长简介逐段翻译时允许模型调整段落内部换行."""
+    first = "A" * 999
+    original = f"{first}\n\nB"
+    model, calls = _sequence_model(["第一行译文\n第二行译文", "第二段译文"])
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+
+    assert result == "第一行译文\n第二行译文\n\n第二段译文"
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
 async def test_long_plot_translation_preserves_paragraphs_and_context():
     """长简介逐段翻译, 后续段落可参考前文, 最终保留原段落分隔."""
     first = "A" * 998
