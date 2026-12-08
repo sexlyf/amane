@@ -103,6 +103,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         scenes: list[dict[str, Any]],
         *,
         actor_name: str | None = None,
+        actor_build_mode: str = "western",
         full_update: bool = False,
     ) -> tuple[int, int, int, int, list[str]]:
         """批量建档; 增量模式完全跳过已存在记录, 完整模式覆盖更新已存在记录."""
@@ -177,23 +178,47 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                 actor_record = (
                     await session.exec(
                         select(UncollectedSceneActorBuild).where(
-                            col(UncollectedSceneActorBuild.actor_name) == actor_name
+                            col(UncollectedSceneActorBuild.mode) == actor_build_mode,
+                            col(UncollectedSceneActorBuild.actor_name) == actor_name,
                         )
                     )
                 ).first()
                 if actor_record is None:
-                    session.add(UncollectedSceneActorBuild(actor_name=actor_name))
+                    session.add(UncollectedSceneActorBuild(mode=actor_build_mode, actor_name=actor_name))
             await session.commit()
             return added, updated, already_listed, already_collected, replaced_image_urls
 
-    async def has_uncollected_scene_actor_build(self, actor_name: str) -> bool:
+    async def record_uncollected_scene_actor_build(self, actor_name: str, mode: str) -> None:
+        normalized_name = actor_name.strip()
+        if not normalized_name:
+            return
+        async with self._session() as session:
+            await acquire_write_lock(session)
+            existing = (
+                await session.exec(
+                    select(UncollectedSceneActorBuild.id)
+                    .where(
+                        col(UncollectedSceneActorBuild.mode) == mode,
+                        col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                    )
+                    .limit(1)
+                )
+            ).first()
+            if existing is None:
+                session.add(UncollectedSceneActorBuild(mode=mode, actor_name=normalized_name))
+                await session.commit()
+
+    async def has_uncollected_scene_actor_build(self, actor_name: str, mode: str = "western") -> bool:
         normalized_name = actor_name.strip()
         if not normalized_name:
             return False
         async with self._session() as session:
             result = await session.exec(
                 select(UncollectedSceneActorBuild.id)
-                .where(col(UncollectedSceneActorBuild.actor_name) == normalized_name)
+                .where(
+                    col(UncollectedSceneActorBuild.mode) == mode,
+                    col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                )
                 .limit(1)
             )
             return result.first() is not None

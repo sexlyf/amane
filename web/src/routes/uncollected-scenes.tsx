@@ -1256,6 +1256,7 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
     onSuccess: (result, buildMode) => {
       saveBuildResult("dmm", buildMode, result);
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
@@ -1776,6 +1777,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
     onSuccess: (result, buildMode) => {
       saveBuildResult("aventertainments", buildMode, result);
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
@@ -2184,6 +2186,7 @@ function WesternUncollectedModule({ isActive }: { isActive: boolean }) {
           studio: studioInput.trim(),
           performer: performerInput.trim(),
           tag: tagInput.trim(),
+          record_actor_name: performerInput.trim(),
           build_mode: buildMode,
         }),
       }),

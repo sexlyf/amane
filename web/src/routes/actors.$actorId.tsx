@@ -455,6 +455,13 @@ type ActorUncollectedBuildResult = {
 };
 
 type ActorBuildMode = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
+type ActorBuildStatusMode =
+  | "western"
+  | "dmm"
+  | "aventertainments"
+  | "10mu+1pon+paco"
+  | "heyzo"
+  | "caribbeancom";
 
 const ACTOR_BUILD_MODES = [
   { value: "japanese-censored", label: "有码" },
@@ -499,18 +506,34 @@ async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promi
 
 function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<ActorBuildMode>("western");
+  const [mode, setMode] = useState<ActorBuildMode>(() =>
+    /[\u3040-\u30ff\u3400-\u9fff]/u.test(actorName) ? "japanese-censored" : "western",
+  );
   const [numberQuery, setNumberQuery] = useState("");
-  const [source, setSource] = useState<StreamingBuildSource | null>(null);
+  const [source, setSource] = useState<StreamingBuildSource>("10mu+1pon+paco");
   const [tag, setTag] = useState("");
   const performer = actorName.trim();
+  const statusMode: ActorBuildStatusMode =
+    mode === "western"
+      ? "western"
+      : mode === "japanese-censored"
+        ? "dmm"
+        : mode === "japanese-dvd"
+          ? "aventertainments"
+          : source;
+  const statusQueryKey = ["uncollected-scene-status", actorName, statusMode];
+  const invalidateActorBuildStatus = () =>
+    void queryClient.invalidateQueries({ queryKey: statusQueryKey });
   const statusQuery = useQuery({
-    queryKey: ["uncollected-scene-status", actorName],
+    queryKey: statusQueryKey,
     queryFn: () =>
       requestUncollectedJson<{ exists: boolean }>(
-        "/api/uncollected-scenes/status?actor_name=" + encodeURIComponent(actorName),
+        "/api/uncollected-scenes/status?actor_name=" +
+          encodeURIComponent(actorName) +
+          "&mode=" +
+          encodeURIComponent(statusMode),
       ),
-    enabled: Boolean(actorName) && mode === "western",
+    enabled: Boolean(actorName),
   });
   const westernBuildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
@@ -530,7 +553,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       ),
     onSuccess: (result, buildMode) => {
       saveActorBuildResult("western", buildMode, result);
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
+      invalidateActorBuildStatus();
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
     },
@@ -550,6 +573,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       }),
     onSuccess: (result, buildMode) => {
       saveActorBuildResult("dmm", buildMode, result);
+      invalidateActorBuildStatus();
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
     },
@@ -572,6 +596,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
       ),
     onSuccess: (result, buildMode) => {
       saveActorBuildResult("aventertainments", buildMode, result);
+      invalidateActorBuildStatus();
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
       void queryClient.invalidateQueries({
         queryKey: ["uncollected-aventertainments-scene-facets"],
@@ -588,12 +613,13 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
         body: JSON.stringify({
           performer,
           tag: "",
-          source: source ?? "10mu+1pon+paco",
+          source,
           build_mode: buildMode,
         }),
       }),
     onSuccess: (result, buildMode) => {
       saveActorBuildResult("streaming", buildMode, result);
+      invalidateActorBuildStatus();
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },
@@ -626,29 +652,27 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
 
   return (
     <Stack gap={5} mt="xs" w="100%">
-      {mode === "western" && (
-        <Group gap={6} justify="space-between">
-          <Badge
-            size="sm"
-            color={
-              statusQuery.isLoading || statusQuery.isError
-                ? "gray"
-                : statusQuery.data?.exists
-                  ? "green"
-                  : "yellow"
-            }
-            variant="light"
-          >
-            {statusQuery.isLoading
-              ? "检查建档状态…"
-              : statusQuery.isError
-                ? "状态读取失败"
-                : statusQuery.data?.exists
-                  ? "已建档"
-                  : "未建档"}
-          </Badge>
-        </Group>
-      )}
+      <Group gap={6} justify="space-between">
+        <Badge
+          size="sm"
+          color={
+            statusQuery.isLoading || statusQuery.isError
+              ? "gray"
+              : statusQuery.data?.exists
+                ? "green"
+                : "yellow"
+          }
+          variant="light"
+        >
+          {statusQuery.isLoading
+            ? "检查建档状态…"
+            : statusQuery.isError
+              ? "状态读取失败"
+              : statusQuery.data?.exists
+                ? "已建档"
+                : "未建档"}
+        </Badge>
+      </Group>
       <Select
         size="xs"
         placeholder="选择建档模式"
@@ -659,7 +683,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           if (value) {
             setMode(value as ActorBuildMode);
             setNumberQuery("");
-            setSource(null);
+            setSource("10mu+1pon+paco");
             setTag("");
           }
         }}
@@ -688,9 +712,10 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 aria-label="刮削源"
                 data={STREAMING_BUILD_SOURCES}
                 value={source}
-                onChange={(value) => setSource(value as StreamingBuildSource | null)}
+                onChange={(value) => {
+                  if (value) setSource(value as StreamingBuildSource);
+                }}
                 searchable
-                clearable
               />
             ) : mode === "western" ? (
               <TextInput
@@ -735,7 +760,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                   ? aventertainmentsBuildMutation.isPending
                   : mode === "japanese-streaming" && streamingBuildMutation.isPending
           }
-          disabled={!performer || (mode === "japanese-streaming" && !source)}
+          disabled={!performer}
         >
           增量建档
         </Button>
@@ -751,7 +776,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                   ? aventertainmentsBuildMutation.isPending
                   : mode === "japanese-streaming" && streamingBuildMutation.isPending
           }
-          disabled={!performer || (mode === "japanese-streaming" && !source)}
+          disabled={!performer}
         >
           完整建档
         </Button>

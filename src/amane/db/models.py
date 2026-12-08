@@ -277,12 +277,15 @@ class UncollectedStreamingScene(SQLModel, table=True):
 
 
 class UncollectedSceneActorBuild(SQLModel, table=True):
-    """演员详情页主动发起成功建档的记录; 与场景名单中的出演者独立."""
+    """按建档模式与演员展示名记录用户主动发起建档的行为."""
 
     __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
-    __table_args__ = (UniqueConstraint("actor_name", name="uq_uncollected_scene_actor_builds_actor_name"),)
+    __table_args__ = (
+        UniqueConstraint("mode", "actor_name", name="uq_uncollected_scene_actor_builds_mode_actor"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
+    mode: str = Field(nullable=False, index=True)
     actor_name: str = Field(nullable=False, index=True)
     created_at: datetime = Field(default_factory=_utcnow)
 

@@ -95,8 +95,12 @@ async def uncollected_scene_facets(repo: RepoDep) -> dict[str, list[str]]:
 async def uncollected_scene_status(
     repo: RepoDep,
     actor_name: Annotated[str, Query(min_length=1, max_length=200)],
+    mode: Annotated[
+        Literal["western", "dmm", "aventertainments", "10mu+1pon+paco", "heyzo", "caribbeancom"],
+        Query(),
+    ] = "western",
 ) -> dict[str, bool]:
-    return {"exists": await repo.has_uncollected_scene_actor_build(actor_name)}
+    return {"exists": await repo.has_uncollected_scene_actor_build(actor_name, mode)}
 
 
 def _gender(value: object) -> SceneGender:

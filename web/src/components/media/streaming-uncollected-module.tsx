@@ -231,6 +231,7 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
         completedAt: new Date().toISOString(),
       });
       setPage(1);
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
     },

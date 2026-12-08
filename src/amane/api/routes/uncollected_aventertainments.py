@@ -385,6 +385,8 @@ async def build_aventertainments_uncollected_scenes(
     repo: RepoDep,
 ) -> dict[str, int | str]:
     results = await _search_aventertainments(req, runtime)
+    if req.performer.strip():
+        await repo.record_uncollected_scene_actor_build(req.performer, "aventertainments")
     existing_numbers = await repo.list_uncollected_aventertainments_numbers()
     collected_numbers = await repo.list_collected_aventertainments_numbers(list(results))
     existing_paths = {
