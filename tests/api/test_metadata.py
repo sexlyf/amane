@@ -40,7 +40,17 @@ class TestMetadataHttp:
         )
         assert meta.id is not None
         await repo.set_metadata_locks(meta.id, [MetadataField.TITLE])
-        app.state.runtime.config.update({"llm": {"enabled": True, "api_key": "test-key"}})
+        app.state.runtime.config.update(
+            {
+                "llm": {
+                    "enabled": True,
+                    "api_key": "test-key",
+                    "translate_japanese_title": False,
+                    "translate_western_title": False,
+                    "translate_fields": [],
+                }
+            }
+        )
         calls: list[tuple[str, Language, MetadataField, bool]] = []
 
         class StubTranslator:
@@ -72,7 +82,17 @@ class TestMetadataHttp:
             original_plot="Original plot to translate",
         )
         assert meta.id is not None
-        app.state.runtime.config.update({"llm": {"enabled": True, "api_key": "test-key"}})
+        app.state.runtime.config.update(
+            {
+                "llm": {
+                    "enabled": True,
+                    "api_key": "test-key",
+                    "translate_japanese_title": False,
+                    "translate_western_title": False,
+                    "translate_fields": [],
+                }
+            }
+        )
 
         class FailedTranslator:
             async def translate(self, text, target, field, *, use_cache=True):
