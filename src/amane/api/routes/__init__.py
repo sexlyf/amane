@@ -33,6 +33,7 @@ from .uncollected_scenes import router as uncollected_scenes_router
 from .uncollected_streaming import router as uncollected_streaming_router
 from .webhooks import router as webhooks_router
 from .ws import router as ws_router
+from .western_subscriptions import router as western_subscriptions_router
 
 API_PREFIX = "/api"
 
@@ -50,6 +51,7 @@ router.include_router(uncollected_aventertainments_router)
 router.include_router(uncollected_dmm_scenes_router)
 router.include_router(uncollected_scenes_router)
 router.include_router(uncollected_streaming_router)
+router.include_router(western_subscriptions_router)
 router.include_router(playback_router)
 router.include_router(plugins_router)
 router.include_router(actors_router)

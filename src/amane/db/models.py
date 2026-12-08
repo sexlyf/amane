@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, NoReturn
+from uuid import uuid4
 
 from sqlalchemy import Boolean, Column, Index, String, Text, UniqueConstraint, exists, func, or_, text
 from sqlalchemy.sql.elements import ColumnElement
@@ -287,6 +288,49 @@ class UncollectedSceneActorBuild(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     mode: str = Field(nullable=False, index=True)
     actor_name: str = Field(nullable=False, index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class WesternSubscriptionTask(SQLModel, table=True):
+    """欧美 ThePornDB 订阅任务配置; 与订阅作品名单分表保存."""
+
+    __tablename__ = "western_subscription_tasks"  # type: ignore[assignment]
+
+    id: str = Field(default_factory=lambda: str(uuid4()), primary_key=True)
+    performer: str = Field(default="", max_length=200)
+    performer_id: int | None = Field(default=None)
+    studio: str = Field(default="", max_length=200)
+    studio_id: int | None = Field(default=None)
+    tag: str = Field(default="", max_length=200)
+    tag_id: str | None = Field(default=None, max_length=100)
+    date: str = Field(nullable=False, index=True)
+    mode: str = Field(default="auto", max_length=10, index=True)
+    interval_hours: int | None = Field(default=24)
+    auto_enabled: bool = Field(default=True, nullable=False, index=True)
+    last_success_at: datetime | None = Field(default=None, index=True)
+    last_added_count: int = Field(default=0, nullable=False)
+    error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class WesternSubscriptionScene(SQLModel, table=True):
+    """欧美订阅作品快照; task_id 不设外键, 删除任务不会删除或重绑定既有作品."""
+
+    __tablename__ = "western_subscription_scenes"  # type: ignore[assignment]
+    __table_args__ = (
+        UniqueConstraint("task_id", "theporndb_uuid", name="uq_western_subscription_scenes_task_uuid"),
+        Index("ix_western_subscription_scenes_uuid", text("lower(theporndb_uuid)")),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    task_id: str = Field(nullable=False, index=True)
+    theporndb_uuid: str = Field(nullable=False)
+    title: str = Field(default="", sa_column=Column(Text, nullable=False))
+    date: str = Field(default="", index=True)
+    studio: str = Field(default="", index=True)
+    performers: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    image_url: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     created_at: datetime = Field(default_factory=_utcnow)
 
 

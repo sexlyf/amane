@@ -14,6 +14,7 @@ from .uncollected_aventertainments_scenes import UncollectedAventertainmentsScen
 from .uncollected_dmm_scenes import UncollectedDmmScenesRepoMixin
 from .uncollected_scenes import UncollectedScenesRepoMixin
 from .uncollected_streaming_scenes import UncollectedStreamingScenesRepoMixin
+from .western_subscriptions import WesternSubscriptionsRepoMixin
 
 __all__ = [
     "FacetsRepoMixin",
@@ -30,4 +31,5 @@ __all__ = [
     "UncollectedDmmScenesRepoMixin",
     "UncollectedScenesRepoMixin",
     "UncollectedStreamingScenesRepoMixin",
+    "WesternSubscriptionsRepoMixin",
 ]
