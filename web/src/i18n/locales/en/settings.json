@@ -700,11 +700,11 @@
       },
       "number_mapping_rules": {
         "label": "Number Mapping Rules",
-        "description": "Converts local numbers into the format used for source-site searches."
+        "description": "Converts local numbers into the variant required for source-site searches. For example, `^(RED)-([0-9]+)$ => RED\\g<2>` converts `RED-163` to `RED163`. If this rule is configured, it is recommended to configure the reverse mapping below as well. Numbers that do not match a rule remain unchanged."
       },
       "uncollected_number_mapping_rules": {
         "label": "Uncollected Management Number Mapping Rules",
-        "description": "Converts numbers returned by uncensored DVD sources into local library numbers; unmatched numbers are kept unchanged."
+        "description": "Acts as the reverse of the Number Mapping Rules above: converts numbers returned by uncollected-scene searches back to the local number format, so they can be deduplicated against locally mapped numbers. For example, `^(RED)([0-9]+)$ => RED-\\g<2>` converts `RED163` to `RED-163`. Configure it together with the rule above; if no mapping is configured above, neither side needs a mapping and both keep the original number."
       },
       "mosaic_rules": {
         "label": "Uncensored Recognition Keywords",
