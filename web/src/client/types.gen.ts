@@ -4463,6 +4463,12 @@ export type ScrapeSubmission = {
      */
     media_id?: number | null;
     /**
+     * Metadata Id
+     *
+     * 重新刮削时锁定原 Metadata，避免按网站返回番号另建作品
+     */
+    metadata_id?: number | null;
+    /**
      * Theporndb Uuid
      *
      * WESTERN 手动指定的 ThePornDB UUID
