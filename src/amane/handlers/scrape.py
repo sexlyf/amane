@@ -24,7 +24,7 @@ from ..media import materialize_images
 from ..media.resource_refs import invalidate_removed_resource_urls
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
-from ..parsing import ContentType, uncensored_streaming_sources
+from ..parsing import ContentType, FileInfo, parse_file_info
 from ..parsing.number_mapping import map_search_number
 
 # Backward-compatible private alias for existing handler tests and integrations.
@@ -54,19 +54,17 @@ class CrawlerFactoryLike(Protocol):
     async def get_crawlers(self, names: Iterable[str]) -> dict[str, CrawlerLike]: ...
 
 
-def _uncensored_streaming_sites(number: str, enabled_sites: Sequence[str]) -> list[str]:
-    """按全局番号解析结果选择所有匹配且已启用的流媒体来源."""
+def _uncensored_streaming_sites(parsed: FileInfo, enabled_sites: Sequence[str]) -> list[str]:
+    """从全局解析结果选择所有匹配且已启用的流媒体来源."""
     enabled = {str(site) for site in enabled_sites}
-    return [site for site in uncensored_streaming_sources(number) if site in enabled]
+    return [site for site in parsed.streaming_sources if site in enabled]
 
 
-def _scrape_route_key(content_type: ContentType, number: str) -> str:
-    """无码按全局番号解析结果分流; 未命中流媒体格式时进入 DVD."""
+def _scrape_route_key(content_type: ContentType, parsed: FileInfo) -> str:
+    """无码按全局解析结果分流; 未命中流媒体格式时进入 DVD."""
     if content_type != ContentType.UNCENSORED:
         return str(content_type)
-    if uncensored_streaming_sources(number):
-        return "uncensored_streaming"
-    return "uncensored_dvd"
+    return "uncensored_streaming" if parsed.streaming_sources else "uncensored_dvd"
 
 
 def _release_from_local_number(number: str, file_path: str | None) -> str | None:
@@ -242,10 +240,11 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         cover_locked = "cover_urls" in existing_locks or "thumb_urls" in existing_locks
 
         # 业务内容类型与执行路由分离; 无码根据完整番号规则分流, 未命中默认进入 DVD.
-        route_key = _scrape_route_key(content_type, match_number)
+        parsed_number = parse_file_info(text=match_number)
+        route_key = _scrape_route_key(content_type, parsed_number)
         configured_route = self._config.scraping.content_routes.get(route_key)
         route = (
-            _uncensored_streaming_sites(match_number, configured_route or [])
+            _uncensored_streaming_sites(parsed_number, configured_route or [])
             if route_key == "uncensored_streaming"
             else configured_route
         )
