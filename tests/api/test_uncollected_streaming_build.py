@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from httpx2 import AsyncClient
@@ -412,7 +413,7 @@ async def test_heyzo_build_does_not_reuse_another_source_poster(
                 "poster_url": "https://images.example/heyzo-1206.webp",
             }
         ],
-        runtime,
+        cast(Any, runtime),
         {("caribbeancom", "HEYZO-1206"): foreign_relative},
         full_update=False,
     )
