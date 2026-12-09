@@ -32,8 +32,8 @@ from .uncollected_dmm_scenes import router as uncollected_dmm_scenes_router
 from .uncollected_scenes import router as uncollected_scenes_router
 from .uncollected_streaming import router as uncollected_streaming_router
 from .webhooks import router as webhooks_router
-from .ws import router as ws_router
 from .western_subscriptions import router as western_subscriptions_router
+from .ws import router as ws_router
 
 API_PREFIX = "/api"
 

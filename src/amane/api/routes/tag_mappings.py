@@ -188,7 +188,7 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
         raise HTTPException(400, "没有有效的原始名称")
     subject = {"tag": "影片标签", "maker": "制作商", "publisher": "发行商", "series": "系列"}[req.type]
     originals_json = json.dumps(originals, ensure_ascii=False)
-    example_json = json.dumps({original: "对应的中文译名" for original in originals}, ensure_ascii=False)
+    example_json = json.dumps(dict.fromkeys(originals, "对应的中文译名"), ensure_ascii=False)
     system_prompt = (
         "你是影视中文映射助手。必须严格按照用户要求输出合法 JSON 对象。"
         "JSON 的每个键都必须是用户提供的某个原文，且必须逐字保留原文。"

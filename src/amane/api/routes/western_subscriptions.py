@@ -1,4 +1,5 @@
-from datetime import UTC, date as Date
+from datetime import UTC
+from datetime import date as Date
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -33,7 +34,7 @@ class WesternSubscriptionTaskRequest(BaseModel):
     interval_hours: int | None = 24
 
     @model_validator(mode="after")
-    def validate_subscription(self) -> "WesternSubscriptionTaskRequest":
+    def validate_subscription(self) -> WesternSubscriptionTaskRequest:
         self.performer = self.performer.strip()
         self.studio = self.studio.strip()
         self.tag = self.tag.strip()
@@ -312,8 +313,8 @@ async def list_western_subscription_scenes(
     repo: RepoDep,
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 30,
-    performer: list[str] = Query(default=[]),
-    studio: list[str] = Query(default=[]),
+    performer: Annotated[list[str], Query()] = [],
+    studio: Annotated[list[str], Query()] = [],
     performer_name: Annotated[str | None, Query(max_length=200)] = None,
     studio_name: Annotated[str | None, Query(max_length=200)] = None,
 ) -> WesternSubscriptionSceneListResponse:

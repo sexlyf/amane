@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from ...saved_queries import SavedQueryService, SqlSandboxError, as_id_subquery_sql
 from ...db.models import SavedQueryEntity
 from ...db.repo_types import SavedQueryUpdates
 from ...db.repository import Repository
+from ...saved_queries import SavedQueryService, SqlSandboxError, as_id_subquery_sql
 from ...utils.model import to_resp
 from ..deps import RepoDep, SavedQueryDep
 from ..models.saved_queries import (
