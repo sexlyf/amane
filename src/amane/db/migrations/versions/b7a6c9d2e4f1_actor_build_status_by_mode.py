@@ -27,10 +27,15 @@ def upgrade() -> None:
         )
         batch_op.create_index("ix_uncollected_scene_actor_builds_mode", ["mode"])
 
-    # Keep the server default while SQLite copies legacy rows into the rebuilt table.
-    # Removing it inside the batch causes Alembic to create the temporary table without
-    # a default, so the INSERT ... SELECT omits the new NOT NULL column and fails.
-    op.alter_column("uncollected_scene_actor_builds", "mode", server_default=None)
+    # Rebuild once more to remove the temporary migration default. SQLite does not
+    # support ALTER COLUMN ... DROP DEFAULT, so this must also use batch mode.
+    with op.batch_alter_table("uncollected_scene_actor_builds", recreate="always") as batch_op:
+        batch_op.alter_column(
+            "mode",
+            existing_type=sa.String(),
+            existing_nullable=False,
+            server_default=None,
+        )
 
 
 def downgrade() -> None:
