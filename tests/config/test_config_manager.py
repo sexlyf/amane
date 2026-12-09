@@ -447,13 +447,9 @@ class TestScrapingPriorityMigration:
         cfg = ScrapingConfig.model_validate({"uncensored_streaming_number_rules": ["["]})
         assert not hasattr(cfg, "uncensored_streaming_number_rules")
 
-    def test_number_mapping_rules_are_validated(self):
-        cfg = ScrapingConfig.model_validate({"number_mapping_rules": [r"^(RED)-([0-9]+)$ => RED\\2"]})
-        assert cfg.number_mapping_rules == [r"^(RED)-([0-9]+)$ => RED\\2"]
-        with pytest.raises(ValidationError, match="番号映射规则必须使用"):
+    def test_number_mapping_rules_reject_legacy_regex(self):
+        with pytest.raises(ValidationError, match="番号映射规则格式无效"):
             ScrapingConfig(number_mapping_rules=["RED"])
-        with pytest.raises(ValidationError, match="无效的番号映射规则"):
-            ScrapingConfig(number_mapping_rules=["[ => x"])
 
     def test_prefix_number_mapping_rules_normalize_prefixes(self):
         encoded = serialize_prefix_mapping_rule(
@@ -465,6 +461,7 @@ class TestScrapingPriorityMigration:
         assert parsed.local_prefix == "RED-"
         assert parsed.source_prefix == "RED"
         assert parsed.number_width == 3
+
 
     @pytest.mark.parametrize(
         ("rules", "message"),
