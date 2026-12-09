@@ -345,7 +345,6 @@ class AppRuntime:
                 self.semantic.handoff(previous)
                 previous.close()
             self.repo.set_media_hook(self.semantic)
-            self._bind_semantic_bridge()
 
         # LLM 配置热更新只调整共享调度器的全局限速, 不替换队列与在途请求.
         if self.llm_scheduler is not None:
