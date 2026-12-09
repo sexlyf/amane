@@ -59,7 +59,7 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
         web_client=FakeWebClient(),
         config=SimpleNamespace(
             hot=SimpleNamespace(
-                scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\\d+)=>HEYZO-\\1"])
+                scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\d+)=>HEYZO-\1"])
             )
         ),
     )

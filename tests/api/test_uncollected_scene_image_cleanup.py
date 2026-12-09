@@ -213,6 +213,8 @@ async def test_rebuilding_uncollected_scene_replaces_stale_cover_url(client, app
         "updated": 1,
         "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "full",
     }
     image_urls = await repo.list_uncollected_scene_image_urls()
     assert image_urls == [new_url]
