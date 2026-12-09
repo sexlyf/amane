@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from html import unescape
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from urllib.parse import quote, quote_from_bytes, urlencode, urljoin, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -1080,7 +1080,7 @@ async def list_streaming_uncollected_scenes(
             StreamingSceneResponse(
                 id=item.id,
                 number=item.number,
-                source=item.source,
+                source=cast(StreamingSource, item.source),
                 delivery_date=_normalize_delivery_date(item.delivery_date),
                 performers=performers,
                 poster_url=(
