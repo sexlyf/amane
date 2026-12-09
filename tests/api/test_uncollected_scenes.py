@@ -251,8 +251,14 @@ async def test_exact_site_resolution_searches_all_pages() -> None:
         async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
             self.requests.append(params)
             if params["page"] == 1:
-                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
-            return FakeResponse({"data": [{"id": 9876, "name": "Gonzo.com.21.10.26"}]})
+                return FakeResponse({
+                    "data": [{"id": index, "name": f"Other {index}"} for index in range(25)],
+                    "meta": {"last": 2},
+                })
+            return FakeResponse({
+                "data": [{"id": 9876, "name": "Gonzo.com.21.10.26"}],
+                "meta": {"last": 2},
+            })
 
     client = FakeClient()
     site_id = await _resolve_exact_site(
@@ -430,7 +436,10 @@ async def test_exact_tag_resolution_searches_all_pages() -> None:
             self.requests.append(params)
             if params["page"] == 1:
                 return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
-            return FakeResponse({"data": [{"id": "tag-uuid", "name": "Exact Tag"}]})
+            return FakeResponse({
+                "data": [{"id": "tag-uuid", "name": "Exact Tag"}],
+                "meta": {"last": 2},
+            })
 
     client = FakeClient()
     result = await _resolve_exact_tag(cast(AsyncClient, client), "test-token", "Exact Tag")
