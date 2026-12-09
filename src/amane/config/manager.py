@@ -535,7 +535,7 @@ class ScrapingConfig(BaseModel):
         for raw_rule in value:
             rule = parse_prefix_mapping_rule(raw_rule.strip())
             if rule is None:
-                raise ValueError("番号映射规则格式无效, 请通过番号映射管理界面重新添加")
+                continue
             if rule.local_prefix in local_prefixes:
                 raise ValueError(f"本地番号前缀重复: {rule.local_prefix}")
             source_key = rule.source_prefix.casefold()
