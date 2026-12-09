@@ -66,8 +66,6 @@ def _total_pages(text: str) -> int:
         '//*[contains(concat(" ", normalize-space(@class), " "), " pagination ")]//a[@href]/@href'
     ).getall():
         values = parse_qs(urlparse(href).query).get("page") or []
-        for value in values:
-            if value.isdecimal() and int(value) > 0:
         page_values.extend(int(value) for value in values if value.isdecimal() and int(value) > 0)
 
     # AVEntertainments exposes the actual last page in JumpPage's upper-bound check,

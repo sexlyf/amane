@@ -11,6 +11,7 @@ from amane.api.routes.uncollected_aventertainments import (
     _total_pages,
 )
 
+
 def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
     html = """
     <div class="single-slider-product grid-view-product">
