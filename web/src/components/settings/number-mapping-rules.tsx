@@ -84,7 +84,7 @@ function MappingRuleCard({
 }) {
   const { t } = useTranslation("settings");
   const rule = parsePrefixRule(value);
-
+  if (!rule) return null;
 
   const digits = sampleDigits(rule.number_width);
   return (
