@@ -1658,7 +1658,7 @@ function AventertainmentsSceneCard({
 }) {
   const actors = scene.performers
     .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
-    .slice(0, 3);
+    .slice(0, 2);
 
   return (
     <Card
@@ -1713,7 +1713,7 @@ function AventertainmentsSceneCard({
         <Box
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
             columnGap: 6,
             rowGap: 5,
             minWidth: 0,
