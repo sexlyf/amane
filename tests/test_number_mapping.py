@@ -6,7 +6,6 @@ from amane.parsing.number_mapping import (
 )
 
 
-
 def test_prefix_mapping_uses_directional_case_and_minimum_width() -> None:
     rules = [
         serialize_prefix_mapping_rule(
