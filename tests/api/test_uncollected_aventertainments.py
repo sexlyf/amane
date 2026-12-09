@@ -7,8 +7,8 @@ import pytest
 
 from amane.api.routes.uncollected_aventertainments import (
     _actors_from_product_title,
-    _total_pages,
     _product_cards,
+    _total_pages,
 )
 
 def test_product_card_extracts_number_actors_and_original_poster_url() -> None:

@@ -6,9 +6,9 @@ import pytest
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 
-from amane.saved_queries import SavedQueryService
 from amane.db.models import SavedQueryEntity
 from amane.db.repository import Repository
+from amane.saved_queries import SavedQueryService
 
 
 @pytest.mark.asyncio

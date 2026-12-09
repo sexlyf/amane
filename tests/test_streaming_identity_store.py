@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 
-from amane.mappings.dmm_identity_store import IdentityMappingStore
 from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
