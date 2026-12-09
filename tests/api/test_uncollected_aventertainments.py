@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 from amane.api.routes.uncollected_aventertainments import (
     _actors_from_product_title,
     _product_cards,
@@ -60,7 +61,11 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
         config=SimpleNamespace(
-            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\d+)=>HEYZO-\1"]))
+            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[
+                serialize_prefix_mapping_rule(
+                    NumberMappingRule(local_prefix="HEYZO-", source_prefix="HEY-", number_width=3)
+                )
+            ]))
         ),
     )
 
