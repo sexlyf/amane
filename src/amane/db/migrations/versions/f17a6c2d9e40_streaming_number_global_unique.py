@@ -32,7 +32,7 @@ def upgrade() -> None:
     for row in rows:
         grouped.setdefault(str(row["number"]), []).append(row)
 
-    for number, duplicates in grouped.items():
+    for duplicates in grouped.values():
         if len(duplicates) < 2:
             continue
         keeper = duplicates[0]

@@ -31,10 +31,10 @@ from ..scheduler.cron import CronScheduler
 from ..scheduler.feeds import FeedService
 from ..scheduler.service import WatcherService
 from ..scheduler.strm_sync import StrmSyncService
+from ..saved_queries import SavedQueryService
 from ..scheduler.worker import AsyncWorker
 from ..scheduler.western_subscriptions import WesternSubscriptionService
 from ..semantic import SemanticService
-from ..saved_queries import SavedQueryService
 from ..utils.random_logging import run_random_logging
 from .proxy_failure_cache import ProxyFailureCache
 from .runtime import AppRuntime, build_handlers, build_network_stack, build_r18_db

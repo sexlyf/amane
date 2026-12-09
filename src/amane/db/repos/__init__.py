@@ -7,8 +7,8 @@ from .libraries import LibrariesRepoMixin
 from .media import MediaRepoMixin
 from .metadata import MetadataRepoMixin
 from .oshash import OshashRepoMixin
-from .schedules import SchedulesRepoMixin
 from .saved_queries import SavedQueriesRepoMixin
+from .schedules import SchedulesRepoMixin
 from .tasks import TasksRepoMixin
 from .uncollected_aventertainments_scenes import UncollectedAventertainmentsScenesRepoMixin
 from .uncollected_dmm_scenes import UncollectedDmmScenesRepoMixin
@@ -24,8 +24,8 @@ __all__ = [
     "MetadataRepoMixin",
     "OshashRepoMixin",
     "RepositoryMixinBase",
-    "SchedulesRepoMixin",
     "SavedQueriesRepoMixin",
+    "SchedulesRepoMixin",
     "TasksRepoMixin",
     "UncollectedAventertainmentsScenesRepoMixin",
     "UncollectedDmmScenesRepoMixin",
