@@ -51,7 +51,7 @@ class TestMetadataHttp:
                 }
             }
         )
-        calls: list[tuple[str, Language, MetadataField, bool]] = []
+        calls: list[tuple[str, Language, MetadataField, bool, bool]] = []
 
         class StubTranslator:
             async def translate(self, text, target, field, *, use_cache=True, force_llm=False):
