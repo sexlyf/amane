@@ -462,7 +462,6 @@ class TestScrapingPriorityMigration:
         assert parsed.source_prefix == "RED"
         assert parsed.number_width == 3
 
-
     @pytest.mark.parametrize(
         ("rules", "message"),
         [
