@@ -1059,10 +1059,12 @@ async def list_streaming_uncollected_scenes(
     runtime: RuntimeDep,
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 30,
-    source: Annotated[list[StreamingSource], Query(default_factory=list)] = Query(default_factory=list),
+    source: Annotated[list[StreamingSource] | None, Query()] = None,
     query: Annotated[str, Query(max_length=200)] = "",
-    performer: Annotated[list[str], Query(default_factory=list)] = Query(default_factory=list),
+    performer: Annotated[list[str] | None, Query()] = None,
 ) -> StreamingSceneListResponse:
+    source = source or []
+    performer = performer or []
     items, total = await repo.list_uncollected_streaming_scenes(
         offset=(page - 1) * per_page,
         limit=per_page,
