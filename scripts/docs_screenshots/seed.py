@@ -26,6 +26,7 @@ from croniter import croniter
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
 from amane.db.engine import create_async_engine_from_path
 from amane.db.models import (
     Actor,
