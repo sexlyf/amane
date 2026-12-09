@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+from collections.abc import Awaitable
 from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
@@ -15,19 +16,13 @@ router = APIRouter(prefix="/theporndb-scenes", tags=["theporndb-scenes"])
 
 
 class _ApiResponse(Protocol):
-    def raise_for_status(self) -> None: ...
+    def raise_for_status(self) -> Any: ...
 
     def json(self) -> Any: ...
 
 
 class _ApiClient(Protocol):
-    async def get(
-        self,
-        url: str,
-        *,
-        params: dict[str, Any],
-        headers: dict[str, str],
-    ) -> _ApiResponse: ...
+    def get(self, *args: Any, **kwargs: Any) -> Awaitable[_ApiResponse]: ...
 
 
 class SceneSearchRequest(BaseModel):
