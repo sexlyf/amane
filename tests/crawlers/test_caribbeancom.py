@@ -124,7 +124,7 @@ async def test_scrape_persists_actor_ids_to_caribbeancom_mapping_store(tmp_path)
 
     assert result is not None
     assert result.actors[0].name == "田中莉乃"
-    assert store.get_actor_ids("田中莉乃") == ["8837"]
+    assert store.export_data("actors")["actors"]["田中莉乃"] == "8837"
 
 
 @pytest.mark.asyncio
