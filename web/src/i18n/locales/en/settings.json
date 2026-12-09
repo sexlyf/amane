@@ -13,7 +13,8 @@
     "llm": "LLM Translation",
     "watermark": "Watermark",
     "semantic": "Semantic Search",
-    "media_server": "Media server"
+    "media_server": "Media server",
+    "number_mapping_management": "Number Mapping Management"
   },
   "restoreDefault": "Restore defaults",
   "config": {
@@ -698,9 +699,6 @@
         "label": "Uncensored streaming number rules",
         "description": "One regular expression per line; full-number matching, case-insensitive."
       },
-      "number_mapping_rules": {
-        "label": "Number Mapping Rules"
-      },
       "mosaic_rules": {
         "label": "Uncensored Recognition Keywords",
         "cracked": {
@@ -991,6 +989,16 @@
         "label": "Max requests per second",
         "description": "See the provider's docs; too high may trigger rate limiting"
       },
+      "history_ttl_s": {
+        "label": "Session history memory duration (s)",
+        "description": "In-memory lifetime of session history; reloaded from disk on demand after eviction"
+      },
+      "history_max_sessions": {
+        "label": "Session History Capacity",
+        "description": "Max sessions kept in the history hot cache (LRU)"
+      }
+    },
+    "saved_queries": {
       "sql_timeout_ms": {
         "label": "Query timeout (ms)",
         "description": "Default timeout for queries that run without approval; queries that exceed it need user approval"
@@ -1002,14 +1010,6 @@
       "result_cache_max_entries": {
         "label": "Result Cache Capacity",
         "description": "Max in-memory result entries (LRU)"
-      },
-      "history_ttl_s": {
-        "label": "Session history memory duration (s)",
-        "description": "In-memory lifetime of session history; reloaded from disk on demand after eviction"
-      },
-      "history_max_sessions": {
-        "label": "Session History Capacity",
-        "description": "Max sessions kept in the history hot cache (LRU)"
       }
     },
     "r18": {
@@ -1170,5 +1170,30 @@
     "testRule": "Test parsing rule",
     "extractedId": "Extracted 115 ID: {{id}}",
     "parseFailed": "The path does not match the template, or {file_id} does not contain a valid 115 ID."
+  },
+  "numberMappings": {
+    "title": "Number Mapping Management",
+    "add": "Add mapping",
+    "edit": "Edit mapping",
+    "type": "Mapping type",
+    "normal": "Number mapping rules",
+    "uncollected": "Uncollected management number mapping rules",
+    "localPrefix": "Local number prefix",
+    "sourcePrefix": "Source-site number prefix",
+    "numberWidth": "Minimum digit width",
+    "twoDigits": "2 digits",
+    "threeDigits": "3 digits",
+    "autoResult": "Automatic conversion result",
+    "forwardLabel": "Forward · Local (exact case) → Source (case-insensitive)",
+    "reverseLabel": "Reverse · Source (case-insensitive) → Local (exact case)",
+    "reverseGenerated": "Reverse rule is generated automatically",
+    "empty": "No mapping rules",
+    "delete": "Delete mapping",
+    "deleteConfirm": "Delete this mapping rule?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "prefixRequired": "Both local and source prefixes are required",
+    "duplicateLocal": "Local number prefixes must be unique",
+    "duplicateSource": "Source-site number prefixes must be unique"
   }
 }

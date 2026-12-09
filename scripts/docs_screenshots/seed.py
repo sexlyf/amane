@@ -24,9 +24,6 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from amane.agent.rows import TextDeltaRow, ToolCallRow, ToolResultRow, TraceRow, TurnUsageRow, UserMessageRow
-from amane.agent.trace import SessionStore, session_dir
-from amane.agent.usage import TurnTokenUsage
 from amane.db.engine import create_async_engine_from_path
 from amane.db.models import (
     Actor,
@@ -470,21 +467,18 @@ async def _seed_annotations(repo: Repository, session: AsyncSession, ids: dict[s
             "ORDER BY release DESC"
         ),
         entity=SavedQueryEntity.METADATA,
-        persisted=True,
     )
     await repo.create_saved_query(
         name="查询 2",
         description="查询描述占位文本",
         sql="SELECT id, number, title FROM metadata WHERE number LIKE 'XYZ-%' ORDER BY number",
         entity=SavedQueryEntity.METADATA,
-        persisted=True,
     )
     await repo.create_saved_query(
         name="查询 3",
         description="查询描述占位文本",
         sql="SELECT id, name FROM actors ORDER BY name",
         entity=SavedQueryEntity.ACTOR,
-        persisted=True,
     )
 
 
@@ -555,46 +549,6 @@ async def _seed_schedules(repo: Repository, now: datetime) -> None:
             enabled=enabled,
             next_run=croniter(cron, earliest).get_next(datetime),
         )
-
-
-async def _seed_agent(repo: Repository, data_dir: Path) -> None:
-    """预置一段对话回放 (只写 events.jsonl, 不调用 LLM): 一次 sql_explore 工具调用加回复."""
-    session = await repo.create_agent_session("会话 1")
-    assert session.id is not None
-    await repo.create_agent_session("会话 2")
-    # 后建的会话排在前面; 把「会话 1」的 updated_at 刷新到最新, 让智能体首页默认打开它.
-    await repo.update_agent_session(session.id, title="会话 1")
-    sql = f"SELECT number, title, release FROM metadata WHERE json_extract(scores, '$.{SITE_MAIN}') >= 8.5"
-    picked = [m for m in MOVIES if m.score >= 8.5][::-1][:3]
-    rows: list[TraceRow] = [
-        UserMessageRow(type="user_message", text="评分 8.5 以上的条目有哪些?"),
-        TextDeltaRow(type="text_delta", block_id="m1", text="我先查一下评分。"),
-        ToolCallRow(type="tool_call", tool_call_id="c1", name="sql_explore", args={"sql": sql}),
-        ToolResultRow(
-            type="tool_result",
-            tool_call_id="c1",
-            result={
-                "columns": ["number", "title", "release"],
-                "sample_rows": [[m.number, m.title, m.release] for m in picked],
-                "row_count": len(picked),
-                "truncated": False,
-            },
-        ),
-        TextDeltaRow(
-            type="text_delta",
-            block_id="m2",
-            text="\n".join(
-                [f"共 {len(picked)} 条:", "", *(f"- **{m.number}** {m.title} ({m.release})" for m in picked)]
-            ),
-        ),
-        TurnUsageRow(
-            type="turn_usage",
-            usage=TurnTokenUsage(input=1820, cache_read=6400, cache_write=0, output=164, requests=2),
-        ),
-    ]
-    store = SessionStore(session_dir(data_dir, session.id))
-    for row in rows:
-        await store.append_row(row)
 
 
 async def _seed_feeds(repo: Repository, now: datetime) -> None:
@@ -705,7 +659,6 @@ async def seed(data_dir: Path, font_path: Path) -> SeedResult:
         await _seed_second_library(repo, ids)
         await _seed_feeds(repo, now)
         await _seed_schedules(repo, now)
-        await _seed_agent(repo, data_dir)
         async with AsyncSession(engine, expire_on_commit=False) as session:
             session.add_all(_tasks(ids, library_id, now))
             await session.commit()

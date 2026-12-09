@@ -19,16 +19,20 @@ class MediaChangeHook(Protocol):
 
 
 class Repository(
-    repos.AgentRepoMixin,
     repos.FacetsRepoMixin,
     repos.FeedsRepoMixin,
     repos.LibrariesRepoMixin,
     repos.MediaRepoMixin,
     repos.MetadataRepoMixin,
     repos.OshashRepoMixin,
+    repos.SavedQueriesRepoMixin,
     repos.SchedulesRepoMixin,
     repos.TasksRepoMixin,
+    repos.UncollectedAventertainmentsScenesRepoMixin,
+    repos.UncollectedDmmScenesRepoMixin,
     repos.UncollectedScenesRepoMixin,
+    repos.UncollectedStreamingScenesRepoMixin,
+    repos.WesternSubscriptionsRepoMixin,
 ):
     def __init__(self, engine: AsyncEngine, *, embeddings: EmbeddingStore | None = None):
         self._engine = engine

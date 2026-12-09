@@ -10,6 +10,7 @@ from urllib.parse import urljoin
 from ...enums import SiteName
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import ActorIdentityStore, actor_identities_from_json, remember_actor_identities
 
 _BASE_URL = "https://www.1pondo.tv"
 _DETAIL_PATH = "/dyn/phpauto/movie_details/movie_id/{}.json"
@@ -87,6 +88,10 @@ def _sample_trailers(value: Any) -> list[str]:
 
 
 class PondoCrawler(Crawler):
+    def __init__(self, client, config=None, *, actor_identity_mappings: ActorIdentityStore | None = None):
+        super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings
+
     @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.PONDO, base_url=_BASE_URL)
@@ -141,6 +146,13 @@ class PondoCrawler(Crawler):
         series = data.get("Series") if isinstance(data.get("Series"), str) else None
         if not series and isinstance(data.get("SeriesEn"), str):
             series = data.get("SeriesEn")
+        identities = actor_identities_from_json(data.get("Actor"), data.get("ActorID"))
+        remember_actor_identities(
+            self._actor_identity_mappings,
+            identities,
+            logger=self.logger,
+            source=str(self.name),
+        )
         return MediaMetadata(
             number=number,
             studio="一本道",

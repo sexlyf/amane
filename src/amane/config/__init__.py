@@ -1,8 +1,6 @@
 from .manager import (
     SAFE_DIRS_ALLOW_ALL,
     ActorScrapingConfig,
-    AgentConfig,
-    AgentThinkingMode,
     BrowserConfig,
     ColdSettings,
     ConfigManager,
@@ -15,6 +13,7 @@ from .manager import (
     NetworkConfig,
     PluginConfig,
     R18Config,
+    SavedQueryConfig,
     ScrapingConfig,
     SemanticConfig,
     SiteConfig,
@@ -27,8 +26,6 @@ from .manager import (
 __all__ = [
     "SAFE_DIRS_ALLOW_ALL",
     "ActorScrapingConfig",
-    "AgentConfig",
-    "AgentThinkingMode",
     "BrowserConfig",
     "ColdSettings",
     "ConfigManager",
@@ -41,6 +38,7 @@ __all__ = [
     "NetworkConfig",
     "PluginConfig",
     "R18Config",
+    "SavedQueryConfig",
     "ScrapingConfig",
     "SemanticConfig",
     "SiteConfig",

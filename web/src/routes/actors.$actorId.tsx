@@ -11,6 +11,7 @@ import {
   rem,
   Stack,
   Text,
+  Select,
   TextInput,
   Title,
 } from "@mantine/core";
@@ -66,7 +67,7 @@ import { DEFAULT_METADATA_SORT_PREFERENCE, METADATA_SORT_OPTIONS } from "@/lib/m
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
 import { ProxyImage } from "@/components/media/proxy-image";
-import { useUIStore } from "@/stores/ui";
+import { type UncollectedBuildModule, useUIStore } from "@/stores/ui";
 
 const CHUNK = 30;
 const AVATAR_WIDTH = 240;
@@ -446,10 +447,63 @@ function ActorDetailPage() {
 type ActorUncollectedBuildResult = {
   matched: number;
   added: number;
-  updated: number;
   already_in_list: number;
   already_collected: number;
+  unavailable: number;
+  build_mode: "incremental" | "full";
 };
+
+type ActorBuildMode = "japanese-censored" | "japanese-dvd" | "japanese-streaming" | "western";
+type ActorBuildStatusMode =
+  | "western"
+  | "dmm"
+  | "aventertainments"
+  | "10mu+1pon+paco"
+  | "heyzo"
+  | "caribbeancom";
+
+const ACTOR_BUILD_MODES = [
+  { value: "japanese-censored", label: "有码" },
+  { value: "japanese-dvd", label: "无码DVD" },
+  { value: "japanese-streaming", label: "无码流媒体" },
+  { value: "western", label: "欧美" },
+];
+
+type StreamingBuildSource = "10mu+1pon+paco" | "caribbeancom" | "heyzo";
+
+const STREAMING_BUILD_SOURCES: { value: StreamingBuildSource; label: string }[] = [
+  { value: "10mu+1pon+paco", label: "10mu+1pon+paco" },
+  { value: "caribbeancom", label: "Caribbeancom" },
+  { value: "heyzo", label: "HEYZO" },
+];
+
+function showBuildFailure(error: unknown) {
+  const reason = error instanceof Error && error.message.trim() ? error.message : "未知原因";
+  notifications.show({ color: "red", message: `建档失败：${reason}` });
+}
+
+function saveActorBuildResult(
+  module: UncollectedBuildModule,
+  mode: "incremental" | "full",
+  result: ActorUncollectedBuildResult,
+) {
+  useUIStore.getState().setLastUncollectedBuildResult({
+    module,
+    mode,
+    matched: result.matched,
+    collected: result.already_collected,
+    listed: result.already_in_list,
+    unavailable: result.unavailable,
+    added: result.added,
+    completedAt: new Date().toISOString(),
+  });
+  notifications.show({
+    color: "blue",
+    message:
+      `建档完成：命中 ${result.matched} 片库 ${result.already_collected} 名单 ${result.already_in_list} ` +
+      `未获取 ${result.unavailable} 新增 ${result.added}`,
+  });
+}
 
 async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, init);
@@ -462,18 +516,36 @@ async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promi
 
 function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
   const queryClient = useQueryClient();
-  const [studio, setStudio] = useState("");
+  const [mode, setMode] = useState<ActorBuildMode>(() =>
+    /[\u3040-\u30ff\u3400-\u9fff]/u.test(actorName) ? "japanese-censored" : "western",
+  );
+  const [numberQuery, setNumberQuery] = useState("");
+  const [source, setSource] = useState<StreamingBuildSource>("10mu+1pon+paco");
   const [tag, setTag] = useState("");
   const performer = actorName.trim();
+  const statusMode: ActorBuildStatusMode =
+    mode === "western"
+      ? "western"
+      : mode === "japanese-censored"
+        ? "dmm"
+        : mode === "japanese-dvd"
+          ? "aventertainments"
+          : source;
+  const statusQueryKey = ["uncollected-scene-status", actorName, statusMode];
+  const invalidateActorBuildStatus = () =>
+    void queryClient.invalidateQueries({ queryKey: statusQueryKey });
   const statusQuery = useQuery({
-    queryKey: ["uncollected-scene-status", actorName],
+    queryKey: statusQueryKey,
     queryFn: () =>
       requestUncollectedJson<{ exists: boolean }>(
-        "/api/uncollected-scenes/status?actor_name=" + encodeURIComponent(actorName),
+        "/api/uncollected-scenes/status?actor_name=" +
+          encodeURIComponent(actorName) +
+          "&mode=" +
+          encodeURIComponent(statusMode),
       ),
     enabled: Boolean(actorName),
   });
-  const buildMutation = useMutation({
+  const westernBuildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>
       requestUncollectedJson<ActorUncollectedBuildResult>(
         "/api/theporndb-scenes/build-uncollected",
@@ -482,26 +554,111 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             performer,
-            studio: studio.trim(),
+            studio: numberQuery.trim(),
             tag: tag.trim(),
             record_actor_name: performer,
             build_mode: buildMode,
           }),
         },
       ),
-    onSuccess: (result) => {
-      notifications.show({
-        color: "blue",
-        message:
-          `建档完成：命中 ${result.matched} 条，新增 ${result.added} 条，覆盖更新 ${result.updated} 条，` +
-          `名单已有 ${result.already_in_list} 条，片库已有 ${result.already_collected} 条`,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status", actorName] });
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("western", buildMode, result);
+      invalidateActorBuildStatus();
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-facets"] });
     },
-    onError: (error) => notifications.show({ message: error.message, color: "red" }),
+    onError: (error) => showBuildFailure(error),
   });
+
+  const dmmBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>("/api/uncollected-dmm-scenes/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer,
+          tag: tag.trim(),
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("dmm", buildMode, result);
+      invalidateActorBuildStatus();
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-dmm-scene-facets"] });
+    },
+    onError: (error) => showBuildFailure(error),
+  });
+
+  const aventertainmentsBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>(
+        "/api/uncollected-aventertainments/build",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            performer,
+            tag: "",
+            build_mode: buildMode,
+          }),
+        },
+      ),
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("aventertainments", buildMode, result);
+      invalidateActorBuildStatus();
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
+    },
+    onError: (error) => showBuildFailure(error),
+  });
+
+  const streamingBuildMutation = useMutation({
+    mutationFn: (buildMode: "incremental" | "full") =>
+      requestUncollectedJson<ActorUncollectedBuildResult>("/api/uncollected-streaming/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          performer,
+          tag: "",
+          source,
+          build_mode: buildMode,
+        }),
+      }),
+    onSuccess: (result, buildMode) => {
+      saveActorBuildResult("streaming", buildMode, result);
+      invalidateActorBuildStatus();
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scenes"] });
+      void queryClient.invalidateQueries({ queryKey: ["uncollected-streaming-scene-facets"] });
+    },
+    onError: (error) => showBuildFailure(error),
+  });
+
+  function handleBuild(modeType: "incremental" | "full") {
+    if (mode === "japanese-censored") {
+      dmmBuildMutation.mutate(modeType);
+      return;
+    }
+    if (mode === "japanese-dvd") {
+      aventertainmentsBuildMutation.mutate(modeType);
+      return;
+    }
+    if (mode === "western") {
+      westernBuildMutation.mutate(modeType);
+      return;
+    }
+    if (mode === "japanese-streaming") {
+      streamingBuildMutation.mutate(modeType);
+      return;
+    }
+    const modeLabel = modeType === "incremental" ? "增量建档" : "完整建档";
+    notifications.show({
+      color: "blue",
+      message: `${modeLabel}界面已就绪；当前模块的检索接口将在字段核对后接入`,
+    });
+  }
 
   return (
     <Stack gap={5} mt="xs" w="100%">
@@ -526,36 +683,109 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
                 : "未建档"}
         </Badge>
       </Group>
+      <Select
+        size="xs"
+        placeholder="选择建档模式"
+        aria-label="建档模式"
+        data={ACTOR_BUILD_MODES}
+        value={mode}
+        onChange={(value) => {
+          if (value) {
+            setMode(value as ActorBuildMode);
+            setNumberQuery("");
+            setSource("10mu+1pon+paco");
+            setTag("");
+          }
+        }}
+        allowDeselect={false}
+      />
       <Group gap={6} grow wrap="nowrap">
-        <TextInput
-          size="xs"
-          placeholder="制作商"
-          aria-label="制作商"
-          value={studio}
-          onChange={(event) => setStudio(event.currentTarget.value)}
-        />
-        <TextInput
-          size="xs"
-          placeholder="TAG"
-          aria-label="TAG"
-          value={tag}
-          onChange={(event) => setTag(event.currentTarget.value)}
-        />
+        {mode === "japanese-dvd" ? (
+          <Text size="xs" c="dimmed">
+            将直接使用当前演员名称检索 AVEntertainments 无码 DVD 作品
+          </Text>
+        ) : mode === "japanese-censored" ? (
+          <TextInput
+            size="xs"
+            placeholder="TAG：逗号表示 OR 空格表示 AND"
+            aria-label="TAG"
+            value={tag}
+            onChange={(event) => setTag(event.currentTarget.value)}
+            style={{ flex: 1 }}
+          />
+        ) : (
+          <>
+            {mode === "japanese-streaming" ? (
+              <Select
+                size="xs"
+                placeholder="刮削源"
+                aria-label="刮削源"
+                data={STREAMING_BUILD_SOURCES}
+                value={source}
+                onChange={(value) => {
+                  if (value) setSource(value as StreamingBuildSource);
+                }}
+                searchable
+              />
+            ) : mode === "western" ? (
+              <TextInput
+                size="xs"
+                placeholder="制作商"
+                aria-label="制作商"
+                value={numberQuery}
+                onChange={(event) => setNumberQuery(event.currentTarget.value)}
+              />
+            ) : (
+              <TextInput
+                size="xs"
+                placeholder="番号"
+                aria-label="番号"
+                value={numberQuery}
+                onChange={(event) => setNumberQuery(event.currentTarget.value)}
+              />
+            )}
+            {mode !== "japanese-streaming" && (
+              <TextInput
+                size="xs"
+                placeholder="TAG"
+                aria-label="TAG"
+                value={tag}
+                onChange={(event) => setTag(event.currentTarget.value)}
+              />
+            )}
+          </>
+        )}
       </Group>
       <Group justify="space-between" wrap="nowrap">
         <Button
           size="xs"
           variant="default"
-          loading={buildMutation.isPending}
-          onClick={() => buildMutation.mutate("incremental")}
+          onClick={() => handleBuild("incremental")}
+          loading={
+            mode === "western"
+              ? westernBuildMutation.isPending
+              : mode === "japanese-censored"
+                ? dmmBuildMutation.isPending
+                : mode === "japanese-dvd"
+                  ? aventertainmentsBuildMutation.isPending
+                  : mode === "japanese-streaming" && streamingBuildMutation.isPending
+          }
           disabled={!performer}
         >
           增量建档
         </Button>
         <Button
           size="xs"
-          loading={buildMutation.isPending}
-          onClick={() => buildMutation.mutate("full")}
+          onClick={() => handleBuild("full")}
+          loading={
+            mode === "western"
+              ? westernBuildMutation.isPending
+              : mode === "japanese-censored"
+                ? dmmBuildMutation.isPending
+                : mode === "japanese-dvd"
+                  ? aventertainmentsBuildMutation.isPending
+                  : mode === "japanese-streaming" && streamingBuildMutation.isPending
+          }
           disabled={!performer}
         >
           完整建档

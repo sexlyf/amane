@@ -12,7 +12,7 @@ from ..db.embeddings import EmbeddingKind
 from ..db.models import TaskType
 from ..enums import DownloadableResource
 from ..observability.models import OrganizeConflict, SiteOutcomeRecord
-from ..parsing import ContentType, infer_content_type
+from ..parsing import ContentType, parse_file_info
 from ..utils.path import is_descendant, is_resolved_path, resolved_path
 
 if TYPE_CHECKING:
@@ -129,7 +129,8 @@ class ScrapePayload(BaseModel):
 
 
 def build_feed_scrape_payload(feed: Feed, number: str) -> ScrapePayload:
-    content_type = feed.content_type or infer_content_type(number)
+    parsed = parse_file_info(text=number)
+    content_type = parsed.content_type if parsed.streaming_sources else (feed.content_type or parsed.content_type)
     if content_type == ContentType.WESTERN:
         raise ValueError("WESTERN Feed items require a media-file OSHASH or an explicit ThePornDB UUID")
 

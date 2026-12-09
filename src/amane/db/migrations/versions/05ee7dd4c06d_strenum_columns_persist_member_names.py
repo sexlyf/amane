@@ -11,7 +11,7 @@ from enum import StrEnum
 from alembic import op
 from sqlalchemy import text
 
-from amane.db.models import AgentSessionStatus, FacetKind, FacetRuleAction, SavedQueryEntity
+from amane.db.models import FacetKind, FacetRuleAction, SavedQueryEntity
 from amane.enums import ActorGender, LibraryAutomation, LinkMode, MoveMode
 from amane.parsing import ContentType
 
@@ -30,7 +30,6 @@ _ENUM_COLUMNS: tuple[tuple[str, str, type[StrEnum], bool], ...] = (
     ("facet_rules", "kind", FacetKind, False),
     ("facet_rules", "action", FacetRuleAction, False),
     ("feeds", "content_type", ContentType, True),
-    ("agent_sessions", "status", AgentSessionStatus, False),
     ("saved_queries", "entity", SavedQueryEntity, False),
 )
 

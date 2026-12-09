@@ -4,34 +4,39 @@
 
 ## 信息架构
 
-导航按域拆分, 不是扁平功能列表. 首页 `/` 是产品对话 (Amane), 不是片库.
+导航按域拆分, 不是扁平功能列表. 首页 `/` 仅重定向到 `/meta`, 不再承载助理对话.
 
 | 域 | 路由 | 页面文件 | 主要协作文件 |
 |----|------|---------|-------------|
-| **Browse** | `/` | `routes/index.tsx` | `components/agent/` (`agent-home.tsx` 为对话主体), `lib/agent/` |
+| **Home redirect** | `/` | `routes/index.tsx` | 重定向到 `/meta` 媒体库页面 |
 | **Browse** | `/meta` | `routes/meta.tsx` + `meta.index.tsx` | `components/media/` (`poster-grid` / `meta-table` / `facet-filter-controls`), `lib/media/browse.ts` |
 | **Browse** | `/meta/$metadataId` | `routes/meta.$metadataId.tsx` | `components/media/playback-panel.tsx` → `playback-player.tsx`, `comment-section.tsx` → `comment-body.tsx`, `components/markdown/`, `lib/media/comment-markdown.ts`, `lib/media/metadata-fields.ts`, `components/media/field-lock.tsx` |
 | **Browse** | `/actors` | `routes/actors.tsx` + `actors.index.tsx` | `components/media/actor-grid.tsx` / `actor-table.tsx`, `lib/actors/browse.ts` |
 | **Browse** | `/actors/$actorId` | `routes/actors.$actorId.tsx` | `components/media/actor-card.tsx` / `actor-edit-dialog.tsx` / `field-lock.tsx`, `lib/actors/fields.ts`, `hooks/use-facet-identity-actions.ts` |
 | **Browse** | `/catalog/...` | `routes/catalog.tsx` + `catalog.index.tsx` + `catalog.$kind.tsx` + `catalog.$kind_.$facetId.tsx` | `components/media/catalog-facet-table.tsx`, `facet-rules-panel.tsx` |
-| **Browse** | `/saved-queries` | `routes/saved-queries.index.tsx` | `components/saved-query/`, `lib/saved-query/` |
-| **Browse** | `/saved-queries/$queryId` | `routes/saved-queries.$queryId.tsx` | `components/saved-query/`, `lib/saved-query/` |
-| **Browse** | `/feeds` | `routes/feeds.tsx` + `feeds.index.tsx` | `components/feeds/feed-reader.tsx` / `feed-sidebar.tsx`, `lib/feeds/` |
+| **Pinned** | `/saved-queries` | `routes/saved-queries.index.tsx` | `components/saved-query/`, `lib/saved-query/` |
+| **Pinned** | `/saved-queries/$queryId` | `routes/saved-queries.$queryId.tsx` | `components/saved-query/`, `lib/saved-query/` |
 | **Manage** | `/libraries` | `routes/libraries.tsx` + `libraries.index.tsx` | `components/library/library-form.tsx` |
 | **Manage** | `/libraries/$libraryId` | `routes/libraries.$libraryId.tsx` | `components/library/` (文件表与扫描 / 整理入口) |
-| **Manage** | `/plugins` | `routes/plugins.tsx` | `components/plugins/`, `components/path-picker/` |
 | **Manage** | `/uncollected-scenes` | `routes/uncollected-scenes.tsx` | `components/media/facet-badge.tsx`, `components/media/poster-grid.tsx` |
 | **Manage** | `/strm-sync-tasks` | `routes/strm-sync-tasks.tsx` | `components/path-picker/` (源目录单选重复添加与目标目录单选) |
-| **Manage** | `/feeds/sources` | `routes/feeds.sources.tsx` | `components/feeds/feed-sources-table.tsx`, `lib/feeds/opml.ts` |
+| **Manage** | `/tag-mappings` | `routes/tag-mappings.tsx` | 四类中文映射共用的入口与批量建议界面 |
+| **Manage** | `/dmm-mappings` | `routes/dmm-mappings.tsx` | DMM 和谐映射表 |
+| **Manage** | `/number-mappings` | `routes/number-mappings.tsx` | 番号映射管理 |
+| **Manage** | `/actor-mappings` | `routes/actor-mappings.tsx` | 演员映射管理 |
+| **Manage** | `/oshash-submissions` | `routes/oshash-submissions.tsx` | OSHASH 提交队列与状态 |
+| **Manage** | `/plugins` | `routes/plugins.tsx` | `components/plugins/`, `components/path-picker/` |
+| **Route** | `/feeds` | `routes/feeds.tsx` + `feeds.index.tsx` | `components/feeds/feed-reader.tsx` / `feed-sidebar.tsx`, `lib/feeds/` |
+| **Route** | `/feeds/sources` | `routes/feeds.sources.tsx` | `components/feeds/feed-sources-table.tsx`, `lib/feeds/opml.ts` |
 | **Ops** | `/tasks` | `routes/tasks.tsx` | `components/task/task-tree.tsx`, `lib/task/` |
 | **Ops** | `/schedules` | `routes/schedules.tsx` | `components/cron-picker/`, `lib/cron.ts` |
 | **Ops** | `/logs` | `routes/logs.tsx` | `components/log/`, `stores/logs.ts` |
 | **Ops** | `/network` | `routes/network.tsx` | `components/network-check/`, `hooks/use-network-check.ts` |
-| **Settings** | `/settings` | `routes/settings.tsx` | `components/schema-form/`, `hooks/use-config.ts` |
+| **Settings** | `/settings` | `routes/settings.tsx` | `components/schema-form/`, `components/settings/number-mapping-rules.tsx`, `hooks/use-config.ts` |
 
 路由由 `@tanstack/router-vite-plugin` 从 `routes/` 生成 (`routeTree.gen.ts` 不手改): 文件名的点号即路径层级, 需要独立 URL 又共享布局的一层写成 `xxx.tsx` + `xxx.index.tsx`, 叶页与父级同段时用尾随 `_`. `tanstackRouter()` 必须排在 JSX 转换插件之前, 顺序颠倒时构建失败.
 
-片库 / 演员 / 分类无独立「管理」路由, list 视图才有多选与破坏性操作; 多选批量一律走批量端点 (一次请求一次落库, 不逐条发请求), 单行按钮复用同一入口. Feed 相反, 阅读器与源表不共用布局. 查询预设是管理页例外: `/saved-queries` 只列已保留的预设, 全选与批量操作作用于过滤后的可见集合; 会话页的预设面板反过来只列当前会话的临时预设. 侧栏「全部 / 未分组」不经深链进入. `/feeds` 的选中态必须 `activeOptions.exact` 且忽略 search, 否则打开 `/feeds/sources` 时「订阅」也会亮.
+片库 / 演员 / 分类无独立「管理」路由, list 视图才有多选与破坏性操作; 多选批量一律走批量端点 (一次请求一次落库, 不逐条发请求), 单行按钮复用同一入口. Feed 相反, 阅读器与源表不共用布局. 查询预设是管理页例外: `/saved-queries` 列出所有独立保存的预设, 全选与批量操作作用于过滤后的可见集合. 侧栏「全部 / 未分组」不经深链进入. `/feeds` 的选中态必须 `activeOptions.exact` 且忽略 search, 否则打开 `/feeds/sources` 时「订阅」也会亮.
 
 **列表默认**: 侧栏「片库 / 演员 / 订阅」按钮携带 `lib/nav-defaults.ts` 白名单内的默认列表参数 (排序、筛选、视图; 存于 ui store), 点击时经路由跳转整体替换 search, 因此 URL 仍是列表态的唯一事实来源 —— 页面内清除的筛选不会被默认重新写入. Mantine 的多态 props 把 `component={Link}` 的 `search` 收窄成 `never`, 参数只能这样送入; 中键与修饰键保留浏览器行为, 打开的地址因此不带默认参数.
 
@@ -73,7 +78,7 @@ Settings、任务提交、定时创建、metadata 编辑共用 `components/schem
 
 ## 对话通道
 
-`/` 的实现边界见 [agent.md](agent.md). 前端四点: 对话经 AG-UI (`@ag-ui/client` + `@assistant-ui/react-ag-ui`), 不经 hey-api 也不经 `/ws`, 且 `@ag-ui/client` 必须停留在 0.0.x —— react-ag-ui 的 peer 依赖为 `^0.0.59`, 1.x 调整了 `Message` 内容部件的类型, 与之不兼容; 请求统一经由 `lib/api-token.ts` 的 `apiFetch` (纯透传, 只把 401 转成登录门); 读 assistant-ui 线程状态的 hook (`useAuiState` / `useAgUi*`) 须在 `AssistantRuntimeProvider` 之内 — 持有 provider 的那个组件读不到, 要另起子组件; 展示只认回放行 — `lib/agent/trace.ts::foldTrace` 的产物直接渲染, 本页发起的回合也跟随 `.../agui/events` (从 `after_seq` 接上, 回合未收尾时重开), 运行时的消息虽同步同一份 fold 但不参与渲染, 因此直播与刷新同形, 决不允许另建一份消息状态.
+`/` 仅作为入口重定向到 `/meta`; 查询预设由独立的 `/saved-queries` 页面管理. API 请求统一经由 `lib/api-token.ts` 的 `apiFetch`, 由登录 Cookie 提供浏览器鉴权.
 
 渲染侧的流式提示按「回合是否在跑」推导, 不来自部件状态, 且只给末条消息: 末段正文带光标, 未拿到回执的工具卡片与仍在产出的活动块显示转圈. 活动块 (一段连续的思考与工具调用) 一律收起, 不设条数阈值; 正文不入块 — 夹在工具与思考之间的回复因此照常显示, 活动被正文切成若干块, 块内的思考段与工具调用各自成条 (标题分别给首行摘要与工具名). 块标题给块内计数与产出状态 (思考中 / 工具运行中), 收束后按回放行的 `at` 给块内耗时 (不足一秒报 `<1s`), 含未决审批时强制展开. 用量与回合总计都是该轮消息里的部件, 保留在各轮轮末.
 
@@ -85,7 +90,6 @@ Settings、任务提交、定时创建、metadata 编辑共用 `components/schem
 |------|--------|
 | 列表 / 详情 | TanStack Query (invalidate) |
 | 高频流 (进度 / 日志) | Zustand |
-| 对话增量 | AG-UI 事件流 (与 WS 正交) |
 | 导航态 (筛选 / 排序 / page / view) | URL search |
 | 列表密度 / 列宽 / 主题 / 播放源顺序 / 列表默认参数 | Zustand (`amane-web`) |
 
@@ -99,7 +103,7 @@ OpenAPI 字符串联合若需运行时迭代, 集中放置于 `lib/exhaustive-ma
 
 ## `lib/` 分层
 
-根目录只放跨域工具 (`confirm` / `exhaustive*` / `api-token` / `connection` / `shell` / `utils` 等); 只服务一个产品域的模块纳入 `lib/<domain>/` (`actors` / `feeds` / `agent` / `task` / `media`), 不允许再往根上堆叠带域前缀的文件. 不设根 barrel, 调用方直引文件.
+根目录只放跨域工具 (`confirm` / `exhaustive*` / `api-token` / `connection` / `shell` / `utils` 等); 只服务一个产品域的模块纳入 `lib/<domain>/` (`actors` / `feeds` / `task` / `media`), 不允许再往根上堆叠带域前缀的文件. 不设根 barrel, 调用方直引文件.
 
 `lib/shell.ts` 判定是否在壳内并给出壳的动作, 判据与桥的分工见 [android.md](android.md). 壳内顶栏在语言切换旁多一个 `/client` 入口 (手机图标; 不放在侧栏 — 手机上侧栏要先展开才能点到), 页面见 `routes/client.tsx` → `components/shell/client-settings.tsx`; 登录门 (`components/auth/login-gate.tsx`)、错误边界 (`components/error-boundary.tsx`) 与顶栏入口都据此给出「切换服务器」, 非壳环境下整块不渲染. `lib/pull-refresh.ts` 在根上装一次, 把触点处是否还有可向上滚的内容推送至壳. 壳内还会在根元素上写入 `data-amane-shell`, 供样式区分壳环境.
 
@@ -114,3 +118,6 @@ OpenAPI 字符串联合若需运行时迭代, 集中放置于 `lib/exhaustive-ma
 ### 移动端 Drawer 与视觉视口
 
 软键盘打开时，`window.visualViewport` 的高度和 `offsetTop` 可能与布局视口不同。`main.tsx` 将其发布为 `--amane-vvh` / `--amane-vv-top`，Mantine Drawer 的 `inner` 使用这两个变量定位；没有软键盘时保持原有视口几何尺寸。验证时应在移动端打开含输入框的底部 Drawer，分别检查键盘弹出、收起、滚动页面及横竖屏切换。
+
+
+`/settings` 的「番号映射管理」是独立虚拟分区: 它从 `scraping` section 读取并分别保存两组前缀规则, 不经过通用 `SchemaForm`; 两组规则上下排列、各自分页, 共用一个添加/编辑弹窗.

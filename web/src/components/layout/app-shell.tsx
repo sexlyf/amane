@@ -15,7 +15,6 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
-  IconBook,
   IconBookmark,
   IconBrandGithub,
   IconCategory,
@@ -28,12 +27,9 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconListDetails,
-  IconListTree,
-  IconMessageChatbot,
   IconMoonStars,
   IconMovie,
   IconPuzzle,
-  IconRss,
   IconSearch,
   IconSettings,
   IconTags,
@@ -76,12 +72,9 @@ const NAV_GROUPS: NavGroup[] = [
     key: "browse",
     labelKey: "nav.groups.browse",
     items: [
-      { to: "/", labelKey: "nav.agent", icon: IconMessageChatbot },
       { to: "/meta", labelKey: "nav.meta", icon: IconMovie },
       { to: "/actors", labelKey: "nav.actors", icon: IconUsers },
       { to: "/catalog", labelKey: "nav.catalog", icon: IconCategory },
-      { to: "/feeds", labelKey: "nav.feeds", icon: IconRss, end: true },
-      { to: "/saved-queries", labelKey: "nav.savedQueries", icon: IconBookmark },
     ],
   },
   {
@@ -90,10 +83,15 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/libraries", labelKey: "nav.libraries", icon: IconFolders },
       { to: "/uncollected-scenes", labelKey: "nav.uncollectedScenes", icon: IconMovie },
+      { to: "/western-subscriptions", labelKey: "nav.westernSubscriptions", icon: IconWorldSearch },
       { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
+      { to: "/tag-mappings", labelKey: "nav.chineseMappings", icon: IconTags },
+      { to: "/dmm-mappings", labelKey: "nav.dmmMappings", icon: IconListDetails },
+      { to: "/uncensored-mappings", labelKey: "nav.uncensoredMappings", icon: IconListDetails },
+      { to: "/number-mappings", labelKey: "nav.numberMappings", icon: IconListDetails },
+      { to: "/actor-mappings", labelKey: "nav.actorMappings", icon: IconListDetails },
+      { to: "/oshash-submissions", labelKey: "nav.oshashSubmissions", icon: IconCloudUpload },
       { to: "/plugins", labelKey: "nav.plugins", icon: IconPuzzle },
-      { to: "/feeds/sources", labelKey: "nav.feedSources", icon: IconListTree },
-      { to: "/manual", labelKey: "nav.manual", icon: IconBook },
     ],
   },
   {
@@ -128,7 +126,7 @@ function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
     variant: "filled" as const,
     style: { borderRadius: "var(--mantine-radius-md)" },
   };
-  // 列表条目携带该页的默认参数: 入口地址不残留搜索词、页码与 agent 深链.
+  // 列表条目携带该页的默认参数: 入口地址不残留搜索词与页码.
   // 路由的参数类型各不相同, 因此按 `to` 分支给字面量目标. 分类入口是种类索引页, 没有可承载的参数.
   if (item.to === "/meta") {
     return (
@@ -462,43 +460,13 @@ export function AppShellLayout(): ReactNode {
         </ScrollArea>
         <Divider mb="sm" />
         <NavItemLink
-          item={{ to: "/settings", labelKey: "nav.settings", icon: IconSettings }}
+          item={{ to: "/saved-queries", labelKey: "nav.savedQueries", icon: IconBookmark }}
           onNavigate={closeMobile}
         />
-        <NavLink
-          component={Link}
-          to="/tag-mappings"
-          label="中文映射"
-          leftSection={<IconTags size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/number-mappings"
-          label="番号映射管理"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/actor-mappings"
-          label="演员映射管理"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/dmm-mappings"
-          label="DMM和谐映射表"
-          leftSection={<IconListDetails size={18} />}
-          onClick={closeMobile}
-        />
-        <NavLink
-          component={Link}
-          to="/oshash-submissions"
-          label="OSHASH 提交管理"
-          leftSection={<IconCloudUpload size={18} />}
-          onClick={closeMobile}
+        <Divider my="sm" />
+        <NavItemLink
+          item={{ to: "/settings", labelKey: "nav.settings", icon: IconSettings }}
+          onNavigate={closeMobile}
         />
         {/* 窄屏顶栏放不下版本与外链, 收进侧栏底部. */}
         <Group hiddenFrom="sm" gap="xs" px="xs" pt="sm" wrap="nowrap">

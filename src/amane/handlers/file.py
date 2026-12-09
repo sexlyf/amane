@@ -1,5 +1,4 @@
 import os
-import re
 import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -92,10 +91,8 @@ def _uses_western_image_flow(metadata: Metadata, config: HotSettings | None) -> 
     if metadata.content_type != ContentType.UNCENSORED or config is None:
         return False
 
-    is_streaming = any(
-        re.fullmatch(rule, metadata.number, flags=re.IGNORECASE)
-        for rule in config.scraping.uncensored_streaming_number_rules
-    )
+    # 流媒体来源由全局番号解析器统一识别, 不再读取已移除的配置项.
+    is_streaming = bool(parse_file_info(text=metadata.number).streaming_sources)
     if not is_streaming:
         return False
 

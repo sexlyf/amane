@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger("amane.request")
 
 #: token 校验豁免的 API 路径: 就绪检查与接入引导. 免鉴权在此显式登记, 便于集中审查.
-_TOKEN_EXEMPT = {"/api/health", "/api/agent-guide"}
+_TOKEN_EXEMPT = {"/api/health"}
 
 #: 图片 token 只对 ``/api/resources/*`` 的 GET 请求生效, 供无法附加请求头的消费方
 #: (Jellyfin / Emby 宿主) 获取图片.

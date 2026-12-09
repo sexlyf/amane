@@ -1,4 +1,4 @@
-"""大模型构造: 翻译与助理 (agent) 共用同一套 provider 映射, 各自的凭据与配置仍分离."""
+"""大模型构造: 标题翻译与中文映射共用同一套 provider 映射和应用级传输客户端."""
 
 from urllib.parse import urlsplit
 
@@ -33,8 +33,9 @@ def build_model(
 ) -> Model:
     """按 ``api_type`` 构造 ``Model``. ``base_url`` / ``api_key`` / ``model`` 原样交给 provider, 不做改写.
 
-    ``http_client`` 决定传输客户端归属: 传入时 provider 用它构造 SDK 客户端 (翻译路径由此携带
-    proxy 与超时, 生命周期归调用方); 不传时由 pydantic-ai 构造并托管默认客户端 (助理路径).
+    ``http_client`` 决定传输客户端归属: 生产运行时由 AppRuntime 传入共享客户端, 标题翻译与中文映射
+    因此共用代理、HTTP 超时和客户端生命周期. 不传时由 pydantic-ai 构造并托管默认客户端
+    (仅用于未注入客户端的独立调用/测试).
     不检查 ``api_key``: 为空时由 provider 回退环境变量.
     """
     match api_type:

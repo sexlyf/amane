@@ -251,8 +251,18 @@ async def test_exact_site_resolution_searches_all_pages() -> None:
         async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
             self.requests.append(params)
             if params["page"] == 1:
-                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
-            return FakeResponse({"data": [{"id": 9876, "name": "Gonzo.com.21.10.26"}]})
+                return FakeResponse(
+                    {
+                        "data": [{"id": index, "name": f"Other {index}"} for index in range(25)],
+                        "meta": {"last": 2},
+                    }
+                )
+            return FakeResponse(
+                {
+                    "data": [{"id": 9876, "name": "Gonzo.com.21.10.26"}],
+                    "meta": {"last": 2},
+                }
+            )
 
     client = FakeClient()
     site_id = await _resolve_exact_site(
@@ -429,8 +439,18 @@ async def test_exact_tag_resolution_searches_all_pages() -> None:
         async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
             self.requests.append(params)
             if params["page"] == 1:
-                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
-            return FakeResponse({"data": [{"id": "tag-uuid", "name": "Exact Tag"}]})
+                return FakeResponse(
+                    {
+                        "data": [{"id": index, "name": f"Other {index}"} for index in range(25)],
+                        "meta": {"last": 2},
+                    }
+                )
+            return FakeResponse(
+                {
+                    "data": [{"id": "tag-uuid", "name": "Exact Tag"}],
+                    "meta": {"last": 2},
+                }
+            )
 
     client = FakeClient()
     result = await _resolve_exact_tag(cast(AsyncClient, client), "test-token", "Exact Tag")
@@ -539,11 +559,8 @@ def test_scene_cover_prefers_rest_cover_fields_then_falls_back_to_graphql_images
 
 
 @pytest.mark.asyncio
-async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
+async def test_actor_build_status_is_recorded_independently_of_scene_batch() -> None:
     class FakeResult:
-        def all(self) -> list[Any]:
-            return []
-
         def first(self) -> None:
             return None
 
@@ -583,12 +600,22 @@ async def test_actor_build_is_recorded_when_search_matches_no_scenes() -> None:
     session = FakeSession()
     repo = TestRepo(session)
 
-    result = await repo.add_uncollected_scenes([], actor_name="  Actor Name  ")
+    await repo.record_uncollected_scene_actor_build("  Actor Name  ", "western")
 
-    assert result == (0, 0, 0, 0, [])
     assert session.committed
     assert len(session.added) == 1
     assert session.added[0].actor_name == "Actor Name"
+    assert session.added[0].mode == "western"
+
+
+@pytest.mark.asyncio
+async def test_empty_scene_batch_does_not_write_actor_build_status() -> None:
+    class TestRepo(UncollectedScenesRepoMixin):
+        def _session(self) -> Any:
+            raise AssertionError("empty scene batches must not open a database session")
+
+    repo = TestRepo()
+    assert await repo.add_uncollected_scenes([]) == (0, 0, 0, 0, [])
 
 
 @pytest.mark.asyncio
@@ -631,7 +658,7 @@ async def test_incremental_actor_build_skips_existing_scene_even_when_image_diff
 
         async def exec(self, _statement: Any) -> FakeResult:
             self.exec_calls += 1
-            return FakeResult([] if self.exec_calls == 1 else ["scene-1"])
+            return FakeResult(["scene-1"] if self.exec_calls == 1 else [])
 
         def add(self, instance: Any) -> None:
             self.added.append(instance)
@@ -709,9 +736,9 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
         async def exec(self, _statement: Any) -> FakeResult:
             self.exec_calls += 1
             if self.exec_calls == 1:
-                return FakeResult([])
-            if self.exec_calls == 2:
                 return FakeResult(["scene-1"])
+            if self.exec_calls == 2:
+                return FakeResult([])
             return FakeResult([existing_item])
 
         def add(self, instance: Any) -> None:
@@ -743,7 +770,7 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
         full_update=True,
     )
 
-    assert result == (0, 1, 0, 0, ["https://img.example/old.jpg"])
+    assert result == (0, 1, 1, 0, ["https://img.example/old.jpg"])
     assert existing_item.title == "New title"
     assert existing_item.date == "2026-12-04"
     assert existing_item.studio == "New studio"

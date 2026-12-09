@@ -7,7 +7,7 @@ import pytest
 from amane.enums import Language, MetadataField
 from amane.llm import TranslationCoalescer
 
-_KEY = ("Hello world", Language.ZH_CN, MetadataField.TITLE, "system")
+_KEY = ("Hello world", Language.ZH_CN, MetadataField.TITLE, "system", True)
 
 
 class _Gate:
@@ -56,7 +56,7 @@ async def test_result_settled_before_key_released():
 async def test_distinct_keys_run_independently():
     gate = _Gate()
     coalescer = TranslationCoalescer()
-    other = ("Hello world", Language.ZH_CN, MetadataField.PLOT, "system")
+    other = ("Hello world", Language.ZH_CN, MetadataField.PLOT, "system", True)
 
     first = asyncio.create_task(coalescer.run(_KEY, gate.produce))
     second = asyncio.create_task(coalescer.run(other, gate.produce))

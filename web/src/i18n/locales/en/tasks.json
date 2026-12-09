@@ -262,6 +262,10 @@
         "label": "File ID",
         "description": "Not needed for manual scrape"
       },
+      "metadata_id": {
+        "label": "Metadata ID",
+        "description": "Lock the existing metadata record when rescraping, preventing a new record from being created if the site returns a different number"
+      },
       "theporndb_uuid": {
         "label": "ThePornDB UUID",
         "description": "The ThePornDB UUID from ThePornDB"

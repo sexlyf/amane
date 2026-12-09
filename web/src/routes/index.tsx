@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AgentHome } from "@/components/agent/agent-home";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: AgentHome });
+export const Route = createFileRoute("/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/meta" });
+  },
+});

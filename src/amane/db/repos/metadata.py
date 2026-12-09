@@ -88,13 +88,23 @@ def _image_signature(metadata: Metadata) -> tuple[list[str], list[str], dict[str
     return (metadata.poster_urls, metadata.cover_urls, metadata.extrafanart_urls)
 
 
+def _clean_raw_snapshots(snapshots: Mapping[str, Mapping[str, object]]) -> dict[str, dict[str, object]]:
+    """移除所有来源快照中旧版本遗留的临时演员 ID 字段."""
+    return {
+        site: {key: value for key, value in snapshot.items() if key != "actor_identities"}
+        for site, snapshot in snapshots.items()
+    }
+
+
 def _merge_raw_snapshots(
     target: Mapping[str, Mapping[str, object]], incoming: Mapping[str, Mapping[str, object]]
 ) -> dict[str, dict[str, object]]:
-    """按站点更新快照: 本次拿到的站点覆盖旧值, 未拿到的站点继续保留."""
-    merged = {site: dict(snapshot) for site, snapshot in target.items()}
-    for site, snapshot in incoming.items():
-        merged[site] = dict(snapshot)
+    """按站点更新来源快照, 并清理新旧快照中遗留的临时演员 ID 字段.
+
+    当前爬虫在来源内部直接写入永久映射, 不会再把演员 ID 传入 MediaMetadata 或 raw.
+    """
+    merged = _clean_raw_snapshots(target)
+    merged.update(_clean_raw_snapshots(incoming))
     return merged
 
 
@@ -753,6 +763,9 @@ class MetadataRepoMixin(RepositoryMixinBase):
         if not theporndb_uuid:
             raise ValueError("WESTERN Metadata requires a ThePornDB UUID")
         fields = _normalize_text_fields(kwargs)
+        incoming_raw = fields.get("raw")
+        if isinstance(incoming_raw, dict):
+            fields["raw"] = _clean_raw_snapshots(incoming_raw)
         if "series_names" not in fields and "series" in fields:
             fields["series_names"] = [fields["series"]] if fields["series"] else []
         elif "series_names" in fields:
@@ -1015,6 +1028,9 @@ class MetadataRepoMixin(RepositoryMixinBase):
         if content_type == ContentType.WESTERN:
             raise ValueError("WESTERN metadata must be upserted by ThePornDB UUID")
         fields = _normalize_text_fields(kwargs)
+        incoming_raw = fields.get("raw")
+        if isinstance(incoming_raw, dict):
+            fields["raw"] = _clean_raw_snapshots(incoming_raw)
         if "series_names" not in fields and "series" in fields:
             fields["series_names"] = [fields["series"]] if fields["series"] else []
         elif "series_names" in fields:
@@ -1090,6 +1106,9 @@ class MetadataRepoMixin(RepositoryMixinBase):
     ) -> Metadata | None:
         """不存在返回 None; 写入策略见 WriteMode."""
         updates = _normalize_text_fields(updates)
+        incoming_raw = updates.get("raw")
+        if isinstance(incoming_raw, dict):
+            updates["raw"] = _clean_raw_snapshots(incoming_raw)
         images_changed = False
         async with self._session() as session:
             metadata = await session.get(Metadata, metadata_id)
@@ -1105,7 +1124,7 @@ class MetadataRepoMixin(RepositoryMixinBase):
                     metadata.image_sources or {},
                     _locked_image_urls(metadata, locked),
                 )
-            else:
+            elif mode is WriteMode.MANUAL:
                 metadata.locked_fields = _merge_auto_locks(updates, locked)
                 if "image_sources" in updates:
                     updates["image_sources"] = {**(metadata.image_sources or {}), **updates["image_sources"]}

@@ -107,6 +107,27 @@ async def test_scrape_uses_dedicated_player_poster_and_metadata() -> None:
 
 
 @pytest.mark.asyncio
+async def test_scrape_persists_actor_ids_to_caribbeancom_mapping_store(tmp_path) -> None:
+    from amane.mappings.dmm_identity_store import IdentityMappingStore
+
+    class Client:
+        async def get_html(self, url: str, **kwargs: object) -> str:
+            return """<h1 itemprop="name">Test title</h1>
+            <ul><li><span class="spec-title">出演</span><span class="spec-content">
+            <a class="spec__tag" href="/search_act/8837/1.html"><span>田中莉乃</span></a>
+            </span></li></ul>"""
+
+    store = IdentityMappingStore(tmp_path, file_stem="caribbeancom_actor")
+    crawler = CaribbeancomCrawler(Client(), actor_identity_mappings=store)  # type: ignore[arg-type]
+
+    result = await crawler._scrape("https://www.caribbeancom.com/moviepages/103126-001/index.html")
+
+    assert result is not None
+    assert result.actors[0].name == "田中莉乃"
+    assert store.export_data("actors")["actors"]["田中莉乃"] == "8837"
+
+
+@pytest.mark.asyncio
 async def test_connectivity_probes_actual_detail_page() -> None:
     from amane.net.connectivity import ConnectivityOutcome
 

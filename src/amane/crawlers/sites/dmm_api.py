@@ -42,6 +42,7 @@ def fanza_tv_payload(cid: str) -> dict:
 
 
 class _NameItem(ResponseModel):
+    id: str | None = None
     name: str = ""
 
 
@@ -170,7 +171,7 @@ DIGITAL_QUERY = """query FetchDigitalContent($id: ID!) {
     description
     deliveryStartDate
     duration
-    actresses { name }
+    actresses { id name }
     directors { name }
     series { name }
     maker { name }
@@ -186,11 +187,12 @@ DIGITAL_QUERY = """query FetchDigitalContent($id: ID!) {
 }"""
 
 
-def digital_payload(cid: str) -> dict:
+def digital_payload(cid: str, *, include_actor_ids: bool = True) -> dict:
+    query = DIGITAL_QUERY if include_actor_ids else DIGITAL_QUERY.replace("actresses { id name }", "actresses { name }")
     return {
         "operationName": "FetchDigitalContent",
         "variables": {"id": cid},
-        "query": DIGITAL_QUERY,
+        "query": query,
     }
 
 

@@ -1,6 +1,8 @@
 import asyncio
 import hashlib
-from typing import Any, Literal
+from collections.abc import Awaitable
+from typing import Any, Literal, Protocol
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from httpx2 import AsyncClient, Timeout
@@ -11,6 +13,16 @@ from ...media.resource_refs import invalidate_removed_resource_urls
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/theporndb-scenes", tags=["theporndb-scenes"])
+
+
+class _ApiResponse(Protocol):
+    def raise_for_status(self) -> Any: ...
+
+    def json(self) -> Any: ...
+
+
+class _ApiClient(Protocol):
+    def get(self, *args: Any, **kwargs: Any) -> Awaitable[_ApiResponse]: ...
 
 
 class SceneSearchRequest(BaseModel):
@@ -140,7 +152,7 @@ _API_PAGE_SIZE = 25
 
 
 async def _fetch_api_pages(
-    client: AsyncClient,
+    client: _ApiClient,
     endpoint: str,
     params: dict[str, Any],
     headers: dict[str, str],
@@ -167,16 +179,25 @@ async def _fetch_api_pages(
 
         meta = payload.get("meta")
         pagination = meta.get("pagination") if isinstance(meta, dict) else None
-        last_page = meta.get("last_page") if isinstance(meta, dict) else None
-        if type(last_page) is not int and isinstance(pagination, dict):
+        # ThePornDB 当前 REST 响应以 meta.last 表示最后一页; 兼容旧版分页字段.
+        last_page = meta.get("last") if isinstance(meta, dict) else None
+        if last_page is None and isinstance(meta, dict):
+            last_page = meta.get("last_page")
+        if last_page is None and isinstance(pagination, dict):
             last_page = pagination.get("last_page") or pagination.get("total_pages")
         if isinstance(last_page, str) and last_page.isdecimal():
             last_page = int(last_page)
-        if type(last_page) is int and last_page > 0:
+        if last_page is not None:
+            if type(last_page) is not int or not 1 <= last_page <= 10_000:
+                raise HTTPException(502, detail=error_detail)
             if page >= last_page:
                 break
         elif len(batch) < page_size:
+            # 没有分页元数据时, 短页可安全判定结束; 满页缺少边界则拒绝猜测,
+            # 避免漏页或遇到异常 API 响应时无限递增页码.
             break
+        else:
+            raise HTTPException(502, detail=error_detail)
         page += 1
     return items
 
@@ -196,6 +217,36 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
     if len(unique) > 1:
         raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
     return next(iter(unique))
+
+
+async def _resolve_exact_site_details(client: _ApiClient, token: str, name: str) -> tuple[int, str, str] | None:
+    """解析制作商数字 ID、URL slug 与官方名称, 用于重建 REST /scenes 查询."""
+    data = await _fetch_api_pages(
+        client,
+        "https://api.theporndb.net/sites",
+        {"q": name},
+        {"Authorization": f"Bearer {token}"},
+        error_detail="ThePornDB 制作商搜索返回了无效响应",
+    )
+    matches = [item for item in data if item.get("name") == name and item.get("id") is not None]
+    unique = {int(item["id"]): item for item in matches}
+    if not unique:
+        return None
+    if len(unique) > 1:
+        raise HTTPException(422, detail=f"ThePornDB 中存在多个完全匹配的制作商：{name}")
+    site_id, site = next(iter(unique.items()))
+    # SitesResource exposes short_name as the REST query slug (e.g. evilangel).
+    slug = site.get("short_name") or site.get("slug") or site.get("url_slug") or site.get("site")
+    if not isinstance(slug, str) or not slug.strip():
+        url = site.get("url") or site.get("site_url")
+        if isinstance(url, str) and url.strip():
+            slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    if not isinstance(slug, str) or not slug.strip():
+        raise HTTPException(502, detail=f"ThePornDB 制作商资料缺少站点标识：{name}")
+    canonical_name = site.get("name")
+    if not isinstance(canonical_name, str) or not canonical_name.strip():
+        raise HTTPException(502, detail=f"ThePornDB 制作商资料缺少正式名称：{name}")
+    return site_id, slug.strip(), canonical_name.strip()
 
 
 async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:
@@ -489,7 +540,7 @@ async def build_uncollected_scenes(
     req: SceneSearchFilterRequest,
     runtime: RuntimeDep,
     repo: RepoDep,
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     """按检索条件搜索全部分页并一次性幂等写入未收录名单."""
     result = await _search_uncollected_scenes(req, runtime, repo)
     scenes = [
@@ -511,17 +562,26 @@ async def build_uncollected_scenes(
     ]
     added, updated, already_listed, already_collected, replaced_image_urls = await repo.add_uncollected_scenes(
         scenes,
-        actor_name=req.record_actor_name or None,
         full_update=req.build_mode == "full",
     )
+    if req.record_actor_name.strip():
+        await repo.record_uncollected_scene_actor_build(req.record_actor_name, "western")
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
+    matched = len(scenes)
+    written = added + (updated if req.build_mode == "full" else 0)
+    unavailable = max(
+        0,
+        matched - already_collected - (written if req.build_mode == "full" else already_listed + added),
+    )
     return {
-        "matched": len(scenes),
+        "matched": matched,
         "added": added,
         "updated": updated,
         "already_in_list": already_listed,
         "already_collected": already_collected,
+        "unavailable": unavailable,
+        "build_mode": req.build_mode,
     }
 
 

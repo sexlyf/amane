@@ -862,357 +862,6 @@ export const ActorUserTagsRequestSchema = {
     title: 'ActorUserTagsRequest'
 } as const;
 
-export const AgentCancelResponseSchema = {
-    properties: {
-        cancelled: {
-            type: 'boolean',
-            title: 'Cancelled'
-        }
-    },
-    type: 'object',
-    required: [
-        'cancelled'
-    ],
-    title: 'AgentCancelResponse'
-} as const;
-
-export const AgentConfigSchema = {
-    properties: {
-        api_type: {
-            $ref: '#/components/schemas/ApiType',
-            default: 'response'
-        },
-        api_key: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Api Key'
-        },
-        base_url: {
-            type: 'string',
-            title: 'Base Url',
-            default: 'https://api.openai.com/v1'
-        },
-        model: {
-            type: 'string',
-            title: 'Model',
-            default: 'gpt-4o-mini'
-        },
-        thinking: {
-            anyOf: [
-                {
-                    $ref: '#/components/schemas/AgentThinkingMode'
-                },
-                {
-                    type: 'null'
-                }
-            ]
-        },
-        max_tokens: {
-            type: 'integer',
-            minimum: 1,
-            title: 'Max Tokens',
-            default: 128000
-        },
-        rate_limit: {
-            type: 'number',
-            maximum: 100,
-            minimum: 0.1,
-            title: 'Rate Limit',
-            default: 2
-        },
-        sql_timeout_ms: {
-            type: 'integer',
-            maximum: 60000,
-            minimum: 50,
-            title: 'Sql Timeout Ms',
-            default: 1000,
-            'x-hidden': true
-        },
-        result_cache_ttl_s: {
-            type: 'integer',
-            maximum: 86400,
-            minimum: 60,
-            title: 'Result Cache Ttl S',
-            default: 3600,
-            'x-hidden': true
-        },
-        result_cache_max_entries: {
-            type: 'integer',
-            maximum: 1000,
-            minimum: 1,
-            title: 'Result Cache Max Entries',
-            default: 64,
-            'x-hidden': true
-        },
-        history_ttl_s: {
-            type: 'integer',
-            maximum: 86400,
-            minimum: 60,
-            title: 'History Ttl S',
-            default: 3600,
-            'x-hidden': true
-        },
-        history_max_sessions: {
-            type: 'integer',
-            maximum: 500,
-            minimum: 1,
-            title: 'History Max Sessions',
-            default: 32,
-            'x-hidden': true
-        }
-    },
-    type: 'object',
-    title: 'AgentConfig',
-    description: '与 llm 翻译 section 分离: 凭据/模型/限速各自独立.'
-} as const;
-
-export const AgentSessionCreateRequestSchema = {
-    properties: {
-        title: {
-            type: 'string',
-            maxLength: 200,
-            minLength: 1,
-            title: 'Title',
-            default: '新会话'
-        }
-    },
-    type: 'object',
-    title: 'AgentSessionCreateRequest'
-} as const;
-
-export const AgentSessionListResponseSchema = {
-    properties: {
-        items: {
-            items: {
-                $ref: '#/components/schemas/AgentSessionResponse'
-            },
-            type: 'array',
-            title: 'Items'
-        }
-    },
-    type: 'object',
-    required: [
-        'items'
-    ],
-    title: 'AgentSessionListResponse'
-} as const;
-
-export const AgentSessionResponseSchema = {
-    properties: {
-        id: {
-            type: 'integer',
-            title: 'Id'
-        },
-        title: {
-            type: 'string',
-            title: 'Title'
-        },
-        status: {
-            $ref: '#/components/schemas/AgentSessionStatus'
-        },
-        thinking: {
-            anyOf: [
-                {
-                    $ref: '#/components/schemas/AgentThinkingMode'
-                },
-                {
-                    type: 'null'
-                }
-            ]
-        },
-        created_at: {
-            type: 'string',
-            format: 'date-time',
-            title: 'Created At'
-        },
-        updated_at: {
-            type: 'string',
-            format: 'date-time',
-            title: 'Updated At'
-        }
-    },
-    type: 'object',
-    required: [
-        'id',
-        'title',
-        'status',
-        'created_at',
-        'updated_at'
-    ],
-    title: 'AgentSessionResponse'
-} as const;
-
-export const AgentSessionStatusSchema = {
-    type: 'string',
-    enum: [
-        'active',
-        'awaiting_approval',
-        'closed'
-    ],
-    title: 'AgentSessionStatus'
-} as const;
-
-export const AgentSessionTitleRequestSchema = {
-    properties: {
-        prompt: {
-            type: 'string',
-            maxLength: 4000,
-            minLength: 1,
-            title: 'Prompt'
-        }
-    },
-    type: 'object',
-    required: [
-        'prompt'
-    ],
-    title: 'AgentSessionTitleRequest',
-    description: '首条用户输入: 标题只依据它生成.'
-} as const;
-
-export const AgentSessionTitleResponseSchema = {
-    properties: {
-        title: {
-            type: 'string',
-            title: 'Title'
-        }
-    },
-    type: 'object',
-    required: [
-        'title'
-    ],
-    title: 'AgentSessionTitleResponse'
-} as const;
-
-export const AgentSessionUpdateRequestSchema = {
-    properties: {
-        title: {
-            anyOf: [
-                {
-                    type: 'string',
-                    maxLength: 200,
-                    minLength: 1
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Title'
-        },
-        thinking: {
-            anyOf: [
-                {
-                    $ref: '#/components/schemas/AgentThinkingMode'
-                },
-                {
-                    type: 'null'
-                }
-            ]
-        }
-    },
-    type: 'object',
-    title: 'AgentSessionUpdateRequest',
-    description: 'title / thinking 均可选; thinking=null 表示取消覆盖, 继承全局默认.'
-} as const;
-
-export const AgentThinkingModeSchema = {
-    type: 'string',
-    enum: [
-        'off',
-        'minimal',
-        'low',
-        'medium',
-        'high',
-        'xhigh'
-    ],
-    title: 'AgentThinkingMode',
-    description: '会话可覆盖; 全局为新建会话的回退默认.'
-} as const;
-
-export const AgentTraceResponseSchema = {
-    properties: {
-        meta: {
-            additionalProperties: true,
-            type: 'object',
-            title: 'Meta'
-        },
-        events: {
-            items: {
-                oneOf: [
-                    {
-                        $ref: '#/components/schemas/UserMessageRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/ReasoningDeltaRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/TextDeltaRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/ToolCallRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/ToolResultRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/RequestUsageRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/TurnUsageRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/ApprovalsRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/ErrorRow'
-                    },
-                    {
-                        $ref: '#/components/schemas/CancelledRow'
-                    }
-                ],
-                discriminator: {
-                    propertyName: 'type',
-                    mapping: {
-                        approvals: '#/components/schemas/ApprovalsRow',
-                        cancelled: '#/components/schemas/CancelledRow',
-                        error: '#/components/schemas/ErrorRow',
-                        reasoning_delta: '#/components/schemas/ReasoningDeltaRow',
-                        request_usage: '#/components/schemas/RequestUsageRow',
-                        text_delta: '#/components/schemas/TextDeltaRow',
-                        tool_call: '#/components/schemas/ToolCallRow',
-                        tool_result: '#/components/schemas/ToolResultRow',
-                        turn_usage: '#/components/schemas/TurnUsageRow',
-                        user_message: '#/components/schemas/UserMessageRow'
-                    }
-                }
-            },
-            type: 'array',
-            title: 'Events'
-        },
-        turn_running: {
-            type: 'boolean',
-            title: 'Turn Running',
-            default: false
-        },
-        last_seq: {
-            type: 'integer',
-            title: 'Last Seq',
-            default: 0
-        }
-    },
-    type: 'object',
-    required: [
-        'meta',
-        'events'
-    ],
-    title: 'AgentTraceResponse'
-} as const;
-
 export const ApiTypeSchema = {
     type: 'string',
     enum: [
@@ -1221,46 +870,6 @@ export const ApiTypeSchema = {
         'anthropic'
     ],
     title: 'ApiType'
-} as const;
-
-export const ApprovalsRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'approvals',
-            title: 'Type'
-        },
-        interrupts: {
-            items: {
-                $ref: '#/components/schemas/Interrupt'
-            },
-            type: 'array',
-            title: 'Interrupts'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'interrupts'
-    ],
-    title: 'ApprovalsRow',
-    description: '未决审批快照. 每个回合结束发一条, **空列表表示已无未决**, 后者覆盖前者.\n\n原样携带 AG-UI 中断: 前端既用它渲染审批入口, 也把它交给 runtime 完成 `resume`.'
 } as const;
 
 export const BatchDeleteSchema = {
@@ -1581,38 +1190,6 @@ export const CacheKindSchema = {
     ],
     title: 'CacheKind',
     description: '刮削可复用的缓存种类. use_cache 为其集合: 含某项 = 该缓存生效, 不含 = 强制刷新该项.'
-} as const;
-
-export const CancelledRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'cancelled',
-            title: 'Type'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type'
-    ],
-    title: 'CancelledRow',
-    description: '回合被显式终止.'
 } as const;
 
 export const CleanupResultSchema = {
@@ -2192,43 +1769,6 @@ export const EmbeddingKindSchema = {
         'still'
     ],
     title: 'EmbeddingKind'
-} as const;
-
-export const ErrorRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'error',
-            title: 'Type'
-        },
-        message: {
-            type: 'string',
-            title: 'Message'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'message'
-    ],
-    title: 'ErrorRow',
-    description: '回合异常; 文案直接进助手气泡.'
 } as const;
 
 export const ExceptionUpdateSchema = {
@@ -3366,19 +2906,14 @@ export const HotSettingsSchema = {
                         'caribbeancom',
                         'pacopacomama',
                         'heyzo',
-                        'tokyo_hot',
-                        'avsox'
+                        'tokyo_hot'
                     ],
                     western: [
                         'theporndb'
                     ]
                 },
-                uncensored_streaming_number_rules: [
-                    '[0-9]{6}[-_][0-9]{2,3}',
-                    'N[0-9]+',
-                    'HEYZO-[0-9]{4}'
-                ],
                 number_mapping_rules: [],
+                uncollected_number_mapping_rules: [],
                 mosaic_rules: {
                     cracked: '破解,克破,CRACKED,-U,-UC',
                     leaked: '流出,LEAKED'
@@ -3907,21 +3442,6 @@ export const HotSettingsSchema = {
                 gfriends_repo: 'https://github.com/gfriends/gfriends'
             }
         },
-        agent: {
-            $ref: '#/components/schemas/AgentConfig',
-            default: {
-                api_type: 'response',
-                base_url: 'https://api.openai.com/v1',
-                model: 'gpt-4o-mini',
-                max_tokens: 128000,
-                rate_limit: 2,
-                sql_timeout_ms: 1000,
-                result_cache_ttl_s: 3600,
-                result_cache_max_entries: 64,
-                history_ttl_s: 3600,
-                history_max_sessions: 32
-            }
-        },
         network: {
             $ref: '#/components/schemas/NetworkConfig',
             default: {
@@ -3987,6 +3507,10 @@ export const HotSettingsSchema = {
                 model: '',
                 rate_limit: 2
             }
+        },
+        saved_queries: {
+            $ref: '#/components/schemas/SavedQueryConfig',
+            'x-hidden': true
         },
         r18: {
             $ref: '#/components/schemas/R18Config',
@@ -4068,95 +3592,6 @@ export const ImportRequestSchema = {
         'data'
     ],
     title: 'ImportRequest'
-} as const;
-
-export const InterruptSchema = {
-    properties: {
-        id: {
-            type: 'string',
-            title: 'Id'
-        },
-        reason: {
-            type: 'string',
-            title: 'Reason'
-        },
-        message: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Message'
-        },
-        toolCallId: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Toolcallid'
-        },
-        responseSchema: {
-            anyOf: [
-                {
-                    additionalProperties: true,
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Responseschema'
-        },
-        expiresAt: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Expiresat'
-        },
-        metadata: {
-            anyOf: [
-                {
-                    additionalProperties: true,
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Metadata'
-        },
-        subagentRunId: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Subagentrunid'
-        }
-    },
-    additionalProperties: true,
-    type: 'object',
-    required: [
-        'id',
-        'reason'
-    ],
-    title: 'Interrupt',
-    description: 'A pause carried inside ``RunFinishedEvent.outcome`` when the outcome is\n``RunFinishedInterruptOutcome``. The client resumes\nby addressing this interrupt in the resume array of the next RunAgentInput.'
 } as const;
 
 export const InventoryEntryKindSchema = {
@@ -4494,7 +3929,7 @@ export const LLMConfigSchema = {
     },
     type: 'object',
     title: 'LLMConfig',
-    description: '凭据放 Hot, 可在 UI 修改并热生效. 与 agent section 隔离.'
+    description: '凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离.'
 } as const;
 
 export const LanguageSchema = {
@@ -6853,6 +6288,25 @@ export const MetadataSortFieldSchema = {
     title: 'MetadataSortField'
 } as const;
 
+export const MetadataTranslateRequestSchema = {
+    properties: {
+        field: {
+            type: 'string',
+            enum: [
+                'title',
+                'plot'
+            ],
+            title: 'Field'
+        }
+    },
+    type: 'object',
+    required: [
+        'field'
+    ],
+    title: 'MetadataTranslateRequest',
+    description: '详情页手动翻译仅允许标题与剧情字段.'
+} as const;
+
 export const MetadataUserTagsRequestSchema = {
     properties: {
         ids: {
@@ -7973,48 +7427,6 @@ export const R18ImportSubmissionSchema = {
     title: 'R18ImportSubmission'
 } as const;
 
-export const ReasoningDeltaRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'reasoning_delta',
-            title: 'Type'
-        },
-        block_id: {
-            type: 'string',
-            title: 'Block Id'
-        },
-        text: {
-            type: 'string',
-            title: 'Text'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'block_id',
-        'text'
-    ],
-    title: 'ReasoningDeltaRow',
-    description: '思考增量; `block_id` 取自协议的消息 id, 前端据此归块而不靠相邻关系.'
-} as const;
-
 export const RefreshResultSchema = {
     properties: {
         type: {
@@ -8196,83 +7608,6 @@ export const ReleaseResponseSchema = {
     title: 'ReleaseResponse'
 } as const;
 
-export const RequestTokenUsageSchema = {
-    properties: {
-        input: {
-            type: 'integer',
-            title: 'Input'
-        },
-        cache_read: {
-            type: 'integer',
-            title: 'Cache Read'
-        },
-        cache_write: {
-            type: 'integer',
-            title: 'Cache Write'
-        },
-        output: {
-            type: 'integer',
-            title: 'Output'
-        },
-        duration_ms: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Duration Ms'
-        }
-    },
-    type: 'object',
-    required: [
-        'input',
-        'cache_read',
-        'cache_write',
-        'output'
-    ],
-    title: 'RequestTokenUsage',
-    description: '单次模型请求的用量. `duration_ms` 是请求发出到响应收到的本地时间差, 不含工具执行.'
-} as const;
-
-export const RequestUsageRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'request_usage',
-            title: 'Type'
-        },
-        usage: {
-            $ref: '#/components/schemas/RequestTokenUsage'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'usage'
-    ],
-    title: 'RequestUsageRow',
-    description: '单次模型请求的用量; 该次响应一到即写行, 到达顺序即它在回合里的位置 (这次响应的正文与工具调用之后).'
-} as const;
-
 export const RescrapeResultSchema = {
     properties: {
         type: {
@@ -8374,49 +7709,10 @@ export const RoutineTypeSchema = {
     title: 'RoutineType'
 } as const;
 
-export const RuntimePathsSchema = {
-    properties: {
-        data_dir: {
-            type: 'string',
-            title: 'Data Dir'
-        },
-        log_dir: {
-            type: 'string',
-            title: 'Log Dir'
-        },
-        db_path: {
-            type: 'string',
-            title: 'Db Path'
-        },
-        config_path: {
-            type: 'string',
-            title: 'Config Path'
-        },
-        env: {
-            items: {
-                type: 'string'
-            },
-            type: 'array',
-            title: 'Env'
-        }
-    },
-    type: 'object',
-    required: [
-        'data_dir',
-        'log_dir',
-        'db_path',
-        'config_path',
-        'env'
-    ],
-    title: 'RuntimePaths',
-    description: '智能体可直接读取的位置; 供它自行查日志 / 配置 / 数据库, 不为这些能力做接口.'
-} as const;
-
 export const SavedQueryBatchActionSchema = {
     type: 'string',
     enum: [
-        'delete',
-        'persist'
+        'delete'
     ],
     title: 'SavedQueryBatchAction'
 } as const;
@@ -8450,7 +7746,7 @@ export const SavedQueryBatchResponseSchema = {
         affected: {
             type: 'integer',
             title: 'Affected',
-            description: '成功处理的数量; delete 为实际删除的数量, persist 为找到并置为已保留的数量 (幂等, 已保留的也计入)'
+            description: '实际删除的查询预设数量'
         },
         missing: {
             type: 'integer',
@@ -8464,6 +7760,38 @@ export const SavedQueryBatchResponseSchema = {
         'missing'
     ],
     title: 'SavedQueryBatchResponse'
+} as const;
+
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            maximum: 60000,
+            minimum: 50,
+            title: 'Sql Timeout Ms',
+            default: 1000,
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 60,
+            title: 'Result Cache Ttl S',
+            default: 3600,
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Result Cache Max Entries',
+            default: 64,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
 } as const;
 
 export const SavedQueryCreateRequestSchema = {
@@ -8496,7 +7824,7 @@ export const SavedQueryCreateRequestSchema = {
         'entity'
     ],
     title: 'SavedQueryCreateRequest',
-    description: '手动创建: 名称 / 描述 / SQL 与类型; 归属与保留态由服务端固定 (无会话, 已保留).'
+    description: '创建独立查询预设: 名称 / 描述 / SQL 与实体类型.'
 } as const;
 
 export const SavedQueryEntitySchema = {
@@ -8548,21 +7876,6 @@ export const SavedQueryResponseSchema = {
         entity: {
             $ref: '#/components/schemas/SavedQueryEntity'
         },
-        session_id: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Session Id'
-        },
-        persisted: {
-            type: 'boolean',
-            title: 'Persisted'
-        },
         created_at: {
             type: 'string',
             format: 'date-time',
@@ -8581,8 +7894,6 @@ export const SavedQueryResponseSchema = {
         'description',
         'sql',
         'entity',
-        'session_id',
-        'persisted',
         'created_at',
         'updated_at'
     ],
@@ -9135,6 +8446,18 @@ export const ScrapeSubmissionSchema = {
             title: 'Media Id',
             description: 'MediaFile ID. 通常仅用于内部提交任务，手动提交无需指定'
         },
+        metadata_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id',
+            description: '重新刮削时锁定原 Metadata，避免按网站返回番号另建作品'
+        },
         theporndb_uuid: {
             anyOf: [
                 {
@@ -9290,23 +8613,21 @@ export const ScrapingConfigSchema = {
             title: 'Content Routes',
             'x-frozen-keys': true
         },
-        uncensored_streaming_number_rules: {
-            items: {
-                type: 'string'
-            },
-            type: 'array',
-            title: 'Uncensored Streaming Number Rules',
-            description: '无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.',
-            'x-ordered': true
-        },
         number_mapping_rules: {
             items: {
                 type: 'string'
             },
             type: 'array',
             title: 'Number Mapping Rules',
-            description: '通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.',
-            'x-ordered': true
+            'x-hidden': true
+        },
+        uncollected_number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Uncollected Number Mapping Rules',
+            'x-hidden': true
         },
         mosaic_rules: {
             $ref: '#/components/schemas/MosaicRulesConfig',
@@ -11425,235 +10746,6 @@ export const TaskWorkerResponseSchema = {
     title: 'TaskWorkerResponse'
 } as const;
 
-export const TextDeltaRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'text_delta',
-            title: 'Type'
-        },
-        block_id: {
-            type: 'string',
-            title: 'Block Id'
-        },
-        text: {
-            type: 'string',
-            title: 'Text'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'block_id',
-        'text'
-    ],
-    title: 'TextDeltaRow',
-    description: '正文增量; 归块同 `ReasoningDeltaRow`.'
-} as const;
-
-export const ToolCallRequestSchema = {
-    properties: {
-        args: {
-            additionalProperties: true,
-            type: 'object',
-            title: 'Args',
-            default: {}
-        }
-    },
-    type: 'object',
-    title: 'ToolCallRequest'
-} as const;
-
-export const ToolCallRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'tool_call',
-            title: 'Type'
-        },
-        tool_call_id: {
-            type: 'string',
-            title: 'Tool Call Id'
-        },
-        name: {
-            type: 'string',
-            title: 'Name'
-        },
-        args: {
-            $ref: '#/components/schemas/JsonValue'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'tool_call_id',
-        'name',
-        'args'
-    ],
-    title: 'ToolCallRow',
-    description: '工具调用成形 (协议按增量传参, 这里已解析). 卡片的名字与参数由此行给出.\n\n`args` 在生成的 TS 类型里退化为 `unknown` (pydantic 的 `JsonValue` 无法表达到 schema),\n类型层面的保证到后端为止.'
-} as const;
-
-export const ToolCatalogSchema = {
-    properties: {
-        version: {
-            type: 'string',
-            title: 'Version'
-        },
-        paths: {
-            $ref: '#/components/schemas/RuntimePaths'
-        },
-        tools: {
-            items: {
-                $ref: '#/components/schemas/ToolSummary'
-            },
-            type: 'array',
-            title: 'Tools'
-        }
-    },
-    type: 'object',
-    required: [
-        'version',
-        'paths',
-        'tools'
-    ],
-    title: 'ToolCatalog'
-} as const;
-
-export const ToolDetailSchema = {
-    properties: {
-        name: {
-            type: 'string',
-            title: 'Name'
-        },
-        group: {
-            type: 'string',
-            title: 'Group'
-        },
-        description: {
-            type: 'string',
-            title: 'Description'
-        },
-        params: {
-            additionalProperties: true,
-            type: 'object',
-            title: 'Params'
-        }
-    },
-    type: 'object',
-    required: [
-        'name',
-        'group',
-        'description',
-        'params'
-    ],
-    title: 'ToolDetail',
-    description: '单个工具的完整入参. 响应不声明返回 Schema, 调用方按实际响应体处理.'
-} as const;
-
-export const ToolResultRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'tool_result',
-            title: 'Type'
-        },
-        tool_call_id: {
-            type: 'string',
-            title: 'Tool Call Id'
-        },
-        result: {
-            $ref: '#/components/schemas/JsonValue'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'tool_call_id',
-        'result'
-    ],
-    title: 'ToolResultRow',
-    description: '工具回执. 名字与参数在同 id 的 `ToolCallRow`, 故本行只带结果 (续批的回合不会再报调用名).'
-} as const;
-
-export const ToolSummarySchema = {
-    properties: {
-        name: {
-            type: 'string',
-            title: 'Name'
-        },
-        group: {
-            type: 'string',
-            title: 'Group'
-        },
-        summary: {
-            type: 'string',
-            title: 'Summary'
-        },
-        signature: {
-            type: 'string',
-            title: 'Signature'
-        }
-    },
-    type: 'object',
-    required: [
-        'name',
-        'group',
-        'summary',
-        'signature'
-    ],
-    title: 'ToolSummary',
-    description: '目录索引里的一条: 够选工具, 不够直接构造复杂入参.'
-} as const;
-
 export const TranslationFieldSchema = {
     type: 'string',
     enum: [
@@ -11724,77 +10816,6 @@ export const TrashSummaryResponseSchema = {
     ],
     title: 'TrashSummaryResponse',
     description: '回收目录历史内容: 展开即产出清单, 面板套用同一套审查与删除.'
-} as const;
-
-export const TurnTokenUsageSchema = {
-    properties: {
-        input: {
-            type: 'integer',
-            title: 'Input'
-        },
-        cache_read: {
-            type: 'integer',
-            title: 'Cache Read'
-        },
-        cache_write: {
-            type: 'integer',
-            title: 'Cache Write'
-        },
-        output: {
-            type: 'integer',
-            title: 'Output'
-        },
-        requests: {
-            type: 'integer',
-            title: 'Requests'
-        }
-    },
-    type: 'object',
-    required: [
-        'input',
-        'cache_read',
-        'cache_write',
-        'output',
-        'requests'
-    ],
-    title: 'TurnTokenUsage',
-    description: '`input` 是非缓存输入 (总量减去 cache_read/cache_write). pydantic-ai 的 `input_tokens` 含缓存, 此处拆开.\n\n字段不给默认值: 回放行里的用量总是全字段, 前端因此可以直接参与算术.'
-} as const;
-
-export const TurnUsageRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'turn_usage',
-            title: 'Type'
-        },
-        usage: {
-            $ref: '#/components/schemas/TurnTokenUsage'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'usage'
-    ],
-    title: 'TurnUsageRow',
-    description: '回合收尾: 聚合用量归属当前助手消息, 同时标志本轮结束.\n\n正文不在此行重复: 适配器对每段正文都发 `TEXT_MESSAGE_CONTENT`, 故正文必然已由\n`TextDeltaRow` 落盘, 无须回退到整段文本.'
 } as const;
 
 export const UpscaleResultSchema = {
@@ -11872,54 +10893,6 @@ export const UpscaleSubmissionSchema = {
         'type'
     ],
     title: 'UpscaleSubmission'
-} as const;
-
-export const UserMessageRowSchema = {
-    properties: {
-        seq: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Seq'
-        },
-        at: {
-            type: 'string',
-            title: 'At'
-        },
-        type: {
-            type: 'string',
-            const: 'user_message',
-            title: 'Type'
-        },
-        text: {
-            type: 'string',
-            title: 'Text'
-        },
-        message_id: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Message Id'
-        }
-    },
-    additionalProperties: false,
-    type: 'object',
-    required: [
-        'type',
-        'text'
-    ],
-    title: 'UserMessageRow',
-    description: '用户输入. 批准 / 拒绝只以 tool return 进模型上下文, 不产生此行的附加说明.'
 } as const;
 
 export const UserTagLinksResponseSchema = {

@@ -190,6 +190,9 @@ def test_extrafanart_urls(html: str, expected: list[str]) -> None:
         ("ssis00497", False, "SSIS-497"),
         ("sora00652a", False, "SORA-652"),
         ("adn00431", False, "ADN-431"),
+        ("jufe00095", False, "JUFE-095"),
+        ("mism00001", False, "MISM-001"),
+        ("abc12345", False, "ABC-12345"),
         # 数字开头的番号只出现在配信柜台.
         ("13dsvr01968", False, "13DSVR-1968"),
         # 无法判定时返回 cid 大写.
@@ -249,3 +252,45 @@ async def test_scrape_rental_preserves_plot_paragraphs() -> None:
 
     assert result is not None
     assert result.plot == "First line\nSecond line\n\nSecond paragraph"
+
+
+@pytest.mark.asyncio
+async def test_scrape_digital_persists_only_official_actor_ids(tmp_path) -> None:
+    from amane.mappings.dmm_uncollected_store import DmmUncollectedMappingStore
+
+    mapping_dir = tmp_path / "mappings"
+    mapping_dir.mkdir()
+    mapping_path = mapping_dir / "dmm_text_map.json"
+    mapping_path.write_text("{}\n", encoding="utf-8")
+
+    class Client:
+        async def post_json(self, url: str, **kwargs: object) -> dict:
+            assert url == "https://api.video.dmm.co.jp/graphql"
+            payload = kwargs.get("json")
+            assert isinstance(payload, dict)
+            query = payload.get("query")
+            assert isinstance(query, str) and "actresses { id name }" in query
+            return {
+                "data": {
+                    "ppvContent": {
+                        "title": "Test title",
+                        "actresses": [
+                            {"id": "12345", "name": "Actor A"},
+                            {"name": "Actor B"},
+                        ],
+                    }
+                }
+            }
+
+    crawler = DmmCrawler(Client(), mapping_path=mapping_path)  # type: ignore[arg-type]
+    result = await crawler._scrape_digital(
+        "https://video.dmm.co.jp/av/content/?id=ssis00497",
+        {},
+    )
+
+    assert result is not None
+    assert [actor.name for actor in result.actors] == ["Actor A", "Actor B"]
+    assert "actor_identities" not in result.model_dump()
+    mappings = DmmUncollectedMappingStore(tmp_path)
+    assert mappings.resolve_actor("Actor A") == "12345"
+    assert mappings.resolve_actor("Actor B") is None

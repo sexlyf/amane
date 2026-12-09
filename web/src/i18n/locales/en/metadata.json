@@ -110,6 +110,9 @@
       "extrafanart": "Fanart",
       "sourceUrls": "Source Links"
     },
+    "manualTranslateTitle": "Manually translate title",
+    "manualTranslatePlot": "Manually translate plot",
+    "manualTranslateSuccess": "Manual translation completed",
     "connections": "Related Files",
     "noFiles": "No related files",
     "openInLibrary": "Open in library",

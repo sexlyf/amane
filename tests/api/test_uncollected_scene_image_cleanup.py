@@ -70,7 +70,7 @@ async def test_uncollected_cover_cache_lives_until_last_record_is_deleted(client
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_refresh_removes_collected_scene_cover_cache(client, app, repo):
+async def test_refresh_removes_collected_uncollected_record_and_releases_its_cover(client, app, repo):
     uuid = "scene-collected"
     url = "https://cdn.example/collected-cover.jpg"
     store = app.state.runtime.resource_store
@@ -117,7 +117,7 @@ async def test_uncollected_delete_keeps_cover_shared_with_metadata(client, app, 
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_repository_prunes_scene_immediately_after_uuid_is_collected(repo):
+async def test_repository_prunes_scene_when_formal_metadata_is_added(repo):
     uuid = "scene-auto-pruned"
     url = "https://cdn.example/auto-pruned-cover.jpg"
     await _add_uncollected(repo, uuid, url)
@@ -211,8 +211,10 @@ async def test_rebuilding_uncollected_scene_replaces_stale_cover_url(client, app
         "matched": 1,
         "added": 0,
         "updated": 1,
-        "already_in_list": 0,
+        "already_in_list": 1,
         "already_collected": 0,
+        "unavailable": 0,
+        "build_mode": "full",
     }
     image_urls = await repo.list_uncollected_scene_image_urls()
     assert image_urls == [new_url]

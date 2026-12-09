@@ -8,7 +8,7 @@ import pytest_asyncio
 from PIL import Image
 
 from amane.db.models import MediaFileStatus, Metadata
-from amane.enums import ActorGender
+from amane.enums import ActorGender, Language, MetadataField
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,6 +27,127 @@ async def _seed_library(repo: Repository) -> None:
 
 
 class TestMetadataHttp:
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_title_translation_updates_only_translated_field(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ):
+        meta = await repo.upsert_metadata(
+            number="MANUAL-001",
+            title="旧标题",
+            original_title="Original title",
+            plot="现有剧情",
+            original_plot="Original plot",
+        )
+        assert meta.id is not None
+        await repo.set_metadata_locks(meta.id, [MetadataField.TITLE])
+        app.state.runtime.config.update(
+            {
+                "llm": {
+                    "enabled": True,
+                    "api_key": "test-key",
+                    "translate_japanese_title": False,
+                    "translate_western_title": False,
+                    "translate_fields": [],
+                }
+            }
+        )
+        calls: list[tuple[str, Language, MetadataField, bool, bool]] = []
+
+        class StubTranslator:
+            async def translate(self, text, target, field, *, use_cache=True, force_llm=False):
+                calls.append((text, target, field, use_cache, force_llm))
+                return "新标题"
+
+        monkeypatch.setattr("amane.api.routes.metadata.build_translator", lambda **kwargs: StubTranslator())
+        response = await client.post(f"metadata/{meta.id}/translate", json={"field": "title"})
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["title"] == "新标题"
+        assert body["original_title"] == "Original title"
+        assert body["plot"] == "现有剧情"
+        assert body["original_plot"] == "Original plot"
+        assert body["locked_fields"] == ["title"]
+        assert calls == [("Original title", Language.ZH_CN, MetadataField.TITLE, False, True)]
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_plot_translation_uses_original_plot_and_reports_failure(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ):
+        meta = await repo.upsert_metadata(
+            number="MANUAL-002",
+            title="现有标题",
+            original_title="Original title",
+            plot="旧剧情译文",
+            original_plot="Original plot to translate",
+        )
+        assert meta.id is not None
+        app.state.runtime.config.update(
+            {
+                "llm": {
+                    "enabled": True,
+                    "api_key": "test-key",
+                    "translate_japanese_title": False,
+                    "translate_western_title": False,
+                    "translate_fields": [],
+                }
+            }
+        )
+
+        class FailedTranslator:
+            async def translate(self, text, target, field, *, use_cache=True, force_llm=False):
+                assert text == "Original plot to translate"
+                assert field is MetadataField.PLOT
+                assert use_cache is False
+                assert force_llm is True
+                return
+
+        monkeypatch.setattr("amane.api.routes.metadata.build_translator", lambda **kwargs: FailedTranslator())
+        response = await client.post(f"metadata/{meta.id}/translate", json={"field": "plot"})
+
+        assert response.status_code == 502
+        assert response.json()["detail"] == "未生成有效译文，原字段未修改"
+        saved = await repo.get_metadata(meta.id)
+        assert saved is not None
+        assert saved.plot == "旧剧情译文"
+        assert saved.original_plot == "Original plot to translate"
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_translation_requires_enabled_llm_and_api_key(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ):
+        meta = await repo.upsert_metadata(number="MANUAL-003", original_title="Original title")
+        assert meta.id is not None
+        builder_called = False
+
+        def unexpected_builder(**kwargs):
+            nonlocal builder_called
+            builder_called = True
+            raise AssertionError("translator must not be built")
+
+        monkeypatch.setattr("amane.api.routes.metadata.build_translator", unexpected_builder)
+        disabled = await client.post(f"metadata/{meta.id}/translate", json={"field": "title"})
+        assert disabled.status_code == 503
+        assert disabled.json()["detail"] == "LLM 翻译未启用"
+
+        app.state.runtime.config.update({"llm": {"enabled": True, "api_key": None}})
+        missing_key = await client.post(f"metadata/{meta.id}/translate", json={"field": "title"})
+        assert missing_key.status_code == 503
+        assert missing_key.json()["detail"] == "LLM API Key 未配置"
+        assert not builder_called
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_translation_rejects_missing_source_and_invalid_field(
+        self, client: AsyncClient, repo: Repository, app: FastAPI
+    ):
+        meta = await repo.upsert_metadata(number="MANUAL-004", title="Only translated title")
+        assert meta.id is not None
+        no_source = await client.post(f"metadata/{meta.id}/translate", json={"field": "title"})
+        assert no_source.status_code == 422
+        assert no_source.json()["detail"] == "没有可供翻译的原文"
+        invalid_field = await client.post(f"metadata/{meta.id}/translate", json={"field": "actors"})
+        assert invalid_field.status_code == 422
+
     @pytest.mark.asyncio(loop_scope="function")
     async def test_list_phase_comes_from_number_without_files(self, client: AsyncClient, repo: Repository):
         """有码 / 无码取番号类别: 没有挂载文件也亮, 无码再并上文件的无码标记."""
@@ -256,6 +377,59 @@ class TestMetadataHttp:
         bad = await client.post(f"metadata/{meta.id}/merge", json={"selections": {"title": "nonexistent"}})
         assert bad.status_code == 422
         assert "nonexistent" in bad.json()["detail"]
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_merge_translation_uses_shared_llm_client_and_scheduler(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import importlib
+
+        translator_module = importlib.import_module("amane.llm.translator")
+        runtime = app.state.runtime
+        hot = runtime.config.hot
+        hot.llm.enabled = True
+        hot.llm.api_key = "test-key"
+        hot.llm.model = "test-model"
+        hot.llm.translate_japanese_title = True
+        hot.scraping.field_language[MetadataField.TITLE] = Language.ZH_CN
+
+        expected_client = runtime.llm_http_client
+        expected_scheduler = runtime.llm_scheduler
+        model_sentinel = object()
+        requests: list[tuple[object, list[object]]] = []
+
+        def build_model(*args, **kwargs):
+            assert kwargs["http_client"] is expected_client
+            return model_sentinel
+
+        async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+            assert model is model_sentinel
+            assert scheduler is expected_scheduler
+            assert timeout is None
+            requests.append((model, messages))
+            return "中文标题"
+
+        monkeypatch.setattr(translator_module, "build_model", build_model)
+        monkeypatch.setattr(translator_module, "run_model_text_request", run_model_text_request)
+
+        meta = await repo.upsert_metadata(
+            number="LLM-MERGE-001",
+            title="旧标题",
+            original_title="旧标题",
+            field_sources={"title": "source-a"},
+            raw={"source-a": {"title": "Original English Title"}},
+        )
+        assert meta.id is not None
+
+        response = await client.post(
+            f"metadata/{meta.id}/merge",
+            json={"selections": {"title": "source-a"}},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["title"] == "中文标题"
+        assert response.json()["original_title"] == "Original English Title"
+        assert len(requests) == 1
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_crop_poster_http(self, client: AsyncClient, repo: Repository, app: FastAPI):

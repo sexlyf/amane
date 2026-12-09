@@ -24,7 +24,6 @@ def test_v028_list_resource_indexes_are_created(alembic_cfg: Config) -> None:
         "metadata_directors": {"ix_metadata_directors_director_id"},
         "metadata_tags": {"ix_metadata_tags_tag_id"},
         "metadata_user_tags": {"ix_metadata_user_tags_user_tag_id"},
-        "metadata": {"ix_metadata_updated_at_id"},
         "resources": {"ix_resources_file_path"},
     }
     with engine.connect() as connection:

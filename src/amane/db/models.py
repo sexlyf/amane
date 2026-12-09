@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, NoReturn
+from uuid import uuid4
 
 from sqlalchemy import Boolean, Column, Index, String, Text, UniqueConstraint, exists, func, or_, text
 from sqlalchemy.sql.elements import ColumnElement
@@ -231,14 +232,104 @@ class UncollectedScene(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
-class UncollectedSceneActorBuild(SQLModel, table=True):
-    """演员详情页主动发起成功建档的记录; 与场景名单中的出演者独立."""
+class UncollectedDmmScene(SQLModel, table=True):
+    """DMM 有码未收录作品; 与 ThePornDB 未收录表及正式片库 Metadata 独立。"""
 
-    __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
-    __table_args__ = (UniqueConstraint("actor_name", name="uq_uncollected_scene_actor_builds_actor_name"),)
+    __tablename__ = "uncollected_dmm_scenes"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("number", name="uq_uncollected_dmm_scenes_number"),)
 
     id: int | None = Field(default=None, primary_key=True)
+    number: str = Field(nullable=False, index=True)
+    delivery_date: str = Field(default="", index=True)
+    performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class UncollectedAventertainmentsScene(SQLModel, table=True):
+    """AVEntertainments 无码 DVD 未收录作品; 与其他未收录模式及正式片库独立。"""
+
+    __tablename__ = "uncollected_aventertainments_scenes"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("number", name="uq_uncollected_aventertainments_scenes_number"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    number: str = Field(nullable=False, index=True)
+    performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class UncollectedStreamingScene(SQLModel, table=True):
+    """10mu+1pon+paco 流媒体未收录作品; 与正式片库及其他未收录模式完全隔离."""
+
+    __tablename__ = "uncollected_streaming_scenes"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("number", name="uq_uncollected_streaming_scenes_number"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: str = Field(nullable=False, index=True)
+    number: str = Field(nullable=False, index=True)
+    delivery_date: str = Field(default="", index=True)
+    performers: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    poster_path: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class UncollectedSceneActorBuild(SQLModel, table=True):
+    """按建档模式与演员展示名记录用户主动发起建档的行为."""
+
+    __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("mode", "actor_name", name="uq_uncollected_scene_actor_builds_mode_actor"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    mode: str = Field(nullable=False, index=True)
     actor_name: str = Field(nullable=False, index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class WesternSubscriptionTask(SQLModel, table=True):
+    """欧美 ThePornDB 订阅任务配置; 与订阅作品名单分表保存."""
+
+    __tablename__ = "western_subscription_tasks"  # type: ignore[assignment]
+
+    id: str = Field(default_factory=lambda: str(uuid4()), primary_key=True)
+    performer: str = Field(default="", max_length=200)
+    performer_id: int | None = Field(default=None)
+    studio: str = Field(default="", max_length=200)
+    studio_id: int | None = Field(default=None)
+    studio_slug: str | None = Field(default=None, max_length=200)
+    tag: str = Field(default="", max_length=200)
+    tag_id: str | None = Field(default=None, max_length=100)
+    date: str = Field(nullable=False, index=True)
+    mode: str = Field(default="auto", max_length=10, index=True)
+    interval_hours: int | None = Field(default=24)
+    auto_enabled: bool = Field(default=True, nullable=False, index=True)
+    last_success_at: datetime | None = Field(default=None, index=True)
+    last_added_count: int = Field(default=0, nullable=False)
+    error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class WesternSubscriptionScene(SQLModel, table=True):
+    """欧美订阅作品快照; task_id 不设外键, 删除任务不会删除或重绑定既有作品."""
+
+    __tablename__ = "western_subscription_scenes"  # type: ignore[assignment]
+    __table_args__ = (
+        UniqueConstraint("task_id", "theporndb_uuid", name="uq_western_subscription_scenes_task_uuid"),
+        Index("ix_western_subscription_scenes_uuid", text("lower(theporndb_uuid)")),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    task_id: str = Field(nullable=False, index=True)
+    theporndb_uuid: str = Field(nullable=False)
+    title: str = Field(default="", sa_column=Column(Text, nullable=False))
+    date: str = Field(default="", index=True)
+    studio: str = Field(default="", index=True)
+    performers: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    image_url: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     created_at: datetime = Field(default_factory=_utcnow)
 
 
@@ -860,34 +951,12 @@ class Comment(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
-class AgentSessionStatus(StrEnum):
-    ACTIVE = "active"
-    AWAITING_APPROVAL = "awaiting_approval"
-    CLOSED = "closed"
-
-
 class SavedQueryEntity(StrEnum):
     """交付目标, 决定 Browse 深链与主键语义."""
 
     METADATA = "metadata"
     ACTOR = "actor"
     DATA = "data"
-
-
-DEFAULT_SESSION_TITLE = "新会话"
-"""会话标题默认值; 建表、创建请求与标题生成失败的回退共用."""
-
-
-class AgentSession(SQLModel, table=True):
-    """会话索引; 完整 trace 落盘, 不在本表."""
-
-    __tablename__ = "agent_sessions"  # type: ignore[assignment]
-
-    id: int | None = Field(default=None, primary_key=True)
-    title: str = Field(default=DEFAULT_SESSION_TITLE, nullable=False)
-    status: AgentSessionStatus = Field(default=AgentSessionStatus.ACTIVE, index=True)
-    created_at: datetime = Field(default_factory=_utcnow)
-    updated_at: datetime = Field(default_factory=_utcnow)
 
 
 class SavedQuery(SQLModel, table=True):
@@ -900,7 +969,5 @@ class SavedQuery(SQLModel, table=True):
     description: str = Field(default="", nullable=False)
     sql: str = Field(nullable=False)
     entity: SavedQueryEntity = Field(index=True)
-    session_id: int | None = Field(default=None, foreign_key="agent_sessions.id", index=True)
-    persisted: bool = Field(default=False, index=True)
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)

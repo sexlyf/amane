@@ -39,12 +39,11 @@ API 鉴权是冷配置: 中间件在请求路径上, 不能在进程内 rebuild 
 RateLimiters → WebClient → HttpClient → CrawlerFactory
   → Handlers → AsyncWorker
   → PlaybackFactory (独立码流客户端)
-  → AgentService.rebuild (仅换 Agent 工厂 / 缓存参数)
 ```
 
 `logging.level` 在 rebuild 内直接修改 logger, 不依赖对象重建.
 
-**不重建的对象**: `Repository`、`EventBus`、`WatcherService`、`FeedService`、`ResourceStore`、`TranslationCache`、`ProxyFailureCache`、`AgentService` 内的 `ResultCache` — 它们的状态是会话级的 (DB 连接池、WS 客户端、watchdog observer、feed 轮询循环、资源去重表、译文缓存、负缓存、交付结果缓存), 重建会切断现有连接或丢弃缓存句柄. `_rebuild()` 只把新 `WebClient` 交给 `FeedService.set_web_client`.
+**不重建的对象**: `Repository`、`EventBus`、`WatcherService`、`FeedService`、`ResourceStore`、`TranslationCache`、`ProxyFailureCache`、`SavedQueryService` 内的 `ResultCache` — 它们的状态是会话级的 (DB 连接池、WS 客户端、watchdog observer、feed 轮询循环、资源去重表、译文缓存、负缓存、查询结果缓存), 重建会切断现有连接或丢弃缓存句柄. `_rebuild()` 只把新 `WebClient` 交给 `FeedService.set_web_client`.
 
 `watcher.use_polling` / `media_extensions` / `debounce_seconds` 在 `start_app` 构造时一次性注入, **不随 rebuild 更新**, 修改 TOML 后须重启; Library 级的 `automation` / `ingest` / `cloud_path` / 路径 / `trailer_pattern` 等由 libraries 路由热更新, 与这三项无关. 契约见 [watcher.md](watcher.md).
 
@@ -113,3 +112,8 @@ Worker 替换不取消运行中任务: `_rebuild()` 构建新 worker 后旧 work
 - `AMANE_CORS_ORIGINS`：逗号分隔的 `scheme://host[:port]`。仅在 API Token 关闭时决定哪些跨源浏览器页面可以读取 API；默认空列表，即只允许同源页面。配置后不会开启 Cookie 凭据跨源共享。
 
 生产部署优先通过同源反向代理提供前端与 API；只有确实使用独立前端来源时才添加对应白名单。跨站 Cookie 写请求仍然拒绝。
+
+
+## 番号映射
+
+`ScrapingConfig.number_mapping_rules` 与 `uncollected_number_mapping_rules` 分别保存常规刮削与未收录管理的前缀规则, 由 `/settings` 的「番号映射管理」专用界面维护, 不进入通用 Schema 表单. 规则以结构化前缀配置编码在配置项中, 不支持旧正则表达式规则. `map_search_number` 严格区分本地前缀大小写, `map_uncollected_number` 对源站前缀忽略大小写; 两者都只在数字后缀不足配置最小位数时补前导零, 不截断数字. 两个配置列表分别校验本地前缀与源站前缀唯一.

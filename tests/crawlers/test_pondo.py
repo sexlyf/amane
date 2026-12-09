@@ -5,6 +5,7 @@ import pytest
 from amane.crawlers import registry
 from amane.crawlers.sites.pondo import PondoCrawler, _number, _public_gallery
 from amane.enums import SiteName
+from amane.mappings.streaming_identity_store import StreamingIdentityMappingStore
 
 
 def test_pondo_registered() -> None:
@@ -34,6 +35,7 @@ class _FakeClient:
             "Title": "Title",
             "Desc": "Plot",
             "Actor": "Actress",
+            "ActorID": [1868],
             "Release": "2026-11-05",
             "Duration": 3672,
             "Series": "Series",
@@ -49,8 +51,9 @@ class _FakeClient:
 
 
 @pytest.mark.asyncio
-async def test_scrape_maps_public_metadata_only() -> None:
-    crawler = PondoCrawler(_FakeClient())  # type: ignore[arg-type]
+async def test_scrape_maps_public_metadata_only(tmp_path) -> None:
+    store = StreamingIdentityMappingStore(tmp_path)
+    crawler = PondoCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/110526_001.json")
     assert result is not None
     assert result.runtime == 61
@@ -61,3 +64,4 @@ async def test_scrape_maps_public_metadata_only() -> None:
     assert result.tags == ["Tag A", "Tag B"]
     assert result.studio == "一本道"
     assert result.publisher == "1pondo"
+    assert store.get_actor_ids("Actress") == ["1868"]

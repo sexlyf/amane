@@ -37,6 +37,7 @@ from ..models import (
     MetadataListResponse,
     MetadataLocksRequest,
     MetadataResponse,
+    MetadataTranslateRequest,
     MetadataUserTagsRequest,
     MetadataUserTagsResponse,
     PartialMetadata,
@@ -493,6 +494,63 @@ async def update_metadata(
     return _metadata_response(metadata, runtime)
 
 
+@router.post("/{metadata_id}/translate")
+async def translate_metadata_field(
+    metadata_id: int, req: MetadataTranslateRequest, repo: RepoDep, runtime: RuntimeDep
+) -> MetadataResponse:
+    """手动重译原标题或原剧情; 不访问刮削来源, 不受自动翻译字段开关限制."""
+    metadata = await repo.get_metadata(metadata_id)
+    if metadata is None:
+        raise HTTPException(status_code=404, detail="影片不存在")
+
+    field = MetadataField(req.field)
+    original_field = "original_title" if field is MetadataField.TITLE else "original_plot"
+    original = getattr(metadata, original_field)
+    if not isinstance(original, str) or not original.strip():
+        raise HTTPException(status_code=422, detail="没有可供翻译的原文")
+
+    hot = runtime.config.hot
+    if not hot.llm.enabled:
+        raise HTTPException(status_code=503, detail="LLM 翻译未启用")
+    if not hot.llm.api_key:
+        raise HTTPException(status_code=503, detail="LLM API Key 未配置")
+
+    target = hot.scraping.field_language.get(field)
+    if target is None:
+        raise HTTPException(status_code=422, detail="未配置该字段的目标语言")
+
+    translator = build_translator(
+        enabled=hot.llm.enabled,
+        api_type=hot.llm.api_type,
+        api_key=hot.llm.api_key,
+        base_url=hot.llm.base_url,
+        model=hot.llm.model,
+        system_prompt=hot.llm.system_prompt,
+        field_prompts=hot.llm.field_prompts,
+        cache=runtime.translation_cache,
+        coalescer=runtime.translation_coalescer,
+        scheduler=runtime.llm_scheduler,
+        http_client=runtime.llm_http_client,
+    )
+    if translator is None:
+        raise HTTPException(status_code=503, detail="LLM 翻译服务不可用")
+
+    try:
+        translated = await translator.translate(original, target, field, use_cache=False, force_llm=True)
+    except Exception as exc:
+        logger.warning("manual metadata translation failed", metadata_id=metadata_id, field=field.value, error=str(exc))
+        raise HTTPException(status_code=502, detail="翻译请求失败，原字段未修改") from exc
+    if not translated:
+        raise HTTPException(status_code=502, detail="未生成有效译文，原字段未修改")
+
+    updates = cast("MetadataFields", {field.value: translated})
+    updated = await repo.update_metadata(metadata_id, mode=WriteMode.INTERNAL, **updates)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="影片不存在")
+    logger.info("metadata field translated manually", metadata_id=metadata_id, field=field.value)
+    return _metadata_response(updated, runtime)
+
+
 @router.put("/{metadata_id}/locks")
 async def set_metadata_locks(
     metadata_id: int, req: MetadataLocksRequest, repo: RepoDep, runtime: RuntimeDep
@@ -617,12 +675,12 @@ async def _translate_selected_text(updates: dict[str, object], runtime: RuntimeD
         api_key=hot.llm.api_key,
         base_url=hot.llm.base_url,
         model=hot.llm.model,
-        rate_limit=hot.llm.rate_limit,
-        proxy=hot.network.proxy,
         system_prompt=hot.llm.system_prompt,
         field_prompts=hot.llm.field_prompts,
         cache=runtime.translation_cache,
         coalescer=runtime.translation_coalescer,
+        scheduler=runtime.llm_scheduler,
+        http_client=runtime.llm_http_client,
     )
     if translator is None:
         return

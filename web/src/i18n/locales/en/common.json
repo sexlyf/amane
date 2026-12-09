@@ -49,17 +49,23 @@
     "catalog": "Catalog",
     "libraries": "Libraries",
     "uncollectedScenes": "Uncollected scenes",
+    "westernSubscriptions": "Western subscriptions",
     "feeds": "Feeds",
     "feedSources": "Feed sources",
     "savedQueries": "Saved queries",
     "manual": "User manual",
-    "agent": "Amane",
     "groups": {
       "browse": "Browse",
       "manage": "Manage",
       "ops": "Run"
     },
-    "strmSyncTasks": "STRM sync tasks"
+    "strmSyncTasks": "STRM sync tasks",
+    "chineseMappings": "Chinese mappings",
+    "dmmMappings": "DMM Mappings",
+    "uncensoredMappings": "Uncollected mapping management",
+    "numberMappings": "Number mappings",
+    "actorMappings": "Actor mappings",
+    "oshashSubmissions": "OSHASH submissions"
   },
   "defaults": {
     "set": "Set as default",

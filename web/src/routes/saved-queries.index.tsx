@@ -66,8 +66,8 @@ function SavedQueriesPage() {
   const [editing, setEditing] = useState<SavedQueryResponse | null>(null);
   const [editForm, setEditForm] = useState<SavedQueryFormState>(emptySavedQueryForm);
 
-  // 本页只管理已保留的预设; 会话内的临时预设留在会话页查看.
-  const listQuery = useQuery(listSavedQueriesOptions({ query: { persisted_only: true } }));
+  // 所有查询预设均独立保存, 不再区分会话临时项与保留项.
+  const listQuery = useQuery(listSavedQueriesOptions());
   const items = listQuery.data?.items ?? [];
 
   const needle = search.trim().toLowerCase();

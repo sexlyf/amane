@@ -114,14 +114,6 @@ function SavedQueryDataPage() {
     },
     onError: showError,
   });
-  const persistMutation = useMutation({
-    ...batchSavedQueriesMutation(),
-    onSuccess: () => {
-      notifications.show({ color: "blue", message: t("persistedToast") });
-      invalidateQueries();
-    },
-    onError: showError,
-  });
   const deleteMutation = useMutation({
     ...batchSavedQueriesMutation(),
     onSuccess: async (result) => {
@@ -194,11 +186,6 @@ function SavedQueryDataPage() {
             <Badge size="sm" variant="light" color={SAVED_QUERY_BADGE_COLOR[query.entity]}>
               {t(SAVED_QUERY_ENTITY_LABEL_KEY[query.entity])}
             </Badge>
-            {query.persisted && (
-              <Badge size="sm" variant="outline" color="teal">
-                {t("persistedBadge")}
-              </Badge>
-            )}
             <Text size="xs" c="dimmed" ff="monospace">
               #{id}
             </Text>
@@ -234,16 +221,6 @@ function SavedQueryDataPage() {
               leftSection={<IconExternalLink size={14} />}
             >
               {entity === "actor" ? t("openActors") : t("openMeta")}
-            </Button>
-          )}
-          {!query.persisted && (
-            <Button
-              size="xs"
-              variant="default"
-              loading={persistMutation.isPending}
-              onClick={() => persistMutation.mutate({ body: { action: "persist", ids: [id] } })}
-            >
-              {t("persist")}
             </Button>
           )}
           <Button

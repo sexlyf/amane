@@ -120,18 +120,9 @@ function ActiveHasFilesChip({ hasFiles, onClear }: { hasFiles: boolean; onClear:
   );
 }
 
-function ActiveLibrariesChip({
-  ids,
-  nameById,
-  onClear,
-}: {
-  ids: number[];
-  nameById: Map<number, string>;
-  onClear: () => void;
-}) {
+function ActiveLibraryChip({ name, onClear }: { name: string; onClear: () => void }) {
   const { t } = useTranslation("metadata");
-  const names = ids.map((id) => nameById.get(id) ?? `#${id}`).join(", ");
-  return <ActiveTriChip label={`${t("search.library")}: ${names}`} onClear={onClear} />;
+  return <ActiveTriChip label={`${t("search.library")}: ${name}`} onClear={onClear} />;
 }
 
 function ActiveVrChip({ vr, onClear }: { vr: boolean; onClear: () => void }) {
@@ -457,6 +448,7 @@ function MetaIndexPage() {
 
   const active = activeFacetFilters(filters);
   const hasActiveFilters =
+    libraryIds.length > 0 ||
     active.length > 0 ||
     hasFiles !== null ||
     vr !== null ||
@@ -657,13 +649,13 @@ function MetaIndexPage() {
               </ActionIcon>
             </Group>
           )}
-          {libraryIds.length > 0 && (
-            <ActiveLibrariesChip
-              ids={libraryIds}
-              nameById={libraryNameById}
-              onClear={() => setLibraryFilter([])}
+          {libraryIds.map((id) => (
+            <ActiveLibraryChip
+              key={id}
+              name={libraryNameById.get(id) ?? `#${id}`}
+              onClear={() => setLibraryFilter(libraryIds.filter((selectedId) => selectedId !== id))}
             />
-          )}
+          ))}
           {hasFiles !== null && (
             <ActiveHasFilesChip hasFiles={hasFiles} onClear={() => setHasFilesFilter(null)} />
           )}

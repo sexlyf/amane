@@ -13,8 +13,6 @@ class SavedQueryResponse(BaseModel):
     description: str
     sql: str
     entity: SavedQueryEntity
-    session_id: int | None
-    persisted: bool
     created_at: datetime
     updated_at: datetime
 
@@ -26,7 +24,7 @@ class SavedQueryListResponse(BaseModel):
 SAVED_QUERY_NAME_MAX = 200
 SAVED_QUERY_DESCRIPTION_MAX = 2_000
 SAVED_QUERY_IDS_MAX = 1_000
-"""长度与批量上限. 助理工具不经请求模型, 与这里的约束共用同一组常量."""
+"""查询预设名称、描述与批量 ID 上限."""
 
 SavedQueryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=SAVED_QUERY_NAME_MAX)]
 SavedQueryDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=SAVED_QUERY_DESCRIPTION_MAX)]
@@ -34,7 +32,7 @@ SavedQuerySql = Annotated[str, StringConstraints(strip_whitespace=True, min_leng
 
 
 class SavedQueryCreateRequest(BaseModel):
-    """手动创建: 名称 / 描述 / SQL 与类型; 归属与保留态由服务端固定 (无会话, 已保留)."""
+    """创建独立查询预设: 名称 / 描述 / SQL 与实体类型."""
 
     name: SavedQueryName
     description: SavedQueryDescription = ""
@@ -66,7 +64,6 @@ class SavedQueryUpdateRequest(BaseModel):
 
 class SavedQueryBatchAction(StrEnum):
     DELETE = "delete"
-    PERSIST = "persist"
 
 
 class SavedQueryBatchRequest(BaseModel):
@@ -76,9 +73,7 @@ class SavedQueryBatchRequest(BaseModel):
 
 
 class SavedQueryBatchResponse(BaseModel):
-    affected: int = Field(
-        description="成功处理的数量; delete 为实际删除的数量, persist 为找到并置为已保留的数量 (幂等, 已保留的也计入)"
-    )
+    affected: int = Field(description="实际删除的查询预设数量")
     missing: int = Field(description="不存在的 id 数量")
 
 

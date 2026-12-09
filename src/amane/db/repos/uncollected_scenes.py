@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlmodel import col, select
 
+from ...parsing import ContentType
 from ..models import Metadata, UncollectedScene, UncollectedSceneActorBuild
 from .base import RepositoryMixinBase, acquire_write_lock
 
@@ -64,11 +65,15 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                    select(Metadata.id)
+                    .where(
+                        func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
+                        col(Metadata.content_type) == ContentType.WESTERN,
+                    )
+                    .limit(1)
                 )
             ).first()
             if collected is not None:
-                await session.commit()
                 return None, False
             existing = (
                 await session.exec(
@@ -99,7 +104,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         self,
         scenes: list[dict[str, Any]],
         *,
-        actor_name: str | None = None,
         full_update: bool = False,
     ) -> tuple[int, int, int, int, list[str]]:
         """批量建档; 增量模式完全跳过已存在记录, 完整模式覆盖更新已存在记录."""
@@ -108,25 +112,25 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             uuid = str(scene.get("theporndb_uuid") or "").strip().casefold()
             if uuid:
                 normalized.setdefault(uuid, {**scene, "theporndb_uuid": uuid})
-        normalized_actor_name = actor_name.strip() if isinstance(actor_name, str) else ""
-        if not normalized and not normalized_actor_name:
+        if not normalized:
             return 0, 0, 0, 0, []
 
         uuids = list(normalized)
         async with self._session() as session:
             await acquire_write_lock(session)
-            collected_rows = await session.exec(
-                select(func.lower(col(Metadata.theporndb_uuid))).where(
-                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids)
-                )
-            )
-            collected = {str(value) for value in collected_rows.all() if value}
             existing_rows = await session.exec(
                 select(func.lower(col(UncollectedScene.theporndb_uuid))).where(
                     func.lower(col(UncollectedScene.theporndb_uuid)).in_(uuids)
                 )
             )
             existing = {str(value) for value in existing_rows.all() if value}
+            collected_rows = await session.exec(
+                select(func.lower(col(Metadata.theporndb_uuid))).where(
+                    func.lower(col(Metadata.theporndb_uuid)).in_(uuids),
+                    col(Metadata.content_type) == ContentType.WESTERN,
+                )
+            )
+            collected = {str(value) for value in collected_rows.all() if value}
 
             added = 0
             updated = 0
@@ -136,7 +140,9 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             for uuid, scene in normalized.items():
                 if uuid in collected:
                     already_collected += 1
-                elif uuid in existing:
+                    continue
+                if uuid in existing:
+                    already_listed += 1
                     if full_update:
                         existing_item = (
                             await session.exec(
@@ -154,8 +160,6 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                             existing_item.image_url = incoming_image_url
                             session.add(existing_item)
                             updated += 1
-                    else:
-                        already_listed += 1
                 else:
                     session.add(
                         UncollectedScene(
@@ -168,28 +172,40 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                         )
                     )
                     added += 1
-            if normalized_actor_name:
-                actor_name = normalized_actor_name
-                actor_record = (
-                    await session.exec(
-                        select(UncollectedSceneActorBuild).where(
-                            col(UncollectedSceneActorBuild.actor_name) == actor_name
-                        )
-                    )
-                ).first()
-                if actor_record is None:
-                    session.add(UncollectedSceneActorBuild(actor_name=actor_name))
             await session.commit()
             return added, updated, already_listed, already_collected, replaced_image_urls
 
-    async def has_uncollected_scene_actor_build(self, actor_name: str) -> bool:
+    async def record_uncollected_scene_actor_build(self, actor_name: str, mode: str) -> None:
+        normalized_name = actor_name.strip()
+        if not normalized_name:
+            return
+        async with self._session() as session:
+            await acquire_write_lock(session)
+            existing = (
+                await session.exec(
+                    select(UncollectedSceneActorBuild.id)
+                    .where(
+                        col(UncollectedSceneActorBuild.mode) == mode,
+                        col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                    )
+                    .limit(1)
+                )
+            ).first()
+            if existing is None:
+                session.add(UncollectedSceneActorBuild(mode=mode, actor_name=normalized_name))
+                await session.commit()
+
+    async def has_uncollected_scene_actor_build(self, actor_name: str, mode: str = "western") -> bool:
         normalized_name = actor_name.strip()
         if not normalized_name:
             return False
         async with self._session() as session:
             result = await session.exec(
                 select(UncollectedSceneActorBuild.id)
-                .where(col(UncollectedSceneActorBuild.actor_name) == normalized_name)
+                .where(
+                    col(UncollectedSceneActorBuild.mode) == mode,
+                    col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                )
                 .limit(1)
             )
             return result.first() is not None
@@ -200,11 +216,15 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         offset: int,
         limit: int,
         query: str | None = None,
-        performer: str | None = None,
-        studio: str | None = None,
+        performer: str | list[str] | None = None,
+        studio: str | list[str] | None = None,
         performer_name: str | None = None,
         studio_name: str | None = None,
     ) -> tuple[list[UncollectedScene], int]:
+        raw_performers = [performer] if isinstance(performer, str) else performer or []
+        raw_studios = [studio] if isinstance(studio, str) else studio or []
+        performers = [name.strip() for name in raw_performers if name.strip()]
+        studios = [name.strip().casefold() for name in raw_studios if name.strip()]
         conditions = []
         if query:
             pattern = f"%{query.strip()}%"
@@ -214,8 +234,8 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                     col(UncollectedScene.theporndb_uuid).ilike(pattern),
                 )
             )
-        if studio:
-            conditions.append(func.lower(col(UncollectedScene.studio)) == studio.strip().casefold())
+        if studios:
+            conditions.append(func.lower(col(UncollectedScene.studio)).in_(studios))
         if studio_name and studio_name.strip():
             conditions.append(func.lower(col(UncollectedScene.studio)) == studio_name.strip().casefold())
         async with self._session() as session:
@@ -223,14 +243,21 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             if conditions:
                 stmt = stmt.where(*conditions)
             stmt = stmt.order_by(col(UncollectedScene.created_at).desc(), col(UncollectedScene.id).asc())
-            if performer or (performer_name and performer_name.strip()):
-                # JSON 演员字段在 SQLite/PostgreSQL 的存储表达不同; 在候选名单中按完整名称精确匹配.
-                names_to_match = [name for name in (performer, performer_name) if name and name.strip()]
+            if performers or (performer_name and performer_name.strip()):
+                # 同一筛选字段多选时按 OR 匹配; 独立的精确检索条件仍与筛选条件按 AND 组合.
                 candidates = list((await session.exec(stmt)).all())
                 matched = [
                     item
                     for item in candidates
-                    if all(_matches_uncollected_scene_performer(item, name=name) for name in names_to_match)
+                    if (
+                        not performers
+                        or any(_matches_uncollected_scene_performer(item, name=name) for name in performers)
+                    )
+                    and (
+                        not performer_name
+                        or not performer_name.strip()
+                        or _matches_uncollected_scene_performer(item, name=performer_name)
+                    )
                 ]
                 return matched[offset : offset + limit], len(matched)
 
@@ -283,15 +310,17 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             return True, image_url
 
     async def prune_collected_uncollected_scene(self, theporndb_uuid: str) -> str | None:
-        """单个作品 UUID 已进入 Metadata 后，立即移除对应未收录档案并返回其封面 URL."""
         normalized_uuid = theporndb_uuid.strip().casefold()
-        if not normalized_uuid:
-            return None
         async with self._session() as session:
             await acquire_write_lock(session)
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid).limit(1)
+                    select(Metadata.id)
+                    .where(
+                        func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
+                        col(Metadata.content_type) == ContentType.WESTERN,
+                    )
+                    .limit(1)
                 )
             ).first()
             if collected is None:
@@ -309,16 +338,24 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             return image_url
 
     async def prune_collected_uncollected_scenes(self) -> tuple[int, list[str]]:
-        """只清理名单记录; 返回被清理记录的封面 URL, 绝不修改 Metadata 或片库文件."""
         async with self._session() as session:
             await acquire_write_lock(session)
-            collected_uuids = select(func.lower(col(Metadata.theporndb_uuid))).where(
-                col(Metadata.theporndb_uuid).is_not(None)
+            collected_rows = await session.exec(
+                select(func.lower(col(Metadata.theporndb_uuid))).where(
+                    col(Metadata.theporndb_uuid).is_not(None),
+                    col(Metadata.content_type) == ContentType.WESTERN,
+                )
             )
-            matching = await session.exec(
-                select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected_uuids))
+            collected = {str(value) for value in collected_rows.all() if value}
+            if not collected:
+                return 0, []
+            items = list(
+                (
+                    await session.exec(
+                        select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected))
+                    )
+                ).all()
             )
-            items = list(matching.all())
             image_urls = [item.image_url for item in items if item.image_url]
             for item in items:
                 await session.delete(item)

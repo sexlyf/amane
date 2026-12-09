@@ -153,3 +153,20 @@ async def test_theporndb_actor_receives_actor_translator(http_client):
 
     assert isinstance(actor, ThePornDBActorCrawler)
     assert actor._translator is translator
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_crawler_uses_uncollected_mapping_store(http_client, tmp_path):
+    from types import SimpleNamespace
+
+    from amane.api.routes.uncollected_streaming import _heyzo_mapping_store
+
+    factory = CrawlerFactory(http_client, data_dir=tmp_path)
+    crawler = await factory.get("heyzo")
+
+    assert crawler is not None
+    crawler_store = cast(Any, crawler)._actor_identity_mappings
+    runtime = SimpleNamespace(config=SimpleNamespace(cold=SimpleNamespace(data_dir=tmp_path)))
+    api_store = _heyzo_mapping_store(cast(Any, runtime))
+    assert crawler_store.file == tmp_path / "mappings" / "heyzo_uncollected_mappings.json"
+    assert crawler_store.file == api_store.file

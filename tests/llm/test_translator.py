@@ -3,12 +3,13 @@
 请求经 pydantic-ai ``FunctionModel`` 或 SDK 客户端的 MockTransport 驱动, 不触网. 覆盖:
 - 跨语系走 LLM, 中文走 zhconv, 已是目标语言不动 的分流
 - 重试次数直通 SDK, 重试耗尽返回 None (不抛异常), 思维链剥离, 空结果
-- build_translator 的装配开关与代理客户端
+- build_translator 的装配开关与共享 HTTP 客户端
 - 自定义提示词进入请求, 以及提示词变化后的缓存失效
 """
 
 import asyncio
 from collections.abc import Mapping, Sequence
+from typing import cast
 
 import aiosqlite
 import httpx2
@@ -18,7 +19,13 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from amane.enums import ApiType, Language, MetadataField
-from amane.llm import LLMTranslator, TranslationCache, build_system_prompt, build_translator
+from amane.llm import (
+    LLMRequestScheduler,
+    LLMTranslator,
+    TranslationCache,
+    build_system_prompt,
+    build_translator,
+)
 from amane.llm import translator as translator_module
 
 _SYSTEM_ZH = build_system_prompt(Language.ZH_CN, MetadataField.TITLE)
@@ -76,6 +83,22 @@ def _gate_model(result: str = "译文") -> tuple[FunctionModel, asyncio.Event, a
     return FunctionModel(respond), started, release, users
 
 
+@pytest.mark.asyncio
+async def test_translator_submits_model_calls_to_shared_scheduler():
+    scheduler = LLMRequestScheduler(rate_limit=100, concurrency=1)
+    await scheduler.start()
+    model, calls = _recording_model("共享队列译文")
+    translator = LLMTranslator(model, scheduler=scheduler)
+
+    try:
+        result = await translator.translate("Hello world", Language.ZH_CN, MetadataField.TITLE)
+    finally:
+        await scheduler.close()
+
+    assert result == "共享队列译文"
+    assert len(calls) == 1
+
+
 def _translator(
     model: Model,
     cache: TranslationCache | None = None,
@@ -83,8 +106,8 @@ def _translator(
     system_prompt: str | None = None,
     field_prompts: Mapping[MetadataField, str] | None = None,
 ) -> LLMTranslator:
-    """rate_limit 拉高: 用例内的连续调用不等待限速."""
-    return LLMTranslator(model, cache, rate_limit=100.0, system_prompt=system_prompt, field_prompts=field_prompts)
+    """直接使用 FunctionModel 测试翻译行为; 调度器路径另行覆盖."""
+    return LLMTranslator(model, cache, system_prompt=system_prompt, field_prompts=field_prompts)
 
 
 @pytest.mark.asyncio
@@ -117,6 +140,25 @@ async def test_translate_routing(text, target, model_called):
     t = _translator(model)
     await t.translate(text, target, MetadataField.TITLE)
     assert bool(calls) == model_called
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "text,target",
+    [
+        ("後愛上你", Language.ZH_CN),  # 纯汉字日文标题不能被自动语言判断拦截
+        ("你好世界", Language.ZH_CN),  # 手动重译也允许重新请求模型
+        ("Hello world", Language.EN),  # 已是目标语言也允许明确重译
+    ],
+)
+async def test_force_llm_bypasses_language_routing(text, target):
+    model, calls = _recording_model("强制请求译文")
+    t = _translator(model)
+
+    result = await t.translate(text, target, MetadataField.TITLE, use_cache=False, force_llm=True)
+
+    assert result == "强制请求译文"
+    assert len(calls) == 1
 
 
 @pytest.mark.asyncio
@@ -177,30 +219,27 @@ async def test_empty_model_result_returns_none():
 
 
 @pytest.mark.asyncio
-async def test_request_failure_returns_none(monkeypatch):
+async def test_request_failure_returns_none():
     """请求持续失败时 translate 返回 None (调用方保留原值), 不向上抛异常."""
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         # retry-after 让 SDK 不需要真实退避等待.
         return httpx2.Response(500, json={"error": {"message": "blocked"}}, headers={"retry-after": "0.01"})
 
-    def mock_client(
-        *, proxy: str | None = None, timeout: httpx2.Timeout | None = None, follow_redirects: bool = False
-    ) -> httpx2.AsyncClient:
-        """顶替翻译自建的传输客户端: 请求由 MockTransport 承载, 不触网."""
-        return httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
-
-    monkeypatch.setattr(translator_module, "AsyncClient", mock_client)
+    http_client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
     t = build_translator(
         enabled=True,
         api_type=ApiType.CHAT,
         api_key="test-key",
         base_url="https://api.example/v1",
         model="test-model",
-        rate_limit=100.0,
+        http_client=http_client,
     )
     assert t is not None
-    assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) is None
+    try:
+        assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) is None
+    finally:
+        await http_client.aclose()
 
 
 @pytest.mark.asyncio
@@ -210,6 +249,7 @@ async def test_think_block_stripped():
     assert await t.translate("Hello", Language.ZH_CN, MetadataField.TITLE) == "译文"
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "enabled,api_key,expected_none",
     [
@@ -219,30 +259,27 @@ async def test_think_block_stripped():
         (True, "key", False),  # 正常装配
     ],
 )
-def test_build_translator_gating(enabled, api_key, expected_none):
-    t = build_translator(
-        enabled=enabled,
-        api_type=ApiType.CHAT,
-        api_key=api_key,
-        base_url="https://api.openai.com/v1",
-        model="gpt-4o-mini",
-        rate_limit=2.0,
-    )
-    assert (t is None) == expected_none
+async def test_build_translator_gating(enabled, api_key, expected_none):
+    http_client = httpx2.AsyncClient()
+    try:
+        t = build_translator(
+            enabled=enabled,
+            api_type=ApiType.CHAT,
+            api_key=api_key,
+            base_url="https://api.openai.com/v1",
+            model="gpt-4o-mini",
+            http_client=http_client,
+        )
+        assert (t is None) == expected_none
+    finally:
+        await http_client.aclose()
 
 
 @pytest.mark.asyncio
-async def test_build_translator_builds_proxy_client(monkeypatch):
-    """proxy 与超时进入翻译自建的传输客户端, 并作为 ``http_client`` 交给共享 model 工厂."""
+async def test_build_translator_uses_shared_http_client(monkeypatch):
+    """模型工厂复用应用持有的客户端, 不在翻译器内另建连接池."""
     captured: dict[str, object] = {}
-    real_client = httpx2.AsyncClient
-
-    def recording_client(
-        *, proxy: str | None = None, timeout: httpx2.Timeout | None = None, follow_redirects: bool = False
-    ) -> httpx2.AsyncClient:
-        client = real_client(proxy=proxy, timeout=timeout, follow_redirects=follow_redirects)
-        captured.update(proxy=proxy, client=client)
-        return client
+    http_client = httpx2.AsyncClient()
 
     def fake_build_model(
         api_type: ApiType,
@@ -255,25 +292,21 @@ async def test_build_translator_builds_proxy_client(monkeypatch):
         captured.update(api_type=api_type, http_client=http_client)
         return _recording_model()[0]
 
-    monkeypatch.setattr(translator_module, "AsyncClient", recording_client)
     monkeypatch.setattr(translator_module, "build_model", fake_build_model)
-    t = build_translator(
-        enabled=True,
-        api_type=ApiType.ANTHROPIC,
-        api_key="key",
-        base_url="https://api.example/v1",
-        model="test-model",
-        rate_limit=2.0,
-        proxy="http://proxy.example:8080",
-    )
-    assert t is not None
-    client = captured["client"]
-    assert isinstance(client, httpx2.AsyncClient)
-    assert captured["proxy"] == "http://proxy.example:8080"
-    assert client.timeout == httpx2.Timeout(60.0)
-    assert captured["api_type"] is ApiType.ANTHROPIC
-    assert captured["http_client"] is client
-    await client.aclose()
+    try:
+        t = build_translator(
+            enabled=True,
+            api_type=ApiType.ANTHROPIC,
+            api_key="key",
+            base_url="https://api.example/v1",
+            model="test-model",
+            http_client=http_client,
+        )
+        assert t is not None
+        assert captured["api_type"] is ApiType.ANTHROPIC
+        assert captured["http_client"] is http_client
+    finally:
+        await http_client.aclose()
 
 
 # --- 译文缓存 ---
@@ -460,6 +493,38 @@ async def test_distinct_texts_translate_separately():
 
 
 @pytest.mark.asyncio
+async def test_forced_translation_does_not_join_cacheable_request(cache):
+    """手动强制重译不能合并到正在读取旧缓存的自动翻译请求."""
+    await cache.put("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH, "旧译文")
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingReadCache:
+        async def get(self, text, target, field, system_prompt):
+            cached = await cache.get(text, target, field, system_prompt)
+            started.set()
+            await release.wait()
+            return cached
+
+        async def put(self, text, target, field, system_prompt, translation):
+            await cache.put(text, target, field, system_prompt, translation)
+
+    model, calls = _recording_model("新译文")
+    t = _translator(model, cast(TranslationCache, BlockingReadCache()))
+    automatic = asyncio.create_task(t.translate("Hello world", Language.ZH_CN, MetadataField.TITLE))
+    await started.wait()
+
+    forced = await t.translate("Hello world", Language.ZH_CN, MetadataField.TITLE, use_cache=False)
+    release.set()
+
+    assert forced == "新译文"
+    assert await automatic == "旧译文"
+    assert len(calls) == 1
+    assert await cache.get("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH) == "新译文"
+    await cache.close()
+
+
+@pytest.mark.asyncio
 async def test_forced_translation_joins_in_flight_request(cache):
     """use_cache=False 的并发调用不读取缓存, 但共用同一次重译, 不重复请求."""
     await cache.put("Hello world", Language.ZH_CN, MetadataField.TITLE, _SYSTEM_ZH, "旧译文")
@@ -569,6 +634,47 @@ async def test_plot_translation_switches_at_configured_threshold(length, expecte
     await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
 
     assert len(calls) == expected_calls
+
+
+@pytest.mark.asyncio
+async def test_short_plot_translation_allows_internal_line_break_changes():
+    """短简介允许模型调整自然段内部换行, 但保留自然段边界."""
+    original = "第一行原文\n第二行原文\n\n第二自然段"
+    translated = "第一自然段完整译文\n\n第二自然段译文"
+    model, calls = _recording_model(translated)
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT, force_llm=True)
+
+    assert result == translated
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_short_plot_translation_allows_paragraph_reflow():
+    """短简介允许模型按目标语言习惯重新组织自然段."""
+    original = "第一自然段\n\n第二自然段"
+    translated = "合并排版后的完整译文"
+    model, _ = _recording_model(translated)
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT, force_llm=True)
+
+    assert result == translated
+
+
+@pytest.mark.asyncio
+async def test_long_plot_translation_allows_internal_line_break_changes():
+    """长简介逐段翻译时允许模型调整段落内部换行."""
+    first = "A" * 999
+    original = f"{first}\n\nB"
+    model, calls = _sequence_model(["第一行译文\n第二行译文", "第二段译文"])
+    t = _translator(model)
+
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+
+    assert result == "第一行译文\n第二行译文\n\n第二段译文"
+    assert len(calls) == 2
 
 
 @pytest.mark.asyncio

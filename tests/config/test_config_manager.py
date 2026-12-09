@@ -33,6 +33,7 @@ from amane.enums import (
     WatermarkKind,
 )
 from amane.parsing import ContentType
+from amane.parsing.number_mapping import NumberMappingRule, parse_prefix_mapping_rule, serialize_prefix_mapping_rule
 
 _SCRAPE_ROUTE_KEYS = {
     "censored",
@@ -200,6 +201,26 @@ class TestHotSettings:
             "studio": True,
             "publisher": False,
         }
+
+
+class TestSavedQuerySettingsMigration:
+    def test_legacy_agent_settings_move_to_saved_queries_and_agent_section_is_dropped(self):
+        cfg = HotSettings.model_validate(
+            {
+                "agent": {
+                    "api_key": "legacy-secret",
+                    "sql_timeout_ms": 2500,
+                    "result_cache_ttl_s": 7200,
+                    "result_cache_max_entries": 128,
+                    "history_ttl_s": 300,
+                }
+            }
+        )
+
+        assert cfg.saved_queries.sql_timeout_ms == 2500
+        assert cfg.saved_queries.result_cache_ttl_s == 7200
+        assert cfg.saved_queries.result_cache_max_entries == 128
+        assert "agent" not in cfg.model_dump()
 
 
 class TestLitePanStrmPathTemplate:
@@ -422,21 +443,55 @@ class TestScrapingPriorityMigration:
         assert set(cfg.content_routes) == _SCRAPE_ROUTE_KEYS
         assert cfg.content_routes[ContentType.FC2] == ScrapingConfig().content_routes[ContentType.FC2]
 
-    def test_uncensored_streaming_number_rules_are_validated(self):
-        cfg = ScrapingConfig.model_validate(
-            {"uncensored_streaming_number_rules": [r"[0-9]{6}[-_][0-9]{2,3}", "N[0-9]+"]}
-        )
-        assert cfg.uncensored_streaming_number_rules == [r"[0-9]{6}[-_][0-9]{2,3}", "N[0-9]+"]
-        with pytest.raises(ValidationError, match="无效的无码流媒体番号规则"):
-            ScrapingConfig(uncensored_streaming_number_rules=["["])
+    def test_removed_uncensored_streaming_number_rules_are_ignored(self):
+        cfg = ScrapingConfig.model_validate({"uncensored_streaming_number_rules": ["["]})
+        assert not hasattr(cfg, "uncensored_streaming_number_rules")
 
-    def test_number_mapping_rules_are_validated(self):
-        cfg = ScrapingConfig.model_validate({"number_mapping_rules": [r"^(RED)-([0-9]+)$ => RED\\2"]})
-        assert cfg.number_mapping_rules == [r"^(RED)-([0-9]+)$ => RED\\2"]
-        with pytest.raises(ValidationError, match="番号映射规则必须使用"):
-            ScrapingConfig(number_mapping_rules=["RED"])
-        with pytest.raises(ValidationError, match="无效的番号映射规则"):
-            ScrapingConfig(number_mapping_rules=["[ => x"])
+    def test_number_mapping_rules_drop_legacy_regex(self):
+        cfg = ScrapingConfig(number_mapping_rules=["RED", r"^RED-(\d+)$ => RED\1"])
+        assert cfg.number_mapping_rules == []
+
+    def test_prefix_number_mapping_rules_normalize_prefixes(self):
+        encoded = serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="red-", source_prefix="red", number_width=3)
+        )
+        cfg = ScrapingConfig.model_validate({"number_mapping_rules": [encoded]})
+        parsed = parse_prefix_mapping_rule(cfg.number_mapping_rules[0])
+        assert parsed is not None
+        assert parsed.local_prefix == "RED-"
+        assert parsed.source_prefix == "RED"
+        assert parsed.number_width == 3
+
+    @pytest.mark.parametrize(
+        ("rules", "message"),
+        [
+            (
+                [
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="RED", number_width=3)
+                    ),
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="PRED", number_width=3)
+                    ),
+                ],
+                "本地番号前缀重复",
+            ),
+            (
+                [
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="RED", number_width=3)
+                    ),
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="PRED-", source_prefix="red", number_width=3)
+                    ),
+                ],
+                "源站番号前缀重复",
+            ),
+        ],
+    )
+    def test_prefix_number_mapping_rules_reject_duplicate_prefixes(self, rules, message):
+        with pytest.raises(ValidationError, match=message):
+            ScrapingConfig(number_mapping_rules=rules)
 
     def test_uncensored_poster_ratio_is_independent(self):
         cfg = ScrapingConfig.model_validate({"poster_ratio": 0.65, "uncensored_poster_ratio": 0.82})
@@ -474,8 +529,8 @@ class TestScrapingPriorityMigration:
             SiteName.PACOPACOMAMA,
             SiteName.HEYZO,
             SiteName.TOKYO_HOT,
-            SiteName.AVSOX,
         ]
+        assert SiteName.AVSOX not in routes["uncensored_streaming"]
         assert SiteName.CARIBBEANCOMPR not in routes["uncensored_streaming"]
         assert SiteName.D2PASS not in routes["uncensored_streaming"]
         assert routes[ContentType.FC2] == [SiteName.FC2]
@@ -894,9 +949,9 @@ class TestBskBackendAvailability:
             BrowserConfig(bsk_path=str(tmp_path / "absent"), backend=BrowserBackendName.BSK)
 
 
-def test_default_uncensored_streaming_route_appends_avsox() -> None:
+def test_default_uncensored_streaming_route_excludes_avsox() -> None:
     cfg = ScrapingConfig()
-    assert cfg.content_routes["uncensored_streaming"][-1] == SiteName.AVSOX
+    assert SiteName.AVSOX not in cfg.content_routes["uncensored_streaming"]
 
 
 def test_default_actor_source_orders() -> None:

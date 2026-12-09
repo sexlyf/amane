@@ -44,7 +44,21 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    const responseText = await response.text();
+    let message = responseText;
+
+    try {
+      const payload = JSON.parse(responseText) as { detail?: unknown };
+      if (typeof payload?.detail === "string") {
+        message = payload.detail;
+      }
+    } catch {
+      // 非 JSON 响应时，保留原始错误文本
+    }
+
+    throw new Error(message || `HTTP ${response.status}`);
+  }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
@@ -114,7 +128,7 @@ function TagMappingsPage() {
       setEdits((old) => ({ ...old, ...result.suggestions }));
       setSuggestError(null);
     },
-    onError: (error) => setSuggestError(String(error)),
+    onError: (error) => setSuggestError(error instanceof Error ? error.message : String(error)),
   });
   const importDictionary = useMutation({
     mutationFn: async (file: File) =>
@@ -332,10 +346,11 @@ function TagMappingsPage() {
         </Group>
       </Group>
       <Tabs
-        value={mappingType === "tag" ? "tag" : "merchant"}
+        value={mappingType}
         onChange={(value) => {
-          if (value !== "tag" && value !== "merchant") return;
-          setMappingType(value === "tag" ? "tag" : "maker");
+          if (value !== "tag" && value !== "series" && value !== "maker" && value !== "publisher")
+            return;
+          setMappingType(value);
           setPage(1);
           setSelected([]);
           setEdits({});
@@ -343,29 +358,12 @@ function TagMappingsPage() {
         }}
       >
         <Tabs.List>
-          <Tabs.Tab value="tag">标签中文映射</Tabs.Tab>
-          <Tabs.Tab value="merchant">片商中文映射</Tabs.Tab>
+          <Tabs.Tab value="tag">标签</Tabs.Tab>
+          <Tabs.Tab value="series">系列</Tabs.Tab>
+          <Tabs.Tab value="maker">制作商</Tabs.Tab>
+          <Tabs.Tab value="publisher">发行商</Tabs.Tab>
         </Tabs.List>
       </Tabs>
-      {mappingType !== "tag" && (
-        <Tabs
-          value={mappingType}
-          onChange={(value) => {
-            if (value !== "maker" && value !== "publisher" && value !== "series") return;
-            setMappingType(value);
-            setPage(1);
-            setSelected([]);
-            setEdits({});
-            selectionAnchor.current = null;
-          }}
-        >
-          <Tabs.List>
-            <Tabs.Tab value="maker">制作商</Tabs.Tab>
-            <Tabs.Tab value="publisher">发行商</Tabs.Tab>
-            <Tabs.Tab value="series">系列</Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
-      )}
       <Group grow align="end">
         <Select
           label="词条状态"

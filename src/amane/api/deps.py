@@ -2,11 +2,11 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
-from ..agent import AgentService
 from ..app.runtime import AppRuntime
 from ..config import ConfigManager
 from ..db.repository import Repository
 from ..plugins.manager import PluginManager
+from ..saved_queries import SavedQueryService
 
 
 def get_runtime(request: Request) -> AppRuntime:
@@ -21,13 +21,6 @@ def get_config_manager(request: Request) -> ConfigManager:
     return request.app.state.runtime.config
 
 
-def get_agent_service(request: Request) -> AgentService:
-    service = request.app.state.runtime.agent_service
-    if service is None:
-        raise HTTPException(503, detail="Amane 未初始化")
-    return service
-
-
 def get_plugin_manager(request: Request) -> PluginManager:
     manager = request.app.state.runtime.plugin_manager
     if manager is None:
@@ -35,8 +28,15 @@ def get_plugin_manager(request: Request) -> PluginManager:
     return manager
 
 
+def get_saved_query_service(request: Request) -> SavedQueryService:
+    service = request.app.state.runtime.saved_query_service
+    if service is None:
+        raise HTTPException(503, detail="查询预设服务未初始化")
+    return service
+
+
 ConfigDep = Annotated[ConfigManager, Depends(get_config_manager)]
 RepoDep = Annotated[Repository, Depends(get_repository)]
 RuntimeDep = Annotated[AppRuntime, Depends(get_runtime)]
-AgentDep = Annotated[AgentService, Depends(get_agent_service)]
+SavedQueryDep = Annotated[SavedQueryService, Depends(get_saved_query_service)]
 PluginManagerDep = Annotated[PluginManager, Depends(get_plugin_manager)]

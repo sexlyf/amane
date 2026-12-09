@@ -496,210 +496,9 @@ export type ActorUserTagsRequest = {
 };
 
 /**
- * AgentCancelResponse
- */
-export type AgentCancelResponse = {
-    /**
-     * Cancelled
-     */
-    cancelled: boolean;
-};
-
-/**
- * AgentConfig
- *
- * 与 llm 翻译 section 分离: 凭据/模型/限速各自独立.
- */
-export type AgentConfig = {
-    api_type?: ApiType;
-    /**
-     * Api Key
-     */
-    api_key?: string | null;
-    /**
-     * Base Url
-     */
-    base_url?: string;
-    /**
-     * Model
-     */
-    model?: string;
-    thinking?: AgentThinkingMode | null;
-    /**
-     * Max Tokens
-     */
-    max_tokens?: number;
-    /**
-     * Rate Limit
-     */
-    rate_limit?: number;
-    /**
-     * Sql Timeout Ms
-     */
-    sql_timeout_ms?: number;
-    /**
-     * Result Cache Ttl S
-     */
-    result_cache_ttl_s?: number;
-    /**
-     * Result Cache Max Entries
-     */
-    result_cache_max_entries?: number;
-    /**
-     * History Ttl S
-     */
-    history_ttl_s?: number;
-    /**
-     * History Max Sessions
-     */
-    history_max_sessions?: number;
-};
-
-/**
- * AgentSessionCreateRequest
- */
-export type AgentSessionCreateRequest = {
-    /**
-     * Title
-     */
-    title?: string;
-};
-
-/**
- * AgentSessionListResponse
- */
-export type AgentSessionListResponse = {
-    /**
-     * Items
-     */
-    items: Array<AgentSessionResponse>;
-};
-
-/**
- * AgentSessionResponse
- */
-export type AgentSessionResponse = {
-    /**
-     * Id
-     */
-    id: number;
-    /**
-     * Title
-     */
-    title: string;
-    status: AgentSessionStatus;
-    thinking?: AgentThinkingMode | null;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-};
-
-/**
- * AgentSessionStatus
- */
-export type AgentSessionStatus = 'active' | 'awaiting_approval' | 'closed';
-
-/**
- * AgentSessionTitleRequest
- *
- * 首条用户输入: 标题只依据它生成.
- */
-export type AgentSessionTitleRequest = {
-    /**
-     * Prompt
-     */
-    prompt: string;
-};
-
-/**
- * AgentSessionTitleResponse
- */
-export type AgentSessionTitleResponse = {
-    /**
-     * Title
-     */
-    title: string;
-};
-
-/**
- * AgentSessionUpdateRequest
- *
- * title / thinking 均可选; thinking=null 表示取消覆盖, 继承全局默认.
- */
-export type AgentSessionUpdateRequest = {
-    /**
-     * Title
-     */
-    title?: string | null;
-    thinking?: AgentThinkingMode | null;
-};
-
-/**
- * AgentThinkingMode
- *
- * 会话可覆盖; 全局为新建会话的回退默认.
- */
-export type AgentThinkingMode = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
-
-/**
- * AgentTraceResponse
- */
-export type AgentTraceResponse = {
-    /**
-     * Meta
-     */
-    meta: {
-        [key: string]: unknown;
-    };
-    /**
-     * Events
-     */
-    events: Array<UserMessageRow | ReasoningDeltaRow | TextDeltaRow | ToolCallRow | ToolResultRow | RequestUsageRow | TurnUsageRow | ApprovalsRow | ErrorRow | CancelledRow>;
-    /**
-     * Turn Running
-     */
-    turn_running?: boolean;
-    /**
-     * Last Seq
-     */
-    last_seq?: number;
-};
-
-/**
  * ApiType
  */
 export type ApiType = 'chat' | 'response' | 'anthropic';
-
-/**
- * ApprovalsRow
- *
- * 未决审批快照. 每个回合结束发一条, **空列表表示已无未决**, 后者覆盖前者.
- *
- * 原样携带 AG-UI 中断: 前端既用它渲染审批入口, 也把它交给 runtime 完成 `resume`.
- */
-export type ApprovalsRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'approvals';
-    /**
-     * Interrupts
-     */
-    interrupts: Array<Interrupt>;
-};
 
 /**
  * BatchDelete
@@ -891,26 +690,6 @@ export type BrowserMode = 'off' | 'auto' | 'always';
  * 刮削可复用的缓存种类. use_cache 为其集合: 含某项 = 该缓存生效, 不含 = 强制刷新该项.
  */
 export type CacheKind = 'metadata' | 'trans';
-
-/**
- * CancelledRow
- *
- * 回合被显式终止.
- */
-export type CancelledRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'cancelled';
-};
 
 /**
  * CleanupResult
@@ -1296,30 +1075,6 @@ export type DownloadableResource = 'thumb' | 'poster' | 'extrafanart' | 'trailer
  * EmbeddingKind
  */
 export type EmbeddingKind = 'cover' | 'still';
-
-/**
- * ErrorRow
- *
- * 回合异常; 文案直接进助手气泡.
- */
-export type ErrorRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'error';
-    /**
-     * Message
-     */
-    message: string;
-};
 
 /**
  * ExceptionUpdate
@@ -1942,12 +1697,12 @@ export type HotSettings = {
     scraping?: ScrapingConfig;
     media_server?: MediaServerConfig;
     actor_scraping?: ActorScrapingConfig;
-    agent?: AgentConfig;
     network?: NetworkConfig;
     sr?: SrConfig;
     semantic?: SemanticConfig;
     watermark?: WatermarkConfig;
     llm?: LlmConfig;
+    saved_queries?: SavedQueryConfig;
     r18?: R18Config;
     watcher?: WatcherConfig;
     worker?: WorkerConfig;
@@ -1974,53 +1729,6 @@ export type ImportRequest = {
      * Mode
      */
     mode?: 'merge' | 'replace';
-};
-
-/**
- * Interrupt
- *
- * A pause carried inside ``RunFinishedEvent.outcome`` when the outcome is
- * ``RunFinishedInterruptOutcome``. The client resumes
- * by addressing this interrupt in the resume array of the next RunAgentInput.
- */
-export type Interrupt = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Reason
-     */
-    reason: string;
-    /**
-     * Message
-     */
-    message?: string | null;
-    /**
-     * Toolcallid
-     */
-    toolCallId?: string | null;
-    /**
-     * Responseschema
-     */
-    responseSchema?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Expiresat
-     */
-    expiresAt?: string | null;
-    /**
-     * Metadata
-     */
-    metadata?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Subagentrunid
-     */
-    subagentRunId?: string | null;
-    [key: string]: unknown;
 };
 
 /**
@@ -2176,7 +1884,7 @@ export type JsonValue = unknown;
 /**
  * LLMConfig
  *
- * 凭据放 Hot, 可在 UI 修改并热生效. 与 agent section 隔离.
+ * 凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离.
  */
 export type LlmConfig = {
     /**
@@ -3326,6 +3034,18 @@ export type MetadataResponse = {
 export type MetadataSortField = 'number' | 'title' | 'studio' | 'release' | 'created_at' | 'updated_at' | 'file_count' | 'score';
 
 /**
+ * MetadataTranslateRequest
+ *
+ * 详情页手动翻译仅允许标题与剧情字段.
+ */
+export type MetadataTranslateRequest = {
+    /**
+     * Field
+     */
+    field: 'title' | 'plot';
+};
+
+/**
  * MetadataUserTagsRequest
  */
 export type MetadataUserTagsRequest = {
@@ -4149,34 +3869,6 @@ export type R18ImportSubmission = {
 };
 
 /**
- * ReasoningDeltaRow
- *
- * 思考增量; `block_id` 取自协议的消息 id, 前端据此归块而不靠相邻关系.
- */
-export type ReasoningDeltaRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'reasoning_delta';
-    /**
-     * Block Id
-     */
-    block_id: string;
-    /**
-     * Text
-     */
-    text: string;
-};
-
-/**
  * RefreshResult
  */
 export type RefreshResult = {
@@ -4279,55 +3971,6 @@ export type ReleaseResponse = {
 };
 
 /**
- * RequestTokenUsage
- *
- * 单次模型请求的用量. `duration_ms` 是请求发出到响应收到的本地时间差, 不含工具执行.
- */
-export type RequestTokenUsage = {
-    /**
-     * Input
-     */
-    input: number;
-    /**
-     * Cache Read
-     */
-    cache_read: number;
-    /**
-     * Cache Write
-     */
-    cache_write: number;
-    /**
-     * Output
-     */
-    output: number;
-    /**
-     * Duration Ms
-     */
-    duration_ms?: number | null;
-};
-
-/**
- * RequestUsageRow
- *
- * 单次模型请求的用量; 该次响应一到即写行, 到达顺序即它在回合里的位置 (这次响应的正文与工具调用之后).
- */
-export type RequestUsageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'request_usage';
-    usage: RequestTokenUsage;
-};
-
-/**
  * RescrapeResult
  */
 export type RescrapeResult = {
@@ -4390,37 +4033,9 @@ export type RescrapeTarget = 'metadata' | 'actor';
 export type RoutineType = 'cleanup' | 'upscale' | 'r18_import' | 'rescrape' | 'semantic_index';
 
 /**
- * RuntimePaths
- *
- * 智能体可直接读取的位置; 供它自行查日志 / 配置 / 数据库, 不为这些能力做接口.
- */
-export type RuntimePaths = {
-    /**
-     * Data Dir
-     */
-    data_dir: string;
-    /**
-     * Log Dir
-     */
-    log_dir: string;
-    /**
-     * Db Path
-     */
-    db_path: string;
-    /**
-     * Config Path
-     */
-    config_path: string;
-    /**
-     * Env
-     */
-    env: Array<string>;
-};
-
-/**
  * SavedQueryBatchAction
  */
-export type SavedQueryBatchAction = 'delete' | 'persist';
+export type SavedQueryBatchAction = 'delete';
 
 /**
  * SavedQueryBatchRequest
@@ -4442,7 +4057,7 @@ export type SavedQueryBatchResponse = {
     /**
      * Affected
      *
-     * 成功处理的数量; delete 为实际删除的数量, persist 为找到并置为已保留的数量 (幂等, 已保留的也计入)
+     * 实际删除的查询预设数量
      */
     affected: number;
     /**
@@ -4454,9 +4069,29 @@ export type SavedQueryBatchResponse = {
 };
 
 /**
+ * SavedQueryConfig
+ *
+ * 查询预设 SQL 执行与结果缓存策略.
+ */
+export type SavedQueryConfig = {
+    /**
+     * Sql Timeout Ms
+     */
+    sql_timeout_ms?: number;
+    /**
+     * Result Cache Ttl S
+     */
+    result_cache_ttl_s?: number;
+    /**
+     * Result Cache Max Entries
+     */
+    result_cache_max_entries?: number;
+};
+
+/**
  * SavedQueryCreateRequest
  *
- * 手动创建: 名称 / 描述 / SQL 与类型; 归属与保留态由服务端固定 (无会话, 已保留).
+ * 创建独立查询预设: 名称 / 描述 / SQL 与实体类型.
  */
 export type SavedQueryCreateRequest = {
     /**
@@ -4512,14 +4147,6 @@ export type SavedQueryResponse = {
      */
     sql: string;
     entity: SavedQueryEntity;
-    /**
-     * Session Id
-     */
-    session_id: number | null;
-    /**
-     * Persisted
-     */
-    persisted: boolean;
     /**
      * Created At
      */
@@ -4840,6 +4467,12 @@ export type ScrapeSubmission = {
      */
     media_id?: number | null;
     /**
+     * Metadata Id
+     *
+     * 重新刮削时锁定原 Metadata，避免按网站返回番号另建作品
+     */
+    metadata_id?: number | null;
+    /**
      * Theporndb Uuid
      *
      * WESTERN 手动指定的 ThePornDB UUID
@@ -4902,17 +4535,13 @@ export type ScrapingConfig = {
         [key: string]: Array<'airav' | 'avbase' | 'aventertainments' | 'avsox' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'giga' | 'hanime1' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'official' | '1pondo' | 'pacopacomama' | 'caribbeancom' | 'caribbeancompr' | 'caribbeancom_index' | 'd2pass' | 'prestige' | 'r18dev' | '10musume' | 'tokyo_hot' | 'theporndb' | 'xcity'>;
     };
     /**
-     * Uncensored Streaming Number Rules
-     *
-     * 无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.
-     */
-    uncensored_streaming_number_rules?: Array<string>;
-    /**
      * Number Mapping Rules
-     *
-     * 通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.
      */
     number_mapping_rules?: Array<string>;
+    /**
+     * Uncollected Number Mapping Rules
+     */
+    uncollected_number_mapping_rules?: Array<string>;
     /**
      * 无码识别规则词
      */
@@ -5998,168 +5627,6 @@ export type TaskWorkerResponse = {
 };
 
 /**
- * TextDeltaRow
- *
- * 正文增量; 归块同 `ReasoningDeltaRow`.
- */
-export type TextDeltaRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'text_delta';
-    /**
-     * Block Id
-     */
-    block_id: string;
-    /**
-     * Text
-     */
-    text: string;
-};
-
-/**
- * ToolCallRequest
- */
-export type ToolCallRequest = {
-    /**
-     * Args
-     */
-    args?: {
-        [key: string]: unknown;
-    };
-};
-
-/**
- * ToolCallRow
- *
- * 工具调用成形 (协议按增量传参, 这里已解析). 卡片的名字与参数由此行给出.
- *
- * `args` 在生成的 TS 类型里退化为 `unknown` (pydantic 的 `JsonValue` 无法表达到 schema),
- * 类型层面的保证到后端为止.
- */
-export type ToolCallRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'tool_call';
-    /**
-     * Tool Call Id
-     */
-    tool_call_id: string;
-    /**
-     * Name
-     */
-    name: string;
-    args: JsonValue;
-};
-
-/**
- * ToolCatalog
- */
-export type ToolCatalog = {
-    /**
-     * Version
-     */
-    version: string;
-    paths: RuntimePaths;
-    /**
-     * Tools
-     */
-    tools: Array<ToolSummary>;
-};
-
-/**
- * ToolDetail
- *
- * 单个工具的完整入参. 响应不声明返回 Schema, 调用方按实际响应体处理.
- */
-export type ToolDetail = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Group
-     */
-    group: string;
-    /**
-     * Description
-     */
-    description: string;
-    /**
-     * Params
-     */
-    params: {
-        [key: string]: unknown;
-    };
-};
-
-/**
- * ToolResultRow
- *
- * 工具回执. 名字与参数在同 id 的 `ToolCallRow`, 故本行只带结果 (续批的回合不会再报调用名).
- */
-export type ToolResultRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'tool_result';
-    /**
-     * Tool Call Id
-     */
-    tool_call_id: string;
-    result: JsonValue;
-};
-
-/**
- * ToolSummary
- *
- * 目录索引里的一条: 够选工具, 不够直接构造复杂入参.
- */
-export type ToolSummary = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Group
-     */
-    group: string;
-    /**
-     * Summary
-     */
-    summary: string;
-    /**
-     * Signature
-     */
-    signature: string;
-};
-
-/**
  * TranslationField
  *
  * LLM 通用翻译字段; 标题按作品类型由独立开关控制.
@@ -6192,60 +5659,6 @@ export type TrashSummaryResponse = {
      * Dropped
      */
     dropped?: number;
-};
-
-/**
- * TurnTokenUsage
- *
- * `input` 是非缓存输入 (总量减去 cache_read/cache_write). pydantic-ai 的 `input_tokens` 含缓存, 此处拆开.
- *
- * 字段不给默认值: 回放行里的用量总是全字段, 前端因此可以直接参与算术.
- */
-export type TurnTokenUsage = {
-    /**
-     * Input
-     */
-    input: number;
-    /**
-     * Cache Read
-     */
-    cache_read: number;
-    /**
-     * Cache Write
-     */
-    cache_write: number;
-    /**
-     * Output
-     */
-    output: number;
-    /**
-     * Requests
-     */
-    requests: number;
-};
-
-/**
- * TurnUsageRow
- *
- * 回合收尾: 聚合用量归属当前助手消息, 同时标志本轮结束.
- *
- * 正文不在此行重复: 适配器对每段正文都发 `TEXT_MESSAGE_CONTENT`, 故正文必然已由
- * `TextDeltaRow` 落盘, 无须回退到整段文本.
- */
-export type TurnUsageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'turn_usage';
-    usage: TurnTokenUsage;
 };
 
 /**
@@ -6294,34 +5707,6 @@ export type UpscaleSubmission = {
      * Type
      */
     type: 'upscale';
-};
-
-/**
- * UserMessageRow
- *
- * 用户输入. 批准 / 拒绝只以 tool return 进模型上下文, 不产生此行的附加说明.
- */
-export type UserMessageRow = {
-    /**
-     * Seq
-     */
-    seq?: number | null;
-    /**
-     * At
-     */
-    at?: string;
-    /**
-     * Type
-     */
-    type: 'user_message';
-    /**
-     * Text
-     */
-    text: string;
-    /**
-     * Message Id
-     */
-    message_id?: string | null;
 };
 
 /**
@@ -6617,22 +6002,6 @@ export type HealthCheckResponses = {
 };
 
 export type HealthCheckResponse = HealthCheckResponses[keyof HealthCheckResponses];
-
-export type GetAgentGuideData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/agent-guide';
-};
-
-export type GetAgentGuideResponses = {
-    /**
-     * Successful Response
-     */
-    200: string;
-};
-
-export type GetAgentGuideResponse = GetAgentGuideResponses[keyof GetAgentGuideResponses];
 
 export type TestMediaServerConnectionData = {
     body: MediaServerConfig;
@@ -7479,6 +6848,36 @@ export type UpdateMetadataResponses = {
 };
 
 export type UpdateMetadataResponse = UpdateMetadataResponses[keyof UpdateMetadataResponses];
+
+export type TranslateMetadataFieldData = {
+    body: MetadataTranslateRequest;
+    path: {
+        /**
+         * Metadata Id
+         */
+        metadata_id: number;
+    };
+    query?: never;
+    url: '/api/metadata/{metadata_id}/translate';
+};
+
+export type TranslateMetadataFieldErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TranslateMetadataFieldError = TranslateMetadataFieldErrors[keyof TranslateMetadataFieldErrors];
+
+export type TranslateMetadataFieldResponses = {
+    /**
+     * Successful Response
+     */
+    200: MetadataResponse;
+};
+
+export type TranslateMetadataFieldResponse = TranslateMetadataFieldResponses[keyof TranslateMetadataFieldResponses];
 
 export type SetMetadataLocksData = {
     body: MetadataLocksRequest;
@@ -11504,102 +10903,6 @@ export type ImportDmmMappingsResponses = {
     200: unknown;
 };
 
-export type GetToolCatalogData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/tools';
-};
-
-export type GetToolCatalogResponses = {
-    /**
-     * Successful Response
-     */
-    200: ToolCatalog;
-};
-
-export type GetToolCatalogResponse = GetToolCatalogResponses[keyof GetToolCatalogResponses];
-
-export type GetToolDetailData = {
-    body?: never;
-    path: {
-        /**
-         * Name
-         */
-        name: string;
-    };
-    query?: never;
-    url: '/api/tools/{name}';
-};
-
-export type GetToolDetailErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetToolDetailError = GetToolDetailErrors[keyof GetToolDetailErrors];
-
-export type GetToolDetailResponses = {
-    /**
-     * Successful Response
-     */
-    200: ToolDetail;
-};
-
-export type GetToolDetailResponse = GetToolDetailResponses[keyof GetToolDetailResponses];
-
-export type CallToolData = {
-    body: ToolCallRequest;
-    path: {
-        /**
-         * Name
-         */
-        name: string;
-    };
-    query?: never;
-    url: '/api/tools/{name}';
-};
-
-export type CallToolErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CallToolError = CallToolErrors[keyof CallToolErrors];
-
-export type CallToolResponses = {
-    /**
-     * Response Call Tool
-     *
-     * Successful Response
-     */
-    200: unknown;
-};
-
-export type GetDbSchemaData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/db-schema';
-};
-
-export type GetDbSchemaResponses = {
-    /**
-     * Response Get Db Schema
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: string;
-    };
-};
-
-export type GetDbSchemaResponse = GetDbSchemaResponses[keyof GetDbSchemaResponses];
-
 export type GetPathTemplateSchemaData = {
     body?: never;
     path?: never;
@@ -11772,289 +11075,12 @@ export type ClouddriveNotifyResponses = {
 
 export type ClouddriveNotifyResponse = ClouddriveNotifyResponses[keyof ClouddriveNotifyResponses];
 
-export type ListAgentSessionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/agent/sessions';
-};
-
-export type ListAgentSessionsResponses = {
-    /**
-     * Successful Response
-     */
-    200: AgentSessionListResponse;
-};
-
-export type ListAgentSessionsResponse = ListAgentSessionsResponses[keyof ListAgentSessionsResponses];
-
-export type CreateAgentSessionData = {
-    /**
-     * Req
-     */
-    body?: AgentSessionCreateRequest | null;
-    path?: never;
-    query?: never;
-    url: '/api/agent/sessions';
-};
-
-export type CreateAgentSessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CreateAgentSessionError = CreateAgentSessionErrors[keyof CreateAgentSessionErrors];
-
-export type CreateAgentSessionResponses = {
-    /**
-     * Successful Response
-     */
-    201: AgentSessionResponse;
-};
-
-export type CreateAgentSessionResponse = CreateAgentSessionResponses[keyof CreateAgentSessionResponses];
-
-export type DeleteAgentSessionData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}';
-};
-
-export type DeleteAgentSessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type DeleteAgentSessionError = DeleteAgentSessionErrors[keyof DeleteAgentSessionErrors];
-
-export type DeleteAgentSessionResponses = {
-    /**
-     * Successful Response
-     */
-    204: void;
-};
-
-export type DeleteAgentSessionResponse = DeleteAgentSessionResponses[keyof DeleteAgentSessionResponses];
-
-export type UpdateAgentSessionData = {
-    body: AgentSessionUpdateRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}';
-};
-
-export type UpdateAgentSessionErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UpdateAgentSessionError = UpdateAgentSessionErrors[keyof UpdateAgentSessionErrors];
-
-export type UpdateAgentSessionResponses = {
-    /**
-     * Successful Response
-     */
-    200: AgentSessionResponse;
-};
-
-export type UpdateAgentSessionResponse = UpdateAgentSessionResponses[keyof UpdateAgentSessionResponses];
-
-export type GenerateAgentSessionTitleData = {
-    body: AgentSessionTitleRequest;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}/title';
-};
-
-export type GenerateAgentSessionTitleErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GenerateAgentSessionTitleError = GenerateAgentSessionTitleErrors[keyof GenerateAgentSessionTitleErrors];
-
-export type GenerateAgentSessionTitleResponses = {
-    /**
-     * Successful Response
-     */
-    200: AgentSessionTitleResponse;
-};
-
-export type GenerateAgentSessionTitleResponse = GenerateAgentSessionTitleResponses[keyof GenerateAgentSessionTitleResponses];
-
-export type GetAgentTraceData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}/trace';
-};
-
-export type GetAgentTraceErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetAgentTraceError = GetAgentTraceErrors[keyof GetAgentTraceErrors];
-
-export type GetAgentTraceResponses = {
-    /**
-     * Successful Response
-     */
-    200: AgentTraceResponse;
-};
-
-export type GetAgentTraceResponse = GetAgentTraceResponses[keyof GetAgentTraceResponses];
-
-export type RunAgentAguiData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}/agui';
-};
-
-export type RunAgentAguiErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type RunAgentAguiError = RunAgentAguiErrors[keyof RunAgentAguiErrors];
-
-export type RunAgentAguiResponses = {
-    /**
-     * Successful Response
-     */
-    200: unknown;
-};
-
-export type FollowAgentEventsData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: {
-        /**
-         * After Seq
-         */
-        after_seq?: number;
-    };
-    url: '/api/agent/sessions/{session_id}/agui/events';
-};
-
-export type FollowAgentEventsErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type FollowAgentEventsError = FollowAgentEventsErrors[keyof FollowAgentEventsErrors];
-
-export type FollowAgentEventsResponses = {
-    /**
-     * Successful Response
-     */
-    200: unknown;
-};
-
-export type CancelAguiTurnData = {
-    body?: never;
-    path: {
-        /**
-         * Session Id
-         */
-        session_id: number;
-    };
-    query?: never;
-    url: '/api/agent/sessions/{session_id}/agui/cancel';
-};
-
-export type CancelAguiTurnErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CancelAguiTurnError = CancelAguiTurnErrors[keyof CancelAguiTurnErrors];
-
-export type CancelAguiTurnResponses = {
-    /**
-     * Successful Response
-     */
-    200: AgentCancelResponse;
-};
-
-export type CancelAguiTurnResponse = CancelAguiTurnResponses[keyof CancelAguiTurnResponses];
-
 export type ListSavedQueriesData = {
     body?: never;
     path?: never;
-    query?: {
-        /**
-         * Session Id
-         *
-         * 仅该会话下的预设
-         */
-        session_id?: number | null;
-        /**
-         * Persisted Only
-         *
-         * 仅已保留 (persisted) 的预设
-         */
-        persisted_only?: boolean;
-    };
+    query?: never;
     url: '/api/saved-queries';
 };
-
-export type ListSavedQueriesErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ListSavedQueriesError = ListSavedQueriesErrors[keyof ListSavedQueriesErrors];
 
 export type ListSavedQueriesResponses = {
     /**

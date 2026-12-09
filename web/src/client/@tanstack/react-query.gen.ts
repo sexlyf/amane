@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { archiveMapping, archiveMappings, batchActorGender, batchActorUserTags, batchClearActorPerson, batchDeleteActorMappings, batchDeleteDmmMappings, batchDeleteMedia, batchDeleteMetadata, batchDeleteNumberMappings, batchFacets, batchFeedItems, batchMetadataUserTags, batchSavedQueries, batchScrapeMetadata, batchSubmitTasks, batchTasks, browserBackends, callTool, cancelAguiTurn, checkConnectivity, clearActorExceptions, clearActorPerson, clearDmmMappingExceptions, clearNumberExceptions, clouddriveNotify, confirmAccepted, confirmNotAccepted, createAgentSession, createComment, createFeed, createLibrary, createSavedQuery, createSchedule, createStrmSyncTask, createUserTags, cropActorAvatar, cropPosterFromCover, deleteActorMapping, deleteAgentSession, deleteBatch, deleteComment, deleteDmmMapping, deleteEmptyFacets, deleteFacet, deleteFacetRule, deleteFeed, deleteLibrary, deleteMapping, deleteMappings, deleteMedia, deleteMetadata, deleteNumberMapping, deleteOne, deleteSchedule, deleteStrmSyncTask, desktopInfo, expandCleanupSelection, exportActorMappings, exportDmmMappings, exportMappings, exportNumberMappings, generateAgentSessionTitle, getActor, getAgentGuide, getAgentTrace, getCleanupInventory, getCleanupInventoryNodes, getCleanupTrash, getConfig, getConfigSchema, getDbSchema, getFacet, getFeed, getLibrary, getMappingState, getMedia, getMetadata, getMetadataSchema, getPathTemplateSchema, getPlugin, getRelease, getSavedQuery, getSavedQueryResult, getSchedule, getScheduleSchema, getTask, getTaskChildren, getTaskLog, getTaskRecord, getTaskSchema, getTaskWorker, getToolCatalog, getToolDetail, healthCheck, importActorMappings, importActorMappingTable, importDmmMappings, importMappings, importNumberMappings, importNumberMappingTable, installPlugin, listActorExceptions, listActorMappings, listActors, listAgentSessions, listAllFeedItems, listDmmMappingExceptions, listDmmMappings, listFacetRules, listFacets, listFeedItems, listFeeds, listFiles, listLibraries, listMappings, listMedia, listMetadata, listNumberExceptions, listNumberMappings, listPlaybackSources, listPlaybackStreams, listPlugins, listSavedQueries, listSchedules, listStrmSyncTasks, listSubmissions, listTasks, mergeFacets, mergeMetadata, type Options, pauseTaskWorker, playMetadata, playMetadataHlsPart, playMetadataPlaylist, playMetadataSubtitle, playStream, playStreamHlsPart, playStreamPlaylist, playStreamSubtitle, pollFeed, proxyImage, releaseSemantic, reloadPlugins, renameFacet, restartServer, restoreMapping, restoreMappings, resumeTaskWorker, runStrmSyncTask, saveActorException, saveActorMapping, saveDmmMapping, saveDmmMappingException, saveMapping, saveNumberException, saveNumberMapping, scrapeActor, searchScenes, semanticDiagnostics, semanticStatus, serveResource, setActorLocks, setMetadataLocks, setStrmSyncAuto, submitBatch, submitOne, submitTask, suggestMappings, testMediaServerConnection, triggerSchedule, uninstallPlugin, updateActor, updateActorException, updateAgentSession, updateComment, updateConfig, updateDmmMappingException, updateFeed, updateLibrary, updateMappingState, updateMedia, updateMetadata, updateNumberException, updatePlugin, updateSavedQuery, updateSchedule, updateStrmSyncTask, uploadMetadataImage } from '../sdk.gen';
-import type { ArchiveMappingData, ArchiveMappingError, ArchiveMappingsData, ArchiveMappingsError, BatchActorGenderData, BatchActorGenderError, BatchActorGenderResponse, BatchActorUserTagsData, BatchActorUserTagsError, BatchActorUserTagsResponse, BatchClearActorPersonData, BatchClearActorPersonError, BatchClearActorPersonResponse, BatchDeleteActorMappingsData, BatchDeleteActorMappingsError, BatchDeleteDmmMappingsData, BatchDeleteDmmMappingsError, BatchDeleteMediaData, BatchDeleteMediaError, BatchDeleteMediaResponse, BatchDeleteMetadataData, BatchDeleteMetadataError, BatchDeleteMetadataResponse, BatchDeleteNumberMappingsData, BatchDeleteNumberMappingsError, BatchFacetsData, BatchFacetsError, BatchFacetsResponse, BatchFeedItemsData, BatchFeedItemsError, BatchFeedItemsResponse, BatchMetadataUserTagsData, BatchMetadataUserTagsError, BatchMetadataUserTagsResponse, BatchSavedQueriesData, BatchSavedQueriesError, BatchSavedQueriesResponse, BatchScrapeMetadataData, BatchScrapeMetadataError, BatchScrapeMetadataResponse, BatchSubmitTasksData, BatchSubmitTasksError, BatchSubmitTasksResponse, BatchTasksData, BatchTasksError, BatchTasksResponse, BrowserBackendsData, BrowserBackendsResponse, CallToolData, CallToolError, CancelAguiTurnData, CancelAguiTurnError, CancelAguiTurnResponse, CheckConnectivityData, CheckConnectivityError, CheckConnectivityResponse, ClearActorExceptionsData, ClearActorPersonData, ClearActorPersonError, ClearActorPersonResponse, ClearDmmMappingExceptionsData, ClearNumberExceptionsData, ClearNumberExceptionsError, ClouddriveNotifyData, ClouddriveNotifyError, ClouddriveNotifyResponse, ConfirmAcceptedData, ConfirmAcceptedError, ConfirmNotAcceptedData, ConfirmNotAcceptedError, CreateAgentSessionData, CreateAgentSessionError, CreateAgentSessionResponse, CreateCommentData, CreateCommentError, CreateCommentResponse, CreateFeedData, CreateFeedError, CreateFeedResponse, CreateLibraryData, CreateLibraryError, CreateLibraryResponse, CreateSavedQueryData, CreateSavedQueryError, CreateSavedQueryResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateStrmSyncTaskData, CreateStrmSyncTaskError, CreateStrmSyncTaskResponse, CreateUserTagsData, CreateUserTagsError, CreateUserTagsResponse, CropActorAvatarData, CropActorAvatarError, CropActorAvatarResponse, CropPosterFromCoverData, CropPosterFromCoverError, CropPosterFromCoverResponse, DeleteActorMappingData, DeleteActorMappingError, DeleteActorMappingResponse, DeleteAgentSessionData, DeleteAgentSessionError, DeleteAgentSessionResponse, DeleteBatchData, DeleteBatchError, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DeleteDmmMappingData, DeleteDmmMappingError, DeleteDmmMappingResponse, DeleteEmptyFacetsData, DeleteEmptyFacetsError, DeleteEmptyFacetsResponse, DeleteFacetData, DeleteFacetError, DeleteFacetResponse, DeleteFacetRuleData, DeleteFacetRuleError, DeleteFacetRuleResponse, DeleteFeedData, DeleteFeedError, DeleteFeedResponse, DeleteLibraryData, DeleteLibraryError, DeleteLibraryResponse, DeleteMappingData, DeleteMappingError, DeleteMappingsData, DeleteMappingsError, DeleteMediaData, DeleteMediaError, DeleteMediaResponse, DeleteMetadataData, DeleteMetadataError, DeleteMetadataResponse, DeleteNumberMappingData, DeleteNumberMappingError, DeleteNumberMappingResponse, DeleteOneData, DeleteOneError, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteStrmSyncTaskData, DeleteStrmSyncTaskError, DeleteStrmSyncTaskResponse, DesktopInfoData, DesktopInfoResponse, ExpandCleanupSelectionData, ExpandCleanupSelectionError, ExpandCleanupSelectionResponse, ExportActorMappingsData, ExportActorMappingsError, ExportDmmMappingsData, ExportMappingsData, ExportNumberMappingsData, ExportNumberMappingsError, GenerateAgentSessionTitleData, GenerateAgentSessionTitleError, GenerateAgentSessionTitleResponse, GetActorData, GetActorError, GetActorResponse, GetAgentGuideData, GetAgentGuideResponse, GetAgentTraceData, GetAgentTraceError, GetAgentTraceResponse, GetCleanupInventoryData, GetCleanupInventoryError, GetCleanupInventoryNodesData, GetCleanupInventoryNodesError, GetCleanupInventoryNodesResponse, GetCleanupInventoryResponse, GetCleanupTrashData, GetCleanupTrashError, GetCleanupTrashResponse, GetConfigData, GetConfigResponse, GetConfigSchemaData, GetConfigSchemaResponse, GetDbSchemaData, GetDbSchemaResponse, GetFacetData, GetFacetError, GetFacetResponse, GetFeedData, GetFeedError, GetFeedResponse, GetLibraryData, GetLibraryError, GetLibraryResponse, GetMappingStateData, GetMediaData, GetMediaError, GetMediaResponse, GetMetadataData, GetMetadataError, GetMetadataResponse, GetMetadataSchemaData, GetMetadataSchemaResponse, GetPathTemplateSchemaData, GetPathTemplateSchemaResponse, GetPluginData, GetPluginError, GetPluginResponse, GetReleaseData, GetReleaseResponse, GetSavedQueryData, GetSavedQueryError, GetSavedQueryResponse, GetSavedQueryResultData, GetSavedQueryResultError, GetSavedQueryResultResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetScheduleSchemaData, GetScheduleSchemaResponse, GetTaskChildrenData, GetTaskChildrenError, GetTaskChildrenResponse, GetTaskData, GetTaskError, GetTaskLogData, GetTaskLogError, GetTaskLogResponse, GetTaskRecordData, GetTaskRecordError, GetTaskResponse, GetTaskSchemaData, GetTaskSchemaResponse, GetTaskWorkerData, GetTaskWorkerResponse, GetToolCatalogData, GetToolCatalogResponse, GetToolDetailData, GetToolDetailError, GetToolDetailResponse, HealthCheckData, HealthCheckResponse, ImportActorMappingsData, ImportActorMappingsError, ImportActorMappingTableData, ImportActorMappingTableError, ImportDmmMappingsData, ImportDmmMappingsError, ImportMappingsData, ImportMappingsError, ImportNumberMappingsData, ImportNumberMappingsError, ImportNumberMappingTableData, ImportNumberMappingTableError, InstallPluginData, InstallPluginError, InstallPluginResponse, ListActorExceptionsData, ListActorMappingsData, ListActorMappingsError, ListActorsData, ListActorsError, ListActorsResponse, ListAgentSessionsData, ListAgentSessionsResponse, ListAllFeedItemsData, ListAllFeedItemsError, ListAllFeedItemsResponse, ListDmmMappingExceptionsData, ListDmmMappingsData, ListDmmMappingsError, ListFacetRulesData, ListFacetRulesError, ListFacetRulesResponse, ListFacetsData, ListFacetsError, ListFacetsResponse, ListFeedItemsData, ListFeedItemsError, ListFeedItemsResponse, ListFeedsData, ListFeedsResponse, ListFilesData, ListFilesError, ListFilesResponse, ListLibrariesData, ListLibrariesResponse, ListMappingsData, ListMappingsError, ListMediaData, ListMediaError, ListMediaResponse, ListMetadataData, ListMetadataError, ListMetadataResponse, ListNumberExceptionsData, ListNumberExceptionsError, ListNumberMappingsData, ListNumberMappingsError, ListPlaybackSourcesData, ListPlaybackSourcesResponse, ListPlaybackStreamsData, ListPlaybackStreamsError, ListPlaybackStreamsResponse, ListPluginsData, ListPluginsResponse, ListSavedQueriesData, ListSavedQueriesError, ListSavedQueriesResponse, ListSchedulesData, ListSchedulesResponse, ListStrmSyncTasksData, ListStrmSyncTasksResponse, ListSubmissionsData, ListSubmissionsError, ListTasksData, ListTasksError, ListTasksResponse, MergeFacetsData, MergeFacetsError, MergeFacetsResponse, MergeMetadataData, MergeMetadataError, MergeMetadataResponse, PauseTaskWorkerData, PauseTaskWorkerResponse, PlayMetadataData, PlayMetadataError, PlayMetadataHlsPartData, PlayMetadataHlsPartError, PlayMetadataPlaylistData, PlayMetadataPlaylistError, PlayMetadataSubtitleData, PlayMetadataSubtitleError, PlayStreamData, PlayStreamError, PlayStreamHlsPartData, PlayStreamHlsPartError, PlayStreamPlaylistData, PlayStreamPlaylistError, PlayStreamSubtitleData, PlayStreamSubtitleError, PollFeedData, PollFeedError, PollFeedResponse, ProxyImageData, ProxyImageError, ReleaseSemanticData, ReleaseSemanticResponse, ReloadPluginsData, ReloadPluginsResponse, RenameFacetData, RenameFacetError, RenameFacetResponse, RestartServerData, RestoreMappingData, RestoreMappingError, RestoreMappingsData, RestoreMappingsError, ResumeTaskWorkerData, ResumeTaskWorkerResponse, RunStrmSyncTaskData, RunStrmSyncTaskError, SaveActorExceptionData, SaveActorExceptionError, SaveActorMappingData, SaveActorMappingError, SaveDmmMappingData, SaveDmmMappingError, SaveDmmMappingExceptionData, SaveDmmMappingExceptionError, SaveMappingData, SaveMappingError, SaveNumberExceptionData, SaveNumberExceptionError, SaveNumberMappingData, SaveNumberMappingError, ScrapeActorData, ScrapeActorError, ScrapeActorResponse, SearchScenesData, SearchScenesError, SearchScenesResponse, SemanticDiagnosticsData, SemanticDiagnosticsResponse2, SemanticStatusData, SemanticStatusResponse2, ServeResourceData, ServeResourceError, SetActorLocksData, SetActorLocksError, SetActorLocksResponse, SetMetadataLocksData, SetMetadataLocksError, SetMetadataLocksResponse, SetStrmSyncAutoData, SetStrmSyncAutoError, SetStrmSyncAutoResponse, SubmitBatchData, SubmitBatchError, SubmitOneData, SubmitOneError, SubmitTaskData, SubmitTaskError, SubmitTaskResponse, SuggestMappingsData, SuggestMappingsError, TestMediaServerConnectionData, TestMediaServerConnectionError, TestMediaServerConnectionResponse, TriggerScheduleData, TriggerScheduleError, TriggerScheduleResponse, UninstallPluginData, UninstallPluginError, UninstallPluginResponse, UpdateActorData, UpdateActorError, UpdateActorExceptionData, UpdateActorExceptionError, UpdateActorResponse, UpdateAgentSessionData, UpdateAgentSessionError, UpdateAgentSessionResponse, UpdateCommentData, UpdateCommentError, UpdateCommentResponse, UpdateConfigData, UpdateConfigError, UpdateConfigResponse, UpdateDmmMappingExceptionData, UpdateDmmMappingExceptionError, UpdateFeedData, UpdateFeedError, UpdateFeedResponse, UpdateLibraryData, UpdateLibraryError, UpdateLibraryResponse, UpdateMappingStateData, UpdateMappingStateError, UpdateMediaData, UpdateMediaError, UpdateMediaResponse, UpdateMetadataData, UpdateMetadataError, UpdateMetadataResponse, UpdateNumberExceptionData, UpdateNumberExceptionError, UpdatePluginData, UpdatePluginError, UpdatePluginResponse, UpdateSavedQueryData, UpdateSavedQueryError, UpdateSavedQueryResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateStrmSyncTaskData, UpdateStrmSyncTaskError, UpdateStrmSyncTaskResponse, UploadMetadataImageData, UploadMetadataImageError, UploadMetadataImageResponse } from '../types.gen';
+import { archiveMapping, archiveMappings, batchActorGender, batchActorUserTags, batchClearActorPerson, batchDeleteActorMappings, batchDeleteDmmMappings, batchDeleteMedia, batchDeleteMetadata, batchDeleteNumberMappings, batchFacets, batchFeedItems, batchMetadataUserTags, batchSavedQueries, batchScrapeMetadata, batchSubmitTasks, batchTasks, browserBackends, checkConnectivity, clearActorExceptions, clearActorPerson, clearDmmMappingExceptions, clearNumberExceptions, clouddriveNotify, confirmAccepted, confirmNotAccepted, createComment, createFeed, createLibrary, createSavedQuery, createSchedule, createStrmSyncTask, createUserTags, cropActorAvatar, cropPosterFromCover, deleteActorMapping, deleteBatch, deleteComment, deleteDmmMapping, deleteEmptyFacets, deleteFacet, deleteFacetRule, deleteFeed, deleteLibrary, deleteMapping, deleteMappings, deleteMedia, deleteMetadata, deleteNumberMapping, deleteOne, deleteSchedule, deleteStrmSyncTask, desktopInfo, expandCleanupSelection, exportActorMappings, exportDmmMappings, exportMappings, exportNumberMappings, getActor, getCleanupInventory, getCleanupInventoryNodes, getCleanupTrash, getConfig, getConfigSchema, getFacet, getFeed, getLibrary, getMappingState, getMedia, getMetadata, getMetadataSchema, getPathTemplateSchema, getPlugin, getRelease, getSavedQuery, getSavedQueryResult, getSchedule, getScheduleSchema, getTask, getTaskChildren, getTaskLog, getTaskRecord, getTaskSchema, getTaskWorker, healthCheck, importActorMappings, importActorMappingTable, importDmmMappings, importMappings, importNumberMappings, importNumberMappingTable, installPlugin, listActorExceptions, listActorMappings, listActors, listAllFeedItems, listDmmMappingExceptions, listDmmMappings, listFacetRules, listFacets, listFeedItems, listFeeds, listFiles, listLibraries, listMappings, listMedia, listMetadata, listNumberExceptions, listNumberMappings, listPlaybackSources, listPlaybackStreams, listPlugins, listSavedQueries, listSchedules, listStrmSyncTasks, listSubmissions, listTasks, mergeFacets, mergeMetadata, type Options, pauseTaskWorker, playMetadata, playMetadataHlsPart, playMetadataPlaylist, playMetadataSubtitle, playStream, playStreamHlsPart, playStreamPlaylist, playStreamSubtitle, pollFeed, proxyImage, releaseSemantic, reloadPlugins, renameFacet, restartServer, restoreMapping, restoreMappings, resumeTaskWorker, runStrmSyncTask, saveActorException, saveActorMapping, saveDmmMapping, saveDmmMappingException, saveMapping, saveNumberException, saveNumberMapping, scrapeActor, searchScenes, semanticDiagnostics, semanticStatus, serveResource, setActorLocks, setMetadataLocks, setStrmSyncAuto, submitBatch, submitOne, submitTask, suggestMappings, testMediaServerConnection, translateMetadataField, triggerSchedule, uninstallPlugin, updateActor, updateActorException, updateComment, updateConfig, updateDmmMappingException, updateFeed, updateLibrary, updateMappingState, updateMedia, updateMetadata, updateNumberException, updatePlugin, updateSavedQuery, updateSchedule, updateStrmSyncTask, uploadMetadataImage } from '../sdk.gen';
+import type { ArchiveMappingData, ArchiveMappingError, ArchiveMappingsData, ArchiveMappingsError, BatchActorGenderData, BatchActorGenderError, BatchActorGenderResponse, BatchActorUserTagsData, BatchActorUserTagsError, BatchActorUserTagsResponse, BatchClearActorPersonData, BatchClearActorPersonError, BatchClearActorPersonResponse, BatchDeleteActorMappingsData, BatchDeleteActorMappingsError, BatchDeleteDmmMappingsData, BatchDeleteDmmMappingsError, BatchDeleteMediaData, BatchDeleteMediaError, BatchDeleteMediaResponse, BatchDeleteMetadataData, BatchDeleteMetadataError, BatchDeleteMetadataResponse, BatchDeleteNumberMappingsData, BatchDeleteNumberMappingsError, BatchFacetsData, BatchFacetsError, BatchFacetsResponse, BatchFeedItemsData, BatchFeedItemsError, BatchFeedItemsResponse, BatchMetadataUserTagsData, BatchMetadataUserTagsError, BatchMetadataUserTagsResponse, BatchSavedQueriesData, BatchSavedQueriesError, BatchSavedQueriesResponse, BatchScrapeMetadataData, BatchScrapeMetadataError, BatchScrapeMetadataResponse, BatchSubmitTasksData, BatchSubmitTasksError, BatchSubmitTasksResponse, BatchTasksData, BatchTasksError, BatchTasksResponse, BrowserBackendsData, BrowserBackendsResponse, CheckConnectivityData, CheckConnectivityError, CheckConnectivityResponse, ClearActorExceptionsData, ClearActorPersonData, ClearActorPersonError, ClearActorPersonResponse, ClearDmmMappingExceptionsData, ClearNumberExceptionsData, ClearNumberExceptionsError, ClouddriveNotifyData, ClouddriveNotifyError, ClouddriveNotifyResponse, ConfirmAcceptedData, ConfirmAcceptedError, ConfirmNotAcceptedData, ConfirmNotAcceptedError, CreateCommentData, CreateCommentError, CreateCommentResponse, CreateFeedData, CreateFeedError, CreateFeedResponse, CreateLibraryData, CreateLibraryError, CreateLibraryResponse, CreateSavedQueryData, CreateSavedQueryError, CreateSavedQueryResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateStrmSyncTaskData, CreateStrmSyncTaskError, CreateStrmSyncTaskResponse, CreateUserTagsData, CreateUserTagsError, CreateUserTagsResponse, CropActorAvatarData, CropActorAvatarError, CropActorAvatarResponse, CropPosterFromCoverData, CropPosterFromCoverError, CropPosterFromCoverResponse, DeleteActorMappingData, DeleteActorMappingError, DeleteActorMappingResponse, DeleteBatchData, DeleteBatchError, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DeleteDmmMappingData, DeleteDmmMappingError, DeleteDmmMappingResponse, DeleteEmptyFacetsData, DeleteEmptyFacetsError, DeleteEmptyFacetsResponse, DeleteFacetData, DeleteFacetError, DeleteFacetResponse, DeleteFacetRuleData, DeleteFacetRuleError, DeleteFacetRuleResponse, DeleteFeedData, DeleteFeedError, DeleteFeedResponse, DeleteLibraryData, DeleteLibraryError, DeleteLibraryResponse, DeleteMappingData, DeleteMappingError, DeleteMappingsData, DeleteMappingsError, DeleteMediaData, DeleteMediaError, DeleteMediaResponse, DeleteMetadataData, DeleteMetadataError, DeleteMetadataResponse, DeleteNumberMappingData, DeleteNumberMappingError, DeleteNumberMappingResponse, DeleteOneData, DeleteOneError, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteStrmSyncTaskData, DeleteStrmSyncTaskError, DeleteStrmSyncTaskResponse, DesktopInfoData, DesktopInfoResponse, ExpandCleanupSelectionData, ExpandCleanupSelectionError, ExpandCleanupSelectionResponse, ExportActorMappingsData, ExportActorMappingsError, ExportDmmMappingsData, ExportMappingsData, ExportNumberMappingsData, ExportNumberMappingsError, GetActorData, GetActorError, GetActorResponse, GetCleanupInventoryData, GetCleanupInventoryError, GetCleanupInventoryNodesData, GetCleanupInventoryNodesError, GetCleanupInventoryNodesResponse, GetCleanupInventoryResponse, GetCleanupTrashData, GetCleanupTrashError, GetCleanupTrashResponse, GetConfigData, GetConfigResponse, GetConfigSchemaData, GetConfigSchemaResponse, GetFacetData, GetFacetError, GetFacetResponse, GetFeedData, GetFeedError, GetFeedResponse, GetLibraryData, GetLibraryError, GetLibraryResponse, GetMappingStateData, GetMediaData, GetMediaError, GetMediaResponse, GetMetadataData, GetMetadataError, GetMetadataResponse, GetMetadataSchemaData, GetMetadataSchemaResponse, GetPathTemplateSchemaData, GetPathTemplateSchemaResponse, GetPluginData, GetPluginError, GetPluginResponse, GetReleaseData, GetReleaseResponse, GetSavedQueryData, GetSavedQueryError, GetSavedQueryResponse, GetSavedQueryResultData, GetSavedQueryResultError, GetSavedQueryResultResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetScheduleSchemaData, GetScheduleSchemaResponse, GetTaskChildrenData, GetTaskChildrenError, GetTaskChildrenResponse, GetTaskData, GetTaskError, GetTaskLogData, GetTaskLogError, GetTaskLogResponse, GetTaskRecordData, GetTaskRecordError, GetTaskResponse, GetTaskSchemaData, GetTaskSchemaResponse, GetTaskWorkerData, GetTaskWorkerResponse, HealthCheckData, HealthCheckResponse, ImportActorMappingsData, ImportActorMappingsError, ImportActorMappingTableData, ImportActorMappingTableError, ImportDmmMappingsData, ImportDmmMappingsError, ImportMappingsData, ImportMappingsError, ImportNumberMappingsData, ImportNumberMappingsError, ImportNumberMappingTableData, ImportNumberMappingTableError, InstallPluginData, InstallPluginError, InstallPluginResponse, ListActorExceptionsData, ListActorMappingsData, ListActorMappingsError, ListActorsData, ListActorsError, ListActorsResponse, ListAllFeedItemsData, ListAllFeedItemsError, ListAllFeedItemsResponse, ListDmmMappingExceptionsData, ListDmmMappingsData, ListDmmMappingsError, ListFacetRulesData, ListFacetRulesError, ListFacetRulesResponse, ListFacetsData, ListFacetsError, ListFacetsResponse, ListFeedItemsData, ListFeedItemsError, ListFeedItemsResponse, ListFeedsData, ListFeedsResponse, ListFilesData, ListFilesError, ListFilesResponse, ListLibrariesData, ListLibrariesResponse, ListMappingsData, ListMappingsError, ListMediaData, ListMediaError, ListMediaResponse, ListMetadataData, ListMetadataError, ListMetadataResponse, ListNumberExceptionsData, ListNumberExceptionsError, ListNumberMappingsData, ListNumberMappingsError, ListPlaybackSourcesData, ListPlaybackSourcesResponse, ListPlaybackStreamsData, ListPlaybackStreamsError, ListPlaybackStreamsResponse, ListPluginsData, ListPluginsResponse, ListSavedQueriesData, ListSavedQueriesResponse, ListSchedulesData, ListSchedulesResponse, ListStrmSyncTasksData, ListStrmSyncTasksResponse, ListSubmissionsData, ListSubmissionsError, ListTasksData, ListTasksError, ListTasksResponse, MergeFacetsData, MergeFacetsError, MergeFacetsResponse, MergeMetadataData, MergeMetadataError, MergeMetadataResponse, PauseTaskWorkerData, PauseTaskWorkerResponse, PlayMetadataData, PlayMetadataError, PlayMetadataHlsPartData, PlayMetadataHlsPartError, PlayMetadataPlaylistData, PlayMetadataPlaylistError, PlayMetadataSubtitleData, PlayMetadataSubtitleError, PlayStreamData, PlayStreamError, PlayStreamHlsPartData, PlayStreamHlsPartError, PlayStreamPlaylistData, PlayStreamPlaylistError, PlayStreamSubtitleData, PlayStreamSubtitleError, PollFeedData, PollFeedError, PollFeedResponse, ProxyImageData, ProxyImageError, ReleaseSemanticData, ReleaseSemanticResponse, ReloadPluginsData, ReloadPluginsResponse, RenameFacetData, RenameFacetError, RenameFacetResponse, RestartServerData, RestoreMappingData, RestoreMappingError, RestoreMappingsData, RestoreMappingsError, ResumeTaskWorkerData, ResumeTaskWorkerResponse, RunStrmSyncTaskData, RunStrmSyncTaskError, SaveActorExceptionData, SaveActorExceptionError, SaveActorMappingData, SaveActorMappingError, SaveDmmMappingData, SaveDmmMappingError, SaveDmmMappingExceptionData, SaveDmmMappingExceptionError, SaveMappingData, SaveMappingError, SaveNumberExceptionData, SaveNumberExceptionError, SaveNumberMappingData, SaveNumberMappingError, ScrapeActorData, ScrapeActorError, ScrapeActorResponse, SearchScenesData, SearchScenesError, SearchScenesResponse, SemanticDiagnosticsData, SemanticDiagnosticsResponse2, SemanticStatusData, SemanticStatusResponse2, ServeResourceData, ServeResourceError, SetActorLocksData, SetActorLocksError, SetActorLocksResponse, SetMetadataLocksData, SetMetadataLocksError, SetMetadataLocksResponse, SetStrmSyncAutoData, SetStrmSyncAutoError, SetStrmSyncAutoResponse, SubmitBatchData, SubmitBatchError, SubmitOneData, SubmitOneError, SubmitTaskData, SubmitTaskError, SubmitTaskResponse, SuggestMappingsData, SuggestMappingsError, TestMediaServerConnectionData, TestMediaServerConnectionError, TestMediaServerConnectionResponse, TranslateMetadataFieldData, TranslateMetadataFieldError, TranslateMetadataFieldResponse, TriggerScheduleData, TriggerScheduleError, TriggerScheduleResponse, UninstallPluginData, UninstallPluginError, UninstallPluginResponse, UpdateActorData, UpdateActorError, UpdateActorExceptionData, UpdateActorExceptionError, UpdateActorResponse, UpdateCommentData, UpdateCommentError, UpdateCommentResponse, UpdateConfigData, UpdateConfigError, UpdateConfigResponse, UpdateDmmMappingExceptionData, UpdateDmmMappingExceptionError, UpdateFeedData, UpdateFeedError, UpdateFeedResponse, UpdateLibraryData, UpdateLibraryError, UpdateLibraryResponse, UpdateMappingStateData, UpdateMappingStateError, UpdateMediaData, UpdateMediaError, UpdateMediaResponse, UpdateMetadataData, UpdateMetadataError, UpdateMetadataResponse, UpdateNumberExceptionData, UpdateNumberExceptionError, UpdatePluginData, UpdatePluginError, UpdatePluginResponse, UpdateSavedQueryData, UpdateSavedQueryError, UpdateSavedQueryResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateStrmSyncTaskData, UpdateStrmSyncTaskError, UpdateStrmSyncTaskResponse, UploadMetadataImageData, UploadMetadataImageError, UploadMetadataImageResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -55,24 +55,6 @@ export const healthCheckOptions = (options?: Options<HealthCheckData>) => queryO
         return data;
     },
     queryKey: healthCheckQueryKey(options)
-});
-
-export const getAgentGuideQueryKey = (options?: Options<GetAgentGuideData>) => createQueryKey('getAgentGuide', options);
-
-/**
- * Get Agent Guide
- */
-export const getAgentGuideOptions = (options?: Options<GetAgentGuideData>) => queryOptions<GetAgentGuideResponse, DefaultError, GetAgentGuideResponse, ReturnType<typeof getAgentGuideQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getAgentGuide({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getAgentGuideQueryKey(options)
 });
 
 /**
@@ -599,6 +581,25 @@ export const updateMetadataMutation = (options?: Partial<Options<UpdateMetadataD
     const mutationOptions: UseMutationOptions<UpdateMetadataResponse, UpdateMetadataError, Options<UpdateMetadataData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateMetadata({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Translate Metadata Field
+ *
+ * 手动重译原标题或原剧情; 不访问刮削来源, 不受自动翻译字段开关限制.
+ */
+export const translateMetadataFieldMutation = (options?: Partial<Options<TranslateMetadataFieldData>>): UseMutationOptions<TranslateMetadataFieldResponse, TranslateMetadataFieldError, Options<TranslateMetadataFieldData>> => {
+    const mutationOptions: UseMutationOptions<TranslateMetadataFieldResponse, TranslateMetadataFieldError, Options<TranslateMetadataFieldData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await translateMetadataField({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -3479,88 +3480,6 @@ export const importDmmMappingsMutation = (options?: Partial<Options<ImportDmmMap
     return mutationOptions;
 };
 
-export const getToolCatalogQueryKey = (options?: Options<GetToolCatalogData>) => createQueryKey('getToolCatalog', options);
-
-/**
- * Get Tool Catalog
- *
- * 工具索引: 客户端据此选工具, 不必内置工具清单.
- */
-export const getToolCatalogOptions = (options?: Options<GetToolCatalogData>) => queryOptions<GetToolCatalogResponse, DefaultError, GetToolCatalogResponse, ReturnType<typeof getToolCatalogQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getToolCatalog({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getToolCatalogQueryKey(options)
-});
-
-export const getToolDetailQueryKey = (options: Options<GetToolDetailData>) => createQueryKey('getToolDetail', options);
-
-/**
- * Get Tool Detail
- *
- * 单个工具的完整入参.
- */
-export const getToolDetailOptions = (options: Options<GetToolDetailData>) => queryOptions<GetToolDetailResponse, GetToolDetailError, GetToolDetailResponse, ReturnType<typeof getToolDetailQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getToolDetail({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getToolDetailQueryKey(options)
-});
-
-/**
- * Call Tool
- *
- * 派发一次工具调用.
- *
- * 上下文固定为「已批准」且无会话: 外部通道没有可等用户点击的界面, 审批只对内置助理生效;
- * 无会话使交付的查询预设直接保留并进入预设列表.
- */
-export const callToolMutation = (options?: Partial<Options<CallToolData>>): UseMutationOptions<unknown, CallToolError, Options<CallToolData>> => {
-    const mutationOptions: UseMutationOptions<unknown, CallToolError, Options<CallToolData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await callTool({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-export const getDbSchemaQueryKey = (options?: Options<GetDbSchemaData>) => createQueryKey('getDbSchema', options);
-
-/**
- * Get Db Schema
- *
- * 库结构摘要, 供编写只读 SQL 时参考.
- */
-export const getDbSchemaOptions = (options?: Options<GetDbSchemaData>) => queryOptions<GetDbSchemaResponse, DefaultError, GetDbSchemaResponse, ReturnType<typeof getDbSchemaQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getDbSchema({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getDbSchemaQueryKey(options)
-});
-
 export const getPathTemplateSchemaQueryKey = (options?: Options<GetPathTemplateSchemaData>) => createQueryKey('getPathTemplateSchema', options);
 
 /**
@@ -3689,137 +3608,12 @@ export const clouddriveNotifyMutation = (options?: Partial<Options<ClouddriveNot
     return mutationOptions;
 };
 
-export const listAgentSessionsQueryKey = (options?: Options<ListAgentSessionsData>) => createQueryKey('listAgentSessions', options);
-
-/**
- * List Agent Sessions
- */
-export const listAgentSessionsOptions = (options?: Options<ListAgentSessionsData>) => queryOptions<ListAgentSessionsResponse, DefaultError, ListAgentSessionsResponse, ReturnType<typeof listAgentSessionsQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listAgentSessions({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: listAgentSessionsQueryKey(options)
-});
-
-/**
- * Create Agent Session
- */
-export const createAgentSessionMutation = (options?: Partial<Options<CreateAgentSessionData>>): UseMutationOptions<CreateAgentSessionResponse, CreateAgentSessionError, Options<CreateAgentSessionData>> => {
-    const mutationOptions: UseMutationOptions<CreateAgentSessionResponse, CreateAgentSessionError, Options<CreateAgentSessionData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await createAgentSession({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Delete Agent Session
- */
-export const deleteAgentSessionMutation = (options?: Partial<Options<DeleteAgentSessionData>>): UseMutationOptions<DeleteAgentSessionResponse, DeleteAgentSessionError, Options<DeleteAgentSessionData>> => {
-    const mutationOptions: UseMutationOptions<DeleteAgentSessionResponse, DeleteAgentSessionError, Options<DeleteAgentSessionData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await deleteAgentSession({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Update Agent Session
- */
-export const updateAgentSessionMutation = (options?: Partial<Options<UpdateAgentSessionData>>): UseMutationOptions<UpdateAgentSessionResponse, UpdateAgentSessionError, Options<UpdateAgentSessionData>> => {
-    const mutationOptions: UseMutationOptions<UpdateAgentSessionResponse, UpdateAgentSessionError, Options<UpdateAgentSessionData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await updateAgentSession({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-/**
- * Generate Agent Session Title
- *
- * 按首条输入生成标题. 与主回合并行执行, 前端不等回合结束即可刷新列表.
- */
-export const generateAgentSessionTitleMutation = (options?: Partial<Options<GenerateAgentSessionTitleData>>): UseMutationOptions<GenerateAgentSessionTitleResponse, GenerateAgentSessionTitleError, Options<GenerateAgentSessionTitleData>> => {
-    const mutationOptions: UseMutationOptions<GenerateAgentSessionTitleResponse, GenerateAgentSessionTitleError, Options<GenerateAgentSessionTitleData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await generateAgentSessionTitle({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-export const getAgentTraceQueryKey = (options: Options<GetAgentTraceData>) => createQueryKey('getAgentTrace', options);
-
-/**
- * Get Agent Trace
- */
-export const getAgentTraceOptions = (options: Options<GetAgentTraceData>) => queryOptions<GetAgentTraceResponse, GetAgentTraceError, GetAgentTraceResponse, ReturnType<typeof getAgentTraceQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getAgentTrace({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getAgentTraceQueryKey(options)
-});
-
-/**
- * Cancel Agui Turn
- *
- * 显式终止后台回合: 客户端 abort 只是断开订阅, 回合会继续运行.
- */
-export const cancelAguiTurnMutation = (options?: Partial<Options<CancelAguiTurnData>>): UseMutationOptions<CancelAguiTurnResponse, CancelAguiTurnError, Options<CancelAguiTurnData>> => {
-    const mutationOptions: UseMutationOptions<CancelAguiTurnResponse, CancelAguiTurnError, Options<CancelAguiTurnData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await cancelAguiTurn({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
 export const listSavedQueriesQueryKey = (options?: Options<ListSavedQueriesData>) => createQueryKey('listSavedQueries', options);
 
 /**
  * List Saved Queries
  */
-export const listSavedQueriesOptions = (options?: Options<ListSavedQueriesData>) => queryOptions<ListSavedQueriesResponse, ListSavedQueriesError, ListSavedQueriesResponse, ReturnType<typeof listSavedQueriesQueryKey>>({
+export const listSavedQueriesOptions = (options?: Options<ListSavedQueriesData>) => queryOptions<ListSavedQueriesResponse, DefaultError, ListSavedQueriesResponse, ReturnType<typeof listSavedQueriesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await listSavedQueries({
             ...options,
@@ -3835,7 +3629,7 @@ export const listSavedQueriesOptions = (options?: Options<ListSavedQueriesData>)
 /**
  * Create Saved Query
  *
- * 手动创建: 无会话归属, 直接已保留.
+ * 创建独立查询预设.
  */
 export const createSavedQueryMutation = (options?: Partial<Options<CreateSavedQueryData>>): UseMutationOptions<CreateSavedQueryResponse, CreateSavedQueryError, Options<CreateSavedQueryData>> => {
     const mutationOptions: UseMutationOptions<CreateSavedQueryResponse, CreateSavedQueryError, Options<CreateSavedQueryData>> = {
@@ -3891,7 +3685,7 @@ export const updateSavedQueryMutation = (options?: Partial<Options<UpdateSavedQu
 /**
  * Batch Saved Queries
  *
- * 不存在的 id 计入 missing; 重复 id 只处理一次. AgentService 未装配时 delete 跳过缓存失效.
+ * 不存在的 id 计入 missing; 重复 id 只处理一次, 删除时同步失效结果缓存.
  */
 export const batchSavedQueriesMutation = (options?: Partial<Options<BatchSavedQueriesData>>): UseMutationOptions<BatchSavedQueriesResponse, BatchSavedQueriesError, Options<BatchSavedQueriesData>> => {
     const mutationOptions: UseMutationOptions<BatchSavedQueriesResponse, BatchSavedQueriesError, Options<BatchSavedQueriesData>> = {

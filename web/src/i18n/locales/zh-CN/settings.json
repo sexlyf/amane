@@ -13,7 +13,8 @@
     "llm": "LLM 翻译",
     "watermark": "水印",
     "semantic": "语义检索",
-    "media_server": "媒体服务器"
+    "media_server": "媒体服务器",
+    "number_mapping_management": "番号映射管理"
   },
   "restoreDefault": "恢复默认",
   "config": {
@@ -698,9 +699,6 @@
         "label": "无码流媒体番号识别规则",
         "description": "每行一条正则表达式，按完整番号匹配且不区分大小写。"
       },
-      "number_mapping_rules": {
-        "label": "番号映射规则"
-      },
       "mosaic_rules": {
         "label": "无码识别规则词",
         "cracked": {
@@ -991,6 +989,16 @@
         "label": "每秒请求上限",
         "description": "参考供应商说明, 过高可能触发限流"
       },
+      "history_ttl_s": {
+        "label": "会话历史内存时长 (秒)",
+        "description": "会话历史的内存缓存存活时长; 逐出后按需从磁盘装回"
+      },
+      "history_max_sessions": {
+        "label": "会话历史内存容量",
+        "description": "同时保留的会话历史上限 (LRU)"
+      }
+    },
+    "saved_queries": {
       "sql_timeout_ms": {
         "label": "查询默认超时 (毫秒)",
         "description": "无需批准即可执行的查询默认超时; 超时查询需用户批准后执行"
@@ -1002,14 +1010,6 @@
       "result_cache_max_entries": {
         "label": "结果缓存容量",
         "description": "内存结果缓存最大条目数 (LRU)"
-      },
-      "history_ttl_s": {
-        "label": "会话历史内存时长 (秒)",
-        "description": "会话历史的内存缓存存活时长; 逐出后按需从磁盘装回"
-      },
-      "history_max_sessions": {
-        "label": "会话历史内存容量",
-        "description": "同时保留的会话历史上限 (LRU)"
       }
     },
     "r18": {
@@ -1168,5 +1168,30 @@
     "testRule": "测试解析规则",
     "extractedId": "提取到的 115 ID：{{id}}",
     "parseFailed": "路径与模板不匹配，或无法从 {file_id} 提取有效的 115 ID。"
+  },
+  "numberMappings": {
+    "title": "番号映射管理",
+    "add": "添加映射",
+    "edit": "编辑映射",
+    "type": "映射类型",
+    "normal": "番号映射规则",
+    "uncollected": "未收录管理番号映射规则",
+    "localPrefix": "本地番号前缀",
+    "sourcePrefix": "源站番号前缀",
+    "numberWidth": "数字位数",
+    "twoDigits": "2 位",
+    "threeDigits": "3 位",
+    "autoResult": "自动转换结果",
+    "forwardLabel": "正向 · 本地（精确大写）→ 源站（忽略大小写）",
+    "reverseLabel": "反向 · 源站（忽略大小写）→ 本地（精确大写）",
+    "reverseGenerated": "反向规则自动生成",
+    "empty": "暂无映射规则",
+    "delete": "删除映射",
+    "deleteConfirm": "确定删除这条映射规则吗？",
+    "save": "保存",
+    "cancel": "取消",
+    "prefixRequired": "本地前缀和源站前缀不能为空",
+    "duplicateLocal": "本地番号前缀不能重复",
+    "duplicateSource": "源站番号前缀不能重复"
   }
 }

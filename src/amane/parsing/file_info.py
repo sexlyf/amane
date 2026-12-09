@@ -66,6 +66,7 @@ class FileInfo:
     has_external_subtitle: bool = False
     mosaic: Mosaic | None = None
     definition: str | None = None
+    streaming_sources: tuple[str, ...] = ()
 
     @property
     def has_subtitle(self) -> bool:
@@ -208,6 +209,39 @@ _DIGIT_PREFIX_CATALOG = re.compile(r"[A-Z]{1,4}\d{1,4}-\d{2,4}[A-Z]?")
 _DMM_CONCAT = re.compile(r"([A-Z]{2,})00(\d{3})")
 _TMA_NUMBER = re.compile(r"T\d{2}-?\d{3,}")
 _SIX_DIGIT_CATALOG = re.compile(r"(?<!\d)\d{6}[-_]\d{2,4}(?!\d)")
+
+# 六个无码流媒体来源的固定番号格式. 同格式来源保留为多个候选, 不在解析阶段猜测具体站点.
+UNCENSORED_STREAMING_NUMBER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "1pondo",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "pacopacomama",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "10musume",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}_[0-9]{2})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    (
+        "caribbeancom",
+        re.compile(r"(?<![A-Z0-9])([0-9]{6}-[0-9]{3})(?![A-Z0-9])", re.IGNORECASE),
+    ),
+    ("heyzo", re.compile(r"(?<![A-Z0-9])(HEYZO-[0-9]{4})(?![A-Z0-9])", re.IGNORECASE)),
+    ("tokyo_hot", re.compile(r"(?<![A-Z0-9])(N[0-9]+)(?![A-Z0-9])", re.IGNORECASE)),
+)
+
+
+def _streaming_sources(number: str | None) -> tuple[str, ...]:
+    """从已解析番号取得所有匹配来源; 相同格式的来源会同时返回."""
+    if not number:
+        return ()
+    return tuple(
+        source for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS if pattern.fullmatch(number.strip())
+    )
+
+
 _WESTERN_PROBE = re.compile(r".+?[-_.]2?0?\d{2}[-.]\d{2}[-.]\d{2}$")
 _WESTERN_PARSE = re.compile(r"(.+?)[-_.]2?0?(\d{2}[-.]\d{2}[-.]\d{2})$")
 
@@ -343,6 +377,7 @@ def parse_file_info(
         has_external_subtitle=has_external_subtitle,
         mosaic=mosaic,
         definition=_detect_definition(basename),
+        streaming_sources=_streaming_sources(number),
     )
 
 
@@ -570,6 +605,14 @@ def _match(basename: str, escape_strings: list[str], *, generic: bool) -> tuple[
     t = _prepare(basename, escape_strings)
     c, escaped, dated = t.catalog, t.escaped, t.dated
 
+    # 固定流媒体番号优先于通用目录号, 统一由全局解析层识别.
+    for _, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS:
+        if m := pattern.search(escaped):
+            number = m.group(1)
+            if number.upper().startswith("N"):
+                number = number.lower()
+            return number, ContentType.UNCENSORED
+
     # 这 24 个无码 BD 系列必须先于旧的宽泛正则提取，避免 CW/MCB/MK/SM/S2M 等短前缀截断。
     series_pattern = "|".join(re.escape(p) for p in sorted(_UNCENSORED_BD_SERIES, key=len, reverse=True))
     if m := re.search(rf"(?<![A-Z0-9])(?:{series_pattern})[-_. ]?\d+(?=$|[^A-Z0-9])", escaped):
@@ -607,12 +650,9 @@ def _match(basename: str, escape_strings: list[str], *, generic: bool) -> tuple[
             return m.group(), ContentType.FC2
         if m := re.search(r"FC2\d{5,}", fc2):
             return m.group().replace("FC2", "FC2-"), ContentType.FC2
-    if "HEYZO" in c:
-        hz = c.replace("_", "-").replace("--", "-")
-        if m := re.search(r"HEYZO-\d{3,}", hz):
-            return m.group(), ContentType.UNCENSORED
-        if m := re.search(r"HEYZO\d{3,}", hz):
-            return m.group().replace("HEYZO", "HEYZO-"), ContentType.UNCENSORED
+    hz = c.replace("_", "-").replace("--", "-")
+    if m := re.search(r"(?<![A-Z0-9])HEYZO-?(\d{4})(?![A-Z0-9])", hz):
+        return f"HEYZO-{m.group(1)}", ContentType.UNCENSORED
     # heydouga 番号由系列号与作品号两段组成 (heydouga-4037-1002); 通用的字母前缀规则只取到第一段.
     if "HEYDOUGA" in c:
         hd = re.sub(r"[-_. ]+", "-", c)
@@ -675,8 +715,8 @@ def _fallback(stem: str, escape: list[str]) -> tuple[str, ContentType]:
     t = _prepare(stem, escape)
     if "FC2" in t.catalog:
         return t.catalog.replace("PPV", "").replace("_", "-").replace("--", "-"), ContentType.FC2
-    if "HEYZO" in t.catalog:
-        return t.catalog.replace("_", "-").replace("--", "-"), ContentType.UNCENSORED
+    if match := re.search(r"(?<![A-Z0-9])HEYZO-?(\d{4})(?![A-Z0-9])", t.catalog):
+        return f"HEYZO-{match.group(1)}", ContentType.UNCENSORED
     temp_name = re.sub(r"[【(（\[].+?[]）)】]", "", t.escaped).strip("@. ")
     temp_name = unicodedata.normalize("NFC", temp_name)
     with contextlib.suppress(Exception):

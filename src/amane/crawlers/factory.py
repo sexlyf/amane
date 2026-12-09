@@ -8,6 +8,8 @@ import structlog
 
 from ..crawlers.models import FetchOptions, MediaMetadata, SearchQuery
 from ..enums import SiteName
+from ..mappings.dmm_identity_store import IdentityMappingStore
+from ..mappings.streaming_identity_store import StreamingIdentityMappingStore
 from ..net.connectivity import ConnectivityOutcome, SkipReason, probe_get
 from ..plugins.api import FilmSourceProvider, PluginContext
 from ..plugins.manager import PluginManager
@@ -95,6 +97,9 @@ class CrawlerFactory:
         self._instances: dict[str, Crawler | FilmSourceProvider] = {}
         self._actor_instances: dict[str, ActorCrawler] = {}
         self._actor_translator: Translator | None = None
+        self._streaming_actor_mappings: StreamingIdentityMappingStore | None = None
+        self._caribbeancom_actor_mappings: IdentityMappingStore | None = None
+        self._heyzo_actor_mappings: IdentityMappingStore | None = None
 
     async def get(self, name: str) -> Crawler | FilmSourceProvider | None:
         """内置来源与插件来源共用一份实例缓存; 分派只在此处, 下游只依赖结构性协议."""
@@ -109,8 +114,39 @@ class CrawlerFactory:
             crawler_cls = cast(Callable[..., Crawler], cls)
             site_config = self._site_configs.get(name)
             client = self._http.for_source(name, site_config)
+            # 来源演员 ID 直接写入各自的永久映射表，不经过 MediaMetadata。
+            if self._data_dir is not None and name in {"10musume", "1pondo", "pacopacomama"}:
+                if self._streaming_actor_mappings is None:
+                    self._streaming_actor_mappings = StreamingIdentityMappingStore(self._data_dir)
+                instance = crawler_cls(
+                    client=client,
+                    config=site_config,
+                    actor_identity_mappings=self._streaming_actor_mappings,
+                )
+            elif self._data_dir is not None and name == "caribbeancom":
+                if self._caribbeancom_actor_mappings is None:
+                    self._caribbeancom_actor_mappings = IdentityMappingStore(
+                        self._data_dir,
+                        file_stem="caribbeancom_actor",
+                    )
+                instance = crawler_cls(
+                    client=client,
+                    config=site_config,
+                    actor_identity_mappings=self._caribbeancom_actor_mappings,
+                )
+            elif self._data_dir is not None and name == "heyzo":
+                if self._heyzo_actor_mappings is None:
+                    self._heyzo_actor_mappings = IdentityMappingStore(
+                        self._data_dir,
+                        file_stem="heyzo_uncollected",
+                    )
+                instance = crawler_cls(
+                    client=client,
+                    config=site_config,
+                    actor_identity_mappings=self._heyzo_actor_mappings,
+                )
             # R18DevCrawler 额外注入只读 DB.
-            if cls is R18DevCrawler:
+            elif cls is R18DevCrawler:
                 instance: Crawler = R18DevCrawler(client=client, config=site_config, db=self._r18_db)
             elif cls is DmmCrawler and self._data_dir is not None:
                 mapping_dir = self._data_dir / "mappings"

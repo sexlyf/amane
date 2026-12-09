@@ -20,7 +20,8 @@ from amane.handlers._common import refresh_media_association
 from amane.handlers.scrape import _release_from_local_number, _scrape_route_key
 from amane.library import CleanupInventory, InventorySource, InventoryStore, LibraryFileKind, LibraryHit, scan_inventory
 from amane.observability import Recorder
-from amane.parsing import ContentType
+from amane.parsing import ContentType, parse_file_info
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 from amane.plugins.models import SourceDescriptor
 
 if TYPE_CHECKING:
@@ -31,32 +32,41 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
-    "number",
+    ("number", "expected_sites"),
     [
-        "102910_01",
-        "051014_807",
-        "103126-001",
-        "101726_100",
-        "N0001",
-        "HEYZO-1234",
-        "HEYZO-0119",
-        "HEYZO-3984",
-        "heyzo-1234",
+        ("102910_123", ["1pondo", "pacopacomama"]),
+        ("102910_12", ["10musume"]),
+        ("103126-001", ["caribbeancom"]),
+        ("HEYZO-1234", ["heyzo"]),
+        ("N0001", ["tokyo_hot"]),
+        ("N123456", ["tokyo_hot"]),
     ],
 )
-def test_uncensored_route_uses_full_number_rules(number: str) -> None:
-    rules = ScrapingConfig().uncensored_streaming_number_rules
-    assert _scrape_route_key(ContentType.UNCENSORED, number, rules) == "uncensored_streaming"
+def test_uncensored_streaming_sources_use_fixed_number_patterns(number: str, expected_sites: list[str]) -> None:
+    from amane.handlers.scrape import _uncensored_streaming_sites
+
+    enabled = ["1pondo", "pacopacomama", "10musume", "caribbeancom", "heyzo", "tokyo_hot", "avsox"]
+    parsed = parse_file_info(text=number)
+    assert parsed.streaming_sources == tuple(expected_sites)
+    assert _scrape_route_key(ContentType.UNCENSORED, parsed) == "uncensored_streaming"
+    assert _uncensored_streaming_sites(parsed, enabled) == expected_sites
 
 
 @pytest.mark.parametrize("number", ["XHEYZO-1234", "HEYZO-123", "HEYZO-12345", "RED-163", "102910_0123"])
-def test_uncensored_route_defaults_to_dvd_when_full_number_does_not_match(number: str) -> None:
-    rules = ScrapingConfig().uncensored_streaming_number_rules
-    assert _scrape_route_key(ContentType.UNCENSORED, number, rules) == "uncensored_dvd"
+def test_uncensored_route_defaults_to_dvd_when_fixed_number_pattern_does_not_match(number: str) -> None:
+    assert _scrape_route_key(ContentType.UNCENSORED, parse_file_info(text=number)) == "uncensored_dvd"
+
+
+def test_uncensored_streaming_dispatch_respects_enabled_sources() -> None:
+    from amane.handlers.scrape import _uncensored_streaming_sites
+
+    parsed = parse_file_info(text="102910_123")
+    assert _uncensored_streaming_sites(parsed, ["1pondo", "avsox"]) == ["1pondo"]
+    assert _uncensored_streaming_sites(parsed, ["avsox"]) == []
 
 
 def test_non_uncensored_route_keeps_content_type_key() -> None:
-    assert _scrape_route_key(ContentType.CENSORED, "MIDV-123", []) == ContentType.CENSORED.value
+    assert _scrape_route_key(ContentType.CENSORED, parse_file_info(text="MIDV-123")) == ContentType.CENSORED.value
 
 
 def test_release_date_can_be_recovered_from_local_caribbean_number() -> None:
@@ -163,6 +173,52 @@ class TestScrapeHandler:
         metadata = await repo.get_metadata_by_number("MIDV-123")
         assert metadata is not None
         assert metadata.title == "Mock Title"
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_matching_streaming_sources_are_all_queried_before_selecting_result(
+        self, repo: Repository, resource_store
+    ):
+        """即使 1Pondo 已返回结果，也必须独立请求同格式的 Pacopacomama。"""
+
+        class EmptyPondoCrawler:
+            def __init__(self):
+                self.calls = 0
+
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                self.calls += 1
+                return MediaMetadata(number=query.number, title="1Pondo result")
+
+        class PacopacomamaCrawler:
+            def __init__(self):
+                self.calls = 0
+
+            async def fetch(self, query, options=None) -> MediaMetadata:
+                self.calls += 1
+                return MediaMetadata(number=query.number, title="Pacopacomama result")
+
+        pondo = EmptyPondoCrawler()
+        paco = PacopacomamaCrawler()
+        h = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory(
+                {
+                    str(SiteName.PONDO): pondo,
+                    str(SiteName.PACOPACOMAMA): paco,
+                }
+            ),
+            resource_store=resource_store,
+            pipeline_config=_config_with({"uncensored_streaming": [SiteName.PONDO, SiteName.PACOPACOMAMA]}),
+        )
+
+        result = await h.handle(ScrapePayload(number="102910_123", content_type=ContentType.UNCENSORED))
+
+        assert result.success is True
+        assert pondo.calls == 1
+        assert paco.calls == 1
+        metadata = await repo.get_metadata_by_number("102910_123", content_type=ContentType.UNCENSORED)
+        assert metadata is not None
+        assert metadata.title == "1Pondo result"
+        assert metadata.field_sources["title"] == str(SiteName.PONDO)
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_hanime1_receives_existing_local_file_path_on_first_scrape(
@@ -390,12 +446,12 @@ class TestScrapeHandler:
 
         media = await repo.create_media_file(
             library_id=1,
-            path="/media/HEYZO-1234.mp4",
+            path="/media/102910_123.mp4",
         )
         result = await h.handle(
             ScrapePayload(
                 media_file_id=media.id,
-                number="HEYZO-1234",
+                number="102910_123",
                 content_type=ContentType.UNCENSORED,
             )
         )
@@ -451,12 +507,12 @@ class TestScrapeHandler:
 
         media = await repo.create_media_file(
             library_id=1,
-            path="/media/HEYZO-1234.mp4",
+            path="/media/N0001.mp4",
         )
         result = await h.handle(
             ScrapePayload(
                 media_file_id=media.id,
-                number="HEYZO-1234",
+                number="N0001",
                 content_type=ContentType.UNCENSORED,
             )
         )
@@ -1330,7 +1386,6 @@ class TestContentRoutesFiltering:
             str(SiteName.PACOPACOMAMA),
             str(SiteName.HEYZO),
             str(SiteName.TOKYO_HOT),
-            str(SiteName.AVSOX),
         ]
         assert routes[ContentType.CHINESE.value] == []
         assert routes[ContentType.WESTERN.value] == [str(SiteName.THEPORNDB)]
@@ -2407,11 +2462,151 @@ class TestRefreshHandler:
         assert small.exists()
 
 
-def test_number_mapping_requires_full_match_and_applies_capture_replacement():
+def test_number_mapping_requires_exact_local_prefix_and_maps_to_source_prefix():
     from amane.handlers.scrape import _map_search_number
 
-    rules = [r"^(RED)-([0-9]+)$ => PRED-\\2"]
+    rules = [
+        serialize_prefix_mapping_rule(NumberMappingRule(local_prefix="RED-", source_prefix="PRED-", number_width=3))
+    ]
     assert _map_search_number("RED-163", rules) == "PRED-163"
-    assert _map_search_number("red-163", rules) == "PRED-163"
+    assert _map_search_number("red-163", rules) == "red-163"
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored_streaming(
+    repo: Repository, resource_store
+):
+    queries = []
+
+    class RecordingCrawler:
+        def __init__(self, name):
+            self.name = name
+            self.queries = queries
+
+        async def fetch(self, query, options=None) -> MediaMetadata:
+            self.queries.append(query)
+            return MediaMetadata(number=query.number, title="Mapped scrape result")
+
+    javdb_crawler = RecordingCrawler(SiteName.JAVDB)
+    pondo_crawler = RecordingCrawler(SiteName.PONDO)
+    config = _config_with(
+        {
+            ContentType.CENSORED: [SiteName.JAVDB],
+            "uncensored_streaming": [SiteName.PONDO],
+        }
+    )
+    config.scraping.number_mapping_rules = [
+        serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="LOCAL-", source_prefix="REMOTE-", number_width=3)
+        ),
+        serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="102910_", source_prefix="PONDO-", number_width=3)
+        ),
+    ]
+    handler = ScrapeHandler(
+        repo=repo,
+        factory=FakeFactory({"javdb": javdb_crawler, str(SiteName.PONDO): pondo_crawler}),
+        resource_store=resource_store,
+        pipeline_config=config,
+    )
+
+    censored = await repo.upsert_metadata(
+        number="LOCAL-123",
+        content_type=ContentType.CENSORED,
+        title="Old censored title",
+    )
+    uncensored = await repo.upsert_metadata(
+        number="102910_123",
+        content_type=ContentType.UNCENSORED,
+        title="Old streaming title",
+    )
+    assert censored.id is not None and uncensored.id is not None
+
+    censored_result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-999",
+            metadata_id=censored.id,
+            content_type=ContentType.CENSORED,
+            allow_number_variants=False,
+        )
+    )
+    uncensored_result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-888",
+            metadata_id=uncensored.id,
+            content_type=ContentType.UNCENSORED,
+            allow_number_variants=False,
+            use_cache=set(),
+        )
+    )
+
+    assert censored_result.success is True
+    assert uncensored_result.success is True
+    assert [query.number for query in queries] == ["REMOTE-123", "PONDO-123"]
+    assert [query.original_number for query in queries] == ["LOCAL-123", "102910_123"]
+
+    saved_censored = await repo.get_metadata(censored.id)
+    saved_uncensored = await repo.get_metadata(uncensored.id)
+    assert saved_censored is not None and saved_censored.number == "LOCAL-123"
+    assert saved_censored.title == "Mapped scrape result"
+    assert saved_uncensored is not None and saved_uncensored.number == "102910_123"
+    assert saved_uncensored.title == "Mapped scrape result"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_forced_western_metadata_scrape_requests_uuid_before_any_local_uuid_lookup(
+    repo: Repository, resource_store, monkeypatch: pytest.MonkeyPatch
+):
+    number = "LocalWestern.26.12.08"
+    metadata = await repo.upsert_western_metadata("scene-force-request", number)
+    assert metadata.id is not None
+
+    class RecordingWesternCrawler:
+        name = SiteName.THEPORNDB
+
+        def __init__(self):
+            self.queries = []
+
+        async def fetch(self, query, options=None) -> MediaMetadata:
+            self.queries.append(query)
+            return MediaMetadata.model_validate(
+                {
+                    "number": "SITE-RETURNED-DIFFERENT-NUMBER",
+                    "title": "Fresh Western Title",
+                    "external_id": "scene-force-request",
+                }
+            )
+
+    crawler = RecordingWesternCrawler()
+
+    async def reject_local_uuid_lookup(_theporndb_uuid: str):
+        raise AssertionError("强制刮削请求网站前不应按 UUID 检索本地 Metadata")
+
+    monkeypatch.setattr(repo, "get_metadata_by_theporndb_uuid", reject_local_uuid_lookup)
+    handler = ScrapeHandler(
+        repo=repo,
+        factory=FakeFactory({"theporndb": crawler}),
+        resource_store=resource_store,
+        pipeline_config=_config_with({ContentType.WESTERN: [SiteName.THEPORNDB]}),
+    )
+
+    result = await handler.handle(
+        ScrapePayload(
+            number="UNTRUSTED-NUMBER",
+            metadata_id=metadata.id,
+            content_type=ContentType.WESTERN,
+            theporndb_uuid="scene-force-request",
+            use_cache=set(),
+        )
+    )
+
+    assert result.success is True
+    assert len(crawler.queries) == 1
+    assert crawler.queries[0].theporndb_uuid == "scene-force-request"
+    assert crawler.queries[0].number == number
+    saved = await repo.get_metadata(metadata.id)
+    assert saved is not None
+    assert saved.number == number
+    assert saved.title == "Fresh Western Title"

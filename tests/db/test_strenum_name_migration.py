@@ -8,8 +8,6 @@ from sqlmodel import Session, select
 
 from amane.db.models import (
     Actor,
-    AgentSession,
-    AgentSessionStatus,
     FacetKind,
     FacetRule,
     FacetRuleAction,
@@ -74,14 +72,8 @@ def test_strenum_columns_value_to_name(tmp_path: Path) -> None:
         )
         conn.execute(
             text(
-                "INSERT INTO agent_sessions (title, status, created_at, updated_at) "
-                "VALUES ('s', 'active', '2026-01-01 00:00:00', '2026-01-01 00:00:00')"
-            )
-        )
-        conn.execute(
-            text(
                 "INSERT INTO saved_queries (name, sql, entity, persisted, created_at, updated_at) "
-                "VALUES ('q', 'SELECT 1', 'metadata', 0, '2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+                "VALUES ('q', 'SELECT 1', 'metadata', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00')"
             )
         )
 
@@ -96,7 +88,6 @@ def test_strenum_columns_value_to_name(tmp_path: Path) -> None:
         types = {row.name: row.content_type for row in conn.execute(text("SELECT name, content_type FROM feeds")).all()}
         assert types["f"] == "WESTERN"
         assert types["bad"] is None
-        assert conn.execute(text("SELECT status FROM agent_sessions")).scalar_one() == "ACTIVE"
         assert conn.execute(text("SELECT entity FROM saved_queries")).scalar_one() == "METADATA"
 
     with Session(engine) as session:
@@ -112,8 +103,6 @@ def test_strenum_columns_value_to_name(tmp_path: Path) -> None:
         feeds = {row.name: row for row in session.exec(select(Feed)).all()}
         assert feeds["f"].content_type is ContentType.WESTERN
         assert feeds["bad"].content_type is None
-        session_row = session.exec(select(AgentSession)).one()
-        assert session_row.status is AgentSessionStatus.ACTIVE
         query = session.exec(select(SavedQuery)).one()
         assert query.entity is SavedQueryEntity.METADATA
 

@@ -1,7 +1,6 @@
 import contextlib
 import importlib
 import os
-import re
 import tempfile
 import tomllib
 from copy import copy
@@ -39,6 +38,7 @@ from ..enums import (
 )
 from ..net.bsk import resolve_bsk_path
 from ..parsing import ContentType
+from ..parsing.number_mapping import parse_prefix_mapping_rule, serialize_prefix_mapping_rule
 from ..plugins.models import PluginConfig
 from ..sr import SrPreset
 from ..utils.model import kv
@@ -115,7 +115,6 @@ _DEFAULT_CONTENT_ROUTES: dict[str, list[SiteName]] = {
         SiteName.PACOPACOMAMA,
         SiteName.HEYZO,
         SiteName.TOKYO_HOT,
-        SiteName.AVSOX,
     ],
     ContentType.CHINESE.value: [],
     ContentType.WESTERN.value: [SiteName.THEPORNDB],
@@ -123,11 +122,6 @@ _DEFAULT_CONTENT_ROUTES: dict[str, list[SiteName]] = {
     ContentType.AMATEUR.value: [SiteName.MGSTAGE, SiteName.DMM],
     ContentType.HENTAI.value: [SiteName.DMM, SiteName.HANIME1],
 }
-_DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES = [
-    r"[0-9]{6}[-_][0-9]{2,3}",
-    r"N[0-9]+",
-    r"HEYZO-[0-9]{4}",
-]
 
 
 class R18Config(BaseModel):
@@ -455,16 +449,13 @@ class ScrapingConfig(BaseModel):
     )
     """按刮削路由键配置来源; 无码 DVD 与流媒体分别选择, 业务 ContentType 仍共用 UNCENSORED."""
 
-    uncensored_streaming_number_rules: list[str] = Field(
-        default_factory=lambda: list(_DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES),
-        json_schema_extra={"x-ordered": True},
-        description="无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.",
-    )
-
     number_mapping_rules: list[str] = Field(
         default_factory=list,
-        json_schema_extra={"x-ordered": True},
-        description="通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.",
+        json_schema_extra={"x-hidden": True},
+    )
+    uncollected_number_mapping_rules: list[str] = Field(
+        default_factory=list,
+        json_schema_extra={"x-hidden": True},
     )
 
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
@@ -534,29 +525,24 @@ class ScrapingConfig(BaseModel):
             routes, {key: [str(site) for site in sites] for key, sites in _DEFAULT_CONTENT_ROUTES.items()}
         )
 
-    @field_validator("uncensored_streaming_number_rules")
-    @classmethod
-    def _valid_uncensored_streaming_number_rules(cls, value: list[str]) -> list[str]:
-        rules = list(dict.fromkeys(rule.strip() for rule in value if rule.strip()))
-        for rule in rules:
-            try:
-                re.compile(rule, re.IGNORECASE)
-            except re.error as exc:
-                raise ValueError(f"无效的无码流媒体番号规则 {rule!r}: {exc}") from exc
-        return rules
-
-    @field_validator("number_mapping_rules")
+    @field_validator("number_mapping_rules", "uncollected_number_mapping_rules")
     @classmethod
     def _valid_number_mapping_rules(cls, value: list[str]) -> list[str]:
-        rules = list(dict.fromkeys(rule.strip() for rule in value if rule.strip()))
-        for rule in rules:
-            if "=>" not in rule:
-                raise ValueError(f"番号映射规则必须使用 正则表达式 => 替换表达式 格式: {rule!r}")
-            pattern, _replacement = (part.strip() for part in rule.split("=>", 1))
-            try:
-                re.compile(pattern, re.IGNORECASE)
-            except re.error as exc:
-                raise ValueError(f"无效的番号映射规则 {pattern!r}: {exc}") from exc
+        rules: list[str] = []
+        local_prefixes: set[str] = set()
+        source_prefixes: set[str] = set()
+        for raw_rule in value:
+            rule = parse_prefix_mapping_rule(raw_rule.strip())
+            if rule is None:
+                continue
+            if rule.local_prefix in local_prefixes:
+                raise ValueError(f"本地番号前缀重复: {rule.local_prefix}")
+            source_key = rule.source_prefix.casefold()
+            if source_key in source_prefixes:
+                raise ValueError(f"源站番号前缀重复: {rule.source_prefix}")
+            local_prefixes.add(rule.local_prefix)
+            source_prefixes.add(source_key)
+            rules.append(serialize_prefix_mapping_rule(rule))
         return rules
 
     @field_validator("field_language", mode="before")
@@ -590,11 +576,12 @@ class ScrapingConfig(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _drop_removed_fields(cls, data: Any) -> Any:
-        """丢弃已移除的 skip_existing / write_nfo / debug_capture."""
+        """丢弃已移除的配置字段, 并兼容旧版无码流媒体番号规则."""
         if isinstance(data, dict):
             data.pop("skip_existing", None)
             data.pop("write_nfo", None)
             data.pop("debug_capture", None)
+            data.pop("uncensored_streaming_number_rules", None)
         return data
 
     @model_validator(mode="before")
@@ -832,7 +819,7 @@ class TranslationField(StrEnum):
 
 
 class LLMConfig(BaseModel):
-    """凭据放 Hot, 可在 UI 修改并热生效. 与 agent section 隔离."""
+    """凭据放 Hot, 可在 UI 修改并热生效. 与查询预设执行设置分离."""
 
     enabled: bool = False
     """关闭时刮削管线跳过翻译步骤."""
@@ -895,53 +882,12 @@ class LLMConfig(BaseModel):
         return {field: text.strip() for field, text in value.items() if text.strip()}
 
 
-class AgentThinkingMode(StrEnum):
-    """会话可覆盖; 全局为新建会话的回退默认."""
+class SavedQueryConfig(BaseModel):
+    """查询预设 SQL 执行与结果缓存策略."""
 
-    OFF = "off"
-    MINIMAL = "minimal"
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    XHIGH = "xhigh"
-
-
-class AgentConfig(BaseModel):
-    """与 llm 翻译 section 分离: 凭据/模型/限速各自独立."""
-
-    api_type: ApiType = ApiType.RESPONSE
-    api_key: str | None = None
-    base_url: str = "https://api.openai.com/v1"
-    """可指向自建/第三方代理; anthropic 须填 Anthropic 端点."""
-
-    model: str = "gpt-4o-mini"
-    thinking: AgentThinkingMode | None = None
-    """新建会话的回退默认; None 表示不传 thinking. 会话可在 meta 覆盖."""
-
-    max_tokens: int = Field(default=128_000, ge=1)
-    """单次回复的输出上限. 超过模型上限时上游拒绝请求."""
-
-    rate_limit: float = Field(default=2.0, ge=0.1, le=100)
     sql_timeout_ms: int = Field(default=1000, ge=50, le=60_000, json_schema_extra={"x-hidden": True})
-    """只读 SQL 默认超时 (毫秒). 超过须用户批准放宽."""
-
     result_cache_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
-    """过期后按 SQL 重新执行."""
-
     result_cache_max_entries: int = Field(default=64, ge=1, le=1000, json_schema_extra={"x-hidden": True})
-    history_ttl_s: int = Field(default=3600, ge=60, le=86_400, json_schema_extra={"x-hidden": True})
-    """逐出后可从 data_dir messages.json 装回."""
-
-    history_max_sessions: int = Field(default=32, ge=1, le=500, json_schema_extra={"x-hidden": True})
-
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_legacy_fields(cls, data: Any) -> Any:
-        """丢弃已移除的 enabled / max_retries."""
-        if isinstance(data, dict):
-            data.pop("enabled", None)
-            data.pop("max_retries", None)
-        return data
 
 
 class MediaServerConfig(BaseModel):
@@ -1150,6 +1096,26 @@ class HotSettings(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
+    def _migrate_agent_saved_query_settings(cls, data: Any) -> Any:
+        """将旧 agent section 中仍属于查询预设的隐藏设置迁移到 saved_queries."""
+        if not isinstance(data, dict):
+            return data
+        agent = data.get("agent")
+        if not isinstance(agent, dict):
+            return data
+        saved_queries = data.get("saved_queries")
+        if not isinstance(saved_queries, dict):
+            saved_queries = {}
+            data["saved_queries"] = saved_queries
+        for key in ("sql_timeout_ms", "result_cache_ttl_s", "result_cache_max_entries"):
+            if key in agent:
+                saved_queries.setdefault(key, agent[key])
+        # The Agent section no longer exists; retain only settings owned by Saved Queries.
+        data.pop("agent", None)
+        return data
+
+    @model_validator(mode="before")
+    @classmethod
     def _migrate_browser_timeout(cls, data: Any) -> Any:
         """network.browser_timeout → network.browser.timeout."""
         if not isinstance(data, dict):
@@ -1169,12 +1135,12 @@ class HotSettings(BaseModel):
     scraping: ScrapingConfig = ScrapingConfig()
     media_server: MediaServerConfig = MediaServerConfig()
     actor_scraping: ActorScrapingConfig = ActorScrapingConfig()
-    agent: AgentConfig = AgentConfig()
     network: NetworkConfig = NetworkConfig()
     sr: SrConfig = SrConfig()
     semantic: SemanticConfig = SemanticConfig()
     watermark: WatermarkConfig = WatermarkConfig()
     llm: LLMConfig = LLMConfig()
+    saved_queries: SavedQueryConfig = Field(default_factory=SavedQueryConfig, json_schema_extra={"x-hidden": True})
     r18: R18Config = R18Config()
     watcher: WatcherConfig = WatcherConfig()
     worker: WorkerConfig = WorkerConfig()

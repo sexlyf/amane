@@ -7,9 +7,7 @@ import re
 from collections.abc import Mapping
 
 import structlog
-from aiolimiter import AsyncLimiter
-from httpx2 import AsyncClient, Timeout
-from pydantic_ai.direct import model_request
+from httpx2 import AsyncClient
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart, UserPromptPart
 from pydantic_ai.models import Model
 
@@ -19,17 +17,13 @@ from ..utils.language import needs_llm_translation
 from .cache import TranslationCache
 from .coalescer import TranslationCoalescer
 from .model import build_model
+from .request import run_model_text_request
+from .scheduler import LLMRequestScheduler
 
 logger = structlog.get_logger()
 
-_TIMEOUT = 60.0
-"""LLM 请求超时 (秒). 重试由 SDK 按其默认策略承担, 翻译器不配置次数."""
-
 _PLOT_PARAGRAPH_THRESHOLD = 1000
 """简介达到此字符数时，按自然段逐段翻译。仅控制翻译模式，不截断文本。"""
-
-_THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
-"""去除提供商写进正文的思维链, 仅保留最终答案. ``ModelResponse.text`` 已排除 ``ThinkingPart``."""
 
 # Language 枚举 → zhconv locale 代码 (仅中文变体).
 _ZHCONV_LOCALE: dict[Language, str] = {
@@ -58,9 +52,8 @@ _FIELD_HINT: dict[MetadataField, str] = {
 }
 
 _PLOT_FORMAT_HINT = (
-    "翻译时必须严格保留原文的段落结构和换行位置. "
-    "原文有几个自然段, 译文就保留对应的自然段; "
-    "段落内部的换行也必须保留. 不得合并段落、删除换行或改变段落顺序."
+    "完整翻译原文的全部内容, 保持信息顺序, 不得遗漏、重复、概括或自行添加内容. "
+    "译文段落和换行可按照目标语言的自然阅读习惯重新组织, 不要求与原文段落数量或换行位置一致."
 )
 
 TARGET_LANG_PLACEHOLDER = "{target_lang}"
@@ -126,7 +119,7 @@ class LLMTranslator:
         cache: TranslationCache | None = None,
         *,
         coalescer: TranslationCoalescer | None = None,
-        rate_limit: float = 2.0,
+        scheduler: LLMRequestScheduler | None = None,
         system_prompt: str | None = None,
         field_prompts: Mapping[MetadataField, str] | None = None,
     ) -> None:
@@ -134,20 +127,24 @@ class LLMTranslator:
         self._cache = cache
         # 热重载会重建 translator; 生产环境传入会话级实例, 使过渡期内旧、新 worker 共用请求.
         self._coalescer = coalescer if coalescer is not None else TranslationCoalescer()
-        # LLM 端点独立限速, 与站点 host 限速隔离: 桶容量 1, 严格平滑.
-        # 包住一次翻译调用; 该调用内部的重试由 SDK 客户端承担.
-        self._limiter = AsyncLimiter(1, 1 / rate_limit)
+        self._scheduler = scheduler
         self._system_prompt = system_prompt
         self._field_prompts: Mapping[MetadataField, str] = field_prompts or {}
 
     async def translate(
-        self, text: str, target: Language, field: MetadataField, *, use_cache: bool = True
+        self,
+        text: str,
+        target: Language,
+        field: MetadataField,
+        *,
+        use_cache: bool = True,
+        force_llm: bool = False,
     ) -> str | None:
         text = text.strip()
         if not text:
             return None
 
-        if needs_llm_translation(text, target):
+        if force_llm or needs_llm_translation(text, target):
             system = build_system_prompt(
                 target,
                 field,
@@ -158,11 +155,11 @@ class LLMTranslator:
             # 缓存读取也放在合并范围内: 若在登记之外读取, 命中与登记之间仍可能各自请求一次.
             if field == MetadataField.PLOT:
                 return await self._coalescer.run(
-                    (text, target, field, system),
+                    (text, target, field, system, use_cache),
                     lambda: self._translate_plot_llm(text, target, system, use_cache=use_cache),
                 )
             return await self._coalescer.run(
-                (text, target, field, system),
+                (text, target, field, system, use_cache),
                 lambda: self._translate_llm(text, target, field, system, use_cache=use_cache),
             )
 
@@ -189,9 +186,9 @@ class LLMTranslator:
 
         if needs_llm_translation(text, target):
             system = build_actor_system_prompt(field)
-            # 与普通翻译共用缓存、请求合并器和限速器, 但提示词及缓存键独立.
+            # 与普通翻译共用缓存、请求合并器和应用级请求调度器, 但提示词及缓存键独立.
             return await self._coalescer.run(
-                (text, target, field, system),
+                (text, target, field, system, use_cache),
                 lambda: self._translate_llm(text, target, field, system, use_cache=use_cache),
             )
 
@@ -216,7 +213,7 @@ class LLMTranslator:
             if cached is not None:
                 return cached
 
-        # 短简介仍然一次性翻译, 并检查译文是否保留原文换行结构.
+        # 短简介整篇请求; 允许模型按目标语言习惯重新组织段落和换行.
         if len(text) < _PLOT_PARAGRAPH_THRESHOLD:
             result = await self._ask(
                 system_prompt=system_prompt,
@@ -224,12 +221,9 @@ class LLMTranslator:
             )
             if not result:
                 return None
-            if re.findall(r"\n+", result) != re.findall(r"\n+", text):
-                logger.warning("Plot translation changed line-break structure")
-                return None
         else:
             # 长简介按空行分隔自然段, 保留原文段落之间的分隔符.
-            parts = re.split(r"(\n{2,})", text)
+            parts = re.split(r"(\r?\n[ \t\r]*\r?\n+)", text)
             translated_parts: list[str] = []
             previous_context: list[str] = []
 
@@ -248,7 +242,7 @@ class LLMTranslator:
                     user_prompt = (
                         "以下是此前已经翻译的段落, 仅用于理解上下文, 不要重复翻译:\n"
                         f"{context}\n\n"
-                        "请只翻译下面这一段, 并保留段落内部原有的换行:\n"
+                        "请只翻译下面这一段, 完整保留信息和顺序; 译文排版可自然调整:\n"
                         f"{part}"
                     )
 
@@ -257,10 +251,6 @@ class LLMTranslator:
                     user_prompt=user_prompt,
                 )
                 if not translated:
-                    return None
-
-                if re.findall(r"\n+", translated) != re.findall(r"\n+", part):
-                    logger.warning("Plot paragraph translation changed line-break structure")
                     return None
 
                 translated_parts.append(translated)
@@ -295,14 +285,12 @@ class LLMTranslator:
         messages: list[ModelMessage] = [
             ModelRequest(parts=[SystemPromptPart(content=system_prompt), UserPromptPart(content=user_prompt)])
         ]
-        async with self._limiter:
-            try:
-                response = await model_request(self._model, messages)
-            except Exception as e:
-                logger.warning("LLM request failed, retries exhausted", error=str(e))
-                return None
-        text = response.text
-        return _THINK.sub("", text).strip() if text else None
+
+        try:
+            return await run_model_text_request(self._model, messages, scheduler=self._scheduler)
+        except Exception as e:
+            logger.warning("LLM request failed, retries exhausted", error=str(e))
+            return None
 
 
 def build_translator(
@@ -312,23 +300,23 @@ def build_translator(
     api_key: str | None,
     base_url: str,
     model: str,
-    rate_limit: float,
-    proxy: str | None = None,
     system_prompt: str | None = None,
     field_prompts: Mapping[MetadataField, str] | None = None,
     cache: TranslationCache | None = None,
     coalescer: TranslationCoalescer | None = None,
+    scheduler: LLMRequestScheduler | None = None,
+    http_client: AsyncClient | None = None,
 ) -> LLMTranslator | None:
-    """未启用或缺密钥时返回 ``None``. ``cache`` 与 ``coalescer`` 热重载时复用同一实例."""
+    """未启用或缺密钥时返回 ``None``; 启用时必须注入应用级共享 HTTP 客户端."""
     if not enabled or not api_key:
         return None
-    # 翻译路径自建传输客户端 (proxy + 超时) 并交给 provider; 助理不传, 由 pydantic-ai 构造默认客户端.
-    http_client = AsyncClient(proxy=proxy, timeout=Timeout(_TIMEOUT), follow_redirects=True)
+    if http_client is None:
+        raise ValueError("http_client must be provided for an enabled translator")
     return LLMTranslator(
         build_model(api_type, base_url=base_url, api_key=api_key, model=model, http_client=http_client),
         cache,
         coalescer=coalescer,
-        rate_limit=rate_limit,
+        scheduler=scheduler,
         system_prompt=system_prompt,
         field_prompts=field_prompts,
     )

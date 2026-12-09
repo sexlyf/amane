@@ -95,8 +95,12 @@ async def uncollected_scene_facets(repo: RepoDep) -> dict[str, list[str]]:
 async def uncollected_scene_status(
     repo: RepoDep,
     actor_name: Annotated[str, Query(min_length=1, max_length=200)],
+    mode: Annotated[
+        Literal["western", "dmm", "aventertainments", "10mu+1pon+paco", "heyzo", "caribbeancom"],
+        Query(),
+    ] = "western",
 ) -> dict[str, bool]:
-    return {"exists": await repo.has_uncollected_scene_actor_build(actor_name)}
+    return {"exists": await repo.has_uncollected_scene_actor_build(actor_name, mode)}
 
 
 def _gender(value: object) -> SceneGender:
@@ -153,11 +157,13 @@ async def list_uncollected_scenes(
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 30,
     query: Annotated[str | None, Query(max_length=200)] = None,
-    performer: Annotated[str | None, Query(max_length=200)] = None,
-    studio: Annotated[str | None, Query(max_length=200)] = None,
+    performer: Annotated[list[str] | None, Query()] = None,
+    studio: Annotated[list[str] | None, Query()] = None,
     performer_name: Annotated[str | None, Query(max_length=200)] = None,
     studio_name: Annotated[str | None, Query(max_length=200)] = None,
 ) -> UncollectedSceneListResponse:
+    performer = performer or []
+    studio = studio or []
     items, total = await repo.list_uncollected_scenes(
         offset=(page - 1) * per_page,
         limit=per_page,

@@ -39,6 +39,7 @@ import {
   type SchemaFormInstance,
 } from "@/components/schema-form/schema";
 import { SchemaForm } from "@/components/schema-form/schema-form";
+import { NumberMappingRules } from "@/components/settings/number-mapping-rules";
 import { useConfig, useConfigSchema, useUpdateConfig } from "@/hooks/use-config";
 import { useNarrowViewport } from "@/hooks/use-narrow-viewport";
 import { extractErrorMessage } from "@/lib/api-error";
@@ -48,6 +49,7 @@ import { notifications } from "@mantine/notifications";
 const settingsSearchSchema = z.object({
   section: z.string().optional(),
 });
+const NUMBER_MAPPING_SECTION = "number_mapping_management";
 
 const DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES = [
   "[0-9]{6}[-_][0-9]{2,3}",
@@ -117,6 +119,7 @@ function scrapingFieldActions(field: string, setValue: (value: unknown) => void)
     content_routes: DEFAULT_CONTENT_ROUTES,
     uncensored_streaming_number_rules: DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES,
     number_mapping_rules: [],
+    uncollected_number_mapping_rules: [],
     mosaic_rules: { cracked: "破解,克破,CRACKED,-U,-UC", leaked: "流出,LEAKED" },
     litepan_strm_path_template: "/api/strm/play/{account_id}/{file_id}",
   };
@@ -378,6 +381,10 @@ function PosterFaceCropField({ name, form }: { name: string; form: SchemaFormIns
   );
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function parseLitePan115FileId(template: string, sampleUrl: string): string {
   const placeholders = [...template.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
   if (
@@ -390,7 +397,6 @@ function parseLitePan115FileId(template: string, sampleUrl: string): string {
     throw new Error("invalid-template");
   }
 
-  const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const fileIdToken = "{file_id}";
   const templatePrefix = template.slice(0, template.indexOf(fileIdToken) + fileIdToken.length);
   const expression = templatePrefix
@@ -501,6 +507,13 @@ function LitePanStrmPathTemplateField({ name, form }: { name: string; form: Sche
   );
 }
 
+const scrapingFieldRenderers: NonNullable<Parameters<typeof SchemaForm>[0]["fieldRenderers"]> = {
+  poster_face_crop: ({ name, form }) => <PosterFaceCropField name={name} form={form} />,
+  litepan_strm_path_template: ({ name, form }) => (
+    <LitePanStrmPathTemplateField name={name} form={form} />
+  ),
+};
+
 export const Route = createFileRoute("/settings")({
   validateSearch: settingsSearchSchema,
   component: SettingsPage,
@@ -549,9 +562,16 @@ function SettingsPage() {
 
   const sectionKeys = useMemo(() => {
     if (!resolvedSchema?.properties) return [];
-    return Object.entries(resolvedSchema.properties)
+    const keys = Object.entries(resolvedSchema.properties)
       .filter(([, value]) => typeof value !== "boolean" && !isHidden(value))
       .map(([key]) => key);
+    const scrapingIndex = keys.indexOf("scraping");
+    if (scrapingIndex < 0) return [...keys, NUMBER_MAPPING_SECTION];
+    return [
+      ...keys.slice(0, scrapingIndex + 1),
+      NUMBER_MAPPING_SECTION,
+      ...keys.slice(scrapingIndex + 1),
+    ];
   }, [resolvedSchema]);
 
   const currentSection =
@@ -614,6 +634,28 @@ function SettingsPage() {
           <Box style={{ flex: 1, minWidth: 0 }}>
             {sectionKeys.map((key) => {
               if (key !== currentSection) return null;
+              if (key === NUMBER_MAPPING_SECTION) {
+                return (
+                  <NumberMappingRules
+                    key={key}
+                    numberMappingRules={values.scraping?.number_mapping_rules ?? []}
+                    uncollectedNumberMappingRules={
+                      values.scraping?.uncollected_number_mapping_rules ?? []
+                    }
+                    saving={saveMutation.isPending}
+                    onSave={async (field, rules) => {
+                      await saveMutation.mutateAsync({
+                        body: {
+                          scraping:
+                            field === "number_mapping_rules"
+                              ? { number_mapping_rules: rules }
+                              : { uncollected_number_mapping_rules: rules },
+                        },
+                      });
+                    }}
+                  />
+                );
+              }
               const sectionSchema = resolvedSchema.properties?.[key];
               if (!sectionSchema || typeof sectionSchema === "boolean") return null;
               // Schema 顶层 key 运行时才知; 桥接到按 section 切分的表单 values.
@@ -664,18 +706,7 @@ function SettingsPage() {
                         i18nPrefix="settings:fields"
                         actionsPlacement="affix"
                         fieldActions={key === "scraping" ? scrapingFieldActions : undefined}
-                        fieldRenderers={
-                          key === "scraping"
-                            ? {
-                                poster_face_crop: ({ name, form }) => (
-                                  <PosterFaceCropField name={name} form={form} />
-                                ),
-                                litepan_strm_path_template: ({ name, form }) => (
-                                  <LitePanStrmPathTemplateField name={name} form={form} />
-                                ),
-                              }
-                            : undefined
-                        }
+                        fieldRenderers={key === "scraping" ? scrapingFieldRenderers : undefined}
                         onSave={(patch) => saveMutation.mutate({ body: { [key]: patch } })}
                         saving={saveMutation.isPending}
                       />

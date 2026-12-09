@@ -175,7 +175,10 @@ export function FieldChrome({
               <Stack gap="sm">
                 <Text fw={700}>右侧：替换表达式</Text>
                 <Text size="sm" c="dimmed">
-                  右边用于生成实际发送给来源网站检索的新番号，可以组合固定文字和左侧捕获的内容。
+                  右边用于生成实际发送给来源网站检索的番号变体，可以组合固定文字和左侧捕获的内容。此规则用于适配源站的番号写法，例如源站检索需要去掉番号中的短横线时，将本地番号转换为对应格式；并不是用来随意更换作品系列前缀。
+                </Text>
+                <Text size="sm" c="dimmed">
+                  如果设置了此规则，建议同时设置下方的「未收录管理番号映射规则」作为反向映射，将未收录管理获取到的番号还原为本地番号格式，以便与本地映射后的番号进行去重比对。若不需要转换，正反两项都留空即可。
                 </Text>
                 <Text size="sm">
                   <Code>\g&lt;1&gt;</Code> 引用左侧第1个捕获组；<Code>\g&lt;2&gt;</Code>{" "}
@@ -188,13 +191,6 @@ export function FieldChrome({
                 <Code block>^(RED)-([0-9]+)$ =&gt; RED\g&lt;2&gt;</Code>
                 <Text size="sm" c="dimmed">
                   RED-163 → RED163
-                </Text>
-                <Text fw={600} size="sm">
-                  示例2：更换系列前缀
-                </Text>
-                <Code block>^(RED)-([0-9]+)$ =&gt; PRED-\g&lt;2&gt;</Code>
-                <Text size="sm" c="dimmed">
-                  RED-163 → PRED-163
                 </Text>
               </Stack>
             </div>

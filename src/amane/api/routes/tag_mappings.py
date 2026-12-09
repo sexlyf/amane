@@ -1,19 +1,17 @@
 import json
-import re
 from typing import Annotated, Literal
 
 import structlog
-from aiolimiter import AsyncLimiter
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
-from httpx2 import AsyncClient, Timeout
 from pydantic import BaseModel, Field, StrictBool
-from pydantic_ai.direct import model_request
 from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
 
 from ...db.models import FacetKind, FacetSortField, SortOrder
 from ...llm.model import build_model
+from ...llm.request import run_model_text_request
 from ...tags.mapping import MappingKind
+from ...tags.mapping_suggestions import parse_mapping_suggestions
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/tag-mappings", tags=["tag-mappings"])
@@ -179,62 +177,6 @@ class SuggestRequest(BaseModel):
     type: MappingKind = "tag"
 
 
-def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, str]:
-    """解析模型建议，只接受本次请求原文作为键的译名。"""
-    if not raw_text or not raw_text.strip():
-        raise ValueError("模型返回内容为空")
-
-    text = raw_text.strip()
-    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
-    if fenced:
-        text = fenced.group(1).strip()
-
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"模型返回的 JSON 无法解析：{exc.msg}") from exc
-
-    requested = set(originals)
-    candidates: dict[str, set[str]] = {}
-
-    def collect(value: object, depth: int = 0) -> None:
-        if depth > 5:
-            return
-        if isinstance(value, dict):
-            for key, item in value.items():
-                if key in requested and isinstance(item, str) and item.strip():
-                    candidates.setdefault(key, set()).add(item.strip())
-                if isinstance(item, (dict, list)):
-                    collect(item, depth + 1)
-                elif isinstance(item, str):
-                    nested = item.strip()
-                    if nested.startswith(("{", "[")):
-                        try:
-                            collect(json.loads(nested), depth + 1)
-                        except json.JSONDecodeError:
-                            continue
-        elif isinstance(value, list):
-            for item in value:
-                collect(item, depth + 1)
-        elif isinstance(value, str):
-            nested = value.strip()
-            if nested.startswith(("{", "[")):
-                try:
-                    collect(json.loads(nested), depth + 1)
-                except json.JSONDecodeError:
-                    return
-
-    collect(payload)
-    conflicts = sorted(key for key, values in candidates.items() if len(values) > 1)
-    if conflicts:
-        raise ValueError(f"模型对以下原文返回了互相冲突的译名：{', '.join(conflicts)}")
-
-    suggestions = {original: next(iter(candidates[original])) for original in originals if candidates.get(original)}
-    if not suggestions:
-        raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
-    return suggestions
-
-
 @router.post("/suggest")
 async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     """只返回候选译名，不写入词典；人工确认仍由 PUT 接口完成."""
@@ -245,35 +187,77 @@ async def suggest_mappings(req: SuggestRequest, runtime: RuntimeDep):
     if not originals:
         raise HTTPException(400, "没有有效的原始名称")
     subject = {"tag": "影片标签", "maker": "制作商", "publisher": "发行商", "series": "系列"}[req.type]
-    prompt = (
-        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。"
-        "只返回 JSON 对象，键为原文，值为中文译名。\n" + json.dumps(originals, ensure_ascii=False)
+    originals_json = json.dumps(originals, ensure_ascii=False)
+    example_json = json.dumps(dict.fromkeys(originals, "对应的中文译名"), ensure_ascii=False)
+    system_prompt = (
+        "你是影视中文映射助手。必须严格按照用户要求输出合法 JSON 对象。"
+        "JSON 的每个键都必须是用户提供的某个原文，且必须逐字保留原文。"
+        "禁止使用 JSON、结果、翻译结果、data 等包装键；禁止输出数组、代码围栏或任何解释文字。"
     )
+    prompt = (
+        f"将以下{subject}逐条翻译为简体中文。保留原有含义，不要合并，不要解释。\n"
+        "输出规则：只输出一个 JSON 对象；每个键必须逐字复制输入中的原文；"
+        "每个值是该原文对应的简体中文译名；不要省略原文键，不要翻译或改写键名。\n"
+        f"输入原文：{originals_json}\n"
+        f"输出结构示例：{example_json}\n"
+        "示例中的所有键均为本次输入原文；请为每个原文提供真实译名，不得遗漏。"
+    )
+    scheduler = runtime.llm_scheduler
+    http_client = runtime.llm_http_client
+    if scheduler is None or http_client is None:
+        raise HTTPException(503, "LLM 请求服务尚未启动")
+
     stage = "request"
     try:
-        # 复用现有 LLM 的 API 类型、地址、密钥、模型、代理和速率配置；不依赖标题/剧情翻译开关.
-        async with AsyncClient(
-            proxy=runtime.config.hot.network.proxy, timeout=Timeout(45), follow_redirects=True
-        ) as http_client:
-            model = build_model(
-                llm.api_type, base_url=llm.base_url, api_key=llm.api_key, model=llm.model, http_client=http_client
-            )
-            async with AsyncLimiter(llm.rate_limit, time_period=1):
-                result = await model_request(
-                    model,
-                    [
-                        ModelRequest(
-                            parts=[
-                                SystemPromptPart(content="你是影视中文映射助手。输出必须是合法 JSON 对象。"),
-                                UserPromptPart(content=prompt),
-                            ]
-                        )
-                    ],
+        model = build_model(
+            llm.api_type,
+            base_url=llm.base_url,
+            api_key=llm.api_key,
+            model=llm.model,
+            http_client=http_client,
+        )
+
+        result = await run_model_text_request(
+            model,
+            [
+                ModelRequest(
+                    parts=[
+                        SystemPromptPart(content=system_prompt),
+                        UserPromptPart(content=prompt),
+                    ]
                 )
+            ],
+            scheduler=scheduler,
+        )
         stage = "parse"
-        suggestions = parse_mapping_suggestions(result.text or "", originals)
+        try:
+            suggestions = parse_mapping_suggestions(result or "", originals)
+        except ValueError as parse_error:
+            # 仅在模型输出无法解析或无法关联原文时重试一次，不放宽映射匹配规则。
+            stage = "retry_request"
+            correction_prompt = (
+                f"上一次输出未通过校验：{parse_error}。请重新翻译并严格修正输出格式。\n"
+                f"本次{subject}原文：{originals_json}\n"
+                "只输出一个合法 JSON 对象。每个键必须逐字复制本次输入中的某个原文，"
+                "每个值是对应的简体中文译名。禁止输出 JSON、结果等包装键，"
+                "禁止数组、代码围栏、解释文字或其他额外内容。\n"
+                f"正确结构示例：{example_json}"
+            )
+            retry_result = await run_model_text_request(
+                model,
+                [
+                    ModelRequest(
+                        parts=[
+                            SystemPromptPart(content=system_prompt),
+                            UserPromptPart(content=correction_prompt),
+                        ]
+                    )
+                ],
+                scheduler=scheduler,
+            )
+            stage = "retry_parse"
+            suggestions = parse_mapping_suggestions(retry_result or "", originals)
     except Exception as exc:
-        # 只写一条精简异常日志；不记录成功请求、原文列表或模型原始响应.
         logger.warning(
             "tag mapping suggestion failed",
             stage=stage,

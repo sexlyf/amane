@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-token";
+import { DmmIdentityMappings } from "@/components/dmm-identity-mappings";
 
 export const Route = createFileRoute("/dmm-mappings")({ component: DmmMappingsPage });
 type Entry = { source: string; target: string };
@@ -47,7 +48,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function DmmMappingsPage() {
+function HarmonyMappingPanel() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -60,6 +61,7 @@ function DmmMappingsPage() {
   const [conflictPage, setConflictPage] = useState(1);
   const [conflictDrafts, setConflictDrafts] = useState<Record<string, Entry>>({});
   const [selected, setSelected] = useState<string[]>([]);
+  const selectionAnchor = useRef<string | null>(null);
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const jsonRef = useRef<HTMLInputElement>(null);
   const pageSize = 30;
@@ -115,7 +117,7 @@ function DmmMappingsPage() {
       }),
     onSuccess: () => {
       setDraft(emptyEntry());
-      setMessage("新增 DMM和谐映射成功");
+      setMessage("新增 和谐词映射成功");
       refresh();
     },
     onError: (error) => setMessage(`新增失败：${errorText(error)}`),
@@ -129,7 +131,7 @@ function DmmMappingsPage() {
     onSuccess: () => {
       setEditingSource(null);
       setEditDraft(emptyEntry());
-      setMessage("DMM和谐映射修改已保存");
+      setMessage("和谐词映射修改已保存");
       refresh();
     },
     onError: (error) => setMessage(`保存失败：${errorText(error)}`),
@@ -152,6 +154,7 @@ function DmmMappingsPage() {
     onSuccess: (result) => {
       setMessage(`已删除 ${result.deleted} 条映射`);
       setSelected([]);
+      selectionAnchor.current = null;
       refresh();
     },
     onError: (error) => setMessage(`批量删除失败：${errorText(error)}`),
@@ -185,6 +188,7 @@ function DmmMappingsPage() {
       await reloadConflicts();
       setConflictPage(1);
       setSelected([]);
+      selectionAnchor.current = null;
       if (mode === "replace") {
         setMessage(`整体替换完成，共 ${result.replaced ?? 0} 条映射`);
       } else {
@@ -229,7 +233,7 @@ function DmmMappingsPage() {
   return (
     <Stack gap="md" pb={100}>
       <div>
-        <Title order={2}>DMM和谐映射表</Title>
+        <Title order={2}>DMM和谐词映射表</Title>
         <Text c="dimmed" size="sm">
           将 DMM
           标题、剧情中的和谐词替换为修正文字；原和谐词必须唯一，修正后的文字允许重复。搜索按原和谐词或修正后文字完整精确匹配。
@@ -246,6 +250,7 @@ function DmmMappingsPage() {
                 setSearch(event.currentTarget.value);
                 setPage(1);
                 setSelected([]);
+                selectionAnchor.current = null;
               }}
             />
             <Text size="sm" c="dimmed">
@@ -269,7 +274,7 @@ function DmmMappingsPage() {
               onClick={() => {
                 if (
                   mode === "replace" &&
-                  !window.confirm("整体替换会覆盖全部 DMM和谐映射，确定继续？")
+                  !window.confirm("整体替换会覆盖全部 和谐词映射，确定继续？")
                 )
                   return;
                 jsonRef.current?.click();
@@ -337,7 +342,7 @@ function DmmMappingsPage() {
           <Paper p="md" withBorder>
             <Stack gap="sm">
               <Group justify="space-between">
-                <Title order={4}>现有 DMM和谐映射</Title>
+                <Title order={4}>现有 和谐词映射</Title>
                 <Group>
                   <Text size="sm">已选 {selected.length} 条</Text>
                   <Button
@@ -359,6 +364,9 @@ function DmmMappingsPage() {
                   </Button>
                 </Group>
               </Group>
+              <Text size="xs" c="dimmed">
+                勾选起点后按住 Shift 再勾选终点，可选择当前页范围。
+              </Text>
               {query.isLoading ? (
                 <Text>加载中…</Text>
               ) : (
@@ -373,6 +381,7 @@ function DmmMappingsPage() {
                             indeterminate={Boolean(someVisibleSelected && !allVisibleSelected)}
                             onChange={(event) => {
                               const checked = event.currentTarget.checked;
+                              selectionAnchor.current = null;
                               setSelected((current) =>
                                 checked
                                   ? [...new Set([...current, ...visibleSources])]
@@ -394,13 +403,33 @@ function DmmMappingsPage() {
                               checked={Boolean(selected.includes(entry.source))}
                               onChange={(event) => {
                                 const checked = event.currentTarget.checked;
-                                setSelected((current) =>
-                                  checked
-                                    ? current.includes(entry.source)
-                                      ? current
-                                      : [...current, entry.source]
-                                    : current.filter((source) => source !== entry.source),
+                                const shiftKey = (event.nativeEvent as MouseEvent).shiftKey;
+                                const anchor = selectionAnchor.current;
+                                const anchorIndex = anchor
+                                  ? visibleItems.findIndex((item) => item.source === anchor)
+                                  : -1;
+                                const currentIndex = visibleItems.findIndex(
+                                  (item) => item.source === entry.source,
                                 );
+                                if (shiftKey && anchorIndex >= 0 && currentIndex >= 0) {
+                                  const start = Math.min(anchorIndex, currentIndex);
+                                  const end = Math.max(anchorIndex, currentIndex);
+                                  const range = visibleItems
+                                    .slice(start, end + 1)
+                                    .map((item) => item.source);
+                                  setSelected((current) =>
+                                    checked
+                                      ? [...new Set([...current, ...range])]
+                                      : current.filter((source) => !range.includes(source)),
+                                  );
+                                } else {
+                                  selectionAnchor.current = entry.source;
+                                  setSelected((current) =>
+                                    checked
+                                      ? [...new Set([...current, entry.source])]
+                                      : current.filter((source) => source !== entry.source),
+                                  );
+                                }
                               }}
                             />
                           </Table.Td>
@@ -494,6 +523,7 @@ function DmmMappingsPage() {
                   onChange={(value) => {
                     setPage(value);
                     setSelected([]);
+                    selectionAnchor.current = null;
                   }}
                 />
               </Group>
@@ -624,6 +654,35 @@ function DmmMappingsPage() {
               </Group>
             </Stack>
           </Paper>
+        </Tabs.Panel>
+      </Tabs>
+    </Stack>
+  );
+}
+
+function DmmMappingsPage() {
+  return (
+    <Stack gap="md" pb={80}>
+      <div>
+        <Title order={2}>DMM映射</Title>
+        <Text c="dimmed" size="sm">
+          集中管理 DMM 刮削及未收录作品检索使用的映射关系。
+        </Text>
+      </div>
+      <Tabs defaultValue="harmony" keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="harmony">DMM和谐词映射</Tabs.Tab>
+          <Tabs.Tab value="actors">DMM未收录作品演员映射</Tabs.Tab>
+          <Tabs.Tab value="tags">DMM未收录作品标签映射</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="harmony" pt="md">
+          <HarmonyMappingPanel />
+        </Tabs.Panel>
+        <Tabs.Panel value="actors" pt="md">
+          <DmmIdentityMappings kind="actors" titleOverride="DMM未收录作品演员映射" />
+        </Tabs.Panel>
+        <Tabs.Panel value="tags" pt="md">
+          <DmmIdentityMappings kind="tags" titleOverride="DMM未收录作品标签映射" />
         </Tabs.Panel>
       </Tabs>
     </Stack>

@@ -13,10 +13,12 @@ from ...utils.text import normalize_long_text
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import ActorIdentityStore, remember_actor_identities
 
 _BASE_URL = "https://www.heyzo.com"
 _NUMBER_RE = re.compile(r"^HEYZO-(?P<digits>\d{4})$", re.IGNORECASE)
 _DETAIL_RE = re.compile(r"/movie/(?P<movie_id>\d+)/?(?:[?#].*)?$", re.IGNORECASE)
+_ACTOR_LINK_RE = re.compile(r"/listpages/actor_(?P<actor_id>\d+)_\d+/?(?:[?#].*)?$", re.IGNORECASE)
 
 
 def _number(value: str) -> str | None:
@@ -32,7 +34,27 @@ def _field_item(html: Selector, label: str) -> Selector | None:
     return None
 
 
-def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str], str | None]:
+def _actor_identities_from_page(html_text: str) -> list[dict[str, str]]:
+    """从演员页面及其关联作品区域提取出现的所有 HEYZO 演员链接."""
+    html = Selector(text=html_text)
+    identities: list[dict[str, str]] = []
+    for anchor in html.xpath("//a[contains(concat(' ', normalize-space(@class), ' '), ' name ') and @href]"):
+        href = anchor.attrib.get("href", "")
+        match = _ACTOR_LINK_RE.search(href)
+        if match is None:
+            continue
+        raw_name = anchor.xpath("string(.)").get() or ""
+        name = re.sub(r"\s+", " ", raw_name).strip()
+        identity = {"name": name, "id": match.group("actor_id")}
+        if name and identity not in identities:
+            identities.append(identity)
+    return identities
+
+
+def _detail(
+    html_text: str,
+    page_url: str,
+) -> tuple[dict[str, object], list[str], str | None, list[dict[str, str]]]:
     html = Selector(text=html_text)
 
     title = html.xpath(
@@ -46,12 +68,21 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
 
     actor_item = _field_item(html, "出演")
     actors: list[str] = []
+    actor_identities: list[dict[str, str]] = []
     if actor_item is not None:
         for anchor in actor_item.xpath(".//a"):
             raw_name = anchor.xpath("string(.)").get() or ""
             name = re.sub(r"\s+", " ", raw_name).strip()
-            if name:
-                actors.append(name)
+            if not name:
+                continue
+            actors.append(name)
+            href = anchor.attrib.get("href", "")
+            # HEYZO 演员链接使用 /listpages/actor_<ID>_<页码>，页码不属于演员 ID。
+            identity_match = _ACTOR_LINK_RE.search(href)
+            if identity_match:
+                identity = {"name": name, "id": identity_match.group("actor_id")}
+                if identity not in actor_identities:
+                    actor_identities.append(identity)
 
     series_item = _field_item(html, "シリーズ")
     series = None
@@ -75,19 +106,16 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
         )
     release = normalize_calendar_date(release_text)
 
-    poster = (
-        html.xpath('//meta[@property="og:image"]/@content').get()
-        or html.xpath('//meta[@name="twitter:image"]/@content').get()
-    )
-    poster_url = urljoin(page_url, poster) if poster else None
+    # 封面地址由详情页 URL 中的作品数字 ID 直接拼接, 不依赖 og:image.
+    movie_id = _DETAIL_RE.search(page_url)
+    digits = str(int(movie_id.group("movie_id"))) if movie_id else None
+    poster_url = f"{_BASE_URL}/contents/3000/{digits}/images/player_thumbnail.jpg" if digits is not None else None
 
     # 只以详情页图库中的缩略图条目数决定原图数量; 不读取缩略图 URL,
     # 不探测下一张编号, 也不混入播放器时间轴 capture 图片.
     gallery_count = len(html.css(".Movie_galleryContainer__LIKsj img"))
-    movie_id = _DETAIL_RE.search(page_url)
     gallery: list[str] = []
-    if movie_id:
-        digits = str(int(movie_id.group("movie_id")))
+    if digits is not None:
         gallery = [
             urljoin(_BASE_URL, f"/contents/3000/{digits}/gallery/{index:03d}.jpg")
             for index in range(1, gallery_count + 1)
@@ -101,10 +129,20 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
         "series": series,
         "tags": list(dict.fromkeys(tags)),
     }
-    return metadata, gallery, poster_url
+    return metadata, gallery, poster_url, actor_identities
 
 
 class HeyzoCrawler(Crawler):
+    def __init__(
+        self,
+        client,
+        config=None,
+        *,
+        actor_identity_mappings: ActorIdentityStore | None = None,
+    ):
+        super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings
+
     @classmethod
     def profile(cls) -> CrawlerProfile:
         return CrawlerProfile(name=SiteName.HEYZO, base_url=_BASE_URL)
@@ -131,7 +169,32 @@ class HeyzoCrawler(Crawler):
             self.logger.warning("Heyzo 详情页访问失败", number=number, url=url, error=str(exc))
             return None
 
-        data, gallery, poster = _detail(html_text, url)
+        data, gallery, poster, actor_identities = _detail(html_text, url)
+        if self._actor_identity_mappings is not None:
+            # 演员详情页中还会出现关联作品的演员卡片；只抓取一层，
+            # 将这些演员身份一并补入 HEYZO 自己的映射表，不递归访问。
+            actor_page_ids = list(dict.fromkeys(item["id"] for item in actor_identities))
+            for actor_id in actor_page_ids:
+                actor_url = f"{self.base_url}/listpages/actor_{actor_id}_1"
+                try:
+                    actor_html = await self.client.get_html(actor_url)
+                except RequestError as exc:
+                    self.logger.warning(
+                        "Heyzo 演员页访问失败",
+                        actor_id=actor_id,
+                        url=actor_url,
+                        error=str(exc),
+                    )
+                    continue
+                for identity in _actor_identities_from_page(actor_html):
+                    if identity not in actor_identities:
+                        actor_identities.append(identity)
+        remember_actor_identities(
+            self._actor_identity_mappings,
+            actor_identities,
+            logger=self.logger,
+            source=str(self.name),
+        )
         title = data.get("title")
         if not isinstance(title, str) or not title:
             self.logger.warning("Heyzo 详情页缺少标题", number=number, url=url)

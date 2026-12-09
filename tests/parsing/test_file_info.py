@@ -400,6 +400,27 @@ def test_parse_file_info(case: _Case) -> None:
     assert info.hentai is case.hentai
 
 
+@pytest.mark.parametrize(
+    ("number", "expected_sources", "expected_number"),
+    [
+        ("102910_123", ("1pondo", "pacopacomama"), "102910_123"),
+        ("102910_12", ("10musume",), "102910_12"),
+        ("103126-001", ("caribbeancom",), "103126-001"),
+        ("HEYZO-1234", ("heyzo",), "HEYZO-1234"),
+        ("N1", ("tokyo_hot",), "n1"),
+        ("N123456", ("tokyo_hot",), "n123456"),
+    ],
+)
+def test_fixed_streaming_formats_are_recognized_globally(
+    number: str, expected_sources: tuple[str, ...], expected_number: str
+) -> None:
+    info = parse_file_info(text=number)
+    assert info.number == expected_number
+    assert info.content_type is ContentType.UNCENSORED
+    assert info.number_content_type is ContentType.UNCENSORED
+    assert info.streaming_sources == expected_sources
+
+
 # --- 无路径: 同一 parse_file_info 的字段包装 ---
 
 PREFIX_SUFFIX_CASES: list[tuple[str, str, str]] = [

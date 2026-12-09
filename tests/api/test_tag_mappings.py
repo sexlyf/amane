@@ -4,6 +4,7 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -272,3 +273,149 @@ async def test_merchant_mappings_apply_to_facet_display_metadata_and_filters(
     assert body["publisher_id"] is not None
     assert body["series_id"] is not None
     assert body["series_ids"] == {"中文系列": body["series_id"]}
+
+
+@pytest.mark.parametrize("mapping_type", ["tag", "maker", "publisher", "series"])
+@pytest.mark.asyncio(loop_scope="function")
+async def test_mapping_suggestions_use_the_shared_llm_text_request_and_client(
+    mapping_type: str, client: AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib
+
+    route = importlib.import_module("amane.api.routes.tag_mappings")
+    runtime = app.state.runtime
+    runtime.config.hot.llm.api_key = "test-key"
+    runtime.config.hot.llm.model = "test-model"
+
+    expected_client = runtime.llm_http_client
+    expected_scheduler = runtime.llm_scheduler
+    model_sentinel = object()
+    calls: list[tuple[object, list[ModelMessage]]] = []
+
+    def build_model(*args, **kwargs):
+        assert kwargs["http_client"] is expected_client
+        return model_sentinel
+
+    async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+        assert scheduler is expected_scheduler
+        assert timeout is None
+        calls.append((model, messages))
+        return '{"Original": "中文译名"}'
+
+    monkeypatch.setattr(route, "build_model", build_model)
+    monkeypatch.setattr(route, "run_model_text_request", run_model_text_request)
+
+    response = await client.post(
+        "tag-mappings/suggest",
+        json={"originals": ["Original"], "type": mapping_type},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"suggestions": {"Original": "中文译名"}}
+    assert len(calls) == 1
+    assert calls[0][0] is model_sentinel
+
+
+@pytest.mark.parametrize(
+    ("mapping_type", "subject"),
+    [
+        ("tag", "影片标签"),
+        ("maker", "制作商"),
+        ("publisher", "发行商"),
+        ("series", "系列"),
+    ],
+)
+@pytest.mark.asyncio(loop_scope="function")
+async def test_mapping_suggestions_retry_once_when_model_output_cannot_be_matched(
+    mapping_type: str,
+    subject: str,
+    client: AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib
+
+    route = importlib.import_module("amane.api.routes.tag_mappings")
+    runtime = app.state.runtime
+    runtime.config.hot.llm.api_key = "test-key"
+    runtime.config.hot.llm.model = "test-model"
+
+    expected_client = runtime.llm_http_client
+    expected_scheduler = runtime.llm_scheduler
+    model_sentinel = object()
+    calls: list[tuple[object, list[object]]] = []
+
+    def build_model(*args, **kwargs):
+        assert kwargs["http_client"] is expected_client
+        return model_sentinel
+
+    async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+        assert model is model_sentinel
+        assert scheduler is expected_scheduler
+        calls.append((model, messages))
+        if len(calls) == 1:
+            return '{"JSON": "{\\"结果\\": \\"鱼网\\"}"}'
+        return '{"Fishnet": "渔网袜"}'
+
+    monkeypatch.setattr(route, "build_model", build_model)
+    monkeypatch.setattr(route, "run_model_text_request", run_model_text_request)
+
+    response = await client.post(
+        "tag-mappings/suggest",
+        json={"originals": ["Fishnet"], "type": mapping_type},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"suggestions": {"Fishnet": "渔网袜"}}
+    assert len(calls) == 2
+    first_message = calls[0][1][0]
+    retry_message = calls[1][1][0]
+    assert isinstance(first_message, ModelRequest)
+    assert isinstance(retry_message, ModelRequest)
+    first_part = first_message.parts[1]
+    retry_part = retry_message.parts[1]
+    assert isinstance(first_part, UserPromptPart)
+    assert isinstance(retry_part, UserPromptPart)
+    assert isinstance(first_part.content, str)
+    assert isinstance(retry_part.content, str)
+    first_prompt = first_part.content
+    retry_prompt = retry_part.content
+    assert subject in first_prompt
+    assert "Fishnet" in first_prompt
+    assert "上一次输出未通过校验" in retry_prompt
+    assert "Fishnet" in retry_prompt
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_mapping_suggestions_still_reject_unmatched_output_after_one_retry(
+    client: AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib
+
+    route = importlib.import_module("amane.api.routes.tag_mappings")
+    runtime = app.state.runtime
+    runtime.config.hot.llm.api_key = "test-key"
+    runtime.config.hot.llm.model = "test-model"
+    calls = 0
+
+    def build_model(*args, **kwargs):
+        return object()
+
+    async def run_model_text_request(model, messages, *, scheduler, timeout=None):
+        nonlocal calls
+        calls += 1
+        return '{"JSON": "{\\"结果\\": \\"鱼网\\"}"}'
+
+    monkeypatch.setattr(route, "build_model", build_model)
+    monkeypatch.setattr(route, "run_model_text_request", run_model_text_request)
+
+    response = await client.post(
+        "tag-mappings/suggest",
+        json={"originals": ["Fishnet"], "type": "tag"},
+    )
+
+    assert response.status_code == 502
+    assert "没有与本次请求原文匹配" in response.json()["detail"]
+    assert calls == 2

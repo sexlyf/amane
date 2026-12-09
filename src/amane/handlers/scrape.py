@@ -24,7 +24,8 @@ from ..media import materialize_images
 from ..media.resource_refs import invalidate_removed_resource_urls
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
-from ..parsing import ContentType
+from ..parsing import ContentType, FileInfo, parse_file_info
+from ..parsing.number_mapping import map_search_number
 from ..plugins.models import SourceDescriptor, SourceTrait
 from ..utils.litepan_strm import read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
@@ -32,6 +33,9 @@ from ..utils.threads import existing_disk_path
 from ._common import ensure_oshash, finalize_media_file
 from .models import ActorScrapePayload, CacheKind, OrganizePayload, ScrapePayload, ScrapeResult
 from .protocol import FollowupTask, TaskHandler, TaskResult
+
+# Backward-compatible private alias for existing handler tests and integrations.
+_map_search_number = map_search_number
 
 if TYPE_CHECKING:
     from ..config import HotSettings
@@ -50,25 +54,17 @@ class CrawlerFactoryLike(Protocol):
     async def get_crawlers(self, names: Iterable[str]) -> dict[str, CrawlerLike]: ...
 
 
-def _scrape_route_key(content_type: ContentType, number: str, streaming_rules: Sequence[str]) -> str:
-    """无码按解析后的完整番号选择刮削路由; 未命中流媒体规则时默认进入 DVD."""
+def _uncensored_streaming_sites(parsed: FileInfo, enabled_sites: Sequence[str]) -> list[str]:
+    """从全局解析结果选择所有匹配且已启用的流媒体来源."""
+    enabled = {str(site) for site in enabled_sites}
+    return [site for site in parsed.streaming_sources if site in enabled]
+
+
+def _scrape_route_key(content_type: ContentType, parsed: FileInfo) -> str:
+    """无码按全局解析结果分流; 未命中流媒体格式时进入 DVD."""
     if content_type != ContentType.UNCENSORED:
         return str(content_type)
-    if any(re.fullmatch(rule, number, flags=re.IGNORECASE) for rule in streaming_rules):
-        return "uncensored_streaming"
-    return "uncensored_dvd"
-
-
-def _map_search_number(number: str, rules: Sequence[str]) -> str:
-    """按用户配置顺序执行第一条完整匹配的番号映射; 不命中则保持原番号."""
-    for rule in rules:
-        pattern, replacement = (part.strip() for part in rule.split("=>", 1))
-        if re.fullmatch(pattern, number, flags=re.IGNORECASE):
-            # Mapping rules are commonly entered through JSON/config editors,
-            # where capture references are stored with escaped backslashes.
-            replacement = replacement.replace("\\\\", "\\")
-            return re.sub(pattern, replacement, number, count=1, flags=re.IGNORECASE)
-    return number
+    return "uncensored_streaming" if parsed.streaming_sources else "uncensored_dvd"
 
 
 def _release_from_local_number(number: str, file_path: str | None) -> str | None:
@@ -115,38 +111,48 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
     async def handle(self, payload: ScrapePayload) -> TaskResult[ScrapeResult]:
         match_number = payload.number
+        parsed_number = parse_file_info(text=match_number)
+        if parsed_number.streaming_sources:
+            payload.content_type = parsed_number.content_type
         library_number = payload.library_number or match_number
         if payload.content_type == ContentType.WESTERN and payload.library_number is not None:
             return TaskResult(success=False, error="WESTERN 不支持独立片库番号")
-        bind_contextvars(number=match_number, library_number=library_number)
-
         content_type = payload.content_type
+        force_western_request = content_type == ContentType.WESTERN and not payload.use_cache
         progress_total = len(SCALAR_FIELDS) + _PROGRESS_POST_STEPS
         rec = current()
         if payload.theporndb_uuid and content_type != ContentType.WESTERN:
             return TaskResult(success=False, error="ThePornDB UUID 只能用于 WESTERN 刮削")
+        if force_western_request and not payload.theporndb_uuid:
+            return TaskResult(success=False, error="欧美强制刮削需要 ThePornDB UUID")
 
         identity_metadata = None
         if payload.metadata_id is not None:
             identity_metadata = await self._repo.get_metadata(payload.metadata_id)
             if identity_metadata is None:
                 return TaskResult(success=False, error=f"Metadata {payload.metadata_id} 不存在")
+            if (
+                content_type == ContentType.WESTERN
+                and payload.theporndb_uuid
+                and identity_metadata.theporndb_uuid
+                and payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
+            ):
+                # 强制刮削按调用方指定的 Metadata ID 锁定目标; 不预先按 UUID 查询本地作品.
+                return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
+            match_number = identity_metadata.number
+            library_number = match_number
+            parsed_number = parse_file_info(text=match_number)
+            if parsed_number.streaming_sources:
+                payload.content_type = parsed_number.content_type
+                content_type = payload.content_type
             if identity_metadata.content_type != content_type:
                 return TaskResult(success=False, error="重新刮削的内容类型与原 Metadata 不一致")
-            if content_type == ContentType.WESTERN and payload.theporndb_uuid:
-                # 手动 UUID 优先定位本地作品; 命中时复用 UUID 档案, 不受旧 metadata_id 快照影响.
-                uuid_metadata = await self._repo.get_metadata_by_theporndb_uuid(payload.theporndb_uuid)
-                if uuid_metadata is not None:
-                    identity_metadata = uuid_metadata
-                elif (
-                    identity_metadata.theporndb_uuid
-                    and payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
-                ):
-                    return TaskResult(success=False, error="手动指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
-        elif content_type == ContentType.WESTERN and payload.theporndb_uuid:
+        elif content_type == ContentType.WESTERN and payload.theporndb_uuid and not force_western_request:
             identity_metadata = await self._repo.get_metadata_by_theporndb_uuid(payload.theporndb_uuid)
         elif content_type != ContentType.WESTERN:
             identity_metadata = await self._repo.get_metadata_by_number(library_number, content_type=content_type)
+
+        bind_contextvars(number=match_number, library_number=library_number)
 
         # 当前文件先读取出来; WESTERN 可由 OSHASH 定位, 不能仅凭番号确定.
         file = None
@@ -181,13 +187,14 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             )
 
         western_candidate_ids: list[int] = []
-        if content_type == ContentType.WESTERN:
+        if content_type == ContentType.WESTERN and not force_western_request:
             western_candidates = await self._repo.list_western_metadata_by_number(match_number)
             western_candidate_ids = [item.id for item in western_candidates if item.id is not None]
 
-        # 手动指定 UUID 且本地已存在时, 直接复用本地档案并建立身份关联, 不请求官网.
+        # 普通 UUID 关联任务可复用本地档案; 强制刮削必须请求 ThePornDB.
         if (
-            content_type == ContentType.WESTERN
+            not force_western_request
+            and content_type == ContentType.WESTERN
             and payload.theporndb_uuid
             and identity_metadata is not None
             and identity_metadata.theporndb_uuid
@@ -242,12 +249,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         cover_locked = "cover_urls" in existing_locks or "thumb_urls" in existing_locks
 
         # 业务内容类型与执行路由分离; 无码根据完整番号规则分流, 未命中默认进入 DVD.
-        route_key = _scrape_route_key(
-            content_type,
-            match_number,
-            self._config.scraping.uncensored_streaming_number_rules,
+        route_key = _scrape_route_key(content_type, parsed_number)
+        configured_route = self._config.scraping.content_routes.get(route_key)
+        route = (
+            _uncensored_streaming_sites(parsed_number, configured_route or [])
+            if route_key == "uncensored_streaming"
+            else configured_route
         )
-        route = self._config.scraping.content_routes.get(route_key)
         if not route:
             rec.warning("no eligible crawlers for scrape route", route=route_key, content_type=content_type)
             return TaskResult(success=False, error=f"刮削路由 {route_key} 没有可用来源")
@@ -385,12 +393,10 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         theporndb_uuid = payload.theporndb_uuid
         # 同番号内的 OSHASH / 115 ID 冲突由 finalize_western_scrape 原子转移到本次确认的 UUID.
         search_number = match_number
-        if (
-            payload.allow_number_variants
-            and content_type != ContentType.WESTERN
-            and route_key != "uncensored_streaming"
+        if content_type != ContentType.WESTERN and (
+            payload.metadata_id is not None or (payload.allow_number_variants and route_key != "uncensored_streaming")
         ):
-            search_number = _map_search_number(match_number, self._config.scraping.number_mapping_rules)
+            search_number = map_search_number(match_number, self._config.scraping.number_mapping_rules)
 
         # Hanime1 单独取得本地文件路径，不改变其他来源共用的 file_path.
         hanime1_file_path = None
@@ -433,76 +439,55 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             await self.report_progress(current, progress_total, message)
 
         # 出站: 执行获取图 (execute_graph), 声明依赖的来源在第二段; 按 use_cache 复用 raw 快照.
+        selected_streaming_site: str | None = None
         if route_key == "uncensored_streaming":
-            # 无码流媒体按用户配置顺序逐站尝试, 首个有效结果即停止.
-            # 不使用字段聚合并发，避免后续站点在前一站已成功时仍被请求。
-            sequential_failed: list[str] = []
-            sequential_queried: list[str] = []
-            result = None
-            selected_streaming_site: str | None = None
-            for site in route:
-                crawler = crawlers.get(str(site))
+            # 所有匹配来源独立并发检索; 全部完成后再按固定来源顺序选择单一完整结果.
+            from ..aggregate.models import AggregateResult
+
+            async def _fetch_streaming_site(site: str) -> AggregateResult | None:
+                crawler = crawlers.get(site)
                 if crawler is None:
-                    continue
-                one = await aggregate(
+                    return None
+                return await aggregate(
                     q,
-                    {str(site): crawler},
-                    compile_priority([str(site)], {}, self._config.scraping.field_blacklist),
+                    {site: crawler},
+                    compile_priority([site], {}, self._config.scraping.field_blacklist),
                     field_language,
                     db_data.raw if db_data else None,
                     on_progress=_on_fetch_progress,
                     multi_lang_sites=self._multi_language_sources,
-                    deferred_sites=frozenset({str(site)} if str(site) in self._partial_sources else ()),
+                    deferred_sites=frozenset({site} if site in self._partial_sources else ()),
                     load_rules=self._load_rules,
                 )
-                sequential_queried.extend(one.sites_queried)
-                sequential_failed.extend(one.failed_sites)
-                if one.raw:
-                    selected_streaming_site = str(site)
-                    result = one
-                    # Caribbeancompr 映射命中后, D2Pass 只作为发行日期补充源;
-                    # 其余字段绝不合并. 映射未命中时, 下一个循环项仍可用 D2Pass 提供完整元数据.
-                    if str(site) == str(SiteName.CARIBBEANCOMPR) and str(SiteName.D2PASS) in crawlers:
-                        d2pass = crawlers[str(SiteName.D2PASS)]
-                        date_result = await aggregate(
-                            q,
-                            {str(SiteName.D2PASS): d2pass},
-                            compile_priority([str(SiteName.D2PASS)], {}, self._config.scraping.field_blacklist),
-                            field_language,
-                            None,
-                            on_progress=_on_fetch_progress,
-                            multi_lang_sites=self._multi_language_sources,
-                        )
-                        sequential_queried.extend(date_result.sites_queried)
-                        sequential_failed.extend(date_result.failed_sites)
-                        if not result.metadata.release and date_result.metadata.release:
-                            result.metadata.release = date_result.metadata.release
-                            result.field_sources["release"] = str(SiteName.D2PASS)
-                        if date_result.raw:
-                            result.raw.update(date_result.raw)
-                    if (
-                        str(site) in {str(SiteName.CARIBBEANCOMPR), str(SiteName.CARIBBEANCOM)}
-                        and not result.metadata.release
-                    ):
-                        fallback_release = _release_from_local_number(match_number, file.path if file else None)
-                        if fallback_release:
-                            result.metadata.release = fallback_release
-                            result.field_sources["release"] = str(site)
-                    break
-            if result is None:
-                from ..aggregate.models import AggregatedMetadata, AggregateResult
 
+            # Repository 使用同一 AsyncSession, 因此独立聚合按序执行; 但无论前一来源是否命中, 都会请求完全部匹配来源.
+            site_results = [await _fetch_streaming_site(site) for site in route]
+            queried = [name for one in site_results if one is not None for name in one.sites_queried]
+            failed = [name for one in site_results if one is not None for name in one.failed_sites]
+            selected_index = next(
+                (index for index, one in enumerate(site_results) if one is not None and one.raw),
+                None,
+            )
+            if selected_index is None:
                 result = AggregateResult(
                     metadata=AggregatedMetadata(number=library_number),
                     field_sources={},
-                    failed_sites=list(dict.fromkeys(sequential_failed)),
-                    sites_queried=list(dict.fromkeys(sequential_queried)),
+                    failed_sites=list(dict.fromkeys(failed)),
+                    sites_queried=list(dict.fromkeys(queried)),
                     raw={},
                     log="",
                 )
             else:
-                result.failed_sites = list(dict.fromkeys(sequential_failed))
-                result.sites_queried = list(dict.fromkeys(sequential_queried))
+                result = site_results[selected_index]
+                assert result is not None
+                selected_streaming_site = route[selected_index]
+                result.failed_sites = list(dict.fromkeys(failed))
+                result.sites_queried = list(dict.fromkeys(queried))
+                if selected_streaming_site == str(SiteName.CARIBBEANCOM) and not result.metadata.release:
+                    fallback_release = _release_from_local_number(match_number, file.path if file else None)
+                    if fallback_release:
+                        result.metadata.release = fallback_release
+                        result.field_sources["release"] = selected_streaming_site
         else:
             result = await aggregate(
                 q,
@@ -670,7 +655,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 )
             meta = await self._repo.finalize_western_scrape(
                 theporndb_uuid=theporndb_uuid,
-                number=payload.number,
+                number=match_number,
                 metadata_id=payload.metadata_id,
                 media_file_id=payload.media_file_id,
                 oshash=file_hash,

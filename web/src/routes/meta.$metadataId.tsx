@@ -28,6 +28,7 @@ import {
   IconGitMerge,
   IconLock,
   IconLockOpen,
+  IconLanguage,
   IconPencil,
   IconPhoto,
   IconPhotoOff,
@@ -122,11 +123,13 @@ function FieldBlock({
   label,
   children,
   lock,
+  action,
   alignValue = false,
 }: {
   label: string;
   children: ReactNode;
   lock?: LockProps<MetadataField>;
+  action?: ReactNode;
   alignValue?: boolean;
 }) {
   return (
@@ -136,6 +139,7 @@ function FieldBlock({
           {label}
         </Text>
         {lock && <LockToggle {...lock} />}
+        {action}
       </Group>
       <div
         style={alignValue ? { display: "flex", alignItems: "center", minHeight: 24 } : undefined}
@@ -169,6 +173,7 @@ function TitleDetailPage() {
   const coverUploadRef = useRef<HTMLInputElement>(null);
   const posterUploadRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState<"cover" | "poster" | null>(null);
+  const [translatingField, setTranslatingField] = useState<"title" | "plot" | null>(null);
   const [coverLightboxOpen, coverLightbox] = useDisclosure(false);
   const [playingTrailer, setPlayingTrailer] = useState(false);
   // 播放失败的预告片地址: 只对该地址有效, 记录之外 (条目切换或重新刮削换了地址) 一律不算失败.
@@ -269,6 +274,57 @@ function TitleDetailPage() {
       if (kind === "poster" && posterUploadRef.current) posterUploadRef.current.value = "";
     }
   };
+
+  async function handleManualTranslate(field: "title" | "plot") {
+    if (translatingField) return;
+    setTranslatingField(field);
+    try {
+      const response = await apiFetch(`/api/metadata/${id}/translate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ field }),
+      });
+      if (!response.ok) {
+        let message = t("common:toast.operationFailed");
+        try {
+          const payload = (await response.json()) as { detail?: string };
+          if (payload.detail) message = payload.detail;
+        } catch {
+          // Keep the generic error when the response is not JSON.
+        }
+        throw new Error(message);
+      }
+      notifications.show({ message: t("detail.manualTranslateSuccess"), color: "blue" });
+      invalidateDetail();
+    } catch (err) {
+      notifications.show({
+        message: err instanceof Error ? err.message : t("common:toast.operationFailed"),
+        color: "red",
+      });
+    } finally {
+      setTranslatingField(null);
+    }
+  }
+
+  function manualTranslateAction(field: "title" | "plot", label: string) {
+    return (
+      <Box style={{ flexShrink: 0 }}>
+        <Tooltip label={label}>
+          <ActionIcon
+            variant="subtle"
+            size="xs"
+            color="blue"
+            aria-label={label}
+            loading={translatingField === field}
+            disabled={translatingField !== null}
+            onClick={() => void handleManualTranslate(field)}
+          >
+            <IconLanguage size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
+    );
+  }
 
   const scrapeMutation = useMutation({
     ...submitTaskMutation(),
@@ -454,8 +510,10 @@ function TitleDetailPage() {
     updateOverflow();
 
     const observer = new ResizeObserver(updateOverflow);
-    if (plotElement) observer.observe(plotElement);
-    if (originalPlotElement) observer.observe(originalPlotElement);
+    if (plotElement && data?.metadata.plot != null) observer.observe(plotElement);
+    if (originalPlotElement && data?.metadata.original_plot != null) {
+      observer.observe(originalPlotElement);
+    }
 
     return () => observer.disconnect();
   }, [data?.metadata.plot, data?.metadata.original_plot]);
@@ -574,7 +632,7 @@ function TitleDetailPage() {
   return (
     // 下沿留出的空白比其余三边大得多: 滚到底时末尾的卡片不贴视口底边, 还能再滚一截.
     <Stack gap="md" pb="calc(var(--amane-vh) * 0.1)">
-      <Group align="flex-start" wrap="wrap" gap="lg" style={{ flexDirection: "row-reverse" }}>
+      <Group align="flex-start" wrap="wrap" gap={44} style={{ flexDirection: "row-reverse" }}>
         <Stack gap="xs" style={{ flex: "3 1 360px", minWidth: 280 }}>
           <div
             style={{
@@ -810,17 +868,74 @@ function TitleDetailPage() {
             {(item.title || item.original_title) && (
               <Stack gap={2}>
                 {item.title && (
-                  <Group gap={4} align="center" wrap="nowrap">
-                    <Text c="dimmed">{item.title}</Text>
-                    <LockToggle {...lockProps("title")} />
+                  <Group
+                    gap={2}
+                    align="center"
+                    wrap="nowrap"
+                    style={{
+                      width: "min(calc(100% + 44px), calc(100vw - 32px))",
+                      minWidth: 0,
+                    }}
+                  >
+                    <Box style={{ flex: "0 1 auto", minWidth: 0 }}>
+                      <Tooltip label={item.title}>
+                        <Text
+                          c="dimmed"
+                          style={{
+                            display: "block",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.title}
+                        </Text>
+                      </Tooltip>
+                    </Box>
+                    <Box style={{ flexShrink: 0 }}>
+                      <LockToggle {...lockProps("title")} />
+                    </Box>
+                    {item.original_title &&
+                      manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
                 {item.original_title && (
-                  <Group gap={4} align="center" wrap="nowrap">
-                    <Text size="sm" c="dimmed">
-                      {t("detail.fields.originalTitle")}: {item.original_title}
+                  <Group
+                    gap={2}
+                    align="center"
+                    wrap="nowrap"
+                    style={{
+                      width: "min(calc(100% + 44px), calc(100vw - 32px))",
+                      minWidth: 0,
+                    }}
+                  >
+                    <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
+                      {t("detail.fields.originalTitle")}:
                     </Text>
-                    {!item.title && <LockToggle {...lockProps("title")} />}
+                    <Box style={{ flex: "0 1 auto", minWidth: 0 }}>
+                      <Tooltip label={item.original_title}>
+                        <Text
+                          size="sm"
+                          c="dimmed"
+                          style={{
+                            display: "block",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.original_title}
+                        </Text>
+                      </Tooltip>
+                    </Box>
+                    {!item.title && (
+                      <Box style={{ flexShrink: 0 }}>
+                        <LockToggle {...lockProps("title")} />
+                      </Box>
+                    )}
+                    {!item.title &&
+                      item.original_title &&
+                      manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
               </Stack>
@@ -975,7 +1090,15 @@ function TitleDetailPage() {
           {(item.plot || item.original_plot) && (
             <Stack gap="sm">
               {item.plot && (
-                <FieldBlock label={t("detail.fields.plot")} lock={lockProps("plot")}>
+                <FieldBlock
+                  label={t("detail.fields.plot")}
+                  lock={lockProps("plot")}
+                  action={
+                    item.original_plot
+                      ? manualTranslateAction("plot", t("detail.manualTranslatePlot"))
+                      : undefined
+                  }
+                >
                   <Text
                     ref={plotTextRef}
                     size="sm"
@@ -995,6 +1118,11 @@ function TitleDetailPage() {
                 <FieldBlock
                   label={t("detail.fields.originalPlot")}
                   lock={!item.plot ? lockProps("plot") : undefined}
+                  action={
+                    !item.plot && item.original_plot
+                      ? manualTranslateAction("plot", t("detail.manualTranslatePlot"))
+                      : undefined
+                  }
                 >
                   <Text
                     ref={originalPlotTextRef}
@@ -1047,8 +1175,16 @@ function TitleDetailPage() {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item
+                  disabled={item.content_type === "western"}
                   onClick={() =>
-                    scrapeMutation.mutate({ body: { type: "scrape", number: item.number } })
+                    scrapeMutation.mutate({
+                      body: {
+                        type: "scrape",
+                        number: item.number,
+                        metadata_id: item.id,
+                        content_type: item.content_type,
+                      },
+                    })
                   }
                 >
                   <Text size="sm">{t("common:actions.scrapeNormal")}</Text>
@@ -1057,9 +1193,19 @@ function TitleDetailPage() {
                   </Text>
                 </Menu.Item>
                 <Menu.Item
+                  disabled={item.content_type === "western" && !item.theporndb_uuid}
                   onClick={() =>
                     scrapeMutation.mutate({
-                      body: { type: "scrape", number: item.number, use_cache: [] },
+                      body: {
+                        type: "scrape",
+                        number: item.number,
+                        metadata_id: item.id,
+                        content_type: item.content_type,
+                        ...(item.content_type === "western"
+                          ? { theporndb_uuid: item.theporndb_uuid ?? undefined }
+                          : {}),
+                        use_cache: [],
+                      },
                     })
                   }
                 >

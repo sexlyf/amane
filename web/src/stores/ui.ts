@@ -32,6 +32,18 @@ type Language = "zh-CN" | "en";
 export type CardSize = "xs" | "sm" | "small" | "medium" | "default" | "large" | "xl" | "xxl";
 export type CardSizeKey = "meta" | "metaGrid" | "metaCover" | "actors";
 
+export type UncollectedBuildModule = "western" | "dmm" | "aventertainments" | "streaming";
+export type UncollectedBuildResult = {
+  module: UncollectedBuildModule;
+  mode: "incremental" | "full";
+  matched: number;
+  collected: number;
+  listed: number;
+  unavailable: number;
+  added: number;
+  completedAt: string;
+};
+
 const STORAGE_KEY = "amane-web";
 
 function isCardSize(value: unknown): value is CardSize {
@@ -103,6 +115,8 @@ interface UIState {
   actorListSort: { sort_by: ActorSortField; order: "asc" | "desc" };
   /** 片库详情页媒体文件排序记忆, 所有片库共用. */
   libraryMediaSort: { sort_by: MediaSortField; order: "asc" | "desc" };
+  lastUncollectedBuildResult: Partial<Record<UncollectedBuildModule, UncollectedBuildResult>>;
+  setLastUncollectedBuildResult: (result: UncollectedBuildResult) => void;
   toggleNavbar: () => void;
   setNavbarCollapsed: (collapsed: boolean) => void;
   setTheme: (theme: Theme) => void;
@@ -144,6 +158,14 @@ export const useUIStore = create<UIState>()(
       metaSort: { ...DEFAULT_METADATA_SORT_PREFERENCE },
       actorListSort: { sort_by: "count", order: "desc" },
       libraryMediaSort: { sort_by: "updated_at", order: "desc" },
+      lastUncollectedBuildResult: {},
+      setLastUncollectedBuildResult: (result) =>
+        set((state) => ({
+          lastUncollectedBuildResult: {
+            ...state.lastUncollectedBuildResult,
+            [result.module]: result,
+          },
+        })),
       toggleNavbar: () => set((s) => ({ navbarCollapsed: !s.navbarCollapsed })),
       setNavbarCollapsed: (collapsed) => set({ navbarCollapsed: collapsed }),
       setTheme: (theme) => set({ theme }),
@@ -182,6 +204,16 @@ export const useUIStore = create<UIState>()(
           );
         }
         const persistedCardSizes = p?.cardSizes;
+        const savedBuildResults = p?.lastUncollectedBuildResult as
+          | Partial<Record<UncollectedBuildModule, UncollectedBuildResult>>
+          | UncollectedBuildResult
+          | null
+          | undefined;
+        const lastUncollectedBuildResult = savedBuildResults
+          ? "module" in savedBuildResults
+            ? { [savedBuildResults.module]: savedBuildResults }
+            : savedBuildResults
+          : {};
         return {
           ...current,
           ...p,
@@ -226,6 +258,7 @@ export const useUIStore = create<UIState>()(
             (p.libraryMediaSort.order === "asc" || p.libraryMediaSort.order === "desc")
               ? p.libraryMediaSort
               : { sort_by: "updated_at", order: "desc" },
+          lastUncollectedBuildResult,
           actorListSort:
             p?.actorListSort &&
             (ACTOR_SORT_FIELDS as readonly string[]).includes(p.actorListSort.sort_by) &&

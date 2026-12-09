@@ -31,6 +31,8 @@ import { Route as StrmSyncTasksRouteImport } from './routes/strm-sync-tasks'
 import { Route as TagMappingsRouteImport } from './routes/tag-mappings'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as UncollectedScenesRouteImport } from './routes/uncollected-scenes'
+import { Route as WesternSubscriptionsRouteImport } from './routes/western-subscriptions'
+import { Route as UncensoredMappingsRouteImport } from './routes/uncensored-mappings'
 import { Route as ActorsIndexRouteImport } from './routes/actors.index'
 import { Route as ActorsActorIdRouteImport } from './routes/actors.$actorId'
 import { Route as CatalogIndexRouteImport } from './routes/catalog.index'
@@ -150,9 +152,19 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WesternSubscriptionsRoute = WesternSubscriptionsRouteImport.update({
+  id: '/western-subscriptions',
+  path: '/western-subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UncollectedScenesRoute = UncollectedScenesRouteImport.update({
   id: '/uncollected-scenes',
   path: '/uncollected-scenes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UncensoredMappingsRoute = UncensoredMappingsRouteImport.update({
+  id: '/uncensored-mappings',
+  path: '/uncensored-mappings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActorsIndexRoute = ActorsIndexRouteImport.update({
@@ -243,7 +255,9 @@ export interface FileRoutesByFullPath {
   '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
+  '/western-subscriptions': typeof WesternSubscriptionsRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
+  '/uncensored-mappings': typeof UncensoredMappingsRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
   '/feeds/sources': typeof FeedsSourcesRoute
@@ -274,6 +288,7 @@ export interface FileRoutesByTo {
   '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
+  '/western-subscriptions': typeof WesternSubscriptionsRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
@@ -312,6 +327,7 @@ export interface FileRoutesById {
   '/strm-sync-tasks': typeof StrmSyncTasksRoute
   '/tag-mappings': typeof TagMappingsRoute
   '/tasks': typeof TasksRoute
+  '/western-subscriptions': typeof WesternSubscriptionsRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
@@ -351,6 +367,7 @@ export interface FileRouteTypes {
     | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
+    | '/western-subscriptions'
     | '/uncollected-scenes'
     | '/actors/$actorId'
     | '/catalog/$kind'
@@ -382,6 +399,7 @@ export interface FileRouteTypes {
     | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
+    | '/western-subscriptions'
     | '/uncollected-scenes'
     | '/actors/$actorId'
     | '/catalog/$kind'
@@ -419,6 +437,7 @@ export interface FileRouteTypes {
     | '/strm-sync-tasks'
     | '/tag-mappings'
     | '/tasks'
+    | '/western-subscriptions'
     | '/uncollected-scenes'
     | '/actors/$actorId'
     | '/catalog/$kind'
@@ -457,7 +476,9 @@ export interface RootRouteChildren {
   StrmSyncTasksRoute: typeof StrmSyncTasksRoute
   TagMappingsRoute: typeof TagMappingsRoute
   TasksRoute: typeof TasksRoute
+  WesternSubscriptionsRoute: typeof WesternSubscriptionsRoute
   UncollectedScenesRoute: typeof UncollectedScenesRoute
+  UncensoredMappingsRoute: typeof UncensoredMappingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -609,11 +630,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/western-subscriptions': {
+      id: '/western-subscriptions'
+      path: '/western-subscriptions'
+      fullPath: '/western-subscriptions'
+      preLoaderRoute: typeof WesternSubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/uncollected-scenes': {
       id: '/uncollected-scenes'
       path: '/uncollected-scenes'
       fullPath: '/uncollected-scenes'
       preLoaderRoute: typeof UncollectedScenesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uncensored-mappings': {
+      id: '/uncensored-mappings'
+      path: '/uncensored-mappings'
+      fullPath: '/uncensored-mappings'
+      preLoaderRoute: typeof UncensoredMappingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/actors/': {
@@ -812,7 +847,9 @@ const rootRouteChildren: RootRouteChildren = {
   StrmSyncTasksRoute: StrmSyncTasksRoute,
   TagMappingsRoute: TagMappingsRoute,
   TasksRoute: TasksRoute,
+  WesternSubscriptionsRoute: WesternSubscriptionsRoute,
   UncollectedScenesRoute: UncollectedScenesRoute,
+  UncensoredMappingsRoute: UncensoredMappingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
