@@ -71,8 +71,8 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
 
     async def list_uncollected_aventertainments_facets(self) -> tuple[list[str], list[str]]:
         async with self._session() as session:
-            rows = (await session.exec(select(UncollectedAventertainmentsScene.performers))).all()
-            numbers = (await session.exec(select(UncollectedAventertainmentsScene.number))).all()
+            rows = (await session.exec(select(col(UncollectedAventertainmentsScene.performers)))).all()
+            numbers = (await session.exec(select(col(UncollectedAventertainmentsScene.number)))).all()
         names: dict[str, str] = {}
         prefixes: dict[str, str] = {}
         for performers in rows:
