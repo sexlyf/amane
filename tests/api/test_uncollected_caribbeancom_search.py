@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 from fastapi import HTTPException
 
@@ -28,7 +30,7 @@ async def test_caribbeancom_actor_search_uses_name_without_actor_mapping(monkeyp
     )
 
     result = await uncollected_streaming._search_caribbeancom_source(
-        runtime=object(),
+        runtime=cast(Any, object()),
         performer="塚本明日香",
         tag="",
     )
@@ -91,7 +93,7 @@ async def test_caribbeancom_fetches_only_one_page_when_total_fits_first_page() -
 
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     rows = await uncollected_streaming._fetch_caribbeancom_pages(
-        runtime,
+        cast(Any, runtime),
         lambda page: f"/search/test/{page}.html",
     )
 
@@ -129,7 +131,7 @@ async def test_caribbeancom_paginates_by_original_total_but_counts_only_carib_en
 
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     rows = await uncollected_streaming._fetch_caribbeancom_pages(
-        runtime,
+        cast(Any, runtime),
         lambda page: f"/search/test/{page}.html",
     )
 
@@ -158,7 +160,7 @@ async def test_caribbeancom_fetches_page_count_calculated_from_total_and_page_ca
 
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     rows = await uncollected_streaming._fetch_caribbeancom_pages(
-        runtime,
+        cast(Any, runtime),
         lambda page: f"/search/test/{page}.html",
     )
 
@@ -184,7 +186,7 @@ async def test_caribbeancom_zero_results_returns_empty_without_requesting_more_p
 
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     rows = await uncollected_streaming._fetch_caribbeancom_pages(
-        runtime,
+        cast(Any, runtime),
         lambda page: f"/search/test/{page}.html",
     )
 
@@ -201,7 +203,7 @@ async def test_caribbeancom_positive_total_with_empty_first_page_raises_parse_er
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     with pytest.raises(HTTPException) as exc_info:
         await uncollected_streaming._fetch_caribbeancom_pages(
-            runtime,
+            cast(Any, runtime),
             lambda page: f"/search/test/{page}.html",
         )
 
@@ -225,7 +227,7 @@ async def test_caribbeancom_exactly_30_results_stays_on_first_page() -> None:
 
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     rows = await uncollected_streaming._fetch_caribbeancom_pages(
-        runtime,
+        cast(Any, runtime),
         lambda page: f"/search/test/{page}.html",
     )
 
@@ -249,7 +251,7 @@ async def test_caribbeancom_missing_rows_on_later_page_raises_parse_error() -> N
     runtime = type("Runtime", (), {"web_client": FakeWebClient()})()
     with pytest.raises(HTTPException) as exc_info:
         await uncollected_streaming._fetch_caribbeancom_pages(
-            runtime,
+            cast(Any, runtime),
             lambda page: f"/search/test/{page}.html",
         )
 
