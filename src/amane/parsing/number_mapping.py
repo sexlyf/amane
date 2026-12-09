@@ -28,7 +28,7 @@ class NumberMappingRule(BaseModel):
 
 
 def serialize_prefix_mapping_rule(rule: NumberMappingRule) -> str:
-    """将结构化规则编码进现有字符串配置项, ."""
+    """将结构化规则编码进配置字符串项."""
     return PREFIX_RULE_MARKER + rule.model_dump_json()
 
 
@@ -76,4 +76,4 @@ def map_uncollected_number(number: str, rules: Sequence[str]) -> str:
         digits = _number_suffix(number, rule.source_prefix, ignore_case=True)
         if digits is not None:
             return rule.local_prefix + digits.zfill(rule.number_width)
-    return _map_legacy_number(number, rules)
+    return number
