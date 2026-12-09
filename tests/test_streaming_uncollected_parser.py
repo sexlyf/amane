@@ -101,7 +101,7 @@ def test_actor_works_endpoint_is_shared_by_all_streaming_sources():
         client = _FakeWebClient([{"TotalRows": 2, "SplitSize": 50, "Rows": [{"MovieID": "123456_001"}]}])
         runtime = SimpleNamespace(web_client=client)
 
-        rows = asyncio.run(_fetch_actor_rows(runtime, source, "9041"))
+        rows = asyncio.run(_fetch_actor_rows(cast(Any, runtime), source, "9041"))
 
         assert rows == [{"MovieID": "123456_001"}]
         assert client.calls == [
@@ -132,7 +132,7 @@ def test_actor_works_endpoint_uses_page_index_and_split_size():
     )
     runtime = SimpleNamespace(web_client=client)
 
-    rows = asyncio.run(_fetch_actor_rows(runtime, "10musume", "4591"))
+    rows = asyncio.run(_fetch_actor_rows(cast(Any, runtime), "10musume", "4591"))
 
     assert len(rows) == 51
     assert [call[1] for call in client.calls] == [
@@ -272,7 +272,7 @@ def test_heyzo_fetch_uses_total_count_and_per_page_for_pagination():
     client = _TextClient()
     runtime = SimpleNamespace(web_client=client)
 
-    rows = asyncio.run(_fetch_heyzo_pages(runtime, "actor", "1351"))
+    rows = asyncio.run(_fetch_heyzo_pages(cast(Any, runtime), "actor", "1351"))
 
     assert [row["movie_id"] for row in rows] == ["3851", "3852"]
     assert [call[1] for call in client.calls] == [
