@@ -12,7 +12,9 @@ async def test_western_subscription_requires_a_search_condition_and_date(client:
         json={"performer": "", "studio": "", "tag": "", "date": "2026-12-01", "mode": "manual", "interval_hours": None},
     )
     assert missing_conditions.status_code == 422
-    assert "至少填写一项" in missing_conditions.json()["detail"]
+    detail = missing_conditions.json()["detail"]
+    assert isinstance(detail, list)
+    assert "至少填写一项" in detail[0]["msg"]
 
     missing_date = await client.post(
         "/western-subscriptions/tasks",

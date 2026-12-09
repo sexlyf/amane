@@ -42,10 +42,9 @@ def _leaves(data: dict, prefix: str = "") -> dict[str, object]:
 
 
 @pytest.fixture
-def secret_hot() -> HotSettings:
-    """所有携带凭据的字段各填一个标记串."""
+def secret_hot() -> dict:
+    """所有携带凭据的字段各填一个标记串, 并覆盖旧任务快照中的 Agent 密钥."""
     hot = HotSettings()
-    hot.agent.api_key = MARKERS[0]
     hot.llm.api_key = MARKERS[1]
     hot.media_server.api_key = MARKERS[2]
     hot.scraping.site_config["javbus"].cookie = {"dv": MARKERS[3]}
@@ -54,7 +53,10 @@ def secret_hot() -> HotSettings:
     hot.r18.dsn = f"postgresql://u:{MARKERS[6]}@host/db"
     hot.r18.read_password = MARKERS[7]
     hot.network.proxy = f"http://u:{MARKERS[8]}@host:1"
-    return hot
+    dump = hot.model_dump(mode="json")
+    # Agent 已从当前配置模型移除, 但历史任务快照仍需继续脱敏.
+    dump["agent"] = {"api_key": MARKERS[0], "model": "gpt-4o-mini"}
+    return dump
 
 
 @pytest.mark.parametrize(
@@ -238,27 +240,26 @@ def test_redact_dsn(dsn: str, expected: str):
 
 
 @pytest.mark.parametrize("task_type", ["scrape", "organize", "upscale", "actor_scrape"])
-def test_record_leaks_no_credential(secret_hot: HotSettings, task_type: str):
+def test_record_leaks_no_credential(secret_hot: dict, task_type: str):
     """凭据字段漏脱敏时, 标记串会出现在导出记录里."""
-    dump = secret_hot.model_dump(mode="json")
-    text = json.dumps(redact_hot(hot_slice_for_task(dump, task_type)), ensure_ascii=False)
+    text = json.dumps(redact_hot(hot_slice_for_task(secret_hot, task_type)), ensure_ascii=False)
     assert sorted(marker for marker in MARKERS if marker in text) == []
 
 
-def test_rewritten_values_carry_placeholder(secret_hot: HotSettings):
+def test_rewritten_values_carry_placeholder(secret_hot: dict):
     """凡被改写的值都要留占位符: 与合法配置长得一样的输出会让读者误以为那就是原值."""
-    original = _leaves(secret_hot.model_dump(mode="json"))
-    redacted = _leaves(redact_hot(secret_hot.model_dump(mode="json")))
+    original = _leaves(secret_hot)
+    redacted = _leaves(redact_hot(secret_hot))
     changed = {path for path, value in original.items() if redacted[path] != value}
     assert changed, "夹具未触发脱敏"
     missing = sorted(path for path in changed if REDACTION_PLACEHOLDER not in str(redacted[path]))
     assert missing == [], "改写后未留占位符"
 
 
-def test_credential_free_values_untouched(secret_hot: HotSettings):
+def test_credential_free_values_untouched(secret_hot: dict):
     """没有凭据的配置原样保留, 不因脱敏多出标记."""
-    original = _leaves(secret_hot.model_dump(mode="json"))
-    redacted = _leaves(redact_hot(secret_hot.model_dump(mode="json")))
+    original = _leaves(secret_hot)
+    redacted = _leaves(redact_hot(secret_hot))
     changed = {path for path, value in original.items() if redacted[path] != value}
     untouched = {
         "network.browser.solver_url",

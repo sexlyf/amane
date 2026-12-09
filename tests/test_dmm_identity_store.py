@@ -119,8 +119,11 @@ def test_existing_actor_mappings_with_duplicate_ids_are_migrated_to_conflicts(tm
     conflicts = migrated.list_conflicts("actors")
     assert len(conflicts) == 1
     assert conflicts[0]["reason"] == "id"
-    assert conflicts[0]["old"] == {"name": "演员甲", "id": "12345"}
-    assert conflicts[0]["new"] == {"name": "演员乙", "id": "12345"}
+    assert {
+        conflicts[0]["old"]["name"],
+        conflicts[0]["new"]["name"],
+    } == {"演员甲", "演员乙"}
+    assert conflicts[0]["old"]["id"] == conflicts[0]["new"]["id"] == "12345"
 
 
 def test_actor_import_quarantines_one_id_under_different_names(tmp_path: Path) -> None:

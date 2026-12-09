@@ -715,7 +715,9 @@ async def test_full_actor_build_overwrites_existing_scene_fields_and_image() -> 
 
         async def exec(self, _statement: Any) -> FakeResult:
             self.exec_calls += 1
-            if self.exec_calls in {1, 2}:
+            if self.exec_calls == 1:
+                return FakeResult(["scene-1"])
+            if self.exec_calls == 2:
                 return FakeResult([])
             return FakeResult([existing_item])
 

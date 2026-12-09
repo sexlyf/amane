@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from amane.llm.scheduler import LLMQueueTimeout, LLMRequestScheduler
+from amane.llm.scheduler import LLMQueueTimeout, LLMRequestScheduler, LLMRequestTimeout
 
 
 @pytest.mark.asyncio

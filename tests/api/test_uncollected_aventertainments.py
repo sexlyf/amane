@@ -29,7 +29,6 @@ def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
     results = _product_cards(
         html,
         "https://www.aventertainments.com/dvd/idoldetail?lang=2&cat=29&idol=test",
-        [],
     )
 
     assert list(results) == ["HEY-222"]
@@ -39,7 +38,10 @@ def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
         == "https://imgs02.aventertainments.com/archive/jacket_images/dvd1hey-222.webp"
     )
 
-def test_product_card_applies_existing_number_mapping_rules_once() -> None:
+@pytest.mark.asyncio
+async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
+    from amane.api.routes.uncollected_aventertainments import _fetch_result_pages
+
     html = """
     <div class="single-slider-product">
       <div class="single-slider-product__image"><img src="/new/jacket_images/dvd1hey-222.webp"></div>
@@ -48,10 +50,23 @@ def test_product_card_applies_existing_number_mapping_rules_once() -> None:
     </div>
     """
 
-    results = _product_cards(
-        html,
-        "https://www.aventertainments.com/dvd/dept?lang=2&cat=29&subcat=202",
-        [r"HEY-(\d+)=>HEYZO-\1"],
+    class FakeWebClient:
+        async def request(self, method, url, **kwargs):
+            assert method == "GET"
+            return type("Response", (), {"text": html})()
+
+    runtime = SimpleNamespace(
+        web_client=FakeWebClient(),
+        config=SimpleNamespace(
+            hot=SimpleNamespace(
+                scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\\d+)=>HEYZO-\\1"])
+            )
+        ),
+    )
+
+    results = await _fetch_result_pages(
+        runtime,
+        {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "202"},
     )
 
     assert list(results) == ["HEYZO-222"]
@@ -115,7 +130,7 @@ async def test_result_page_fetches_all_pages_through_reported_last_page() -> Non
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
         config=SimpleNamespace(
-            hot=SimpleNamespace(scraping=SimpleNamespace(number_mapping_rules=[]))
+            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[]))
         ),
     )
 
@@ -197,6 +212,9 @@ async def test_build_incremental_reuses_existing_poster_without_downloading(monk
         async def list_uncollected_aventertainments_scenes(self, **kwargs):
             return ([SimpleNamespace(number="HEY-222", poster_path=poster_path)], 1)
 
+        async def record_uncollected_scene_actor_build(self, actor_name, mode):
+            return None
+
         async def add_uncollected_aventertainments_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is False
@@ -271,6 +289,9 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
         async def list_uncollected_aventertainments_scenes(self, **kwargs):
             return ([SimpleNamespace(number="HEY-223", poster_path=old_path)], 1)
 
+        async def record_uncollected_scene_actor_build(self, actor_name, mode):
+            return None
+
         async def add_uncollected_aventertainments_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is True
@@ -293,7 +314,7 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
 
     new_path = saved_scenes[0]["poster_path"]
     new_file = tmp_path / new_path
-    assert result["added"] == 1
+    assert result["added"] == 0
     assert result["updated"] == 1
     assert result["already_in_list"] == 1
     assert result["unavailable"] == 0

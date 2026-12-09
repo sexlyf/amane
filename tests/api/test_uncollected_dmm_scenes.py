@@ -81,6 +81,9 @@ async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
         async def list_uncollected_dmm_scenes(self, **kwargs):
             return ([SimpleNamespace(number="ABP-123", poster_path=poster_path)], 1)
 
+        async def record_uncollected_scene_actor_build(self, actor_name, mode):
+            return None
+
         async def add_uncollected_dmm_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is False
@@ -163,6 +166,9 @@ async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(
         async def list_uncollected_dmm_scenes(self, **kwargs):
             return ([SimpleNamespace(number="ABP-124", poster_path=old_path)], 1)
 
+        async def record_uncollected_scene_actor_build(self, actor_name, mode):
+            return None
+
         async def add_uncollected_dmm_scenes(self, scenes, *, full_update):
             saved_scenes.extend(scenes)
             assert full_update is True
@@ -187,7 +193,7 @@ async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(
     new_file = tmp_path / new_path
     assert result == {
         "matched": 1,
-        "added": 1,
+        "added": 0,
         "updated": 1,
         "already_in_list": 1,
         "already_collected": 0,

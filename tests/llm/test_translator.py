@@ -643,7 +643,7 @@ async def test_short_plot_translation_allows_internal_line_break_changes():
     model, calls = _recording_model(translated)
     t = _translator(model)
 
-    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT, force_llm=True)
 
     assert result == translated
     assert len(calls) == 1
@@ -657,7 +657,7 @@ async def test_short_plot_translation_allows_paragraph_reflow():
     model, _ = _recording_model(translated)
     t = _translator(model)
 
-    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT)
+    result = await t.translate(original, Language.ZH_CN, MetadataField.PLOT, force_llm=True)
 
     assert result == translated
 

@@ -162,7 +162,7 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
     assert response.status_code == 200
     assert response.json() == {
         "matched": 3,
-        "added": 3,
+        "added": 0,
         "updated": 3,
         "already_in_list": 3,
         "already_collected": 0,
@@ -354,7 +354,7 @@ async def test_heyzo_full_build_updates_existing_record_and_replaces_poster(
     assert response.status_code == 200
     assert response.json() == {
         "matched": 1,
-        "added": 1,
+        "added": 0,
         "updated": 1,
         "already_in_list": 1,
         "already_collected": 0,

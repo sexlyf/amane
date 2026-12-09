@@ -157,6 +157,7 @@ def test_caribbeancom_date_normalization_handles_iso_datetime():
 def test_caribbeancom_actor_and_tag_cards_share_number_date_actor_and_poster_parser():
     html = """
     <div class="entry" itemscope itemtype="http://schema.org/VideoObject">
+      <div class="tag-channel is-carib"></div>
       <div class="media-thum">
         <a href="/moviepages/112826-001/index.html">
           <img src="https://tarimages.caribbeancom.com/images/flash256x144/227445.jpg">
