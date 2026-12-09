@@ -447,9 +447,9 @@ class TestScrapingPriorityMigration:
         cfg = ScrapingConfig.model_validate({"uncensored_streaming_number_rules": ["["]})
         assert not hasattr(cfg, "uncensored_streaming_number_rules")
 
-    def test_number_mapping_rules_reject_legacy_regex(self):
-        with pytest.raises(ValidationError, match="番号映射规则格式无效"):
-            ScrapingConfig(number_mapping_rules=["RED"])
+    def test_number_mapping_rules_drop_legacy_regex(self):
+        cfg = ScrapingConfig(number_mapping_rules=["RED", r"^RED-(\d+)$ => RED\1"])
+        assert cfg.number_mapping_rules == []
 
     def test_prefix_number_mapping_rules_normalize_prefixes(self):
         encoded = serialize_prefix_mapping_rule(
