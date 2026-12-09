@@ -699,15 +699,7 @@
         "label": "Uncensored streaming number rules",
         "description": "One regular expression per line; full-number matching, case-insensitive."
       },
-      "number_mapping_rules": {
-        "label": "Number Mapping Rules",
-        "description": "Configure local-to-source number prefix mappings in Number Mapping Management."
-      },
-      "uncollected_number_mapping_rules": {
-        "label": "Uncollected Management Number Mapping Rules",
-        "description": "Configure the independent prefix mappings used by uncollected-scene management."
-      },
-      "mosaic_rules": {
+            "mosaic_rules": {
         "label": "Uncensored Recognition Keywords",
         "cracked": {
           "label": "Cracked Keywords",
@@ -1191,13 +1183,11 @@
     "numberWidth": "Minimum digit width",
     "twoDigits": "2 digits",
     "threeDigits": "3 digits",
-    "digitUnit": "digits",
     "autoResult": "Automatic conversion result",
     "forwardLabel": "Forward · Local (exact case) → Source (case-insensitive)",
     "reverseLabel": "Reverse · Source (case-insensitive) → Local (exact case)",
     "reverseGenerated": "Reverse rule is generated automatically",
     "empty": "No mapping rules",
-    "legacy": "Legacy rule",
     "delete": "Delete mapping",
     "deleteConfirm": "Delete this mapping rule?",
     "save": "Save",
