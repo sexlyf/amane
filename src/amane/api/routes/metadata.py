@@ -543,7 +543,8 @@ async def translate_metadata_field(
     if not translated:
         raise HTTPException(status_code=502, detail="未生成有效译文，原字段未修改")
 
-    updated = await repo.update_metadata(metadata_id, mode=WriteMode.INTERNAL, **{field.value: translated})
+    updates = cast("MetadataFields", {field.value: translated})
+    updated = await repo.update_metadata(metadata_id, mode=WriteMode.INTERNAL, **updates)
     if updated is None:
         raise HTTPException(status_code=404, detail="影片不存在")
     logger.info("metadata field translated manually", metadata_id=metadata_id, field=field.value)
