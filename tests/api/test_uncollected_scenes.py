@@ -439,7 +439,12 @@ async def test_exact_tag_resolution_searches_all_pages() -> None:
         async def get(self, _url: str, *, params: dict[str, Any], headers: dict[str, str]) -> FakeResponse:
             self.requests.append(params)
             if params["page"] == 1:
-                return FakeResponse({"data": [{"id": index, "name": f"Other {index}"} for index in range(25)]})
+                return FakeResponse(
+                    {
+                        "data": [{"id": index, "name": f"Other {index}"} for index in range(25)],
+                        "meta": {"last": 2},
+                    }
+                )
             return FakeResponse(
                 {
                     "data": [{"id": "tag-uuid", "name": "Exact Tag"}],
