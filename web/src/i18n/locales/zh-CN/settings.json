@@ -13,7 +13,8 @@
     "llm": "LLM 翻译",
     "watermark": "水印",
     "semantic": "语义检索",
-    "media_server": "媒体服务器"
+    "media_server": "媒体服务器",
+    "number_mapping_management": "番号映射管理"
   },
   "restoreDefault": "恢复默认",
   "config": {
@@ -700,11 +701,11 @@
       },
       "number_mapping_rules": {
         "label": "番号映射规则",
-        "description": "用于将本地番号转换为源站检索所需的番号变体；例如 `^(RED)-([0-9]+)$ => RED\\g<2>`，可将 `RED-163` 转换为 `RED163`。如果设置了此规则，建议同步设置下方的「未收录管理番号映射规则」作为反向映射。未匹配规则时保留原番号。"
+        "description": "在“番号映射管理”页面配置本地番号与源站番号的前缀映射。"
       },
       "uncollected_number_mapping_rules": {
         "label": "未收录管理番号映射规则",
-        "description": "作为上方「番号映射规则」的反向映射：将未收录管理获取到的源站番号转换回本地番号格式，用于与本地番号映射后的结果进行去重比对。例如 `^(RED)([0-9]+)$ => RED-\\g<2>`，可将 `RED163` 转换为 `RED-163`。建议与上方规则配套设置；如果上方没有设置映射，双方都无需设置，均保留原番号。"
+        "description": "在“番号映射管理”页面独立配置未收录管理使用的前缀映射。"
       },
       "mosaic_rules": {
         "label": "无码识别规则词",
@@ -1175,5 +1176,32 @@
     "testRule": "测试解析规则",
     "extractedId": "提取到的 115 ID：{{id}}",
     "parseFailed": "路径与模板不匹配，或无法从 {file_id} 提取有效的 115 ID。"
+  },
+  "numberMappings": {
+    "title": "番号映射管理",
+    "add": "添加映射",
+    "edit": "编辑映射",
+    "type": "映射类型",
+    "normal": "番号映射规则",
+    "uncollected": "未收录管理番号映射规则",
+    "localPrefix": "本地番号前缀",
+    "sourcePrefix": "源站番号前缀",
+    "numberWidth": "数字位数",
+    "twoDigits": "2 位",
+    "threeDigits": "3 位",
+    "digitUnit": "位",
+    "autoResult": "自动转换结果",
+    "forwardLabel": "正向 · 本地（精确大写）→ 源站（忽略大小写）",
+    "reverseLabel": "反向 · 源站（忽略大小写）→ 本地（精确大写）",
+    "reverseGenerated": "反向规则自动生成",
+    "empty": "暂无映射规则",
+    "legacy": "旧规则",
+    "delete": "删除映射",
+    "deleteConfirm": "确定删除这条映射规则吗？",
+    "save": "保存",
+    "cancel": "取消",
+    "prefixRequired": "本地前缀和源站前缀不能为空",
+    "duplicateLocal": "本地番号前缀不能重复",
+    "duplicateSource": "源站番号前缀不能重复"
   }
 }

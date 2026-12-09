@@ -33,6 +33,7 @@ from amane.enums import (
     WatermarkKind,
 )
 from amane.parsing import ContentType
+from amane.parsing.number_mapping import NumberMappingRule, parse_prefix_mapping_rule, serialize_prefix_mapping_rule
 
 _SCRAPE_ROUTE_KEYS = {
     "censored",
@@ -453,6 +454,48 @@ class TestScrapingPriorityMigration:
             ScrapingConfig(number_mapping_rules=["RED"])
         with pytest.raises(ValidationError, match="无效的番号映射规则"):
             ScrapingConfig(number_mapping_rules=["[ => x"])
+
+    def test_prefix_number_mapping_rules_normalize_prefixes(self):
+        encoded = serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="red-", source_prefix="red", number_width=3)
+        )
+        cfg = ScrapingConfig.model_validate({"number_mapping_rules": [encoded]})
+        parsed = parse_prefix_mapping_rule(cfg.number_mapping_rules[0])
+        assert parsed is not None
+        assert parsed.local_prefix == "RED-"
+        assert parsed.source_prefix == "RED"
+        assert parsed.number_width == 3
+
+    @pytest.mark.parametrize(
+        ("rules", "message"),
+        [
+            (
+                [
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="RED", number_width=3)
+                    ),
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="PRED", number_width=3)
+                    ),
+                ],
+                "本地番号前缀重复",
+            ),
+            (
+                [
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="RED-", source_prefix="RED", number_width=3)
+                    ),
+                    serialize_prefix_mapping_rule(
+                        NumberMappingRule(local_prefix="PRED-", source_prefix="red", number_width=3)
+                    ),
+                ],
+                "源站番号前缀重复",
+            ),
+        ],
+    )
+    def test_prefix_number_mapping_rules_reject_duplicate_prefixes(self, rules, message):
+        with pytest.raises(ValidationError, match=message):
+            ScrapingConfig(number_mapping_rules=rules)
 
     def test_uncensored_poster_ratio_is_independent(self):
         cfg = ScrapingConfig.model_validate({"poster_ratio": 0.65, "uncensored_poster_ratio": 0.82})

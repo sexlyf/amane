@@ -39,6 +39,7 @@ from ..enums import (
 )
 from ..net.bsk import resolve_bsk_path
 from ..parsing import ContentType
+from ..parsing.number_mapping import parse_prefix_mapping_rule, serialize_prefix_mapping_rule
 from ..plugins.models import PluginConfig
 from ..sr import SrPreset
 from ..utils.model import kv
@@ -451,18 +452,14 @@ class ScrapingConfig(BaseModel):
 
     number_mapping_rules: list[str] = Field(
         default_factory=list,
-        json_schema_extra={"x-ordered": True},
-        description="通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.",
+        json_schema_extra={"x-hidden": True},
+        description="由设置中的番号映射管理界面维护本地到源站的前缀映射; 兼容已保存的旧正则规则.",
     )
-
     uncollected_number_mapping_rules: list[str] = Field(
         default_factory=list,
-        json_schema_extra={"x-ordered": True},
+        json_schema_extra={"x-hidden": True},
         title="未收录管理番号映射规则",
-        description=(
-            "将无码 DVD 源站返回的番号映射为本地片库番号; "
-            "每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号."
-        ),
+        description="由设置中的番号映射管理界面独立维护源站到本地的前缀映射; 兼容已保存的旧正则规则.",
     )
 
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
@@ -535,8 +532,27 @@ class ScrapingConfig(BaseModel):
     @field_validator("number_mapping_rules", "uncollected_number_mapping_rules")
     @classmethod
     def _valid_number_mapping_rules(cls, value: list[str]) -> list[str]:
-        rules = list(dict.fromkeys(rule.strip() for rule in value if rule.strip()))
-        for rule in rules:
+        rules: list[str] = []
+        legacy_seen: set[str] = set()
+        local_prefixes: set[str] = set()
+        source_prefixes: set[str] = set()
+        for raw_rule in value:
+            rule = raw_rule.strip()
+            if not rule:
+                continue
+            prefix_rule = parse_prefix_mapping_rule(rule)
+            if prefix_rule is not None:
+                if prefix_rule.local_prefix in local_prefixes:
+                    raise ValueError(f"本地番号前缀重复: {prefix_rule.local_prefix}")
+                source_key = prefix_rule.source_prefix.casefold()
+                if source_key in source_prefixes:
+                    raise ValueError(f"源站番号前缀重复: {prefix_rule.source_prefix}")
+                local_prefixes.add(prefix_rule.local_prefix)
+                source_prefixes.add(source_key)
+                rules.append(serialize_prefix_mapping_rule(prefix_rule))
+                continue
+            if rule in legacy_seen:
+                continue
             if "=>" not in rule:
                 raise ValueError(f"番号映射规则必须使用 正则表达式 => 替换表达式 格式: {rule!r}")
             pattern, _replacement = (part.strip() for part in rule.split("=>", 1))
@@ -544,6 +560,8 @@ class ScrapingConfig(BaseModel):
                 re.compile(pattern, re.IGNORECASE)
             except re.error as exc:
                 raise ValueError(f"无效的番号映射规则 {pattern!r}: {exc}") from exc
+            legacy_seen.add(rule)
+            rules.append(rule)
         return rules
 
     @field_validator("field_language", mode="before")

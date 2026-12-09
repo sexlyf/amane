@@ -4537,13 +4537,13 @@ export type ScrapingConfig = {
     /**
      * Number Mapping Rules
      *
-     * 通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.
+     * 由设置中的番号映射管理界面维护本地到源站的前缀映射; 兼容已保存的旧正则规则.
      */
     number_mapping_rules?: Array<string>;
     /**
      * 未收录管理番号映射规则
      *
-     * 将无码 DVD 源站返回的番号映射为本地片库番号; 每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号.
+     * 由设置中的番号映射管理界面独立维护源站到本地的前缀映射; 兼容已保存的旧正则规则.
      */
     uncollected_number_mapping_rules?: Array<string>;
     /**

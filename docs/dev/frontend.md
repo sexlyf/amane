@@ -32,7 +32,7 @@
 | **Ops** | `/schedules` | `routes/schedules.tsx` | `components/cron-picker/`, `lib/cron.ts` |
 | **Ops** | `/logs` | `routes/logs.tsx` | `components/log/`, `stores/logs.ts` |
 | **Ops** | `/network` | `routes/network.tsx` | `components/network-check/`, `hooks/use-network-check.ts` |
-| **Settings** | `/settings` | `routes/settings.tsx` | `components/schema-form/`, `hooks/use-config.ts` |
+| **Settings** | `/settings` | `routes/settings.tsx` | `components/schema-form/`, `components/settings/number-mapping-rules.tsx`, `hooks/use-config.ts` |
 
 路由由 `@tanstack/router-vite-plugin` 从 `routes/` 生成 (`routeTree.gen.ts` 不手改): 文件名的点号即路径层级, 需要独立 URL 又共享布局的一层写成 `xxx.tsx` + `xxx.index.tsx`, 叶页与父级同段时用尾随 `_`. `tanstackRouter()` 必须排在 JSX 转换插件之前, 顺序颠倒时构建失败.
 
@@ -118,3 +118,6 @@ OpenAPI 字符串联合若需运行时迭代, 集中放置于 `lib/exhaustive-ma
 ### 移动端 Drawer 与视觉视口
 
 软键盘打开时，`window.visualViewport` 的高度和 `offsetTop` 可能与布局视口不同。`main.tsx` 将其发布为 `--amane-vvh` / `--amane-vv-top`，Mantine Drawer 的 `inner` 使用这两个变量定位；没有软键盘时保持原有视口几何尺寸。验证时应在移动端打开含输入框的底部 Drawer，分别检查键盘弹出、收起、滚动页面及横竖屏切换。
+
+
+`/settings` 的「番号映射管理」是独立虚拟分区: 它从 `scraping` section 读取并分别保存两组前缀规则, 不经过通用 `SchemaForm`; 两组规则上下排列、各自分页, 共用一个添加/编辑弹窗.
