@@ -104,7 +104,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
 
     async def list_uncollected_dmm_numbers(self) -> set[str]:
         async with self._session() as session:
-            rows = (await session.exec(select(UncollectedDmmScene.number))).all()
+            rows = (await session.exec(select(col(UncollectedDmmScene.number)))).all()
         return {str(value).upper() for value in rows if value}
 
     async def list_collected_dmm_numbers(self, numbers: list[str]) -> set[str]:
