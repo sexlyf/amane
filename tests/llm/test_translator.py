@@ -8,6 +8,7 @@
 """
 
 import asyncio
+from typing import cast
 from collections.abc import Mapping, Sequence
 
 import aiosqlite
@@ -509,7 +510,7 @@ async def test_forced_translation_does_not_join_cacheable_request(cache):
             await cache.put(text, target, field, system_prompt, translation)
 
     model, calls = _recording_model("新译文")
-    t = _translator(model, BlockingReadCache())
+    t = _translator(model, cast(TranslationCache, BlockingReadCache()))
     automatic = asyncio.create_task(t.translate("Hello world", Language.ZH_CN, MetadataField.TITLE))
     await started.wait()
 
