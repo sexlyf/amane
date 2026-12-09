@@ -9,8 +9,9 @@ from amane.handlers.models import LibraryBase, OrganizePayload
 
 class TestMetadataIdentitySchema:
     def test_stable_identity_fields_are_not_patchable(self):
-        assert "oshashes" not in PartialMetadata.model_fields
-        assert "file_115_ids" not in PartialMetadata.model_fields
+        fields = TypeAdapter(PartialMetadata).json_schema().get("properties", {})
+        assert "oshashes" not in fields
+        assert "file_115_ids" not in fields
 
 
 class Test_LibraryScoped:
