@@ -453,13 +453,10 @@ class ScrapingConfig(BaseModel):
     number_mapping_rules: list[str] = Field(
         default_factory=list,
         json_schema_extra={"x-hidden": True},
-        description="由设置中的番号映射管理界面维护本地到源站的前缀映射; 兼容已保存的旧正则规则.",
     )
     uncollected_number_mapping_rules: list[str] = Field(
         default_factory=list,
         json_schema_extra={"x-hidden": True},
-        title="未收录管理番号映射规则",
-        description="由设置中的番号映射管理界面独立维护源站到本地的前缀映射; 兼容已保存的旧正则规则.",
     )
 
     mosaic_rules: MosaicRulesConfig = Field(default_factory=MosaicRulesConfig, title="无码识别规则词")
@@ -533,35 +530,20 @@ class ScrapingConfig(BaseModel):
     @classmethod
     def _valid_number_mapping_rules(cls, value: list[str]) -> list[str]:
         rules: list[str] = []
-        legacy_seen: set[str] = set()
         local_prefixes: set[str] = set()
         source_prefixes: set[str] = set()
         for raw_rule in value:
-            rule = raw_rule.strip()
-            if not rule:
-                continue
-            prefix_rule = parse_prefix_mapping_rule(rule)
-            if prefix_rule is not None:
-                if prefix_rule.local_prefix in local_prefixes:
-                    raise ValueError(f"本地番号前缀重复: {prefix_rule.local_prefix}")
-                source_key = prefix_rule.source_prefix.casefold()
-                if source_key in source_prefixes:
-                    raise ValueError(f"源站番号前缀重复: {prefix_rule.source_prefix}")
-                local_prefixes.add(prefix_rule.local_prefix)
-                source_prefixes.add(source_key)
-                rules.append(serialize_prefix_mapping_rule(prefix_rule))
-                continue
-            if rule in legacy_seen:
-                continue
-            if "=>" not in rule:
-                raise ValueError(f"番号映射规则必须使用 正则表达式 => 替换表达式 格式: {rule!r}")
-            pattern, _replacement = (part.strip() for part in rule.split("=>", 1))
-            try:
-                re.compile(pattern, re.IGNORECASE)
-            except re.error as exc:
-                raise ValueError(f"无效的番号映射规则 {pattern!r}: {exc}") from exc
-            legacy_seen.add(rule)
-            rules.append(rule)
+            rule = parse_prefix_mapping_rule(raw_rule.strip())
+            if rule is None:
+                raise ValueError("番号映射规则格式无效, 请通过番号映射管理界面重新添加")
+            if rule.local_prefix in local_prefixes:
+                raise ValueError(f"本地番号前缀重复: {rule.local_prefix}")
+            source_key = rule.source_prefix.casefold()
+            if source_key in source_prefixes:
+                raise ValueError(f"源站番号前缀重复: {rule.source_prefix}")
+            local_prefixes.add(rule.local_prefix)
+            source_prefixes.add(source_key)
+            rules.append(serialize_prefix_mapping_rule(rule))
         return rules
 
     @field_validator("field_language", mode="before")
