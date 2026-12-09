@@ -5,9 +5,12 @@ import {
   Box,
   Button,
   Card,
+  Code,
   Collapse,
+  Divider,
   Group,
   Image,
+  Modal,
   Pagination,
   Select,
   SimpleGrid,
@@ -19,10 +22,13 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import {
+  IconChevronLeft,
+  IconChevronRight,
   IconFilter,
   IconGenderFemale,
   IconGenderMale,
   IconGenderTransgender,
+  IconInfoCircle,
   IconRefresh,
   IconTrash,
   IconX,
@@ -2670,6 +2676,8 @@ function UncollectedModule({ config, isActive }: { config: ModuleConfig; isActiv
 
 function UncollectedScenesPage() {
   const [activeModule, setActiveModule] = useState<ModuleKind>("japanese-censored");
+  const [helpOpened, setHelpOpened] = useState(false);
+  const [helpPage, setHelpPage] = useState(0);
   const lastBuildResult = useUIStore((state) => state.lastUncollectedBuildResult);
   const resultModule: UncollectedBuildModule =
     activeModule === "japanese-censored"
@@ -2690,9 +2698,21 @@ function UncollectedScenesPage() {
   return (
     <Stack gap="md">
       <Box>
-        <Group gap="sm" align="center" wrap="wrap">
-          <Title order={2}>未收录影片管理</Title>
-          <BuildResultSummary result={lastBuildResult[resultModule]} />
+        <Group justify="space-between" align="center" gap="sm" wrap="wrap">
+          <Group gap="sm" align="center" wrap="wrap">
+            <Title order={2}>未收录影片管理</Title>
+            <BuildResultSummary result={lastBuildResult[resultModule]} />
+          </Group>
+          <Button
+            variant="default"
+            leftSection={<IconInfoCircle size={16} />}
+            onClick={() => {
+              setHelpPage(0);
+              setHelpOpened(true);
+            }}
+          >
+            使用说明
+          </Button>
         </Group>
         <Text size="sm" c="dimmed" mt={4}>
           选择作品类别，分别管理对应来源的未收录作品。
@@ -2752,6 +2772,140 @@ function UncollectedScenesPage() {
           <UncollectedModule config={config} isActive={activeModule === config.kind} />
         </Box>
       ))}
+
+      <Modal
+        opened={helpOpened}
+        onClose={() => setHelpOpened(false)}
+        title="未收录影片管理说明"
+        size="lg"
+        centered
+      >
+        {helpPage === 0 ? (
+          <Stack gap="md">
+            <Title order={4}>第一页：管理规则</Title>
+            <Stack gap={4}>
+              <Text fw={700}>一、功能用途</Text>
+              <Text size="sm">
+                本页面用于暂存尚未进入本地正式片库的影片，方便后续建档和管理。未收录记录与正式片库相互独立，不会直接写入正式影片资料。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>二、分类与数据隔离</Text>
+              <Text size="sm">
+                页面分为日本有码、无码 DVD、无码流媒体和欧美四个类别。各类别的未收录记录独立管理，搜索、筛选、统计和分页互不混用。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>三、作品识别与去重</Text>
+              <Text size="sm">
+                欧美作品使用 ThePornDB UUID 识别；日本有码、无码 DVD 和无码流媒体作品使用各自规则处理后的番号识别。不同来源按各自规则匹配，不跨来源混合识别。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>四、刷新并清理已收录</Text>
+              <Text size="sm">
+                点击「刷新并清理已收录」，系统会检查当前类别的未收录记录是否已经存在于本地正式片库，并移除已经收录的对应记录，避免同一作品同时出现在正式片库和未收录列表中。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>五、手动删除</Text>
+              <Text size="sm">
+                可以手动删除不需要保留的未收录记录。删除操作只影响未收录数据，同时会删除该记录对应的本地封面文件，不会影响正式片库中的影片。
+              </Text>
+            </Stack>
+          </Stack>
+        ) : (
+          <Stack gap="md">
+            <Title order={4}>第二页：刮削源数据获取与配置</Title>
+            <Stack gap={4}>
+              <Text fw={700}>一、检索方式</Text>
+              <Text size="sm">
+                仅 DMM 和 ThePornDB 支持组合检索；其他刮削源均只支持单项检索。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>二、演员映射</Text>
+              <Text size="sm">
+                <b>10musume、1pondo、Pacopacomama</b> 共用一张演员映射表。正式影片刮削时可以增量补充有效演员 ID，也支持在映射管理界面手动添加。
+              </Text>
+              <Text size="sm">
+                <b>DMM</b> 使用独立演员映射表，存放在 DMM 映射管理界面；同样支持正式影片刮削增量维护和手动添加。
+              </Text>
+              <Text size="sm">
+                手动获取演员 ID：在对应官网找到并点击演员，进入演员页面后，从浏览器地址栏中获取数字 ID。
+              </Text>
+              <Text size="sm">
+                <b>ThePornDB、Caribbeancom、AVEntertainments</b> 使用官网演员展示名检索，不需要演员 ID 映射。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>三、TAG 映射</Text>
+              <Text size="sm">
+                <b>DMM、AVEntertainments、HEYZO</b> 各自使用独立 TAG 映射表；<b>10musume、1pondo、Pacopacomama</b> 共用一张 TAG 映射表。
+              </Text>
+              <Text size="sm">
+                需要映射的来源：在官网找到并点击对应 TAG，从浏览器地址栏中获取数字 ID，再在对应 TAG 映射表中建立映射。
+              </Text>
+              <Text size="sm">
+                <b>Caribbeancom</b> 不需要 TAG 映射表，点击官网 TAG 后，从浏览器地址栏获取对应英文单词，直接作为检索值使用。
+              </Text>
+              <Text size="sm">
+                <b>ThePornDB</b> 不需要 TAG 映射表，直接使用来源提供的英文 TAG。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>四、DMM 组合检索规则</Text>
+              <Text size="sm">演员与 TAG 条件之间默认使用 AND，必须同时满足。</Text>
+              <Text size="sm">
+                只有 DMM 支持输入多个 TAG：
+              </Text>
+              <Text size="sm">
+                <Code>,</Code>（逗号）表示 OR，满足其中任意一个 TAG 即可，例如 <Code>制服,护士</Code>。
+              </Text>
+              <Text size="sm">
+                空格表示 AND，必须同时满足多个 TAG，例如 <Code>制服 护士</Code>。
+              </Text>
+            </Stack>
+            <Divider />
+            <Stack gap={4}>
+              <Text fw={700}>五、映射输入规则</Text>
+              <Text size="sm">
+                <b>左侧：检索值。</b>由用户自行决定，可以按照个人习惯填写，不需要与官网演员名称或 TAG 文本完全一致。
+              </Text>
+              <Text size="sm">
+                <b>右侧：映射 ID。</b>必须与官网获取的数字 ID 完全一致，只允许填写数字，不得包含其他字符，按照官网实际提供的 ID 原样填写。
+              </Text>
+            </Stack>
+          </Stack>
+        )}
+        <Group justify="space-between" mt="lg">
+          <Button
+            variant="default"
+            leftSection={<IconChevronLeft size={16} />}
+            disabled={helpPage === 0}
+            onClick={() => setHelpPage(0)}
+          >
+            上一页
+          </Button>
+          <Text size="xs" c="dimmed">
+            {helpPage + 1} / 2
+          </Text>
+          <Button
+            rightSection={<IconChevronRight size={16} />}
+            disabled={helpPage === 1}
+            onClick={() => setHelpPage(1)}
+          >
+            下一页
+          </Button>
+        </Group>
+      </Modal>
     </Stack>
   );
 }
