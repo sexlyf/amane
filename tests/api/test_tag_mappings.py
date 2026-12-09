@@ -4,6 +4,7 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -289,7 +290,7 @@ async def test_mapping_suggestions_use_the_shared_llm_text_request_and_client(
     expected_client = runtime.llm_http_client
     expected_scheduler = runtime.llm_scheduler
     model_sentinel = object()
-    calls: list[tuple[object, list[object]]] = []
+    calls: list[tuple[object, list[ModelMessage]]] = []
 
     def build_model(*args, **kwargs):
         assert kwargs["http_client"] is expected_client
@@ -367,8 +368,16 @@ async def test_mapping_suggestions_retry_once_when_model_output_cannot_be_matche
     assert response.status_code == 200
     assert response.json() == {"suggestions": {"Fishnet": "渔网袜"}}
     assert len(calls) == 2
-    first_prompt = calls[0][1][0].parts[1].content
-    retry_prompt = calls[1][1][0].parts[1].content
+    first_message = calls[0][1][0]
+    retry_message = calls[1][1][0]
+    assert isinstance(first_message, ModelRequest)
+    assert isinstance(retry_message, ModelRequest)
+    first_part = first_message.parts[1]
+    retry_part = retry_message.parts[1]
+    assert isinstance(first_part, UserPromptPart)
+    assert isinstance(retry_part, UserPromptPart)
+    first_prompt = first_part.content
+    retry_prompt = retry_part.content
     assert subject in first_prompt
     assert "Fishnet" in first_prompt
     assert "上一次输出未通过校验" in retry_prompt
