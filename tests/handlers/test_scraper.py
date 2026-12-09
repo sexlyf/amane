@@ -2466,9 +2466,7 @@ def test_number_mapping_requires_exact_local_prefix_and_maps_to_source_prefix():
     from amane.handlers.scrape import _map_search_number
 
     rules = [
-        serialize_prefix_mapping_rule(
-            NumberMappingRule(local_prefix="RED-", source_prefix="PRED-", number_width=3)
-        )
+        serialize_prefix_mapping_rule(NumberMappingRule(local_prefix="RED-", source_prefix="PRED-", number_width=3))
     ]
     assert _map_search_number("RED-163", rules) == "PRED-163"
     assert _map_search_number("red-163", rules) == "red-163"

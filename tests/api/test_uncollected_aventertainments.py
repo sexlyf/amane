@@ -11,7 +11,6 @@ from amane.api.routes.uncollected_aventertainments import (
     _product_cards,
     _total_pages,
 )
-
 from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 
 
@@ -62,11 +61,15 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
         config=SimpleNamespace(
-            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[
-                serialize_prefix_mapping_rule(
-                    NumberMappingRule(local_prefix="HEYZO-", source_prefix="HEY-", number_width=3)
+            hot=SimpleNamespace(
+                scraping=SimpleNamespace(
+                    uncollected_number_mapping_rules=[
+                        serialize_prefix_mapping_rule(
+                            NumberMappingRule(local_prefix="HEYZO-", source_prefix="HEY-", number_width=3)
+                        )
+                    ]
                 )
-            ]))
+            )
         ),
     )
 

@@ -6,15 +6,12 @@ from typing import Any, cast
 import pytest
 from fastapi import HTTPException
 
-from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
-
 from amane.api.routes.uncollected_aventertainments import (
     AventertainmentsBuildRequest,
     _fetch_result_pages,
     _product_cards,
     _search_aventertainments,
 )
-
 from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 
 
