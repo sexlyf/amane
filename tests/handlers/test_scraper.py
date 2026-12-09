@@ -21,6 +21,7 @@ from amane.handlers.scrape import _release_from_local_number, _scrape_route_key
 from amane.library import CleanupInventory, InventorySource, InventoryStore, LibraryFileKind, LibraryHit, scan_inventory
 from amane.observability import Recorder
 from amane.parsing import ContentType, parse_file_info
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 from amane.plugins.models import SourceDescriptor
 
 if TYPE_CHECKING:
@@ -2461,12 +2462,16 @@ class TestRefreshHandler:
         assert small.exists()
 
 
-def test_number_mapping_requires_full_match_and_applies_capture_replacement():
+def test_number_mapping_requires_exact_local_prefix_and_maps_to_source_prefix():
     from amane.handlers.scrape import _map_search_number
 
-    rules = [r"^(RED)-([0-9]+)$ => PRED-\\2"]
+    rules = [
+        serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="RED-", source_prefix="PRED-", number_width=3)
+        )
+    ]
     assert _map_search_number("RED-163", rules) == "PRED-163"
-    assert _map_search_number("red-163", rules) == "PRED-163"
+    assert _map_search_number("red-163", rules) == "red-163"
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
 
@@ -2495,8 +2500,12 @@ async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored
         }
     )
     config.scraping.number_mapping_rules = [
-        r"^LOCAL-(\d+)$ => REMOTE-\1",
-        r"^102910_(\d+)$ => PONDO-\1",
+        serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="LOCAL-", source_prefix="REMOTE-", number_width=3)
+        ),
+        serialize_prefix_mapping_rule(
+            NumberMappingRule(local_prefix="102910_", source_prefix="PONDO-", number_width=3)
+        ),
     ]
     handler = ScrapeHandler(
         repo=repo,
