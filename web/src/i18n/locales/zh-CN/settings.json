@@ -699,15 +699,7 @@
         "label": "无码流媒体番号识别规则",
         "description": "每行一条正则表达式，按完整番号匹配且不区分大小写。"
       },
-      "number_mapping_rules": {
-        "label": "番号映射规则",
-        "description": "在“番号映射管理”页面配置本地番号与源站番号的前缀映射。"
-      },
-      "uncollected_number_mapping_rules": {
-        "label": "未收录管理番号映射规则",
-        "description": "在“番号映射管理”页面独立配置未收录管理使用的前缀映射。"
-      },
-      "mosaic_rules": {
+            "mosaic_rules": {
         "label": "无码识别规则词",
         "cracked": {
           "label": "破解关键词",
@@ -1189,13 +1181,11 @@
     "numberWidth": "数字位数",
     "twoDigits": "2 位",
     "threeDigits": "3 位",
-    "digitUnit": "位",
     "autoResult": "自动转换结果",
     "forwardLabel": "正向 · 本地（精确大写）→ 源站（忽略大小写）",
     "reverseLabel": "反向 · 源站（忽略大小写）→ 本地（精确大写）",
     "reverseGenerated": "反向规则自动生成",
     "empty": "暂无映射规则",
-    "legacy": "旧规则",
     "delete": "删除映射",
     "deleteConfirm": "确定删除这条映射规则吗？",
     "save": "保存",
