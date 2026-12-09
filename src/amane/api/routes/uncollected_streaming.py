@@ -342,7 +342,7 @@ async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str)
         raise HTTPException(502, detail=f"{source} 搜索页请求失败：{exc}") from exc
 
     candidates = [html]
-    script_urls = re.findall(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", html, re.IGNORECASEGNORECASE)
+    script_urls = re.findall(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", html, re.IGNORECASE)
     base_host = urlparse(base).hostname or ""
     allowed_suffix = "." + base_host.removeprefix("www.")
     for raw_url in script_urls[:40]:
@@ -709,19 +709,19 @@ async def _search_streaming_source(
 def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
     """Parse Caribbeancom entries only; discard cards from other channels."""
     rows: dict[str, dict[str, Any]] = {}
-    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.I | re.DOTALL)
+    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.IGNORECASE | re.DOTALL)
     for block in blocks:
-        channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.I)
+        channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
         if not channel or "is-carib" not in channel.group(1).split():
             continue
-        match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.I)
+        match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.IGNORECASE)
         if not match:
             continue
         number = match.group(1)
-        date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\d{4}-\d{2}-\d{2})\s*</div>', block, re.I)
+        date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\d{4}-\d{2}-\d{2})\s*</div>', block, re.IGNORECASE)
         actors = [
             unescape(re.sub(r"<[^>]+>", "", value)).strip()
-            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.I | re.S)
+            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.IGNORECASE | re.DOTALL)
         ]
         rows.setdefault(number, {
             "MovieID": number,
@@ -734,9 +734,9 @@ def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
 
 def _caribbeancom_total_count(html: str) -> int | None:
     text = unescape(re.sub(r"<[^>]+>", " ", html))
-    match = re.search(r"検索結果.{0,120}?([\d,]+)\s*件", text, re.S)
+    match = re.search(r"検索結果.{0,120}?([\d,]+)\s*件", text, re.DOTALL)
     if not match:
-        match = re.search(r"([\d,]+)\s*件.{0,80}?検索結果", text, re.S)
+        match = re.search(r"([\d,]+)\s*件.{0,80}?検索結果", text, re.DOTALL)
     if not match:
         return None
     return int(match.group(1).replace(",", ""))
@@ -748,7 +748,7 @@ def _caribbeancom_entry_count(html: str) -> int:
         re.findall(
             r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)',
             html,
-            re.I | re.S,
+            re.IGNORECASE | re.DOTALL,
         )
     )
 
