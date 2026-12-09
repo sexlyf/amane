@@ -339,7 +339,7 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             collected_rows = await session.exec(
                 select(func.lower(col(Metadata.theporndb_uuid))).where(
-                    Metadata.theporndb_uuid.is_not(None),
+                    col(Metadata.theporndb_uuid).is_not(None),
                     col(Metadata.content_type) == ContentType.WESTERN,
                 )
             )
