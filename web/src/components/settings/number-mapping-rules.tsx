@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Group,
   Modal,
@@ -86,30 +85,6 @@ function MappingRuleCard({
   const { t } = useTranslation("settings");
   const rule = parsePrefixRule(value);
 
-  if (!rule) {
-    return (
-      <Paper withBorder radius="md" p="md">
-        <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Group gap="xs" style={{ minWidth: 0 }}>
-            <Badge color="gray" variant="light">
-              {t("numberMappings.legacy")}
-            </Badge>
-            <Text size="xs" ff="monospace" lineClamp={2} style={{ minWidth: 0 }}>
-              {value}
-            </Text>
-          </Group>
-          <HintedActionIcon
-            label={t("numberMappings.delete")}
-            variant="subtle"
-            color="red"
-            onClick={() => onDelete(index)}
-          >
-            <IconTrash size={16} />
-          </HintedActionIcon>
-        </Group>
-      </Paper>
-    );
-  }
 
   const digits = sampleDigits(rule.number_width);
   return (
@@ -120,9 +95,6 @@ function MappingRuleCard({
             {rule.local_prefix} → {rule.source_prefix}
           </Text>
           <Group gap={4} wrap="nowrap">
-            <Badge color="gray" variant="light">
-              {rule.number_width} {t("numberMappings.digitUnit")}
-            </Badge>
             <HintedActionIcon
               label={t("numberMappings.edit")}
               variant="subtle"
@@ -200,6 +172,7 @@ function MappingRuleSection({
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
             {visible.map((value, offset) => {
               const index = start + offset;
+              if (!parsePrefixRule(value)) return null;
               return (
                 <MappingRuleCard
                   key={index}
