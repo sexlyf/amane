@@ -6,12 +6,13 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 from amane.api.routes.uncollected_aventertainments import (
     _actors_from_product_title,
     _product_cards,
     _total_pages,
 )
+
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
 
 
 def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
