@@ -1232,10 +1232,11 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
   const queryClient = useQueryClient();
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (!isActive) setFiltersOpen(false);
-  }, [isActive]);
+  const [filterPanel, setFilterPanel] = useState({ isActive, open: false });
+  if (filterPanel.isActive !== isActive) {
+    setFilterPanel({ isActive, open: false });
+  }
+  const filtersOpen = filterPanel.open;
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
@@ -1488,7 +1489,7 @@ function DmmUncollectedModule({ isActive }: { isActive: boolean }) {
               variant={filtersOpen ? "light" : "default"}
               color={filtersOpen ? "blue" : "gray"}
               aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => setFilterPanel((current) => ({ ...current, open: !current.open }))}
             >
               <IconFilter size={18} />
             </ActionIcon>
@@ -1753,10 +1754,11 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
   const queryClient = useQueryClient();
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (!isActive) setFiltersOpen(false);
-  }, [isActive]);
+  const [filterPanel, setFilterPanel] = useState({ isActive, open: false });
+  if (filterPanel.isActive !== isActive) {
+    setFilterPanel({ isActive, open: false });
+  }
+  const filtersOpen = filterPanel.open;
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ number: "", performer: "" });
@@ -2033,7 +2035,7 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
               variant={filtersOpen ? "light" : "default"}
               color={filtersOpen ? "blue" : "gray"}
               aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => setFilterPanel((current) => ({ ...current, open: !current.open }))}
             >
               <IconFilter size={18} />
             </ActionIcon>
@@ -2193,10 +2195,11 @@ export function WesternUncollectedModule({
   const [studioInput, setStudioInput] = useState("");
   const [performerInput, setPerformerInput] = useState("");
   const [tagInput, setTagInput] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (!isActive) setFiltersOpen(false);
-  }, [isActive]);
+  const [filterPanel, setFilterPanel] = useState({ isActive, open: false });
+  if (filterPanel.isActive !== isActive) {
+    setFilterPanel({ isActive, open: false });
+  }
+  const filtersOpen = filterPanel.open;
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [studioSearchInput, setStudioSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ performer: "", studio: "" });
@@ -2501,7 +2504,7 @@ export function WesternUncollectedModule({
               variant={filtersOpen ? "light" : "default"}
               color={filtersOpen ? "blue" : "gray"}
               aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => setFilterPanel((current) => ({ ...current, open: !current.open }))}
             >
               <IconFilter size={18} />
             </ActionIcon>
