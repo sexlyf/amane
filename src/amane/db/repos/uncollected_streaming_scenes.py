@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -31,7 +32,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         *,
         offset: int,
         limit: int,
-        source: str | list[str] | None = None,
+        source: str | Sequence[str] | None = None,
         query: str = "",
         performer: str | list[str] | None = None,
     ) -> tuple[list[UncollectedStreamingScene], int]:
