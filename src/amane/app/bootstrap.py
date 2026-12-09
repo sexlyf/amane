@@ -27,9 +27,6 @@ from ..observability import setup_logging
 from ..playback import PlaybackFactory, PlaybackState
 from ..plugins.manager import PluginManager
 from ..release import ReleaseChecker
-from ..scheduler.cron import CronScheduler
-from ..scheduler.feeds import FeedService
-from ..scheduler.service import WatcherService
 from ..saved_queries import SavedQueryService
 from ..scheduler.cron import CronScheduler
 from ..scheduler.feeds import FeedService
@@ -37,7 +34,6 @@ from ..scheduler.service import WatcherService
 from ..scheduler.strm_sync import StrmSyncService
 from ..scheduler.western_subscriptions import WesternSubscriptionService
 from ..scheduler.worker import AsyncWorker
-from ..scheduler.western_subscriptions import WesternSubscriptionService
 from ..semantic import SemanticService
 from ..utils.random_logging import run_random_logging
 from .proxy_failure_cache import ProxyFailureCache
