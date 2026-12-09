@@ -26,9 +26,6 @@ from ..observability import current
 from ..observability.models import SiteOutcomeKind
 from ..parsing import ContentType, FileInfo, parse_file_info
 from ..parsing.number_mapping import map_search_number
-
-# Backward-compatible private alias for existing handler tests and integrations.
-_map_search_number = map_search_number
 from ..plugins.models import SourceDescriptor, SourceTrait
 from ..utils.litepan_strm import read_litepan_115_file_id
 from ..utils.oshash import compute_oshash
@@ -36,6 +33,9 @@ from ..utils.threads import existing_disk_path
 from ._common import ensure_oshash, finalize_media_file
 from .models import ActorScrapePayload, CacheKind, OrganizePayload, ScrapePayload, ScrapeResult
 from .protocol import FollowupTask, TaskHandler, TaskResult
+
+# Backward-compatible private alias for existing handler tests and integrations.
+_map_search_number = map_search_number
 
 if TYPE_CHECKING:
     from ..config import HotSettings
@@ -131,11 +131,13 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             identity_metadata = await self._repo.get_metadata(payload.metadata_id)
             if identity_metadata is None:
                 return TaskResult(success=False, error=f"Metadata {payload.metadata_id} 不存在")
-            if content_type == ContentType.WESTERN and payload.theporndb_uuid:
+            if (
+                content_type == ContentType.WESTERN
+                and payload.theporndb_uuid
+                and identity_metadata.theporndb_uuid
+                and payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
+            ):
                 # 强制刮削按调用方指定的 Metadata ID 锁定目标; 不预先按 UUID 查询本地作品.
-                if identity_metadata.theporndb_uuid and (
-                    payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
-                ):
                     return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
             match_number = identity_metadata.number
             library_number = match_number
@@ -460,9 +462,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 )
 
             # Repository 使用同一 AsyncSession, 因此独立聚合按序执行; 但无论前一来源是否命中, 都会请求完全部匹配来源.
-            site_results = []
-            for site in route:
-                site_results.append(await _fetch_streaming_site(site))
+            site_results = [await _fetch_streaming_site(site) for site in route]
             queried = [name for one in site_results if one is not None for name in one.sites_queried]
             failed = [name for one in site_results if one is not None for name in one.failed_sites]
             selected_index = next(

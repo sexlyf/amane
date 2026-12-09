@@ -100,7 +100,7 @@ class TestMetadataHttp:
                 assert field is MetadataField.PLOT
                 assert use_cache is False
                 assert force_llm is True
-                return None
+                return
 
         monkeypatch.setattr("amane.api.routes.metadata.build_translator", lambda **kwargs: FailedTranslator())
         response = await client.post(f"metadata/{meta.id}/translate", json={"field": "plot"})
