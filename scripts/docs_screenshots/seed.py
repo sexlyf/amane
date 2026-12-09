@@ -470,21 +470,18 @@ async def _seed_annotations(repo: Repository, session: AsyncSession, ids: dict[s
             "ORDER BY release DESC"
         ),
         entity=SavedQueryEntity.METADATA,
-        persisted=True,
     )
     await repo.create_saved_query(
         name="查询 2",
         description="查询描述占位文本",
         sql="SELECT id, number, title FROM metadata WHERE number LIKE 'XYZ-%' ORDER BY number",
         entity=SavedQueryEntity.METADATA,
-        persisted=True,
     )
     await repo.create_saved_query(
         name="查询 3",
         description="查询描述占位文本",
         sql="SELECT id, name FROM actors ORDER BY name",
         entity=SavedQueryEntity.ACTOR,
-        persisted=True,
     )
 
 
