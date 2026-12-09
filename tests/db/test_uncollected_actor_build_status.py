@@ -48,8 +48,21 @@ def test_actor_build_status_migration_preserves_legacy_western_rows(alembic_cfg:
     command.upgrade(alembic_cfg, "head")
 
     with engine.begin() as conn:
-        columns = {column["name"] for column in inspect(conn).get_columns("uncollected_scene_actor_builds")}
-        assert {"mode", "actor_name"} <= columns
+        inspector = inspect(conn)
+        columns = inspector.get_columns("uncollected_scene_actor_builds")
+        assert {"mode", "actor_name"} <= {column["name"] for column in columns}
+        mode_column = next(column for column in columns if column["name"] == "mode")
+        assert mode_column["default"] is None
+
+        unique_constraints = inspector.get_unique_constraints("uncollected_scene_actor_builds")
+        assert any(
+            constraint["name"] == "uq_uncollected_scene_actor_builds_mode_actor"
+            and constraint["column_names"] == ["mode", "actor_name"]
+            for constraint in unique_constraints
+        )
+        indexes = {index["name"] for index in inspector.get_indexes("uncollected_scene_actor_builds")}
+        assert "ix_uncollected_scene_actor_builds_mode" in indexes
+
         assert (
             conn.execute(
                 text("SELECT mode FROM uncollected_scene_actor_builds WHERE actor_name = 'Legacy Actor'")
