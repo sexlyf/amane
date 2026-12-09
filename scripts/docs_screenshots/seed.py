@@ -22,10 +22,6 @@ from pathlib import Path, PurePosixPath
 from amane.agent.rows import TextDeltaRow, ToolCallRow, ToolResultRow, TraceRow, TurnUsageRow, UserMessageRow
 from amane.agent.trace import SessionStore, session_dir
 from amane.agent.usage import TurnTokenUsage
-from croniter import croniter
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from sqlmodel import select
-from sqlmodel.ext.asyncio.session import AsyncSession
 from amane.db.engine import create_async_engine_from_path
 from amane.db.models import (
     Actor,
@@ -45,6 +41,11 @@ from amane.db.repository import Repository
 from amane.enums import ActorGender, LibraryAutomation
 from amane.media.resource_store import RESOURCE_URL_PREFIX, ResourceStore
 from amane.parsing.file_info import ContentType
+
+from croniter import croniter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 logger = logging.getLogger("docs_screenshots.seed")
 
