@@ -1,5 +1,6 @@
-import pytest
 from typing import Any, cast
+
+import pytest
 
 from amane.api.routes.uncollected_dmm_scenes import (
     _delivery_date,
