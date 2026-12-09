@@ -54,7 +54,7 @@ async def test_caribbeancom_tag_search_keeps_existing_url_format(monkeypatch) ->
     )
 
     result = await uncollected_streaming._search_caribbeancom_source(
-        runtime=object(),
+        runtime=cast(Any, object()),
         performer="",
         tag="熟女",
     )
