@@ -138,7 +138,7 @@ class CrawlerFactory:
                 if self._heyzo_actor_mappings is None:
                     self._heyzo_actor_mappings = IdentityMappingStore(
                         self._data_dir,
-                        file_stem="heyzo_actor",
+                        file_stem="heyzo_uncollected",
                     )
                 instance = crawler_cls(
                     client=client,
