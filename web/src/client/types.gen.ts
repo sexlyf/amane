@@ -4536,14 +4536,10 @@ export type ScrapingConfig = {
     };
     /**
      * Number Mapping Rules
-     *
-     * 由设置中的番号映射管理界面维护本地到源站的前缀映射; 兼容已保存的旧正则规则.
      */
     number_mapping_rules?: Array<string>;
     /**
-     * 未收录管理番号映射规则
-     *
-     * 由设置中的番号映射管理界面独立维护源站到本地的前缀映射; 兼容已保存的旧正则规则.
+     * Uncollected Number Mapping Rules
      */
     uncollected_number_mapping_rules?: Array<string>;
     /**
