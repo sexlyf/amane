@@ -8,7 +8,6 @@ from typing import Any, cast
 from sqlalchemy import bindparam, literal, or_, tuple_, update
 from sqlalchemy import delete as sqla_delete
 from sqlalchemy import select as sa_select
-from sqlalchemy.ext.asyncio import AsyncSession as SQLAlchemyAsyncSession
 from sqlalchemy.orm import Mapped
 from sqlalchemy.sql.functions import count
 from sqlalchemy.sql.schema import Table
@@ -788,7 +787,7 @@ async def _load_linked_facet_values(
             metadata_table.c.publisher,
         ).where(relevant)
         for metadata_id, actors, directors, tags, series_names, series, studio, publisher in (
-            await cast(SQLAlchemyAsyncSession, session).execute(stmt)
+            await session.exec(stmt)
         ).all():
             if metadata_id is None:
                 continue
