@@ -208,9 +208,9 @@ async def _fetch_dmm_pages(
                     "delivery_date": _delivery_date(item.get("deliveryStartAt")),
                     "performers": list(
                         dict.fromkeys(
-                            normalize_actor_name(actor["name"])
+                            normalize_actor_name(name)
                             for actor in normalized_actresses
-                            if isinstance(actor.get("name"), str) and normalize_actor_name(actor["name"])
+                            if isinstance((name := actor.get("name")), str) and normalize_actor_name(name)
                         )
                     ),
                     "poster_url": medium_url if isinstance(medium_url, str) and medium_url.strip() else None,
