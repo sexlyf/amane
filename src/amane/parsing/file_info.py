@@ -652,12 +652,9 @@ def _match(basename: str, escape_strings: list[str], *, generic: bool) -> tuple[
             return m.group(), ContentType.FC2
         if m := re.search(r"FC2\d{5,}", fc2):
             return m.group().replace("FC2", "FC2-"), ContentType.FC2
-    if "HEYZO" in c:
-        hz = c.replace("_", "-").replace("--", "-")
-        if m := re.search(r"HEYZO-\d{3,}", hz):
-            return m.group(), ContentType.UNCENSORED
-        if m := re.search(r"HEYZO\d{3,}", hz):
-            return m.group().replace("HEYZO", "HEYZO-"), ContentType.UNCENSORED
+    hz = c.replace("_", "-").replace("--", "-")
+    if m := re.search(r"(?<![A-Z0-9])HEYZO-?(\d{4})(?![A-Z0-9])", hz):
+        return f"HEYZO-{m.group(1)}", ContentType.UNCENSORED
     # heydouga 番号由系列号与作品号两段组成 (heydouga-4037-1002); 通用的字母前缀规则只取到第一段.
     if "HEYDOUGA" in c:
         hd = re.sub(r"[-_. ]+", "-", c)

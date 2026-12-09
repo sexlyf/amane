@@ -184,6 +184,8 @@ async def _fetch_api_pages(
         elif len(batch) < page_size:
             # 没有分页元数据时, 短页可安全判定结束; 满页缺少边界则拒绝猜测,
             # 避免漏页或遇到异常 API 响应时无限递增页码.
+            break
+        else:
             raise HTTPException(502, detail=error_detail)
         page += 1
     return items

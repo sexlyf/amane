@@ -11,6 +11,7 @@ from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ..streaming import ActorIdentityStore, remember_actor_identities
 from ..parsing import normalize_long_text
 
 _BASE_URL = "https://www.caribbeancom.com"
@@ -44,6 +45,8 @@ class _DetailParser(HTMLParser):
         self._spec_text: list[str] = []
         self._actor_link_depth = 0
         self._actor_link_text: list[str] = []
+        self._actor_link_id: str | None = None
+        self.actor_identities: list[dict[str, str]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
@@ -81,6 +84,9 @@ class _DetailParser(HTMLParser):
             if self._spec_key == "出演" and tag == "a":
                 self._actor_link_depth = 1
                 self._actor_link_text = []
+                href = a.get("href", "") or ""
+                match = _ACTOR_LINK_RE.search(href)
+                self._actor_link_id = match.group("actor_id") if match else None
             elif self._actor_link_depth:
                 self._actor_link_depth += 1
 
@@ -117,6 +123,9 @@ class _DetailParser(HTMLParser):
                     name = re.sub(r"\s+", " ", "".join(self._actor_link_text)).strip()
                     if name and name not in self.actors:
                         self.actors.append(name)
+                    if name and self._actor_link_id:
+                        self.actor_identities.append({"name": name, "id": self._actor_link_id})
+                    self._actor_link_id = None
                     self._actor_link_text = []
             self._spec_depth -= 1
             if self._spec_depth <= 0 and tag == "span":
@@ -171,6 +180,7 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
         "title": parser.title or None,
         "plot": parser.plot or None,
         "actors": parser.actors,
+        "actor_identities": parser.actor_identities,
         "release": parser.release.replace("/", "-") or None,
         "runtime": _runtime_minutes(parser.runtime),
         "series": parser.series or None,
@@ -189,8 +199,15 @@ def _runtime_minutes(value: str) -> int | None:
 
 
 class CaribbeancomCrawler(Crawler):
-    def __init__(self, client, config=None):
+    def __init__(
+        self,
+        client,
+        config=None,
+        *,
+        actor_identity_mappings: ActorIdentityStore | None = None,
+    ):
         super().__init__(client=client, config=config)
+        self._actor_identity_mappings = actor_identity_mappings
 
     @classmethod
     def profile(cls) -> CrawlerProfile:
@@ -222,6 +239,21 @@ class CaribbeancomCrawler(Crawler):
             return None
         html = await self.client.get_html(url, headers={"Accept-Language": "ja,en;q=0.8"}, encoding="euc_jp")
         metadata, extrafanart = _detail(html, url)
+        actor_identities = metadata.get("actor_identities")
+        if isinstance(actor_identities, list):
+            identities = [
+                {"name": item["name"], "id": item["id"]}
+                for item in actor_identities
+                if isinstance(item, dict)
+                and isinstance(item.get("name"), str)
+                and isinstance(item.get("id"), str)
+            ]
+            remember_actor_identities(
+                self._actor_identity_mappings,
+                identities,
+                logger=self.logger,
+                source=str(self.name),
+            )
         # This is the site's dedicated video-player poster, not a frame captured from the trailer.
         poster = f"{self.base_url}/moviepages/{requested}/images/l_l.jpg"
         return MediaMetadata(
