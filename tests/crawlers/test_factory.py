@@ -167,6 +167,6 @@ async def test_heyzo_crawler_uses_uncollected_mapping_store(http_client, tmp_pat
     assert crawler is not None
     crawler_store = cast(Any, crawler)._actor_identity_mappings
     runtime = SimpleNamespace(config=SimpleNamespace(cold=SimpleNamespace(data_dir=tmp_path)))
-    api_store = _heyzo_mapping_store(runtime)
+    api_store = _heyzo_mapping_store(cast(Any, runtime))
     assert crawler_store.file == tmp_path / "mappings" / "heyzo_uncollected_mappings.json"
     assert crawler_store.file == api_store.file
