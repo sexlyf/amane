@@ -121,6 +121,71 @@ async def test_shared_streaming_incremental_build_preserves_existing_posters(
 
 
 @pytest.mark.asyncio(loop_scope="function")
+async def test_incremental_build_does_not_download_cross_source_duplicate_poster(
+    client: AsyncClient,
+    repo: Repository,
+    app,
+    monkeypatch,
+) -> None:
+    data_dir = app.state.runtime.config.cold.data_dir
+    old_relative = Path("uncollected-scenes/streaming/1pondo/posters/existing-1pondo.jpg")
+    old_path = data_dir / old_relative
+    old_path.parent.mkdir(parents=True, exist_ok=True)
+    old_path.write_bytes(b"existing 1pondo poster")
+    await repo.add_uncollected_streaming_scenes(
+        [
+            {
+                "source": "1pondo",
+                "number": "123456_001",
+                "delivery_date": "2026-12-01",
+                "performers": ["演员甲"],
+                "poster_path": old_relative.as_posix(),
+            }
+        ]
+    )
+
+    from amane.api.routes import uncollected_streaming
+
+    async def fake_search(_runtime, source: str, performer: str, tag: str):
+        assert performer == "演员甲"
+        assert tag == ""
+        if source == "pacopacomama":
+            return [
+                {
+                    "source": source,
+                    "number": "123456_001",
+                    "delivery_date": "2026-12-02",
+                    "performers": ["演员甲"],
+                    "poster_url": "https://images.example/pacopacomama.webp",
+                }
+            ]
+        return []
+
+    async def unexpected_download(*_args, **_kwargs):
+        pytest.fail("全局番号已存在且已有海报时，增量建档不应再次下载")
+
+    monkeypatch.setattr(uncollected_streaming, "_search_streaming_source", fake_search)
+    monkeypatch.setattr(app.state.runtime.web_client, "download", unexpected_download)
+
+    response = await client.post(
+        "uncollected-streaming/build",
+        json={
+            "performer": "演员甲",
+            "source": "10mu+1pon+paco",
+            "build_mode": "incremental",
+        },
+    )
+
+    assert response.status_code == 200
+    items, total = await repo.list_uncollected_streaming_scenes(offset=0, limit=30)
+    assert total == 1
+    assert items[0].source == "1pondo"
+    assert items[0].poster_path == old_relative.as_posix()
+    assert old_path.read_bytes() == b"existing 1pondo poster"
+    assert list((data_dir / "uncollected-scenes/streaming/pacopacomama/posters").glob("*")) == []
+
+
+@pytest.mark.asyncio(loop_scope="function")
 async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files(
     client: AsyncClient,
     app,
