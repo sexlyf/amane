@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from html import unescape
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote, quote_from_bytes, urlencode, urljoin, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -86,8 +86,8 @@ async def list_streaming_identity_mappings(
     kind: MappingKind,
     runtime: RuntimeDep,
     search: str = "",
-    limit: int = Query(default=30, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    limit: Annotated[int, Query(ge=1, le=200)] = 30,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     return _mapping_store(runtime).list_entries(kind, search, limit, offset)
 
@@ -196,8 +196,8 @@ async def list_heyzo_identity_mappings(
     kind: MappingKind,
     runtime: RuntimeDep,
     search: str = "",
-    limit: int = Query(default=30, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    limit: Annotated[int, Query(ge=1, le=200)] = 30,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     return _heyzo_mapping_store(runtime).list_entries(kind, search, limit, offset)
 
@@ -342,7 +342,7 @@ async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str)
         raise HTTPException(502, detail=f"{source} 搜索页请求失败：{exc}") from exc
 
     candidates = [html]
-    script_urls = re.findall(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", html, re.IGNORECASE)
+    script_urls = re.findall(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", html, re.IGNORECASEGNORECASE)
     base_host = urlparse(base).hostname or ""
     allowed_suffix = "." + base_host.removeprefix("www.")
     for raw_url in script_urls[:40]:
@@ -556,9 +556,9 @@ async def _fetch_actor_rows(
         if total is not None:
             if len(collected) >= total or page >= (total + page_size - 1) // page_size:
                 break
-        elif split_size is not None and len(rows) < split_size:
-            break
-        elif split_size is None and len(rows) < page_size:
+        elif (split_size is not None and len(rows) < split_size) or (
+            split_size is None and len(rows) < page_size
+        ):
             break
         if page > 200_000:
             break
@@ -621,12 +621,11 @@ def _normalize_delivery_date(value: Any) -> str:
     if not isinstance(value, str):
         return ""
     normalized = value.strip()
-    if normalized.startswith("$D"):
-        normalized = normalized[2:]
+    normalized = normalized.removeprefix("$D")
     if "T" not in normalized:
         return normalized
     try:
-        return datetime.fromisoformat(normalized.replace("Z", "+00:00")).date().isoformat()
+        return datetime.fromisoformat(normalized).date().isoformat()
     except ValueError:
         return normalized
 
@@ -710,7 +709,7 @@ async def _search_streaming_source(
 def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
     """Parse Caribbeancom entries only; discard cards from other channels."""
     rows: dict[str, dict[str, Any]] = {}
-    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.I | re.S)
+    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.I | re.DOTALL)
     for block in blocks:
         channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.I)
         if not channel or "is-carib" not in channel.group(1).split():
@@ -1058,11 +1057,11 @@ def _remove_streaming_poster_paths(runtime: RuntimeDep, paths: list[str]) -> Non
 async def list_streaming_uncollected_scenes(
     repo: RepoDep,
     runtime: RuntimeDep,
-    page: int = Query(default=1, ge=1),
-    per_page: int = Query(default=30, ge=1, le=100),
-    source: list[StreamingSource] = Query(default=[]),
-    query: str = Query(default="", max_length=200),
-    performer: list[str] = Query(default=[]),
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 30,
+    source: Annotated[list[StreamingSource], Query()] = [],
+    query: Annotated[str, Query(max_length=200)] = "",
+    performer: Annotated[list[str], Query()] = [],
 ) -> StreamingSceneListResponse:
     items, total = await repo.list_uncollected_streaming_scenes(
         offset=(page - 1) * per_page,

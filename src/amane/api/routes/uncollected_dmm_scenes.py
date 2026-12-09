@@ -5,14 +5,14 @@ import hashlib
 import io
 import json
 import re
-import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from ...enums import ActorGender
@@ -356,11 +356,11 @@ def _remove_poster_paths(runtime: RuntimeDep, paths: list[str]) -> None:
 async def list_dmm_uncollected_scenes(
     repo: RepoDep,
     runtime: RuntimeDep,
-    page: int = Query(default=1, ge=1),
-    per_page: int = Query(default=30, ge=1, le=100),
-    query: str = Query(default="", max_length=200),
-    performer: list[str] = Query(default=[]),
-    number_prefix: list[str] = Query(default=[]),
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 30,
+    query: Annotated[str, Query(max_length=200)] = "",
+    performer: Annotated[list[str], Query()] = [],
+    number_prefix: Annotated[list[str], Query()] = [],
 ) -> DmmSceneListResponse:
     items, total = await repo.list_uncollected_dmm_scenes(
         offset=(page - 1) * per_page,
@@ -543,7 +543,12 @@ async def save_dmm_identity_mapping(kind: Literal["actors", "tags"], req: DmmIde
 
 
 @router.delete("/mapping-admin/{kind}/{name}", include_in_schema=False)
-async def delete_dmm_identity_mapping(kind: Literal["actors", "tags"], name: str, runtime: RuntimeDep, identifier: str | None = Query(default=None)):
+async def delete_dmm_identity_mapping(
+    kind: Literal["actors", "tags"],
+    name: str,
+    runtime: RuntimeDep,
+    identifier: Annotated[str | None, Query()] = None,
+):
     if not _identity_store(runtime).delete(kind, name, identifier):
         raise HTTPException(404, detail="映射不存在")
     return {"deleted": True}
@@ -592,7 +597,7 @@ async def import_dmm_identity_mappings(
     kind: Literal["actors", "tags"],
     request: Request,
     runtime: RuntimeDep,
-    mode: Literal["merge", "replace"] = Query(default="merge"),
+    mode: Annotated[Literal["merge", "replace"], Query()] = "merge",
 ):
     try:
         raw = await request.body()
@@ -603,7 +608,11 @@ async def import_dmm_identity_mappings(
 
 
 @router.post("/mapping-admin/actors/import-excel", include_in_schema=False)
-async def import_dmm_actor_mappings_excel(runtime: RuntimeDep, file: UploadFile = File(...), mode: Literal["merge", "replace"] = Query(default="merge")):
+async def import_dmm_actor_mappings_excel(
+    runtime: RuntimeDep,
+    file: Annotated[UploadFile, File()],
+    mode: Annotated[Literal["merge", "replace"], Query()] = "merge",
+):
     try:
         if not file.filename or not file.filename.lower().endswith(".xlsx"):
             raise ValueError("请选择 .xlsx 格式的 Excel 文件")

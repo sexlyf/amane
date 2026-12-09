@@ -7,7 +7,7 @@ import mimetypes
 import re
 import uuid
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -68,7 +68,7 @@ def _total_pages(text: str) -> int:
         values = parse_qs(urlparse(href).query).get("page") or []
         for value in values:
             if value.isdecimal() and int(value) > 0:
-                page_values.append(int(value))
+        page_values.extend(int(value) for value in values if value.isdecimal() and int(value) > 0)
 
     # AVEntertainments exposes the actual last page in JumpPage's upper-bound check,
     # while its visible pagination links may contain an ellipsis.
@@ -337,11 +337,11 @@ def _remove_poster_paths(runtime: RuntimeDep, paths: list[str]) -> None:
 async def list_aventertainments_uncollected_scenes(
     repo: RepoDep,
     runtime: RuntimeDep,
-    page: int = Query(default=1, ge=1),
-    per_page: int = Query(default=30, ge=1, le=100),
-    query: str = Query(default="", max_length=200),
-    performer: list[str] = Query(default=[]),
-    number_prefix: list[str] = Query(default=[]),
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 30,
+    query: Annotated[str, Query(max_length=200)] = "",
+    performer: Annotated[list[str], Query()] = [],
+    number_prefix: Annotated[list[str], Query()] = [],
 ) -> AventertainmentsSceneListResponse:
     items, total = await repo.list_uncollected_aventertainments_scenes(
         offset=(page - 1) * per_page,
