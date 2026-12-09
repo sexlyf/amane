@@ -22,7 +22,6 @@ import {
   IconEdit,
   IconPlayerPlay,
   IconPlus,
-  IconSettings,
   IconTrash,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -359,17 +358,11 @@ function WesternSubscriptionsPage() {
 
   return (
     <Stack gap="md">
-      <Group gap="sm" align="center">
-        <ActionIcon
-          variant="default"
-          size="lg"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="订阅设置"
-          title="订阅设置"
-        >
-          <IconSettings size={18} />
-        </ActionIcon>
+      <Group justify="space-between" align="center">
         <Title order={2}>欧美订阅</Title>
+        <Button leftSection={<IconPlus size={16} />} onClick={() => setSettingsOpen(true)}>
+          添加订阅
+        </Button>
       </Group>
       <WesternUncollectedModule
         isActive
