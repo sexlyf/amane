@@ -108,13 +108,6 @@ async def _scroll_comments(page: Page) -> None:
     await page.wait_for_timeout(600)
 
 
-async def _expand_tool_calls(page: Page) -> None:
-    # 先展开工具组, 再展开其中的 sql_explore, 让 SQL 与结果同屏.
-    await page.get_by_text("调用了 1 个工具").first.click()
-    await page.get_by_role("button", name="sql_explore").first.click()
-    await page.wait_for_timeout(600)
-
-
 def _emit_logs(ids: SeedResult) -> Action:
     """日志页只显示打开后经 WebSocket 推送的条目; 发几次不改变数据的更新请求, 让后端写出真实日志."""
 
@@ -152,8 +145,6 @@ def build_shots(ids: SeedResult) -> list[Shot]:
         Shot("feeds", "/feeds"),
         Shot("feed-sources", "/feeds/sources"),
         Shot("saved-queries", "/saved-queries"),
-        # 展开的工具参数与结果较高, 加高视口让最终回复同屏.
-        Shot("agent", "/", _expand_tool_calls, viewport=(1440, 1200)),
         Shot("schedules", "/schedules"),
         Shot("logs", "/logs", _emit_logs(ids)),
         # 类型路由与字段优先级列出内置刮削站点名, 截图止于其上方.
