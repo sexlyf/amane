@@ -1,7 +1,6 @@
 import contextlib
 import importlib
 import os
-import re
 import tempfile
 import tomllib
 from copy import copy
