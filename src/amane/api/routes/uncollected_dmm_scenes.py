@@ -194,7 +194,8 @@ async def _fetch_dmm_pages(
             number = _number_from_dmm_id(item.get("id"))
             if not number:
                 continue
-            actresses = item.get("actresses") if isinstance(item.get("actresses"), list) else []
+            raw_actresses = item.get("actresses")
+            actresses = raw_actresses if isinstance(raw_actresses, list) else []
             normalized_actresses = [
                 {"id": actor.get("id"), "name": actor.get("name")} for actor in actresses if isinstance(actor, dict)
             ]
