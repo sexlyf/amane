@@ -1,5 +1,5 @@
 import {
-  ActionIcon, Badge, Button, Divider, Group, Modal, NumberInput, Paper,
+  ActionIcon, Badge, Box, Button, Divider, Group, Modal, NumberInput, Paper,
   SegmentedControl, Select, SimpleGrid, Stack, Text, TextInput, Title, Tooltip,
 } from "@mantine/core";
 import { IconArrowLeft, IconEdit, IconPlayerPlay, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react";
