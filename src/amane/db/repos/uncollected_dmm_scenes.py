@@ -88,8 +88,8 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
 
     async def list_uncollected_dmm_facets(self) -> tuple[list[str], list[str]]:
         async with self._session() as session:
-            rows = (await session.exec(select(UncollectedDmmScene.performers))).all()
-            numbers = (await session.exec(select(UncollectedDmmScene.number))).all()
+            rows = (await session.exec(select(col(UncollectedDmmScene.performers)))).all()
+            numbers = (await session.exec(select(col(UncollectedDmmScene.number)))).all()
         names: dict[str, str] = {}
         prefixes: dict[str, str] = {}
         for performers in rows:
