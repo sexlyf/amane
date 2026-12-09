@@ -1,6 +1,6 @@
 from datetime import UTC
 from datetime import date as Date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
@@ -124,7 +124,7 @@ def _task_response(
         studio=task.studio,
         tag=task.tag,
         date=task.date,
-        mode=task.mode,  # type: ignore[arg-type]
+        mode=cast(TaskMode, task.mode),
         interval_hours=task.interval_hours,
         auto_enabled=task.auto_enabled,
         last_success_at=last_success_at.isoformat() if last_success_at else None,
