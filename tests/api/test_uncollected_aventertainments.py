@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any, cast
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -64,7 +65,7 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
     )
 
     results = await _fetch_result_pages(
-        runtime,
+        cast(Any, runtime),
         {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "202"},
     )
 
@@ -134,7 +135,7 @@ async def test_result_page_fetches_all_pages_through_reported_last_page() -> Non
     )
 
     results = await _fetch_result_pages(
-        runtime,
+        cast(Any, runtime),
         {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "202"},
     )
 
@@ -165,7 +166,7 @@ async def test_result_page_fetch_has_no_100_page_cap() -> None:
     )
 
     await _fetch_result_pages(
-        runtime,
+        cast(Any, runtime),
         {"_path": "/dvd/dept", "lang": "2", "cat": "29", "subcat": "202"},
     )
 
@@ -227,8 +228,8 @@ async def test_build_incremental_reuses_existing_poster_without_downloading(monk
 
     result = await build_aventertainments_uncollected_scenes(
         AventertainmentsBuildRequest(performer="天音りん", build_mode="incremental"),
-        runtime,
-        FakeRepo(),
+        cast(Any, runtime),
+        cast(Any, FakeRepo()),
     )
 
     assert result == {
@@ -302,8 +303,8 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
 
     result = await build_aventertainments_uncollected_scenes(
         AventertainmentsBuildRequest(performer="臼井さと美", build_mode="full"),
-        runtime,
-        FakeRepo(),
+        cast(Any, runtime),
+        cast(Any, FakeRepo()),
     )
 
     new_path = saved_scenes[0]["poster_path"]
