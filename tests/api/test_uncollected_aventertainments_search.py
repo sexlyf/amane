@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from fastapi import HTTPException
@@ -18,7 +19,7 @@ async def test_aventertainments_search_rejects_mixed_actor_and_tag() -> None:
     request = AventertainmentsBuildRequest(performer="椎名みゆ", tag="中文标签")
 
     with pytest.raises(HTTPException) as error:
-        await _search_aventertainments(request, SimpleNamespace())
+        await _search_aventertainments(request, cast(Any, SimpleNamespace()))
 
     assert error.value.status_code == 422
     assert error.value.detail == "无码DVD模式下禁止演员和TAG混合检索，请选择任一一个建档。"
@@ -38,7 +39,7 @@ async def test_aventertainments_actor_search_uses_actor_name_directly(monkeypatc
     )
     results = await _search_aventertainments(
         AventertainmentsBuildRequest(performer="椎名みゆ"),
-        SimpleNamespace(),
+        cast(Any, SimpleNamespace()),
     )
 
     assert captured == [{"_path": "/dvd/idoldetail", "lang": "2", "cat": "29", "idol": "椎名みゆ"}]
@@ -71,7 +72,7 @@ async def test_aventertainments_tag_search_uses_all_mapped_ids(monkeypatch) -> N
 
     results = await _search_aventertainments(
         AventertainmentsBuildRequest(tag="中文标签"),
-        SimpleNamespace(),
+        cast(Any, SimpleNamespace()),
     )
 
     assert captured == [
@@ -86,7 +87,7 @@ async def test_aventertainments_search_rejects_multiple_tags() -> None:
     request = AventertainmentsBuildRequest(tag="中文标签一，中文标签二")
 
     with pytest.raises(HTTPException) as error:
-        await _search_aventertainments(request, SimpleNamespace())
+        await _search_aventertainments(request, cast(Any, SimpleNamespace()))
 
     assert error.value.status_code == 422
     assert error.value.detail == "无码DVD模式下不支持多TAG建档"
