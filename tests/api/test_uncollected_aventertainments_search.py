@@ -15,6 +15,8 @@ from amane.api.routes.uncollected_aventertainments import (
     _search_aventertainments,
 )
 
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
+
 
 @pytest.mark.asyncio
 async def test_aventertainments_search_rejects_mixed_actor_and_tag() -> None:
