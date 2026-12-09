@@ -8,8 +8,8 @@
 """
 
 import asyncio
-from typing import cast
 from collections.abc import Mapping, Sequence
+from typing import cast
 
 import aiosqlite
 import httpx2
