@@ -157,8 +157,8 @@ async def list_uncollected_scenes(
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 30,
     query: Annotated[str | None, Query(max_length=200)] = None,
-    performer: Annotated[list[str], Query()] = [],
-    studio: Annotated[list[str], Query()] = [],
+    performer: Annotated[list[str], Query(default_factory=list)],
+    studio: Annotated[list[str], Query(default_factory=list)],
     performer_name: Annotated[str | None, Query(max_length=200)] = None,
     studio_name: Annotated[str | None, Query(max_length=200)] = None,
 ) -> UncollectedSceneListResponse:
