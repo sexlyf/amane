@@ -116,4 +116,4 @@ Worker 替换不取消运行中任务: `_rebuild()` 构建新 worker 后旧 work
 
 ## 番号映射
 
-`ScrapingConfig.number_mapping_rules` 与 `uncollected_number_mapping_rules` 分别保存常规刮削与未收录管理的前缀规则, 由 `/settings` 的「番号映射管理」专用界面维护, 不进入通用 Schema 表单. 新格式规则以结构化前缀配置编码在现有字符串项中, 因此旧正则项仍可读取并继续执行; 新前缀规则优先于旧正则规则. `map_search_number` 严格区分本地前缀大小写, `map_uncollected_number` 对源站前缀忽略大小写; 两者都只在数字后缀不足配置最小位数时补前导零, 不截断数字. 两个配置列表分别校验本地前缀与源站前缀唯一.
+`ScrapingConfig.number_mapping_rules` 与 `uncollected_number_mapping_rules` 分别保存常规刮削与未收录管理的前缀规则, 由 `/settings` 的「番号映射管理」专用界面维护, 不进入通用 Schema 表单. 规则以结构化前缀配置编码在配置项中, 不支持旧正则表达式规则. `map_search_number` 严格区分本地前缀大小写, `map_uncollected_number` 对源站前缀忽略大小写; 两者都只在数字后缀不足配置最小位数时补前导零, 不截断数字. 两个配置列表分别校验本地前缀与源站前缀唯一.
