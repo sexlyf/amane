@@ -190,10 +190,11 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
   const [performerSearchInput, setPerformerSearchInput] = useState("");
   const [numberSearchInput, setNumberSearchInput] = useState("");
   const [searchFilters, setSearchFilters] = useState({ performer: "", number: "" });
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (!isActive) setFiltersOpen(false);
-  }, [isActive]);
+  const [filterPanel, setFilterPanel] = useState({ isActive, open: false });
+  if (filterPanel.isActive !== isActive) {
+    setFilterPanel({ isActive, open: false });
+  }
+  const filtersOpen = filterPanel.open;
   const [sourceFilter, setSourceFilter] = useState<string[]>([]);
   const [performerFilter, setPerformerFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
@@ -441,7 +442,7 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
               variant={filtersOpen ? "light" : "default"}
               color={filtersOpen ? "blue" : "gray"}
               aria-label={filtersOpen ? "收起筛选" : "展开筛选"}
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => setFilterPanel((current) => ({ ...current, open: !current.open }))}
             >
               <IconFilter size={18} />
             </ActionIcon>
