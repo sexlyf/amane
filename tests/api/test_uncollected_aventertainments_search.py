@@ -172,7 +172,7 @@ async def test_aventertainments_fetch_maps_after_source_dedup_and_merges_variant
         ),
     )
 
-    results = await _fetch_result_pages(runtime, {"_path": "/dvd/idoldetail"})
+    results = await _fetch_result_pages(cast(Any, runtime), {"_path": "/dvd/idoldetail"})
 
     assert list(results) == ["RED-106"]
     assert results["RED-106"]["performers"] == ["演员甲", "演员乙", "演员丙"]
