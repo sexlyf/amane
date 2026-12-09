@@ -34,26 +34,26 @@ type CollectFieldPaths<
       ? never
       : (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
         ? // 非通配路径 → label 字段
-        | (IsWildcard extends true ? never : P)
-        // properties 递归
-        | (C extends { properties: infer Props extends Record<string, unknown> }
-            ? {
-                [K in keyof Props & string]: CollectFieldPaths<
-                  Props[K],
-                  `${P}.${K}`,
-                  false,
-                  SkipConst
-                >;
-              }[keyof Props & string]
-            : never)
-        // additionalProperties 递归 (dict 值类型)
-        | (C extends { additionalProperties: infer AP }
-            ? CollectFieldPaths<AP, `${P}.$`, true, SkipConst>
-            : never)
-        // items 递归 (array 元素)
-        | (C extends { type: "array"; items: infer I }
-            ? CollectFieldPaths<I, `${P}.$`, true, SkipConst>
-            : never)
+          | (IsWildcard extends true ? never : P)
+          // properties 递归
+          | (C extends { properties: infer Props extends Record<string, unknown> }
+              ? {
+                  [K in keyof Props & string]: CollectFieldPaths<
+                    Props[K],
+                    `${P}.${K}`,
+                    false,
+                    SkipConst
+                  >;
+                }[keyof Props & string]
+              : never)
+          // additionalProperties 递归 (dict 值类型)
+          | (C extends { additionalProperties: infer AP }
+              ? CollectFieldPaths<AP, `${P}.$`, true, SkipConst>
+              : never)
+          // items 递归 (array 元素)
+          | (C extends { type: "array"; items: infer I }
+              ? CollectFieldPaths<I, `${P}.$`, true, SkipConst>
+              : never)
         : never
     : never;
 
@@ -69,32 +69,32 @@ type CollectEnumEntries<T, P extends string, SkipConst extends boolean = false> 
       ? never
       : (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
         ? // 直接 enum
-        | (C extends { enum: readonly (infer V)[] } ? `${P}:${V & string}` : never)
-        // propertyNames.enum (dict key)
-        | (C extends { propertyNames: { enum: readonly (infer V)[] } }
-            ? `${P}:${V & string}`
-            : never)
-        // x-show-names (无 enum 时)
-        | (C extends { "x-show-names": readonly (infer V)[] }
-            ? C extends { enum: readonly unknown[] }
-              ? never
-              : `${P}:${V & string}`
-            : never)
-        // properties 递归
-        | (C extends { properties: infer Props extends Record<string, unknown> }
-            ? {
-                [K in keyof Props & string]: CollectEnumEntries<Props[K], `${P}.${K}`, SkipConst>;
-              }[keyof Props & string]
-            : never)
-        // additionalProperties 递归
-        | (C extends { additionalProperties: infer AP }
-            ? CollectEnumEntries<AP, `${P}.$`, SkipConst>
-            : never)
-        // items 递归
-        | (C extends { type: "array"; items: infer I }
-            ? CollectEnumEntries<I, `${P}.$`, SkipConst>
-            : never)
-      : never
+          | (C extends { enum: readonly (infer V)[] } ? `${P}:${V & string}` : never)
+          // propertyNames.enum (dict key)
+          | (C extends { propertyNames: { enum: readonly (infer V)[] } }
+              ? `${P}:${V & string}`
+              : never)
+          // x-show-names (无 enum 时)
+          | (C extends { "x-show-names": readonly (infer V)[] }
+              ? C extends { enum: readonly unknown[] }
+                ? never
+                : `${P}:${V & string}`
+              : never)
+          // properties 递归
+          | (C extends { properties: infer Props extends Record<string, unknown> }
+              ? {
+                  [K in keyof Props & string]: CollectEnumEntries<Props[K], `${P}.${K}`, SkipConst>;
+                }[keyof Props & string]
+              : never)
+          // additionalProperties 递归
+          | (C extends { additionalProperties: infer AP }
+              ? CollectEnumEntries<AP, `${P}.$`, SkipConst>
+              : never)
+          // items 递归
+          | (C extends { type: "array"; items: infer I }
+              ? CollectEnumEntries<I, `${P}.$`, SkipConst>
+              : never)
+        : never
     : never;
 
 /** 点分隔路径在嵌套对象中取值 (`$` 为字面量 key) */
