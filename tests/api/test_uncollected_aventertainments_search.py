@@ -6,6 +6,8 @@ from typing import Any, cast
 import pytest
 from fastapi import HTTPException
 
+from amane.parsing.number_mapping import NumberMappingRule, serialize_prefix_mapping_rule
+
 from amane.api.routes.uncollected_aventertainments import (
     AventertainmentsBuildRequest,
     _fetch_result_pages,
@@ -165,8 +167,16 @@ async def test_aventertainments_fetch_maps_after_source_dedup_and_merges_variant
         config=SimpleNamespace(
             hot=SimpleNamespace(
                 scraping=SimpleNamespace(
-                    number_mapping_rules=[r"RED([0-9]+)=>WRONG-\\1"],
-                    uncollected_number_mapping_rules=[r"RED([0-9]+)=>RED-\\1"],
+                    number_mapping_rules=[
+                        serialize_prefix_mapping_rule(
+                            NumberMappingRule(local_prefix="RED", source_prefix="WRONG-", number_width=3)
+                        )
+                    ],
+                    uncollected_number_mapping_rules=[
+                        serialize_prefix_mapping_rule(
+                            NumberMappingRule(local_prefix="RED-", source_prefix="RED", number_width=3)
+                        )
+                    ],
                 )
             )
         ),
