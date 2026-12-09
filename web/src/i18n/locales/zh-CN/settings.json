@@ -699,7 +699,7 @@
         "label": "无码流媒体番号识别规则",
         "description": "每行一条正则表达式，按完整番号匹配且不区分大小写。"
       },
-            "mosaic_rules": {
+      "mosaic_rules": {
         "label": "无码识别规则词",
         "cracked": {
           "label": "破解关键词",

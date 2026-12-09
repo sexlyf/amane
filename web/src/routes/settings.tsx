@@ -567,7 +567,11 @@ function SettingsPage() {
       .map(([key]) => key);
     const scrapingIndex = keys.indexOf("scraping");
     if (scrapingIndex < 0) return [...keys, NUMBER_MAPPING_SECTION];
-    return [...keys.slice(0, scrapingIndex + 1), NUMBER_MAPPING_SECTION, ...keys.slice(scrapingIndex + 1)];
+    return [
+      ...keys.slice(0, scrapingIndex + 1),
+      NUMBER_MAPPING_SECTION,
+      ...keys.slice(scrapingIndex + 1),
+    ];
   }, [resolvedSchema]);
 
   const currentSection =
@@ -635,7 +639,9 @@ function SettingsPage() {
                   <NumberMappingRules
                     key={key}
                     numberMappingRules={values.scraping?.number_mapping_rules ?? []}
-                    uncollectedNumberMappingRules={values.scraping?.uncollected_number_mapping_rules ?? []}
+                    uncollectedNumberMappingRules={
+                      values.scraping?.uncollected_number_mapping_rules ?? []
+                    }
                     saving={saveMutation.isPending}
                     onSave={async (field, rules) => {
                       await saveMutation.mutateAsync({

@@ -17,13 +17,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import {
-  IconArrowLeft,
-  IconEdit,
-  IconPlayerPlay,
-  IconPlus,
-  IconTrash,
-} from "@tabler/icons-react";
+import { IconArrowLeft, IconEdit, IconPlayerPlay, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
