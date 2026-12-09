@@ -98,7 +98,7 @@ async def test_factory_injects_shared_streaming_and_isolated_caribbeancom_actor_
     assert heyzo_store is not None
     assert heyzo_store is not isolated
     assert heyzo_store is not shared
-    assert heyzo_store.file.name == "heyzo_actor_mappings.json"
+    assert heyzo_store.file.name == "heyzo_uncollected_mappings.json"
     dmm_store = getattr(dmm, "_uncollected_mappings", None)
     assert dmm_store is not None
     assert dmm_store.file.name == "dmm_uncollected_mappings.json"
