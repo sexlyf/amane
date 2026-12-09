@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from datetime import UTC, date as Date, datetime, timedelta
+from contextlib import suppress
+from datetime import UTC, datetime, timedelta
+from datetime import date as Date
 from typing import TYPE_CHECKING, Any
 
 import structlog
@@ -115,10 +117,8 @@ class WesternSubscriptionService:
             except TimeoutError:
                 logger.warning("western subscription worker did not drain before shutdown")
                 self._worker_task.cancel()
-                try:
+                with suppress(asyncio.CancelledError):
                     await self._worker_task
-                except asyncio.CancelledError:
-                    pass
             self._worker_task = None
         logger.info("western subscription service stopped")
 
@@ -182,10 +182,8 @@ class WesternSubscriptionService:
                 await self._schedule_due_tasks()
             except Exception:
                 logger.exception("western subscription scheduler tick failed")
-            try:
+            with suppress(TimeoutError):
                 await asyncio.wait_for(self._stop_signal.wait(), timeout=_QUEUE_CHECK_INTERVAL)
-            except TimeoutError:
-                pass
 
     async def _schedule_due_tasks(self) -> None:
         now = datetime.now(UTC)
