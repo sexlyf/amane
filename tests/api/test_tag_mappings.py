@@ -376,6 +376,8 @@ async def test_mapping_suggestions_retry_once_when_model_output_cannot_be_matche
     retry_part = retry_message.parts[1]
     assert isinstance(first_part, UserPromptPart)
     assert isinstance(retry_part, UserPromptPart)
+    assert isinstance(first_part.content, str)
+    assert isinstance(retry_part.content, str)
     first_prompt = first_part.content
     retry_prompt = retry_part.content
     assert subject in first_prompt
