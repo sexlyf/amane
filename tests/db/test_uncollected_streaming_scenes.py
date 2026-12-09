@@ -65,13 +65,15 @@ async def test_streaming_uncollected_number_is_global_across_sources(repo: Repos
 @pytest.mark.asyncio(loop_scope="function")
 async def test_streaming_refresh_removes_collected_record_across_sources(repo: Repository) -> None:
     await repo.add_uncollected_streaming_scenes(
-        [{
-            "source": "pacopacomama",
-            "number": "123456_002",
-            "delivery_date": "",
-            "performers": [],
-            "poster_path": "uncollected-scenes/streaming/pacopacomama/posters/paco.webp",
-        }]
+        [
+            {
+                "source": "pacopacomama",
+                "number": "123456_002",
+                "delivery_date": "",
+                "performers": [],
+                "poster_path": "uncollected-scenes/streaming/pacopacomama/posters/paco.webp",
+            }
+        ]
     )
     await repo.upsert_metadata(number="123456_002", content_type=ContentType.UNCENSORED, actors=[])
 
@@ -82,6 +84,7 @@ async def test_streaming_refresh_removes_collected_record_across_sources(repo: R
     items, total = await repo.list_uncollected_streaming_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_streaming_uncollected_filters_match_any_selected_value(repo: Repository) -> None:

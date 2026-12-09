@@ -206,14 +206,10 @@ class TestScrapeHandler:
                 }
             ),
             resource_store=resource_store,
-            pipeline_config=_config_with(
-                {"uncensored_streaming": [SiteName.PONDO, SiteName.PACOPACOMAMA]}
-            ),
+            pipeline_config=_config_with({"uncensored_streaming": [SiteName.PONDO, SiteName.PACOPACOMAMA]}),
         )
 
-        result = await h.handle(
-            ScrapePayload(number="102910_123", content_type=ContentType.UNCENSORED)
-        )
+        result = await h.handle(ScrapePayload(number="102910_123", content_type=ContentType.UNCENSORED))
 
         assert result.success is True
         assert pondo.calls == 1
@@ -2473,6 +2469,7 @@ def test_number_mapping_requires_full_match_and_applies_capture_replacement():
     assert _map_search_number("red-163", rules) == "PRED-163"
     assert _map_search_number("PRED-163", rules) == "PRED-163"
     assert _map_search_number("XRED-163", rules) == "XRED-163"
+
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_metadata_scrapes_apply_number_mapping_for_censored_and_uncensored_streaming(

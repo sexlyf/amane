@@ -19,8 +19,7 @@ def _normalize_number(value: str) -> str:
 def _matches_performer(item: UncollectedStreamingScene, name: str) -> bool:
     needle = name.strip().casefold()
     return not needle or any(
-        isinstance(value, str) and value.strip().casefold() == needle
-        for value in item.performers or []
+        isinstance(value, str) and value.strip().casefold() == needle for value in item.performers or []
     )
 
 
@@ -42,9 +41,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
         performers = [value.strip() for value in raw_performers if value.strip()]
         conditions = []
         if sources:
-            conditions.append(
-                col(UncollectedStreamingScene.source).in_(sources)
-            )
+            conditions.append(col(UncollectedStreamingScene.source).in_(sources))
         if query.strip():
             needle = query.strip().casefold()
             conditions.append(func.lower(col(UncollectedStreamingScene.number)).like(f"{needle}%"))
@@ -59,11 +56,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
             )
             if performers:
                 candidates = list((await session.exec(stmt)).all())
-                matched = [
-                    item
-                    for item in candidates
-                    if any(_matches_performer(item, name) for name in performers)
-                ]
+                matched = [item for item in candidates if any(_matches_performer(item, name) for name in performers)]
                 return matched[offset : offset + limit], len(matched)
             count_stmt = select(func.count()).select_from(UncollectedStreamingScene)
             if conditions:
@@ -74,14 +67,8 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
 
     async def list_uncollected_streaming_facets(self) -> tuple[list[str], list[str]]:
         async with self._session() as session:
-            rows = (
-                await session.exec(
-                    select(UncollectedStreamingScene.performers).distinct()
-                )
-            ).all()
-            sources = (
-                await session.exec(select(UncollectedStreamingScene.source).distinct())
-            ).all()
+            rows = (await session.exec(select(UncollectedStreamingScene.performers).distinct())).all()
+            sources = (await session.exec(select(UncollectedStreamingScene.source).distinct())).all()
         names: dict[str, str] = {}
         for performers in rows:
             for name in performers or []:
@@ -128,12 +115,17 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
             source = str(scene.get("source") or "").strip()
             number = _normalize_number(str(scene.get("number") or ""))
             expected = (
-                r"HEYZO-[0-9]+" if source == "heyzo"
-                else r"[0-9]{6}-[0-9]{3}" if source == "caribbeancom"
-                else r"[0-9]{6}_[0-9]{2}" if source == "10musume"
+                r"HEYZO-[0-9]+"
+                if source == "heyzo"
+                else r"[0-9]{6}-[0-9]{3}"
+                if source == "caribbeancom"
+                else r"[0-9]{6}_[0-9]{2}"
+                if source == "10musume"
                 else r"[0-9]{6}_[0-9]{3}"
             )
-            if source in {"10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"} and re.fullmatch(expected, number, re.IGNORECASE):
+            if source in {"10musume", "1pondo", "pacopacomama", "caribbeancom", "heyzo"} and re.fullmatch(
+                expected, number, re.IGNORECASE
+            ):
                 normalized.setdefault(number, {**scene, "source": source, "number": number})
         if not normalized:
             return 0, 0, 0, 0, []
@@ -168,11 +160,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                         current.source = source
                         current.delivery_date = str(scene.get("delivery_date") or "")
                         current.performers = list(scene.get("performers") or [])
-                        if (
-                            current.poster_path
-                            and incoming_path
-                            and current.poster_path != incoming_path
-                        ):
+                        if current.poster_path and incoming_path and current.poster_path != incoming_path:
                             replaced_paths.append(current.poster_path)
                         current.poster_path = incoming_path or current.poster_path
                         current.updated_at = datetime.now(UTC)
@@ -201,15 +189,23 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_streaming_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
             await acquire_write_lock(session)
-            formal_numbers = (await session.exec(select(func.upper(col(Metadata.number))).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
+            formal_numbers = (
+                await session.exec(
+                    select(func.upper(col(Metadata.number))).where(col(Metadata.content_type) != ContentType.WESTERN)
+                )
+            ).all()
             collected = {str(value) for value in formal_numbers if value}
             if not collected:
                 return 0, []
-            items = list((await session.exec(
-                select(UncollectedStreamingScene).where(
-                    func.upper(col(UncollectedStreamingScene.number)).in_(collected)
-                )
-            )).all())
+            items = list(
+                (
+                    await session.exec(
+                        select(UncollectedStreamingScene).where(
+                            func.upper(col(UncollectedStreamingScene.number)).in_(collected)
+                        )
+                    )
+                ).all()
+            )
             paths = [item.poster_path for item in items if item.poster_path]
             for item in items:
                 await session.delete(item)

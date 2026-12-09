@@ -281,9 +281,7 @@ class UncollectedSceneActorBuild(SQLModel, table=True):
     """按建档模式与演员展示名记录用户主动发起建档的行为."""
 
     __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
-    __table_args__ = (
-        UniqueConstraint("mode", "actor_name", name="uq_uncollected_scene_actor_builds_mode_actor"),
-    )
+    __table_args__ = (UniqueConstraint("mode", "actor_name", name="uq_uncollected_scene_actor_builds_mode_actor"),)
 
     id: int | None = Field(default=None, primary_key=True)
     mode: str = Field(nullable=False, index=True)

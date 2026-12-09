@@ -408,4 +408,3 @@ async def test_mapping_suggestions_still_reject_unmatched_output_after_one_retry
     assert response.status_code == 502
     assert "没有与本次请求原文匹配" in response.json()["detail"]
     assert calls == 2
-

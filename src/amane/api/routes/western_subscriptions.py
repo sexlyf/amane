@@ -202,9 +202,7 @@ async def list_western_subscription_tasks(
     runtime: RuntimeDep,
 ) -> WesternSubscriptionTaskListResponse:
     rows = await repo.list_western_subscription_tasks()
-    return WesternSubscriptionTaskListResponse(
-        items=[_task_response(task, total, runtime) for task, total in rows]
-    )
+    return WesternSubscriptionTaskListResponse(items=[_task_response(task, total, runtime) for task, total in rows])
 
 
 @router.post("/tasks", include_in_schema=False)
@@ -288,9 +286,7 @@ async def run_western_subscription_task(task_id: str, repo: RepoDep, runtime: Ru
 
 
 @router.delete("/tasks/{task_id}", include_in_schema=False)
-async def delete_western_subscription_task(
-    task_id: str, repo: RepoDep, runtime: RuntimeDep
-) -> dict[str, bool]:
+async def delete_western_subscription_task(task_id: str, repo: RepoDep, runtime: RuntimeDep) -> dict[str, bool]:
     # 仅删除任务配置, 不级联删除订阅作品名单.
     service = getattr(runtime, "western_subscription_service", None)
     if service is not None:

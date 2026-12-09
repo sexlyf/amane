@@ -35,9 +35,9 @@ def test_product_card_extracts_number_actors_and_original_poster_url() -> None:
     assert list(results) == ["HEY-222"]
     assert results["HEY-222"]["performers"] == ["天音りん", "臼井さと美", "咲乃柑菜"]
     assert (
-        results["HEY-222"]["poster_url"]
-        == "https://imgs02.aventertainments.com/archive/jacket_images/dvd1hey-222.webp"
+        results["HEY-222"]["poster_url"] == "https://imgs02.aventertainments.com/archive/jacket_images/dvd1hey-222.webp"
     )
+
 
 @pytest.mark.asyncio
 async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
@@ -59,9 +59,7 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
         config=SimpleNamespace(
-            hot=SimpleNamespace(
-                scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\d+)=>HEYZO-\1"])
-            )
+            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[r"HEY-(\d+)=>HEYZO-\1"]))
         ),
     )
 
@@ -72,9 +70,11 @@ async def test_result_page_applies_existing_number_mapping_rules_once() -> None:
 
     assert list(results) == ["HEYZO-222"]
 
+
 def test_product_title_ignores_repeated_cast_count_placeholders() -> None:
     assert _actors_from_product_title("Title : 総勢12名 総勢12名") == []
     assert _actors_from_product_title("Title：天音りん、総勢12名") == ["天音りん"]
+
 
 def test_result_page_parser_reads_actual_last_page() -> None:
     html = """
@@ -130,9 +130,7 @@ async def test_result_page_fetches_all_pages_through_reported_last_page() -> Non
 
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
-        config=SimpleNamespace(
-            hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[]))
-        ),
+        config=SimpleNamespace(hot=SimpleNamespace(scraping=SimpleNamespace(uncollected_number_mapping_rules=[]))),
     )
 
     results = await _fetch_result_pages(
@@ -142,7 +140,6 @@ async def test_result_page_fetches_all_pages_through_reported_last_page() -> Non
 
     assert set(requested_pages) == {1, 2, 3, 4}
     assert set(results) == {"HEY-101", "HEY-102", "HEY-103", "HEY-104"}
-
 
 
 @pytest.mark.asyncio
@@ -164,9 +161,7 @@ async def test_result_page_fetch_has_no_100_page_cap() -> None:
 
     runtime = SimpleNamespace(
         web_client=FakeWebClient(),
-        config=SimpleNamespace(
-            hot=SimpleNamespace(scraping=SimpleNamespace(number_mapping_rules=[]))
-        ),
+        config=SimpleNamespace(hot=SimpleNamespace(scraping=SimpleNamespace(number_mapping_rules=[]))),
     )
 
     await _fetch_result_pages(
@@ -250,9 +245,7 @@ async def test_build_incremental_reuses_existing_poster_without_downloading(monk
 
 
 @pytest.mark.asyncio
-async def test_build_full_update_downloads_replacement_poster_and_cleans_old_file(
-    monkeypatch, tmp_path
-) -> None:
+async def test_build_full_update_downloads_replacement_poster_and_cleans_old_file(monkeypatch, tmp_path) -> None:
     from amane.api.routes.uncollected_aventertainments import (
         AventertainmentsBuildRequest,
         build_aventertainments_uncollected_scenes,
@@ -319,9 +312,7 @@ async def test_build_full_update_downloads_replacement_poster_and_cleans_old_fil
     assert result["updated"] == 1
     assert result["already_in_list"] == 1
     assert result["unavailable"] == 0
-    assert downloads == [
-        "https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp"
-    ]
+    assert downloads == ["https://imgs02.aventertainments.com/new/jacket_images/hey-223.webp"]
     assert new_file.is_file()
     assert new_file.read_bytes() == b"RIFF0000WEBPnew poster"
     assert not old_file.exists()

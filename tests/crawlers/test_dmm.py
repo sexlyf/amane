@@ -253,6 +253,7 @@ async def test_scrape_rental_preserves_plot_paragraphs() -> None:
     assert result is not None
     assert result.plot == "First line\nSecond line\n\nSecond paragraph"
 
+
 @pytest.mark.asyncio
 async def test_scrape_digital_persists_only_official_actor_ids(tmp_path) -> None:
     from amane.mappings.dmm_uncollected_store import DmmUncollectedMappingStore
@@ -293,4 +294,3 @@ async def test_scrape_digital_persists_only_official_actor_ids(tmp_path) -> None
     mappings = DmmUncollectedMappingStore(tmp_path)
     assert mappings.resolve_actor("Actor A") == "12345"
     assert mappings.resolve_actor("Actor B") is None
-

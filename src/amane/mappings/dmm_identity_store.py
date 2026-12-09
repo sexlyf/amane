@@ -51,7 +51,11 @@ class IdentityMappingStore:
             data = json.loads(self.file.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError(f"DMM 未收录映射文件读取失败：{exc}") from exc
-        if not isinstance(data, dict) or not isinstance(data.get("actors"), dict) or not isinstance(data.get("tags"), dict):
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("actors"), dict)
+            or not isinstance(data.get("tags"), dict)
+        ):
             raise ValueError("DMM 未收录映射文件格式错误")
         return data
 
@@ -111,14 +115,9 @@ class IdentityMappingStore:
                 existing_id = actors.get(name)
                 existing_ids = self._ids(existing_id) if existing_id is not None else []
                 existing_names_for_id = [
-                    current_name
-                    for current_name, current_id in actors.items()
-                    if identifier in self._ids(current_id)
+                    current_name for current_name, current_id in actors.items() if identifier in self._ids(current_id)
                 ]
-                if (
-                    existing_ids == [identifier]
-                    and existing_names_for_id == [name]
-                ):
+                if existing_ids == [identifier] and existing_names_for_id == [name]:
                     continue
 
                 if existing_id is not None and existing_ids != [identifier]:
@@ -253,7 +252,8 @@ class IdentityMappingStore:
         needle = (normalize_actor_name(search) if kind == "actors" else search.strip()).casefold()
         if needle:
             entries = [
-                entry for entry in entries
+                entry
+                for entry in entries
                 if needle in entry["name"].casefold()
                 or any(needle in value for value in ([entry["id"]] if kind == "actors" else entry["ids"]))
             ]
@@ -337,7 +337,9 @@ class IdentityMappingStore:
         self._write_file(self._conflict_file(kind), normalized)
         return normalized
 
-    def update_conflict(self, kind: str, group_id: int, side: str, entry: dict[str, Any] | None) -> list[dict[str, Any]]:
+    def update_conflict(
+        self, kind: str, group_id: int, side: str, entry: dict[str, Any] | None
+    ) -> list[dict[str, Any]]:
         if side not in {"old", "new"}:
             raise ValueError("冲突记录侧别无效")
         with self._lock:
@@ -349,7 +351,9 @@ class IdentityMappingStore:
                 if not items[group_id - 1].get("old") and not items[group_id - 1].get("new"):
                     items.pop(group_id - 1)
             else:
-                validated = self._validate(kind, entry.get("name"), entry.get("ids") if kind == "tags" else [entry.get("id")])
+                validated = self._validate(
+                    kind, entry.get("name"), entry.get("ids") if kind == "tags" else [entry.get("id")]
+                )
                 items[group_id - 1][side] = validated
             return self._write_conflicts(kind, items)
 
@@ -419,11 +423,7 @@ class IdentityMappingStore:
         for name, raw_ids in rows:
             ids = [raw_ids] if kind == "actors" and not isinstance(raw_ids, list) else raw_ids
             entry = self._validate(kind, name, ids)
-            candidate = (
-                {"name": entry["name"], "id": entry["ids"][0]}
-                if kind == "actors"
-                else entry
-            )
+            candidate = {"name": entry["name"], "id": entry["ids"][0]} if kind == "actors" else entry
             grouped.setdefault(entry["name"], []).append(candidate)
         with self._lock:
             data = self._read()
@@ -460,10 +460,7 @@ class IdentityMappingStore:
                 if kind == "actors":
                     # Exact name/ID pairs are duplicates, not conflicts. Only distinct
                     # IDs for one name are quarantined for manual review.
-                    unique_candidates = {
-                        (candidate["name"], candidate["id"]): candidate
-                        for candidate in candidates
-                    }
+                    unique_candidates = {(candidate["name"], candidate["id"]): candidate for candidate in candidates}
                     candidates = list(unique_candidates.values())
                     if len(candidates) > 1:
                         current.pop(name, None)

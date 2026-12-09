@@ -64,12 +64,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
                 conditions.append(number_column.like(f"{normalized_query}%"))
         if number_prefixes:
             conditions.append(
-                or_(
-                    *(
-                        col(UncollectedDmmScene.number).ilike(prefix + "-%")
-                        for prefix in number_prefixes
-                    )
-                )
+                or_(*(col(UncollectedDmmScene.number).ilike(prefix + "-%") for prefix in number_prefixes))
             )
         async with self._session() as session:
             stmt = select(UncollectedDmmScene)
@@ -82,11 +77,7 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
             )
             if performers:
                 candidates = list((await session.exec(stmt)).all())
-                matched = [
-                    item
-                    for item in candidates
-                    if any(_matches_performer(item, name) for name in performers)
-                ]
+                matched = [item for item in candidates if any(_matches_performer(item, name) for name in performers)]
                 return matched[offset : offset + limit], len(matched)
             count_stmt = select(func.count()).select_from(UncollectedDmmScene)
             if conditions:
@@ -214,15 +205,19 @@ class UncollectedDmmScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_dmm_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
             await acquire_write_lock(session)
-            formal_numbers = (await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
+            formal_numbers = (
+                await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))
+            ).all()
             variants = _dmm_number_variants([str(value) for value in formal_numbers if value])
             if not variants:
                 return 0, []
-            items = list((await session.exec(
-                select(UncollectedDmmScene).where(
-                    func.upper(col(UncollectedDmmScene.number)).in_(variants)
-                )
-            )).all())
+            items = list(
+                (
+                    await session.exec(
+                        select(UncollectedDmmScene).where(func.upper(col(UncollectedDmmScene.number)).in_(variants))
+                    )
+                ).all()
+            )
             paths = [item.poster_path for item in items if item.poster_path]
             for item in items:
                 await session.delete(item)

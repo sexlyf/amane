@@ -38,7 +38,13 @@ async def test_aventertainments_uncollected_scene_lifecycle(repo: Repository) ->
     assert repeated[:4] == (0, 0, 1, 0)
 
     updated = await repo.add_uncollected_aventertainments_scenes(
-        [{"number": "HEY-222", "performers": ["咲乃柑菜"], "poster_path": "uncollected-scenes/aventertainments/posters/replaced.webp"}],
+        [
+            {
+                "number": "HEY-222",
+                "performers": ["咲乃柑菜"],
+                "poster_path": "uncollected-scenes/aventertainments/posters/replaced.webp",
+            }
+        ],
         full_update=True,
     )
     assert updated[:4] == (0, 1, 1, 0)
@@ -75,7 +81,13 @@ async def test_aventertainments_uncollected_skips_numbers_already_in_formal_meta
 @pytest.mark.asyncio(loop_scope="function")
 async def test_aventertainments_refresh_removes_only_collected_uncollected_record(repo: Repository) -> None:
     await repo.add_uncollected_aventertainments_scenes(
-        [{"number": "HEYZO-224", "performers": [], "poster_path": "uncollected-scenes/aventertainments/posters/ave.webp"}]
+        [
+            {
+                "number": "HEYZO-224",
+                "performers": [],
+                "poster_path": "uncollected-scenes/aventertainments/posters/ave.webp",
+            }
+        ]
     )
     await repo.upsert_metadata(number="HEYZO-224", content_type=ContentType.UNCENSORED, actors=[])
 
@@ -86,6 +98,7 @@ async def test_aventertainments_refresh_removes_only_collected_uncollected_recor
     items, total = await repo.list_uncollected_aventertainments_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_aventertainments_uncollected_filters_match_any_selected_value(

@@ -138,7 +138,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 and payload.theporndb_uuid.casefold() != identity_metadata.theporndb_uuid.casefold()
             ):
                 # 强制刮削按调用方指定的 Metadata ID 锁定目标; 不预先按 UUID 查询本地作品.
-                    return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
+                return TaskResult(success=False, error="指定的 ThePornDB UUID 与目标 Metadata 的身份不一致")
             match_number = identity_metadata.number
             library_number = match_number
             parsed_number = parse_file_info(text=match_number)
@@ -394,8 +394,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         # 同番号内的 OSHASH / 115 ID 冲突由 finalize_western_scrape 原子转移到本次确认的 UUID.
         search_number = match_number
         if content_type != ContentType.WESTERN and (
-            payload.metadata_id is not None
-            or (payload.allow_number_variants and route_key != "uncensored_streaming")
+            payload.metadata_id is not None or (payload.allow_number_variants and route_key != "uncensored_streaming")
         ):
             search_number = map_search_number(match_number, self._config.scraping.number_mapping_rules)
 
@@ -706,7 +705,6 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
 
         if self._tag_mappings is not None:
             self._tag_mappings.observe(meta.tags, source=meta.field_sources.get("tags"))
-
 
         if payload.content_type != ContentType.WESTERN:
             await finalize_media_file(self._repo, payload.media_file_id, meta.id)

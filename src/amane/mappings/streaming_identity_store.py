@@ -87,11 +87,13 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                                 data["actors"].pop(name, None)
                                 conflicted_actor_names.add(name)
                                 for index in range(1, len(combined)):
-                                    conflicts["actors"].append({
-                                        "reason": "name",
-                                        "old": {"name": name, "id": combined[index - 1]},
-                                        "new": {"name": name, "id": combined[index]},
-                                    })
+                                    conflicts["actors"].append(
+                                        {
+                                            "reason": "name",
+                                            "old": {"name": name, "id": combined[index - 1]},
+                                            "new": {"name": name, "id": combined[index]},
+                                        }
+                                    )
 
                     legacy_tags = legacy.get("tags", {})
                     if isinstance(legacy_tags, dict):
@@ -99,10 +101,14 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                             name = str(raw_name).strip()
                             ids = self._ids(raw_ids)
                             if name and ids:
-                                data["tags"][name] = list(dict.fromkeys([
-                                    *self._ids(data["tags"].get(name)),
-                                    *ids,
-                                ]))
+                                data["tags"][name] = list(
+                                    dict.fromkeys(
+                                        [
+                                            *self._ids(data["tags"].get(name)),
+                                            *ids,
+                                        ]
+                                    )
+                                )
 
             id_owners: dict[str, list[str]] = {}
             for name, raw_ids in data["actors"].items():
@@ -115,11 +121,13 @@ class StreamingIdentityMappingStore(IdentityMappingStore):
                 for name in names:
                     data["actors"].pop(name, None)
                 for index in range(1, len(candidates)):
-                    conflicts["actors"].append({
-                        "reason": "id",
-                        "old": candidates[index - 1],
-                        "new": candidates[index],
-                    })
+                    conflicts["actors"].append(
+                        {
+                            "reason": "id",
+                            "old": candidates[index - 1],
+                            "new": candidates[index],
+                        }
+                    )
 
             data["actors"] = dict(sorted(data["actors"].items(), key=lambda item: item[0].casefold()))
             data["tags"] = dict(sorted(data["tags"].items(), key=lambda item: item[0].casefold()))

@@ -35,15 +35,18 @@ def test_build_scene_search_params_matches_theporndb_filter_contract():
 
 
 def test_latest_valid_scene_date_ignores_invalid_dates_and_does_not_depend_on_order():
-    assert _latest_valid_scene_date(
-        [
-            {"date": "2026-12-01"},
-            {"date": "not-a-date"},
-            {"date": "2026-12-04T00:00:00Z"},
-            {"date": ""},
-            {"date": "2026.12.03"},
-        ]
-    ) == "2026-12-04"
+    assert (
+        _latest_valid_scene_date(
+            [
+                {"date": "2026-12-01"},
+                {"date": "not-a-date"},
+                {"date": "2026-12-04T00:00:00Z"},
+                {"date": ""},
+                {"date": "2026.12.03"},
+            ]
+        )
+        == "2026-12-04"
+    )
     assert _latest_valid_scene_date([{"date": "invalid"}]) is None
 
 

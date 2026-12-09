@@ -46,12 +46,7 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
                 conditions.append(number_column.like(f"{normalized_query}%"))
         if number_prefixes:
             conditions.append(
-                or_(
-                    *(
-                        col(UncollectedAventertainmentsScene.number).ilike(prefix + "-%")
-                        for prefix in number_prefixes
-                    )
-                )
+                or_(*(col(UncollectedAventertainmentsScene.number).ilike(prefix + "-%") for prefix in number_prefixes))
             )
         async with self._session() as session:
             stmt = select(UncollectedAventertainmentsScene)
@@ -64,9 +59,7 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
             if performers:
                 candidates = list((await session.exec(stmt)).all())
                 matched = [
-                    item
-                    for item in candidates
-                    if any(_matches_ave_performer(item, name) for name in performers)
+                    item for item in candidates if any(_matches_ave_performer(item, name) for name in performers)
                 ]
                 return matched[offset : offset + limit], len(matched)
             count_stmt = select(func.count()).select_from(UncollectedAventertainmentsScene)
@@ -196,15 +189,21 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
     async def prune_collected_uncollected_aventertainments_scenes(self) -> tuple[int, list[str]]:
         async with self._session() as session:
             await acquire_write_lock(session)
-            formal_numbers = (await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))).all()
+            formal_numbers = (
+                await session.exec(select(Metadata.number).where(col(Metadata.content_type) != ContentType.WESTERN))
+            ).all()
             collected = {_normalize_ave_number(str(value)) for value in formal_numbers if value}
             if not collected:
                 return 0, []
-            items = list((await session.exec(
-                select(UncollectedAventertainmentsScene).where(
-                    func.upper(col(UncollectedAventertainmentsScene.number)).in_(collected)
-                )
-            )).all())
+            items = list(
+                (
+                    await session.exec(
+                        select(UncollectedAventertainmentsScene).where(
+                            func.upper(col(UncollectedAventertainmentsScene.number)).in_(collected)
+                        )
+                    )
+                ).all()
+            )
             paths = [item.poster_path for item in items if item.poster_path]
             for item in items:
                 await session.delete(item)

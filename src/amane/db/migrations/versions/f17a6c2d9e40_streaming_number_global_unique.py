@@ -20,13 +20,17 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     connection = op.get_bind()
-    rows = connection.execute(
-        sa.text(
-            "SELECT id, number, delivery_date, performers, poster_path "
-            "FROM uncollected_streaming_scenes "
-            "ORDER BY CASE WHEN poster_path IS NULL OR poster_path = '' THEN 1 ELSE 0 END, id"
+    rows = (
+        connection.execute(
+            sa.text(
+                "SELECT id, number, delivery_date, performers, poster_path "
+                "FROM uncollected_streaming_scenes "
+                "ORDER BY CASE WHEN poster_path IS NULL OR poster_path = '' THEN 1 ELSE 0 END, id"
+            )
         )
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
 
     grouped: OrderedDict[str, list] = OrderedDict()
     for row in rows:
@@ -41,7 +45,7 @@ def upgrade() -> None:
             raw = row["performers"]
             try:
                 values = json.loads(raw) if isinstance(raw, str) else raw
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 values = []
             if isinstance(values, list):
                 for name in values:
@@ -54,7 +58,11 @@ def upgrade() -> None:
                 "SET performers = :performers, delivery_date = :delivery_date "
                 "WHERE id = :id"
             ),
-            {"performers": json.dumps(performers, ensure_ascii=False), "delivery_date": delivery_date, "id": keeper["id"]},
+            {
+                "performers": json.dumps(performers, ensure_ascii=False),
+                "delivery_date": delivery_date,
+                "id": keeper["id"],
+            },
         )
         duplicate_ids = [int(row["id"]) for row in duplicates[1:]]
         connection.execute(

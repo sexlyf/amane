@@ -97,9 +97,7 @@ def test_actor_works_endpoint_is_shared_by_all_streaming_sources():
         "pacopacomama": "https://www.pacopacomama.com",
     }
     for source, base in bases.items():
-        client = _FakeWebClient(
-            [{"TotalRows": 2, "SplitSize": 50, "Rows": [{"MovieID": "123456_001"}]}]
-        )
+        client = _FakeWebClient([{"TotalRows": 2, "SplitSize": 50, "Rows": [{"MovieID": "123456_001"}]}])
         runtime = SimpleNamespace(web_client=client)
 
         rows = asyncio.run(_fetch_actor_rows(runtime, source, "9041"))
@@ -142,15 +140,16 @@ def test_actor_works_endpoint_uses_page_index_and_split_size():
     ]
 
 
-
 def test_caribbeancom_date_normalization_handles_iso_datetime():
-    scenes = _normalize_caribbeancom_rows([
-        {
-            "MovieID": "112826-001",
-            "Release": "2025-05-06T00:00:00.000Z",
-            "ActressesJa": ["演员甲"],
-        }
-    ])
+    scenes = _normalize_caribbeancom_rows(
+        [
+            {
+                "MovieID": "112826-001",
+                "Release": "2025-05-06T00:00:00.000Z",
+                "ActressesJa": ["演员甲"],
+            }
+        ]
+    )
     assert scenes[0]["delivery_date"] == "2025-05-06"
 
 
@@ -173,12 +172,14 @@ def test_caribbeancom_actor_and_tag_cards_share_number_date_actor_and_poster_par
     </div><!-- /.entry -->
     """
     rows = _parse_caribbeancom_cards(html)
-    assert rows == [{
-        "MovieID": "112826-001",
-        "Release": "2026-11-28",
-        "ActressesJa": ["田中莉乃"],
-        "Poster": "https://www.caribbeancom.com/moviepages/112826-001/images/l_l.jpg",
-    }]
+    assert rows == [
+        {
+            "MovieID": "112826-001",
+            "Release": "2026-11-28",
+            "ActressesJa": ["田中莉乃"],
+            "Poster": "https://www.caribbeancom.com/moviepages/112826-001/images/l_l.jpg",
+        }
+    ]
     scenes = _normalize_caribbeancom_rows(rows)
     assert scenes[0]["source"] == "caribbeancom"
     assert scenes[0]["number"] == "112826-001"
@@ -218,11 +219,13 @@ def test_heyzo_flight_parser_extracts_movie_fields_and_real_pagination():
 
 
 def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
-    scene = _normalize_heyzo_movie({
-        "movie_id": "000119",
-        "monthly_start_date": "$D2026-11-19T00:00:00.000Z",
-        "actors": [{"actor_name": "演员甲"}],
-    })
+    scene = _normalize_heyzo_movie(
+        {
+            "movie_id": "000119",
+            "monthly_start_date": "$D2026-11-19T00:00:00.000Z",
+            "actors": [{"actor_name": "演员甲"}],
+        }
+    )
 
     assert scene is not None
     assert scene["number"] == "HEYZO-119"
@@ -241,11 +244,13 @@ def test_heyzo_fetch_uses_total_count_and_per_page_for_pagination():
             "pageNumber": page,
             "totalCount": 31,
             "perPage": 30,
-            "movies": [{
-                "movie_id": str(movie_id),
-                "monthly_start_date": "2026-12-01",
-                "actors": [{"actor_name": "演员甲"}],
-            }],
+            "movies": [
+                {
+                    "movie_id": str(movie_id),
+                    "monthly_start_date": "2026-12-01",
+                    "actors": [{"actor_name": "演员甲"}],
+                }
+            ],
         }
         flight_data = json.dumps(payload, ensure_ascii=False)
         return f"<script>self.__next_f.push([1,{json.dumps(flight_data, ensure_ascii=False)}])</script>"

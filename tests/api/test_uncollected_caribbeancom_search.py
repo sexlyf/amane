@@ -34,9 +34,7 @@ async def test_caribbeancom_actor_search_uses_name_without_actor_mapping(monkeyp
     )
 
     assert result == []
-    assert requested_paths == [
-        "/search/%C4%CD%CB%DC%CC%C0%C6%FC%B9%E1/1.html"
-    ]
+    assert requested_paths == ["/search/%C4%CD%CB%DC%CC%C0%C6%FC%B9%E1/1.html"]
 
 
 @pytest.mark.asyncio
@@ -98,9 +96,7 @@ async def test_caribbeancom_fetches_only_one_page_when_total_fits_first_page() -
     )
 
     assert len(rows) == 20
-    assert requested_urls == [
-        "https://www.caribbeancom.com/search/test/1.html"
-    ]
+    assert requested_urls == ["https://www.caribbeancom.com/search/test/1.html"]
 
 
 def test_caribbeancom_parser_keeps_only_is_carib_entries() -> None:
@@ -174,10 +170,7 @@ async def test_caribbeancom_fetches_page_count_calculated_from_total_and_page_ca
 
 
 def test_caribbeancom_total_count_parses_thousands_separator() -> None:
-    assert uncollected_streaming._caribbeancom_total_count(
-        "<h1>検索結果 (1,234件)</h1>"
-    ) == 1234
-
+    assert uncollected_streaming._caribbeancom_total_count("<h1>検索結果 (1,234件)</h1>") == 1234
 
 
 @pytest.mark.asyncio
@@ -196,9 +189,7 @@ async def test_caribbeancom_zero_results_returns_empty_without_requesting_more_p
     )
 
     assert rows == []
-    assert requested_urls == [
-        "https://www.caribbeancom.com/search/test/1.html"
-    ]
+    assert requested_urls == ["https://www.caribbeancom.com/search/test/1.html"]
 
 
 @pytest.mark.asyncio
@@ -239,9 +230,7 @@ async def test_caribbeancom_exactly_30_results_stays_on_first_page() -> None:
     )
 
     assert len(rows) == 30
-    assert requested_urls == [
-        "https://www.caribbeancom.com/search/test/1.html"
-    ]
+    assert requested_urls == ["https://www.caribbeancom.com/search/test/1.html"]
 
 
 @pytest.mark.asyncio
@@ -253,9 +242,7 @@ async def test_caribbeancom_missing_rows_on_later_page_raises_parse_error() -> N
         async def request(self, _method, url, **_kwargs):
             requested_urls.append(url)
             html = (
-                _caribbeancom_result_page(31, numbers)
-                if url.endswith("/1.html")
-                else _caribbeancom_result_page(31, [])
+                _caribbeancom_result_page(31, numbers) if url.endswith("/1.html") else _caribbeancom_result_page(31, [])
             )
             return type("Response", (), {"text": html})()
 

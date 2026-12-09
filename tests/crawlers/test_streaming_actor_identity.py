@@ -20,10 +20,14 @@ from amane.crawlers.streaming import actor_identities_from_json
                 {"name": "夏目なな", "id": "4670"},
             ],
         ),
-        ("碧しの, 佐々木ゆき", ["1868", "4503"], [
-            {"name": "碧しの", "id": "1868"},
-            {"name": "佐々木ゆき", "id": "4503"},
-        ]),
+        (
+            "碧しの, 佐々木ゆき",
+            ["1868", "4503"],
+            [
+                {"name": "碧しの", "id": "1868"},
+                {"name": "佐々木ゆき", "id": "4503"},
+            ],
+        ),
     ],
 )
 def test_actor_identities_pair_actor_names_with_ids_in_order(actor, actor_ids, expected):

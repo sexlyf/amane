@@ -121,9 +121,7 @@ async def update_streaming_mapping_conflict(
     runtime: RuntimeDep,
 ) -> list[dict[str, Any]]:
     try:
-        return _mapping_store(runtime).update_conflict(
-            kind, req.group_id, req.side, req.entry
-        )
+        return _mapping_store(runtime).update_conflict(kind, req.group_id, req.side, req.entry)
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
 
@@ -137,9 +135,7 @@ async def save_streaming_mapping_conflict(
     if req.entry is None:
         raise HTTPException(400, detail="冲突记录不能为空")
     try:
-        return _mapping_store(runtime).save_conflict(
-            kind, req.group_id, req.side, req.entry
-        )
+        return _mapping_store(runtime).save_conflict(kind, req.group_id, req.side, req.entry)
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
 
@@ -188,7 +184,6 @@ async def delete_streaming_identity_mapping(
     if not _mapping_store(runtime).delete(kind, name):
         raise HTTPException(404, detail="映射不存在")
     return {"deleted": True}
-
 
 
 @router.get("/heyzo-mapping-admin/{kind}", include_in_schema=False)
@@ -382,8 +377,17 @@ def _strings(value: Any) -> list[str]:
             (
                 value.get(key)
                 for key in (
-                    "Name", "NameJa", "NameEn", "name",
-                    "URL", "Url", "url", "File", "file", "Src", "src",
+                    "Name",
+                    "NameJa",
+                    "NameEn",
+                    "name",
+                    "URL",
+                    "Url",
+                    "url",
+                    "File",
+                    "file",
+                    "Src",
+                    "src",
                 )
                 if isinstance(value.get(key), str)
             ),
@@ -400,8 +404,17 @@ def _strings(value: Any) -> list[str]:
                     (
                         item.get(key)
                         for key in (
-                            "Name", "NameJa", "NameEn", "name",
-                            "URL", "Url", "url", "File", "file", "Src", "src",
+                            "Name",
+                            "NameJa",
+                            "NameEn",
+                            "name",
+                            "URL",
+                            "Url",
+                            "url",
+                            "File",
+                            "file",
+                            "Src",
+                            "src",
                         )
                         if isinstance(item.get(key), str)
                     ),
@@ -435,11 +448,7 @@ def _actor_identity_rows(row: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def _row_performers(row: dict[str, Any]) -> list[str]:
-    values = (
-        _strings(row.get("ActressesJa"))
-        or _strings(row.get("ActressesEn"))
-        or _strings(row.get("Actor"))
-    )
+    values = _strings(row.get("ActressesJa")) or _strings(row.get("ActressesEn")) or _strings(row.get("Actor"))
     if not values:
         values = [item["name"] for item in _actor_identity_rows(row)]
     return list(dict.fromkeys(values))
@@ -467,11 +476,7 @@ def _rows_from_payload(payload: Any) -> tuple[list[dict[str, Any]], int | None]:
         if isinstance(nested, dict):
             payload = nested
     raw_rows = payload.get("Rows")
-    rows = (
-        [item for item in raw_rows if isinstance(item, dict)]
-        if isinstance(raw_rows, list)
-        else []
-    )
+    rows = [item for item in raw_rows if isinstance(item, dict)] if isinstance(raw_rows, list) else []
     total = payload.get("TotalRows")
     if isinstance(total, str) and total.isdecimal():
         total = int(total)
@@ -508,7 +513,7 @@ async def _fetch_actor_rows(
                 status = 404
             try:
                 status = int(status) if status is not None else None
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 status = None
             if status == 404:
                 return collected
@@ -517,7 +522,7 @@ async def _fetch_actor_rows(
         response_status = getattr(response, "status_code", None) or getattr(response, "status", None)
         try:
             response_status = int(response_status) if response_status is not None else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             response_status = None
         if response_status == 404:
             return collected
@@ -540,11 +545,7 @@ async def _fetch_actor_rows(
             nested = page_payload.get("Data")
             if isinstance(nested, dict):
                 page_payload = nested
-        split_size = (
-            page_payload.get("SplitSize")
-            if isinstance(page_payload, dict)
-            else None
-        )
+        split_size = page_payload.get("SplitSize") if isinstance(page_payload, dict) else None
         if isinstance(split_size, str) and split_size.isdecimal():
             split_size = int(split_size)
         if not isinstance(split_size, int) or split_size <= 0:
@@ -556,9 +557,7 @@ async def _fetch_actor_rows(
         if total is not None:
             if len(collected) >= total or page >= (total + page_size - 1) // page_size:
                 break
-        elif (split_size is not None and len(rows) < split_size) or (
-            split_size is None and len(rows) < page_size
-        ):
+        elif (split_size is not None and len(rows) < split_size) or (split_size is None and len(rows) < page_size):
             break
         if page > 200_000:
             break
@@ -608,11 +607,7 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
             break
         collected.extend(rows)
         offset += len(rows)
-        if (
-            (total is not None and offset >= total)
-            or len(rows) < _STREAMING_PAGE_SIZE
-            or offset > 200_000
-        ):
+        if (total is not None and offset >= total) or len(rows) < _STREAMING_PAGE_SIZE or offset > 200_000:
             break
     return collected
 
@@ -656,9 +651,7 @@ def _normalize_streaming_rows(source: str, rows: list[dict[str, Any]]) -> list[d
         else:
             current["performers"] = list(dict.fromkeys([*current["performers"], *actors]))
             identities = [*current["actor_identities"], *_actor_identity_rows(row)]
-            current["actor_identities"] = list(
-                {(item["id"], item["name"]): item for item in identities}.values()
-            )
+            current["actor_identities"] = list({(item["id"], item["name"]): item for item in identities}.values())
             if not current["poster_url"] and poster:
                 current["poster_url"] = poster
             if not current["delivery_date"] and delivery_date:
@@ -687,29 +680,22 @@ async def _search_streaming_source(
         rows = []
         for identifier in identifiers:
             tagged_rows = await _fetch_tag_rows(runtime, source, identifier)
-            actor_identities = [
-                identity
-                for row in tagged_rows
-                for identity in _actor_identity_rows(row)
-            ]
+            actor_identities = [identity for row in tagged_rows for identity in _actor_identity_rows(row)]
             store.remember_actors(actor_identities)
             store.remember_tags([tag], identifier)
             rows.extend(tagged_rows)
     if performer:
-        actor_identities = [
-            identity
-            for row in rows
-            for identity in _actor_identity_rows(row)
-        ]
+        actor_identities = [identity for row in rows for identity in _actor_identity_rows(row)]
         store.remember_actors(actor_identities)
     return _normalize_streaming_rows(source, rows)
-
 
 
 def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
     """Parse Caribbeancom entries only; discard cards from other channels."""
     rows: dict[str, dict[str, Any]] = {}
-    blocks = re.findall(r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.IGNORECASE | re.DOTALL)
+    blocks = re.findall(
+        r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.IGNORECASE | re.DOTALL
+    )
     for block in blocks:
         channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
         if not channel or "is-carib" not in channel.group(1).split():
@@ -721,14 +707,21 @@ def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
         date = re.search(r'<div\s+class=["\']meta-data["\']>\s*(\d{4}-\d{2}-\d{2})\s*</div>', block, re.IGNORECASE)
         actors = [
             unescape(re.sub(r"<[^>]+>", "", value)).strip()
-            for value in re.findall(r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>', block, re.IGNORECASE | re.DOTALL)
+            for value in re.findall(
+                r'<a[^>]*itemprop=["\']actor["\'][^>]*>\s*<span[^>]*itemprop=["\']name["\'][^>]*>(.*?)</span>',
+                block,
+                re.IGNORECASE | re.DOTALL,
+            )
         ]
-        rows.setdefault(number, {
-            "MovieID": number,
-            "Release": date.group(1) if date else "",
-            "ActressesJa": list(dict.fromkeys(name for name in actors if name)),
-            "Poster": f"https://www.caribbeancom.com/moviepages/{number}/images/l_l.jpg",
-        })
+        rows.setdefault(
+            number,
+            {
+                "MovieID": number,
+                "Release": date.group(1) if date else "",
+                "ActressesJa": list(dict.fromkeys(name for name in actors if name)),
+                "Poster": f"https://www.caribbeancom.com/moviepages/{number}/images/l_l.jpg",
+            },
+        )
     return list(rows.values())
 
 
@@ -785,8 +778,7 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
         raise HTTPException(
             502,
             detail=(
-                "Caribbeancom 首页面作品数量异常："
-                f"预期 {expected_first_count} 条，实际解析到 {first_entry_count} 条"
+                f"Caribbeancom 首页面作品数量异常：预期 {expected_first_count} 条，实际解析到 {first_entry_count} 条"
             ),
         )
 
@@ -801,8 +793,7 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
             raise HTTPException(
                 502,
                 detail=(
-                    f"Caribbeancom 第 {page} 页作品数量异常："
-                    f"预期 {expected_count} 条，实际解析到 {entry_count} 条"
+                    f"Caribbeancom 第 {page} 页作品数量异常：预期 {expected_count} 条，实际解析到 {entry_count} 条"
                 ),
             )
         collected.extend(rows)
@@ -817,13 +808,15 @@ def _normalize_caribbeancom_rows(rows: list[dict[str, Any]]) -> list[dict[str, A
         if not isinstance(number, str) or not re.fullmatch(r"[0-9]{6}-[0-9]{3}", number) or number in seen:
             continue
         seen.add(number)
-        result.append({
-            "source": "caribbeancom",
-            "number": number,
-            "delivery_date": _normalize_delivery_date(row.get("Release")),
-            "performers": _strings(row.get("ActressesJa")),
-            "poster_url": row.get("Poster") if isinstance(row.get("Poster"), str) else None,
-        })
+        result.append(
+            {
+                "source": "caribbeancom",
+                "number": number,
+                "delivery_date": _normalize_delivery_date(row.get("Release")),
+                "performers": _strings(row.get("ActressesJa")),
+                "poster_url": row.get("Poster") if isinstance(row.get("Poster"), str) else None,
+            }
+        )
     return result
 
 
@@ -845,7 +838,6 @@ async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: 
         term = quote(tag.strip(), safe="")
         rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/listpages/{term}{page}.htm")
     return _normalize_caribbeancom_rows(rows)
-
 
 
 def _decode_heyzo_flight(html: str) -> list[str]:
@@ -910,11 +902,17 @@ def _normalize_heyzo_movie(movie: dict[str, Any]) -> dict[str, Any] | None:
         return None
     digits = str(int(str(raw_id).strip()))
     actors = movie.get("actors")
-    performers = list(dict.fromkeys(
-        actor["actor_name"].strip()
-        for actor in actors
-        if isinstance(actor, dict) and isinstance(actor.get("actor_name"), str) and actor["actor_name"].strip()
-    )) if isinstance(actors, list) else []
+    performers = (
+        list(
+            dict.fromkeys(
+                actor["actor_name"].strip()
+                for actor in actors
+                if isinstance(actor, dict) and isinstance(actor.get("actor_name"), str) and actor["actor_name"].strip()
+            )
+        )
+        if isinstance(actors, list)
+        else []
+    )
     delivery_date = _normalize_delivery_date(movie.get("monthly_start_date"))
     return {
         "source": "heyzo",
@@ -1076,8 +1074,7 @@ async def list_streaming_uncollected_scenes(
     for item in items:
         assert item.id is not None
         performers = [
-            StreamingPerformerResponse(name=name, gender="unknown", actor_id=None)
-            for name in item.performers or []
+            StreamingPerformerResponse(name=name, gender="unknown", actor_id=None) for name in item.performers or []
         ]
         responses.append(
             StreamingSceneResponse(
@@ -1087,10 +1084,7 @@ async def list_streaming_uncollected_scenes(
                 delivery_date=_normalize_delivery_date(item.delivery_date),
                 performers=performers,
                 poster_url=(
-                    "/api/uncollected-streaming/images/"
-                    + item.source
-                    + "/"
-                    + Path(item.poster_path).name
+                    "/api/uncollected-streaming/images/" + item.source + "/" + Path(item.poster_path).name
                     if item.poster_path
                     else None
                 ),
@@ -1121,7 +1115,10 @@ async def build_streaming_uncollected_scenes(
         results_by_source = [await _search_heyzo_source(runtime, performer, tag)]
     else:
         results_by_source = await asyncio.gather(
-            *(_search_streaming_source(runtime, source, performer, tag) for source in ("10musume", "1pondo", "pacopacomama"))
+            *(
+                _search_streaming_source(runtime, source, performer, tag)
+                for source in ("10musume", "1pondo", "pacopacomama")
+            )
         )
     scenes_by_number: dict[str, dict[str, Any]] = {}
     for source_scenes in results_by_source:
@@ -1162,9 +1159,7 @@ async def build_streaming_uncollected_scenes(
     written = added + (updated if req.build_mode == "full" else 0)
     unavailable = max(
         0,
-        matched
-        - already_collected
-        - (written if req.build_mode == "full" else already_listed + added),
+        matched - already_collected - (written if req.build_mode == "full" else already_listed + added),
     )
     return {
         "matched": matched,
@@ -1190,7 +1185,6 @@ async def delete_streaming_uncollected_scene(
     return {"deleted": deleted}
 
 
-
 @router.post("/refresh", include_in_schema=False)
 async def refresh_streaming_uncollected_scenes(repo: RepoDep, runtime: RuntimeDep) -> dict[str, int]:
     deleted, paths = await repo.prune_collected_uncollected_streaming_scenes()
@@ -1207,14 +1201,7 @@ async def get_streaming_uncollected_poster(
 ) -> FileResponse:
     if not re.fullmatch(r"[a-f0-9]{64}\.(?:jpg|jpeg|png|webp|gif)", filename):
         raise HTTPException(404, detail="海报不存在")
-    path = (
-        runtime.config.cold.data_dir
-        / "uncollected-scenes"
-        / "streaming"
-        / source
-        / "posters"
-        / filename
-    )
+    path = runtime.config.cold.data_dir / "uncollected-scenes" / "streaming" / source / "posters" / filename
     if not path.is_file():
         raise HTTPException(404, detail="海报不存在")
     return FileResponse(

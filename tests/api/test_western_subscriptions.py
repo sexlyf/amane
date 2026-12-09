@@ -22,6 +22,7 @@ async def test_western_subscription_requires_a_search_condition_and_date(client:
     )
     assert missing_date.status_code == 422
 
+
 @pytest.mark.asyncio
 async def test_subscription_site_resolver_uses_theporndb_short_name_as_site_slug():
     class FakeResponse:
@@ -52,7 +53,14 @@ async def test_subscription_site_resolver_uses_theporndb_short_name_as_site_slug
 async def test_western_subscription_accepts_one_condition_and_valid_date(client: AsyncClient):
     response = await client.post(
         "/western-subscriptions/tasks",
-        json={"performer": " Performer A ", "studio": "", "tag": "", "date": "2026-12-01", "mode": "manual", "interval_hours": None},
+        json={
+            "performer": " Performer A ",
+            "studio": "",
+            "tag": "",
+            "date": "2026-12-01",
+            "mode": "manual",
+            "interval_hours": None,
+        },
     )
     assert response.status_code == 200
     payload = response.json()

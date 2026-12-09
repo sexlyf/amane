@@ -196,9 +196,7 @@ async def _fetch_dmm_pages(
                 continue
             actresses = item.get("actresses") if isinstance(item.get("actresses"), list) else []
             normalized_actresses = [
-                {"id": actor.get("id"), "name": actor.get("name")}
-                for actor in actresses
-                if isinstance(actor, dict)
+                {"id": actor.get("id"), "name": actor.get("name")} for actor in actresses if isinstance(actor, dict)
             ]
             store.remember_actors(normalized_actresses)
             image = item.get("packageImage")
@@ -261,7 +259,9 @@ async def _search_dmm_scenes(
         except ValueError as exc:
             raise HTTPException(409, detail=str(exc)) from exc
         if actress_id is None:
-            raise HTTPException(422, detail=f"演员尚未建立 DMM ID 映射：{performer}；请先通过 DMM 正常刮削或 TAG 检索建立映射")
+            raise HTTPException(
+                422, detail=f"演员尚未建立 DMM ID 映射：{performer}；请先通过 DMM 正常刮削或 TAG 检索建立映射"
+            )
 
     if not tag_text:
         return await _fetch_dmm_pages(runtime, store, actress_id=actress_id, genre_ids=None)
@@ -287,10 +287,7 @@ async def _search_dmm_scenes(
     # 逗号分隔的组通过结果并集实现 OR，避免把不同层级的逻辑错误地压成一个全局运算符。
     combined: dict[str, dict[str, Any]] = {}
     for group in mapped_groups:
-        term_results = [
-            await _fetch_dmm_pages(runtime, store, actress_id=actress_id, genre_ids=ids)
-            for ids in group
-        ]
+        term_results = [await _fetch_dmm_pages(runtime, store, actress_id=actress_id, genre_ids=ids) for ids in group]
         if not term_results:
             continue
         group_result = term_results[0]
@@ -385,7 +382,8 @@ async def list_dmm_uncollected_scenes(
                         gender=(
                             profile[1].value
                             if (profile := local_actor_by_name.get(name)) is not None
-                            and profile[1] in {
+                            and profile[1]
+                            in {
                                 ActorGender.FEMALE,
                                 ActorGender.TRANSGENDER_FEMALE,
                                 ActorGender.MALE,
@@ -397,9 +395,7 @@ async def list_dmm_uncollected_scenes(
                     for name in (item.performers or [])
                 ],
                 poster_url=(
-                    "/api/uncollected-dmm-scenes/images/" + Path(item.poster_path).name
-                    if item.poster_path
-                    else None
+                    "/api/uncollected-dmm-scenes/images/" + Path(item.poster_path).name if item.poster_path else None
                 ),
                 created_at=item.created_at.isoformat(),
             )
@@ -436,7 +432,6 @@ async def delete_dmm_tag_mapping(name: str, runtime: RuntimeDep) -> dict[str, bo
     if not _mapping_store(runtime).delete_tag(name):
         raise HTTPException(404, detail="DMM TAG 映射不存在")
     return {"deleted": True}
-
 
 
 def _identity_store(runtime: RuntimeDep) -> DmmIdentityMappingStore:
@@ -529,7 +524,9 @@ def _read_dmm_mapping_xlsx(raw: bytes) -> list[tuple[str, str]]:
 
 
 @router.get("/mapping-admin/{kind}", include_in_schema=False)
-async def list_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: RuntimeDep, search: str = "", limit: int = 30, offset: int = 0):
+async def list_dmm_identity_mappings(
+    kind: Literal["actors", "tags"], runtime: RuntimeDep, search: str = "", limit: int = 30, offset: int = 0
+):
     try:
         return _identity_store(runtime).list_entries(kind, search, limit, offset)
     except ValueError as exc:
@@ -537,9 +534,13 @@ async def list_dmm_identity_mappings(kind: Literal["actors", "tags"], runtime: R
 
 
 @router.put("/mapping-admin/{kind}", include_in_schema=False)
-async def save_dmm_identity_mapping(kind: Literal["actors", "tags"], req: DmmIdentityMappingRequest, runtime: RuntimeDep):
+async def save_dmm_identity_mapping(
+    kind: Literal["actors", "tags"], req: DmmIdentityMappingRequest, runtime: RuntimeDep
+):
     try:
-        return _identity_store(runtime).save(kind, req.name, [req.id] if kind == "actors" else req.ids, req.original_name)
+        return _identity_store(runtime).save(
+            kind, req.name, [req.id] if kind == "actors" else req.ids, req.original_name
+        )
     except ValueError as exc:
         raise HTTPException(400, detail=str(exc)) from exc
 
@@ -562,7 +563,9 @@ async def list_dmm_identity_conflicts(kind: Literal["actors", "tags"], runtime: 
 
 
 @router.put("/mapping-admin/{kind}/conflicts", include_in_schema=False)
-async def update_dmm_identity_conflict(kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep):
+async def update_dmm_identity_conflict(
+    kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep
+):
     try:
         return _identity_store(runtime).update_conflict(kind, req.group_id, req.side, req.entry)
     except ValueError as exc:
@@ -570,7 +573,9 @@ async def update_dmm_identity_conflict(kind: Literal["actors", "tags"], req: Dmm
 
 
 @router.post("/mapping-admin/{kind}/conflicts/save", include_in_schema=False)
-async def save_dmm_identity_conflict(kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep):
+async def save_dmm_identity_conflict(
+    kind: Literal["actors", "tags"], req: DmmIdentityConflictRequest, runtime: RuntimeDep
+):
     if req.entry is None:
         raise HTTPException(400, detail="冲突记录不能为空")
     try:
@@ -644,24 +649,24 @@ async def build_dmm_uncollected_scenes(
     results = await _search_dmm_scenes(req, runtime, store)
     existing_numbers = await repo.list_uncollected_dmm_numbers()
     collected_numbers = await repo.list_collected_dmm_numbers(list(results))
-    existing_paths = {
-        item.number.upper(): item.poster_path
-        for item in (
-            await repo.list_uncollected_dmm_scenes(
-                offset=0,
-                limit=max(1, len(existing_numbers)),
-            )
-        )[0]
-    } if existing_numbers else {}
+    existing_paths = (
+        {
+            item.number.upper(): item.poster_path
+            for item in (
+                await repo.list_uncollected_dmm_scenes(
+                    offset=0,
+                    limit=max(1, len(existing_numbers)),
+                )
+            )[0]
+        }
+        if existing_numbers
+        else {}
+    )
     downloadable = {
         number: scene
         for number, scene in results.items()
         if number not in collected_numbers
-        and (
-            req.build_mode == "full"
-            or number not in existing_numbers
-            or not existing_paths.get(number)
-        )
+        and (req.build_mode == "full" or number not in existing_numbers or not existing_paths.get(number))
     }
     downloaded = await _download_posters(
         downloadable,
@@ -689,9 +694,7 @@ async def build_dmm_uncollected_scenes(
     written = added + (updated if req.build_mode == "full" else 0)
     unavailable = max(
         0,
-        matched
-        - already_collected
-        - (written if req.build_mode == "full" else already_listed + added),
+        matched - already_collected - (written if req.build_mode == "full" else already_listed + added),
     )
     return {
         "matched": matched,

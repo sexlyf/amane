@@ -41,9 +41,7 @@ async def test_aventertainments_actor_search_uses_actor_name_directly(monkeypatc
         SimpleNamespace(),
     )
 
-    assert captured == [
-        {"_path": "/dvd/idoldetail", "lang": "2", "cat": "29", "idol": "椎名みゆ"}
-    ]
+    assert captured == [{"_path": "/dvd/idoldetail", "lang": "2", "cat": "29", "idol": "椎名みゆ"}]
     assert list(results) == ["HEY-222"]
 
 
@@ -117,9 +115,7 @@ def test_aventertainments_product_numbers_come_from_image_filenames() -> None:
     results = _product_cards(html, "https://www.aventertainments.com/dvd/idoldetail")
 
     assert set(results) == {"PT-02", "RED098"}
-    assert results["PT-02"]["poster_url"] == (
-        "https://www.aventertainments.com/archive/jacket_images/dvd1pt-02.webp"
-    )
+    assert results["PT-02"]["poster_url"] == ("https://www.aventertainments.com/archive/jacket_images/dvd1pt-02.webp")
     assert results["RED098"]["poster_url"] == (
         "https://imgs02.aventertainments.com/archive/jacket_images/dvd1red098.webp"
     )

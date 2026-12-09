@@ -63,10 +63,7 @@ class DmmUncollectedMappingStore:
         with self._lock:
             conflicts = identity_store.list_conflicts("actors")
             conflict_sides = [
-                side
-                for row in conflicts
-                for side in (row.get("old"), row.get("new"))
-                if isinstance(side, dict)
+                side for row in conflicts for side in (row.get("old"), row.get("new")) if isinstance(side, dict)
             ]
             if any(side.get("name") == normalized_name for side in conflict_sides):
                 raise ValueError(f"DMM 中存在多个同名演员身份，需先复查映射冲突：{name}")
@@ -80,7 +77,9 @@ class DmmUncollectedMappingStore:
                 identifier = identifiers[0] if identifiers else ""
             else:
                 identifier = ""
-            if identifier and any(str(side.get("id")) == identifier for side in conflict_sides if side.get("id") is not None):
+            if identifier and any(
+                str(side.get("id")) == identifier for side in conflict_sides if side.get("id") is not None
+            ):
                 raise ValueError(f"DMM 演员 ID 仍处于映射冲突复查中，需先处理冲突：{name}")
             return identifier or None
 

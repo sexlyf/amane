@@ -65,10 +65,12 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(
+                    select(Metadata.id)
+                    .where(
                         func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
                         col(Metadata.content_type) == ContentType.WESTERN,
-                    ).limit(1)
+                    )
+                    .limit(1)
                 )
             ).first()
             if collected is not None:
@@ -249,10 +251,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                     for item in candidates
                     if (
                         not performers
-                        or any(
-                            _matches_uncollected_scene_performer(item, name=name)
-                            for name in performers
-                        )
+                        or any(_matches_uncollected_scene_performer(item, name=name) for name in performers)
                     )
                     and (
                         not performer_name
@@ -316,19 +315,19 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             await acquire_write_lock(session)
             collected = (
                 await session.exec(
-                    select(Metadata.id).where(
+                    select(Metadata.id)
+                    .where(
                         func.lower(col(Metadata.theporndb_uuid)) == normalized_uuid,
                         col(Metadata.content_type) == ContentType.WESTERN,
-                    ).limit(1)
+                    )
+                    .limit(1)
                 )
             ).first()
             if collected is None:
                 return None
             item = (
                 await session.exec(
-                    select(UncollectedScene).where(
-                        func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid
-                    )
+                    select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)) == normalized_uuid)
                 )
             ).first()
             if item is None:
@@ -350,9 +349,13 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             collected = {str(value) for value in collected_rows.all() if value}
             if not collected:
                 return 0, []
-            items = list((await session.exec(
-                select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected))
-            )).all())
+            items = list(
+                (
+                    await session.exec(
+                        select(UncollectedScene).where(func.lower(col(UncollectedScene.theporndb_uuid)).in_(collected))
+                    )
+                ).all()
+            )
             image_urls = [item.image_url for item in items if item.image_url]
             for item in items:
                 await session.delete(item)

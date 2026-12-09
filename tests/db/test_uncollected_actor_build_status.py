@@ -50,11 +50,12 @@ def test_actor_build_status_migration_preserves_legacy_western_rows(alembic_cfg:
     with engine.begin() as conn:
         columns = {column["name"] for column in inspect(conn).get_columns("uncollected_scene_actor_builds")}
         assert {"mode", "actor_name"} <= columns
-        assert conn.execute(
-            text(
-                "SELECT mode FROM uncollected_scene_actor_builds WHERE actor_name = 'Legacy Actor'"
-            )
-        ).scalar_one() == "western"
+        assert (
+            conn.execute(
+                text("SELECT mode FROM uncollected_scene_actor_builds WHERE actor_name = 'Legacy Actor'")
+            ).scalar_one()
+            == "western"
+        )
 
         conn.execute(
             text(

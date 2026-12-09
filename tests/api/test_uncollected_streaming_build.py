@@ -42,13 +42,7 @@ async def _seed_shared_scenes(
     rows = []
     for scene in _SHARED_SCENES:
         filename = f"existing-{scene['source']}{suffix}"
-        relative_path = (
-            Path("uncollected-scenes")
-            / "streaming"
-            / scene["source"]
-            / "posters"
-            / filename
-        )
+        relative_path = Path("uncollected-scenes") / "streaming" / scene["source"] / "posters" / filename
         path = data_dir / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(f"old poster: {scene['source']}".encode())
@@ -69,11 +63,7 @@ def _install_shared_search(monkeypatch) -> list[str]:
         assert performer == "演员甲"
         assert tag == ""
         searched.append(source)
-        return [
-            {**scene, "source": source}
-            for scene in _SHARED_SCENES
-            if scene["source"] == source
-        ]
+        return [{**scene, "source": source} for scene in _SHARED_SCENES if scene["source"] == source]
 
     monkeypatch.setattr(uncollected_streaming, "_search_streaming_source", fake_search)
     return searched
@@ -170,9 +160,7 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
         "build_mode": "full",
     }
     assert set(searched) == {"10musume", "1pondo", "pacopacomama"}
-    assert set(downloaded_urls) == {
-        scene["poster_url"] for scene in _SHARED_SCENES
-    }
+    assert set(downloaded_urls) == {scene["poster_url"] for scene in _SHARED_SCENES}
 
     items, total = await repo.list_uncollected_streaming_scenes(
         offset=0,
@@ -190,7 +178,6 @@ async def test_shared_streaming_full_build_replaces_posters_and_cleans_old_files
         assert new_path.read_bytes() == webp_bytes
         assert not old_path.exists()
         assert new_relative_path != _old_relative_path
-
 
 
 _HEYZO_SCENE = {
@@ -216,10 +203,12 @@ async def test_heyzo_incremental_build_adds_new_number_and_preserves_existing_re
     old_file.write_bytes(b"old HEYZO poster")
 
     seeded = await repo.add_uncollected_streaming_scenes(
-        [{
-            **_HEYZO_SCENE,
-            "poster_path": old_relative.as_posix(),
-        }]
+        [
+            {
+                **_HEYZO_SCENE,
+                "poster_path": old_relative.as_posix(),
+            }
+        ]
     )
     assert seeded == (1, 0, 0, 0, [])
 
@@ -307,10 +296,12 @@ async def test_heyzo_full_build_updates_existing_record_and_replaces_poster(
     old_file.write_bytes(b"old HEYZO full poster")
 
     seeded = await repo.add_uncollected_streaming_scenes(
-        [{
-            **_HEYZO_SCENE,
-            "poster_path": old_relative.as_posix(),
-        }]
+        [
+            {
+                **_HEYZO_SCENE,
+                "poster_path": old_relative.as_posix(),
+            }
+        ]
     )
     assert seeded == (1, 0, 0, 0, [])
 
@@ -414,11 +405,13 @@ async def test_heyzo_build_does_not_reuse_another_source_poster(
         },
     )()
     result = await _download_streaming_posters(
-        [{
-            "source": "heyzo",
-            "number": "HEYZO-1206",
-            "poster_url": "https://images.example/heyzo-1206.webp",
-        }],
+        [
+            {
+                "source": "heyzo",
+                "number": "HEYZO-1206",
+                "poster_url": "https://images.example/heyzo-1206.webp",
+            }
+        ],
         runtime,
         {("caribbeancom", "HEYZO-1206"): foreign_relative},
         full_update=False,
@@ -427,7 +420,6 @@ async def test_heyzo_build_does_not_reuse_another_source_poster(
     assert downloaded == ["https://images.example/heyzo-1206.webp"]
     assert result[0]["poster_path"] != foreign_relative
     assert foreign_file.read_bytes() == b"Caribbeancom poster"
-
 
 
 def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> None:

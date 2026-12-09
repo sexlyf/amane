@@ -245,9 +245,7 @@ class CaribbeancomCrawler(Crawler):
             identities = [
                 {"name": item["name"], "id": item["id"]}
                 for item in actor_identities
-                if isinstance(item, dict)
-                and isinstance(item.get("name"), str)
-                and isinstance(item.get("id"), str)
+                if isinstance(item, dict) and isinstance(item.get("name"), str) and isinstance(item.get("id"), str)
             ]
             remember_actor_identities(
                 self._actor_identity_mappings,

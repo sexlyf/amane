@@ -208,9 +208,7 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
     return next(iter(unique))
 
 
-async def _resolve_exact_site_details(
-    client: AsyncClient, token: str, name: str
-) -> tuple[int, str, str] | None:
+async def _resolve_exact_site_details(client: AsyncClient, token: str, name: str) -> tuple[int, str, str] | None:
     """解析制作商数字 ID、URL slug 与官方名称, 用于重建 REST /scenes 查询."""
     data = await _fetch_api_pages(
         client,
@@ -563,9 +561,7 @@ async def build_uncollected_scenes(
     written = added + (updated if req.build_mode == "full" else 0)
     unavailable = max(
         0,
-        matched
-        - already_collected
-        - (written if req.build_mode == "full" else already_listed + added),
+        matched - already_collected - (written if req.build_mode == "full" else already_listed + added),
     )
     return {
         "matched": matched,

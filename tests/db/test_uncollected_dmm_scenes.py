@@ -36,7 +36,14 @@ async def test_dmm_uncollected_skips_numbers_already_in_formal_metadata(repo: Re
 @pytest.mark.asyncio(loop_scope="function")
 async def test_dmm_refresh_removes_only_collected_uncollected_record(repo: Repository) -> None:
     await repo.add_uncollected_dmm_scenes(
-        [{"number": "ABP-124", "delivery_date": "", "performers": [], "poster_path": "uncollected-scenes/dmm/posters/dmm.webp"}]
+        [
+            {
+                "number": "ABP-124",
+                "delivery_date": "",
+                "performers": [],
+                "poster_path": "uncollected-scenes/dmm/posters/dmm.webp",
+            }
+        ]
     )
     await repo.upsert_metadata(number="ABP-124", content_type=ContentType.CENSORED, actors=[])
 
@@ -47,6 +54,7 @@ async def test_dmm_refresh_removes_only_collected_uncollected_record(repo: Repos
     items, total = await repo.list_uncollected_dmm_scenes(offset=0, limit=30)
     assert total == 0
     assert items == []
+
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_dmm_uncollected_filters_match_any_selected_value(repo: Repository) -> None:

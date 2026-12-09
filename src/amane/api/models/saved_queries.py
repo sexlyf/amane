@@ -73,9 +73,7 @@ class SavedQueryBatchRequest(BaseModel):
 
 
 class SavedQueryBatchResponse(BaseModel):
-    affected: int = Field(
-        description="实际删除的查询预设数量"
-    )
+    affected: int = Field(description="实际删除的查询预设数量")
     missing: int = Field(description="不存在的 id 数量")
 
 

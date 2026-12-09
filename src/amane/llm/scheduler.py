@@ -142,9 +142,7 @@ class LLMRequestScheduler:
                             if request.future.cancelled():
                                 continue
                             if not request.future.done():
-                                request.future.set_exception(
-                                    RuntimeError("LLM model operation was cancelled")
-                                )
+                                request.future.set_exception(RuntimeError("LLM model operation was cancelled"))
                             continue
                         finally:
                             if not operation.done():
@@ -152,9 +150,7 @@ class LLMRequestScheduler:
                                 await asyncio.gather(operation, return_exceptions=True)
                 except TimeoutError:
                     if not request.future.done():
-                        request.future.set_exception(
-                            LLMRequestTimeout("LLM model request timed out")
-                        )
+                        request.future.set_exception(LLMRequestTimeout("LLM model request timed out"))
                     continue
                 except Exception as exc:
                     if not request.future.done():

@@ -99,9 +99,7 @@ def _actors_from_product_title(value: str) -> list[str]:
 def _product_cards(text: str, page_url: str) -> dict[str, dict[str, Any]]:
     html = Selector(text=text)
     results: dict[str, dict[str, Any]] = {}
-    cards = html.xpath(
-        '//*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product ")]'
-    )
+    cards = html.xpath('//*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product ")]')
     for card in cards:
         raw_image = card.xpath(
             './/*[contains(concat(" ", normalize-space(@class), " "), " single-slider-product__image ")]//img[@src][1]/@src'
@@ -205,19 +203,21 @@ async def _fetch_result_pages(
     # 先按源站原始番号完成跨页去重，再统一转换为本地番号并二次去重。
     mapped_results: dict[str, dict[str, Any]] = {}
     for source_number, scene in results.items():
-        number = map_uncollected_number(
-            source_number,
-            runtime.config.hot.scraping.uncollected_number_mapping_rules,
-        ).strip().upper()
+        number = (
+            map_uncollected_number(
+                source_number,
+                runtime.config.hot.scraping.uncollected_number_mapping_rules,
+            )
+            .strip()
+            .upper()
+        )
         if not number:
             continue
         current = mapped_results.get(number)
         if current is None:
             mapped_results[number] = {**scene, "number": number}
             continue
-        current["performers"] = list(
-            dict.fromkeys([*current.get("performers", []), *scene.get("performers", [])])
-        )
+        current["performers"] = list(dict.fromkeys([*current.get("performers", []), *scene.get("performers", [])]))
         if not current.get("poster_url") and scene.get("poster_url"):
             current["poster_url"] = scene["poster_url"]
     return mapped_results
@@ -402,15 +402,19 @@ async def build_aventertainments_uncollected_scenes(
     results = await _search_aventertainments(req, runtime)
     existing_numbers = await repo.list_uncollected_aventertainments_numbers()
     collected_numbers = await repo.list_collected_aventertainments_numbers(list(results))
-    existing_paths = {
-        item.number.upper(): item.poster_path
-        for item in (
-            await repo.list_uncollected_aventertainments_scenes(
-                offset=0,
-                limit=max(1, len(existing_numbers)),
-            )
-        )[0]
-    } if existing_numbers else {}
+    existing_paths = (
+        {
+            item.number.upper(): item.poster_path
+            for item in (
+                await repo.list_uncollected_aventertainments_scenes(
+                    offset=0,
+                    limit=max(1, len(existing_numbers)),
+                )
+            )[0]
+        }
+        if existing_numbers
+        else {}
+    )
     downloadable = {
         number: scene
         for number, scene in results.items()
@@ -431,11 +435,15 @@ async def build_aventertainments_uncollected_scenes(
         )
         for number, scene in results.items()
     ]
-    added, updated, already_listed, already_collected, replaced_paths = (
-        await repo.add_uncollected_aventertainments_scenes(
-            saved,
-            full_update=req.build_mode == "full",
-        )
+    (
+        added,
+        updated,
+        already_listed,
+        already_collected,
+        replaced_paths,
+    ) = await repo.add_uncollected_aventertainments_scenes(
+        saved,
+        full_update=req.build_mode == "full",
     )
     if req.performer.strip():
         await repo.record_uncollected_scene_actor_build(req.performer, "aventertainments")
@@ -445,9 +453,7 @@ async def build_aventertainments_uncollected_scenes(
     written = added + (updated if req.build_mode == "full" else 0)
     unavailable = max(
         0,
-        matched
-        - already_collected
-        - (written if req.build_mode == "full" else already_listed + added),
+        matched - already_collected - (written if req.build_mode == "full" else already_listed + added),
     )
     return {
         "matched": matched,

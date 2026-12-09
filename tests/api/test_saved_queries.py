@@ -87,7 +87,7 @@ async def test_create_saved_query_manual(client: AsyncClient) -> None:
         assert body["description"] == "说明"
         assert body["sql"] == sql
         assert body["entity"] == entity
-    
+
         r = await client.get(f"/saved-queries/{body['id']}")
         assert r.status_code == 200
         assert r.json() == body
@@ -156,7 +156,7 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
         name="旧名",
         description="旧描述",
         sql=f"SELECT id FROM metadata WHERE id = {m1.id}",
-        entity=SavedQueryEntity.METADATA
+        entity=SavedQueryEntity.METADATA,
     )
     assert sq.id is not None
     path = f"/saved-queries/{sq.id}"
@@ -173,7 +173,7 @@ async def test_update_saved_query_content_and_rejection(client: AsyncClient, rep
             "description": "新描述",
             "sql": f"SELECT id FROM metadata WHERE id IN ({m1.id}, {m2.id})",
             "entity": "data",
-            },
+        },
     )
     assert r.status_code == 200
     body = r.json()

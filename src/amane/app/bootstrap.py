@@ -303,7 +303,6 @@ async def start_app(config: ConfigManager | None = None) -> AppSession:
         browser=stack.browser,
     )
 
-
     if runtime.western_subscription_service is not None:
         await runtime.western_subscription_service.start()
 

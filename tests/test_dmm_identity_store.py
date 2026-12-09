@@ -187,4 +187,3 @@ def test_actor_conflict_save_does_not_overwrite_an_existing_name_with_another_id
         assert "已映射到其他 ID" in str(exc)
     else:
         raise AssertionError("conflict resolution must not overwrite an existing name mapping")
-

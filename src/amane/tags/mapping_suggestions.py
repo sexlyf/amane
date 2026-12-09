@@ -48,23 +48,27 @@ _TRANSLATION_FIELDS = frozenset(
         "中文",
     }
 )
-_STRUCTURAL_FIELDS = _ORIGINAL_FIELDS | _TRANSLATION_FIELDS | frozenset(
-    {
-        "suggestion",
-        "suggestions",
-        "translations",
-        "result",
-        "results",
-        "data",
-        "items",
-        "output",
-        "outputs",
-        "mapping",
-        "mappings",
-        "response",
-        "content",
-        "answer",
-    }
+_STRUCTURAL_FIELDS = (
+    _ORIGINAL_FIELDS
+    | _TRANSLATION_FIELDS
+    | frozenset(
+        {
+            "suggestion",
+            "suggestions",
+            "translations",
+            "result",
+            "results",
+            "data",
+            "items",
+            "output",
+            "outputs",
+            "mapping",
+            "mappings",
+            "response",
+            "content",
+            "answer",
+        }
+    )
 )
 
 
@@ -152,9 +156,7 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
                         add(key, _field_value(item, _TRANSLATION_FIELDS))
 
                 # 部分模型会把键和值颠倒；只在非结构字段上尝试反向识别。
-                normalized_key = (
-                    key.casefold().replace("_", "").replace("-", "") if isinstance(key, str) else ""
-                )
+                normalized_key = key.casefold().replace("_", "").replace("-", "") if isinstance(key, str) else ""
                 if (
                     not is_record
                     and not has_direct_mapping
@@ -187,11 +189,7 @@ def parse_mapping_suggestions(raw_text: str, originals: list[str]) -> dict[str, 
     if conflicts:
         raise ValueError(f"模型对以下原文返回了互相冲突的译名：{', '.join(conflicts)}")
 
-    suggestions = {
-        original: next(iter(candidates[original]))
-        for original in originals
-        if candidates.get(original)
-    }
+    suggestions = {original: next(iter(candidates[original])) for original in originals if candidates.get(original)}
     if not suggestions:
         raise ValueError("模型返回的 JSON 中没有与本次请求原文匹配的译名")
     return suggestions

@@ -91,4 +91,3 @@ def test_actor_resolution_waits_until_shared_id_conflict_is_fully_resolved(tmp_p
     identity_store.update_conflict("actors", 1, "new", None)
 
     assert store.resolve_actor("北野 未奈") == "1068671"
-

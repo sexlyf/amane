@@ -238,9 +238,7 @@ def _streaming_sources(number: str | None) -> tuple[str, ...]:
     if not number:
         return ()
     return tuple(
-        source
-        for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS
-        if pattern.fullmatch(number.strip())
+        source for source, pattern in UNCENSORED_STREAMING_NUMBER_PATTERNS if pattern.fullmatch(number.strip())
     )
 
 

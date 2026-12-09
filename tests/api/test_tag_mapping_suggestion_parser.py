@@ -41,15 +41,11 @@ def test_parse_mapping_suggestions_keeps_only_exact_requested_originals() -> Non
 
 
 def test_parse_mapping_suggestions_does_not_infer_reverse_pairs_when_direct_keys_exist() -> None:
-    assert parse_mapping_suggestions('{"Fisting": "拳交"}', ["Fisting", "拳交"]) == {
-        "Fisting": "拳交"
-    }
+    assert parse_mapping_suggestions('{"Fisting": "拳交"}', ["Fisting", "拳交"]) == {"Fisting": "拳交"}
 
 
 def test_parse_mapping_suggestions_keeps_partial_results() -> None:
-    assert parse_mapping_suggestions('{"Fisting": "拳交"}', ["Fisting", "Airtight"]) == {
-        "Fisting": "拳交"
-    }
+    assert parse_mapping_suggestions('{"Fisting": "拳交"}', ["Fisting", "Airtight"]) == {"Fisting": "拳交"}
 
 
 def test_parse_mapping_suggestions_rejects_translated_keys_without_originals() -> None:

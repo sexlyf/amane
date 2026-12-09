@@ -67,8 +67,9 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             )
             count_rows = (
                 await session.exec(
-                    select(WesternSubscriptionScene.task_id, func.count())
-                    .group_by(col(WesternSubscriptionScene.task_id))
+                    select(WesternSubscriptionScene.task_id, func.count()).group_by(
+                        col(WesternSubscriptionScene.task_id)
+                    )
                 )
             ).all()
         counts = {str(task_id): int(count) for task_id, count in count_rows}
@@ -115,9 +116,7 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             await session.refresh(task)
             return task
 
-    async def set_western_subscription_auto(
-        self, task_id: str, enabled: bool
-    ) -> WesternSubscriptionTask | None:
+    async def set_western_subscription_auto(self, task_id: str, enabled: bool) -> WesternSubscriptionTask | None:
         async with self._session() as session:
             await acquire_write_lock(session)
             task = await session.get(WesternSubscriptionTask, task_id)
@@ -211,9 +210,7 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             await session.commit()
             return True
 
-    async def save_western_subscription_scene_batch(
-        self, task_id: str, scenes: list[dict[str, Any]]
-    ) -> int:
+    async def save_western_subscription_scene_batch(self, task_id: str, scenes: list[dict[str, Any]]) -> int:
         """按任务 + ThePornDB UUID 去重, 并在写入前排除正式欧美片库作品."""
         normalized: dict[str, dict[str, Any]] = {}
         for scene in scenes:
@@ -296,14 +293,10 @@ class WesternSubscriptionsRepoMixin(RepositoryMixinBase):
             candidates = list((await session.exec(stmt)).all())
         if performers:
             candidates = [
-                item for item in candidates
-                if any(_matches_subscription_performer(item, name) for name in performers)
+                item for item in candidates if any(_matches_subscription_performer(item, name) for name in performers)
             ]
         if performer_name and performer_name.strip():
-            candidates = [
-                item for item in candidates
-                if _matches_subscription_performer(item, performer_name)
-            ]
+            candidates = [item for item in candidates if _matches_subscription_performer(item, performer_name)]
         return candidates[offset : offset + limit], len(candidates)
 
     async def list_western_subscription_scene_facets(self) -> tuple[list[str], list[str]]:

@@ -109,11 +109,7 @@ def _detail(
     # 封面地址由详情页 URL 中的作品数字 ID 直接拼接, 不依赖 og:image.
     movie_id = _DETAIL_RE.search(page_url)
     digits = str(int(movie_id.group("movie_id"))) if movie_id else None
-    poster_url = (
-        f"{_BASE_URL}/contents/3000/{digits}/images/player_thumbnail.jpg"
-        if digits is not None
-        else None
-    )
+    poster_url = f"{_BASE_URL}/contents/3000/{digits}/images/player_thumbnail.jpg" if digits is not None else None
 
     # 只以详情页图库中的缩略图条目数决定原图数量; 不读取缩略图 URL,
     # 不探测下一张编号, 也不混入播放器时间轴 capture 图片.
