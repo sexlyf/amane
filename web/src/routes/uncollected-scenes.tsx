@@ -42,11 +42,7 @@ import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chi
 import { getPosterGridMinCardWidth } from "@/components/media/poster-grid";
 import { apiFetch } from "@/lib/api-token";
 import { proxyImageUrl } from "@/lib/utils";
-import {
-  type UncollectedBuildModule,
-  type UncollectedBuildResult,
-  useUIStore,
-} from "@/stores/ui";
+import { type UncollectedBuildModule, type UncollectedBuildResult, useUIStore } from "@/stores/ui";
 import { StreamingUncollectedModule } from "@/components/media/streaming-uncollected-module";
 
 export const Route = createFileRoute("/uncollected-scenes")({
@@ -954,17 +950,36 @@ function BuildResultSummary({ result }: { result: UncollectedBuildResult | undef
   };
   return (
     <Group gap={7} align="center" wrap="wrap">
-      <Badge size="sm" variant="light">{moduleLabels[result.module]}</Badge>
+      <Badge size="sm" variant="light">
+        {moduleLabels[result.module]}
+      </Badge>
       <Badge size="sm" color={result.mode === "full" ? "violet" : "blue"} variant="light">
         {result.mode === "full" ? "完整" : "增量"}
       </Badge>
-      <Text size="xs" c="dimmed">建档完成</Text>
+      <Text size="xs" c="dimmed">
+        建档完成
+      </Text>
       <Text size="xs">
-        命中 <Text component="span" fw={700} c="blue">{result.matched}</Text>
-        {" "}片库 <Text component="span" fw={700} c="blue">{result.collected}</Text>
-        {" "}名单 <Text component="span" fw={700} c="blue">{result.listed}</Text>
-        {" "}未获取 <Text component="span" fw={700} c="blue">{result.unavailable}</Text>
-        {" "}新增 <Text component="span" fw={700} c="blue">{result.added}</Text>
+        命中{" "}
+        <Text component="span" fw={700} c="blue">
+          {result.matched}
+        </Text>{" "}
+        片库{" "}
+        <Text component="span" fw={700} c="blue">
+          {result.collected}
+        </Text>{" "}
+        名单{" "}
+        <Text component="span" fw={700} c="blue">
+          {result.listed}
+        </Text>{" "}
+        未获取{" "}
+        <Text component="span" fw={700} c="blue">
+          {result.unavailable}
+        </Text>{" "}
+        新增{" "}
+        <Text component="span" fw={700} c="blue">
+          {result.added}
+        </Text>
       </Text>
     </Group>
   );
@@ -1012,18 +1027,21 @@ function actorGenderOrder(gender: SceneGender): number {
   return 3;
 }
 
-function WesternSceneCard({ scene, onDelete, removeLabel = "从未收录名单移除" }: { scene: SavedScene; onDelete: () => void; removeLabel?: string }) {
+function WesternSceneCard({
+  scene,
+  onDelete,
+  removeLabel = "从未收录名单移除",
+}: {
+  scene: SavedScene;
+  onDelete: () => void;
+  removeLabel?: string;
+}) {
   const actors = scene.performers
     .toSorted((a, b) => actorGenderOrder(a.gender) - actorGenderOrder(b.gender))
     .slice(0, 3);
 
   return (
-    <Card
-      withBorder
-      padding={0}
-      radius="md"
-      style={{ position: "relative", overflow: "hidden" }}
-    >
+    <Card withBorder padding={0} radius="md" style={{ position: "relative", overflow: "hidden" }}>
       <Box pos="relative">
         <AspectRatio ratio={1.5}>
           <Image
@@ -1136,12 +1154,7 @@ function DmmSceneCard({ scene, onDelete }: { scene: DmmScene; onDelete: () => vo
     .slice(0, 2);
 
   return (
-    <Card
-      withBorder
-      padding={0}
-      radius="md"
-      style={{ position: "relative", overflow: "hidden" }}
-    >
+    <Card withBorder padding={0} radius="md" style={{ position: "relative", overflow: "hidden" }}>
       <Box pos="relative">
         <AspectRatio ratio={0.7}>
           {scene.poster_url ? (
@@ -1661,12 +1674,7 @@ function AventertainmentsSceneCard({
     .slice(0, 2);
 
   return (
-    <Card
-      withBorder
-      padding={0}
-      radius="md"
-      style={{ position: "relative", overflow: "hidden" }}
-    >
+    <Card withBorder padding={0} radius="md" style={{ position: "relative", overflow: "hidden" }}>
       <Box pos="relative">
         <AspectRatio ratio={0.7}>
           {scene.poster_url ? (
@@ -1859,12 +1867,16 @@ function AventertainmentsUncollectedModule({ isActive }: { isActive: boolean }) 
         color: "blue",
       });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
     onError: (error) => {
       notifications.show({ message: error.message, color: "red" });
       void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scenes"] });
-      void queryClient.invalidateQueries({ queryKey: ["uncollected-aventertainments-scene-facets"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["uncollected-aventertainments-scene-facets"],
+      });
     },
   });
 
@@ -2272,10 +2284,9 @@ export function WesternUncollectedModule({
         apiPrefix,
         (item) => item.theporndb_uuid,
         (key) =>
-          requestJson<{ deleted: boolean }>(
-            apiPrefix + "/" + encodeURIComponent(key),
-            { method: "DELETE" },
-          ),
+          requestJson<{ deleted: boolean }>(apiPrefix + "/" + encodeURIComponent(key), {
+            method: "DELETE",
+          }),
       ),
     onSuccess: (count, variables) => {
       notifications.show({
@@ -2312,8 +2323,7 @@ export function WesternUncollectedModule({
   }
 
   const refreshMutation = useMutation({
-    mutationFn: () =>
-      requestJson<{ deleted: number }>(apiPrefix + "/refresh", { method: "POST" }),
+    mutationFn: () => requestJson<{ deleted: number }>(apiPrefix + "/refresh", { method: "POST" }),
     onSuccess: () => {
       notifications.show({ message: "已刷新名单并清理已收录作品", color: "blue" });
       void queryClient.invalidateQueries({ queryKey: [queryKeyPrefix] });
@@ -2387,52 +2397,52 @@ export function WesternUncollectedModule({
 
   return (
     <Stack gap="md">
-{showBuilder && (
-      <>
-        <Title order={2}>建档检索</Title>
-        <Card withBorder radius="md" padding="md">
-          <Stack gap="sm">
-            <Group grow align="end" wrap="nowrap">
-              <TextInput
-                label="制作商"
-                placeholder="输入 ThePornDB 制作商名称"
-                value={studioInput}
-                onChange={(event) => setStudioInput(event.currentTarget.value)}
-              />
-              <TextInput
-                label="演员"
-                placeholder="展示名或别名，完全匹配"
-                value={performerInput}
-                onChange={(event) => setPerformerInput(event.currentTarget.value)}
-              />
-              <TextInput
-                label="TAG"
-                placeholder="输入 ThePornDB TAG，完全匹配"
-                value={tagInput}
-                onChange={(event) => setTagInput(event.currentTarget.value)}
-              />
-            </Group>
-            <Group justify="flex-end">
-              <Button
-                variant="default"
-                loading={buildMutation.isPending}
-                disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("incremental")}
-              >
-                增量建档
-              </Button>
-              <Button
-                loading={buildMutation.isPending}
-                disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
-                onClick={() => buildMutation.mutate("full")}
-              >
-                完整建档
-              </Button>
-            </Group>
-          </Stack>
-        </Card>
-      </>
-    )}
+      {showBuilder && (
+        <>
+          <Title order={2}>建档检索</Title>
+          <Card withBorder radius="md" padding="md">
+            <Stack gap="sm">
+              <Group grow align="end" wrap="nowrap">
+                <TextInput
+                  label="制作商"
+                  placeholder="输入 ThePornDB 制作商名称"
+                  value={studioInput}
+                  onChange={(event) => setStudioInput(event.currentTarget.value)}
+                />
+                <TextInput
+                  label="演员"
+                  placeholder="展示名或别名，完全匹配"
+                  value={performerInput}
+                  onChange={(event) => setPerformerInput(event.currentTarget.value)}
+                />
+                <TextInput
+                  label="TAG"
+                  placeholder="输入 ThePornDB TAG，完全匹配"
+                  value={tagInput}
+                  onChange={(event) => setTagInput(event.currentTarget.value)}
+                />
+              </Group>
+              <Group justify="flex-end">
+                <Button
+                  variant="default"
+                  loading={buildMutation.isPending}
+                  disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+                  onClick={() => buildMutation.mutate("incremental")}
+                >
+                  增量建档
+                </Button>
+                <Button
+                  loading={buildMutation.isPending}
+                  disabled={!studioInput.trim() && !performerInput.trim() && !tagInput.trim()}
+                  onClick={() => buildMutation.mutate("full")}
+                >
+                  完整建档
+                </Button>
+              </Group>
+            </Stack>
+          </Card>
+        </>
+      )}
 
       <Stack gap="sm">
         <Group justify="space-between" align="center">
@@ -2796,14 +2806,16 @@ function UncollectedScenesPage() {
             <Stack gap={4}>
               <Text fw={700}>二、分类与数据隔离</Text>
               <Text size="sm">
-                页面分为日本有码、无码 DVD、无码流媒体和欧美四个类别。各类别的未收录记录独立管理，搜索、筛选、统计和分页互不混用。
+                页面分为日本有码、无码
+                DVD、无码流媒体和欧美四个类别。各类别的未收录记录独立管理，搜索、筛选、统计和分页互不混用。
               </Text>
             </Stack>
             <Divider />
             <Stack gap={4}>
               <Text fw={700}>三、作品识别与去重</Text>
               <Text size="sm">
-                欧美作品使用 ThePornDB UUID 识别；日本有码、无码 DVD 和无码流媒体作品使用各自规则处理后的番号识别。不同来源按各自规则匹配，不跨来源混合识别。
+                欧美作品使用 ThePornDB UUID 识别；日本有码、无码 DVD
+                和无码流媒体作品使用各自规则处理后的番号识别。不同来源按各自规则匹配，不跨来源混合识别。
               </Text>
             </Stack>
             <Divider />
@@ -2826,37 +2838,43 @@ function UncollectedScenesPage() {
             <Title order={4}>第二页：刮削源数据获取与配置</Title>
             <Stack gap={4}>
               <Text fw={700}>一、检索方式</Text>
-              <Text size="sm">
-                仅 DMM 和 ThePornDB 支持组合检索；其他刮削源均只支持单项检索。
-              </Text>
+              <Text size="sm">仅 DMM 和 ThePornDB 支持组合检索；其他刮削源均只支持单项检索。</Text>
             </Stack>
             <Divider />
             <Stack gap={4}>
               <Text fw={700}>二、演员映射</Text>
               <Text size="sm">
-                <b>10musume、1pondo、Pacopacomama</b> 共用一张演员映射表。正式影片刮削时可以增量补充有效演员 ID，也支持在映射管理界面手动添加。
+                <b>10musume、1pondo、Pacopacomama</b>{" "}
+                共用一张演员映射表。正式影片刮削时可以增量补充有效演员
+                ID，也支持在映射管理界面手动添加。
               </Text>
               <Text size="sm">
-                <b>DMM</b> 使用独立演员映射表，存放在 DMM 映射管理界面；同样支持正式影片刮削增量维护和手动添加。
+                <b>DMM</b> 使用独立演员映射表，存放在 DMM
+                映射管理界面；同样支持正式影片刮削增量维护和手动添加。
               </Text>
               <Text size="sm">
-                手动获取演员 ID：在对应官网找到并点击演员，进入演员页面后，从浏览器地址栏中获取数字 ID。
+                手动获取演员 ID：在对应官网找到并点击演员，进入演员页面后，从浏览器地址栏中获取数字
+                ID。
               </Text>
               <Text size="sm">
-                <b>ThePornDB、Caribbeancom、AVEntertainments</b> 使用官网演员展示名检索，不需要演员 ID 映射。
+                <b>ThePornDB、Caribbeancom、AVEntertainments</b> 使用官网演员展示名检索，不需要演员
+                ID 映射。
               </Text>
             </Stack>
             <Divider />
             <Stack gap={4}>
               <Text fw={700}>三、TAG 映射</Text>
               <Text size="sm">
-                <b>DMM、AVEntertainments、HEYZO</b> 各自使用独立 TAG 映射表；<b>10musume、1pondo、Pacopacomama</b> 共用一张 TAG 映射表。
+                <b>DMM、AVEntertainments、HEYZO</b> 各自使用独立 TAG 映射表；
+                <b>10musume、1pondo、Pacopacomama</b> 共用一张 TAG 映射表。
               </Text>
               <Text size="sm">
-                需要映射的来源：在官网找到并点击对应 TAG，从浏览器地址栏中获取数字 ID，再在对应 TAG 映射表中建立映射。
+                需要映射的来源：在官网找到并点击对应 TAG，从浏览器地址栏中获取数字 ID，再在对应 TAG
+                映射表中建立映射。
               </Text>
               <Text size="sm">
-                <b>Caribbeancom</b> 不需要 TAG 映射表，点击官网 TAG 后，从浏览器地址栏获取对应英文单词，直接作为检索值使用。
+                <b>Caribbeancom</b> 不需要 TAG 映射表，点击官网 TAG
+                后，从浏览器地址栏获取对应英文单词，直接作为检索值使用。
               </Text>
               <Text size="sm">
                 <b>ThePornDB</b> 不需要 TAG 映射表，直接使用来源提供的英文 TAG。
@@ -2866,11 +2884,10 @@ function UncollectedScenesPage() {
             <Stack gap={4}>
               <Text fw={700}>四、DMM 组合检索规则</Text>
               <Text size="sm">演员与 TAG 条件之间默认使用 AND，必须同时满足。</Text>
+              <Text size="sm">只有 DMM 支持输入多个 TAG：</Text>
               <Text size="sm">
-                只有 DMM 支持输入多个 TAG：
-              </Text>
-              <Text size="sm">
-                <Code>,</Code>（逗号）表示 OR，满足其中任意一个 TAG 即可，例如 <Code>制服,护士</Code>。
+                <Code>,</Code>（逗号）表示 OR，满足其中任意一个 TAG 即可，例如{" "}
+                <Code>制服,护士</Code>。
               </Text>
               <Text size="sm">
                 空格表示 AND，必须同时满足多个 TAG，例如 <Code>制服 护士</Code>。
@@ -2880,10 +2897,12 @@ function UncollectedScenesPage() {
             <Stack gap={4}>
               <Text fw={700}>五、映射输入规则</Text>
               <Text size="sm">
-                <b>左侧：检索值。</b>由用户自行决定，可以按照个人习惯填写，不需要与官网演员名称或 TAG 文本完全一致。
+                <b>左侧：检索值。</b>由用户自行决定，可以按照个人习惯填写，不需要与官网演员名称或
+                TAG 文本完全一致。
               </Text>
               <Text size="sm">
-                <b>右侧：映射 ID。</b>必须与官网获取的数字 ID 完全一致，只允许填写数字，不得包含其他字符，按照官网实际提供的 ID 原样填写。
+                <b>右侧：映射 ID。</b>必须与官网获取的数字 ID
+                完全一致，只允许填写数字，不得包含其他字符，按照官网实际提供的 ID 原样填写。
               </Text>
             </Stack>
           </Stack>

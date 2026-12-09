@@ -468,7 +468,8 @@ export function DmmIdentityMappings({
                                       ]),
                                     ]
                                   : current.filter(
-                                      (name) => !visibleEntries.some((entry) => entry.name === name),
+                                      (name) =>
+                                        !visibleEntries.some((entry) => entry.name === name),
                                     ),
                               );
                             }}

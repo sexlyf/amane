@@ -95,10 +95,9 @@ async function deleteUncollectedRecords(
     keys = items.map(({ source, number }) => ({ source, number }));
   }
   for (const { source, number } of keys) {
-    await request(
-      `/api/uncollected-streaming/${source}/${encodeURIComponent(number)}`,
-      { method: "DELETE" },
-    );
+    await request(`/api/uncollected-streaming/${source}/${encodeURIComponent(number)}`, {
+      method: "DELETE",
+    });
   }
   return keys.length;
 }
@@ -114,12 +113,7 @@ const SOURCE_LABELS: Record<StreamingScene["source"], string> = {
 function StreamingSceneCard({ scene, onDelete }: { scene: StreamingScene; onDelete: () => void }) {
   const image = scene.poster_url ? (proxyImageUrl(scene.poster_url) ?? scene.poster_url) : null;
   return (
-    <Card
-      withBorder
-      padding={0}
-      radius="md"
-      style={{ position: "relative", overflow: "hidden" }}
-    >
+    <Card withBorder padding={0} radius="md" style={{ position: "relative", overflow: "hidden" }}>
       <Box pos="relative">
         <AspectRatio ratio={1.5}>
           {image ? (
@@ -270,7 +264,10 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
   });
 
   const listDeleteMutation = useMutation({
-    mutationFn: ({ scope, keys }: {
+    mutationFn: ({
+      scope,
+      keys,
+    }: {
       scope: "page" | "all";
       keys: { source: StreamingScene["source"]; number: string }[];
     }) => deleteUncollectedRecords(scope, keys),

@@ -120,13 +120,7 @@ function ActiveHasFilesChip({ hasFiles, onClear }: { hasFiles: boolean; onClear:
   );
 }
 
-function ActiveLibraryChip({
-  name,
-  onClear,
-}: {
-  name: string;
-  onClear: () => void;
-}) {
+function ActiveLibraryChip({ name, onClear }: { name: string; onClear: () => void }) {
   const { t } = useTranslation("metadata");
   return <ActiveTriChip label={`${t("search.library")}: ${name}`} onClear={onClear} />;
 }

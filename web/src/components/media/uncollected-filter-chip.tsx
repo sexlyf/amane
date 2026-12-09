@@ -10,11 +10,7 @@ interface UncollectedFilterChipProps {
 }
 
 /** 未收录筛选的已选条件标签; 演员/制作商复用片库 facet 颜色, 番号沿用片库普通筛选标签. */
-export function UncollectedFilterChip({
-  kind,
-  label,
-  onRemove,
-}: UncollectedFilterChipProps) {
+export function UncollectedFilterChip({ kind, label, onRemove }: UncollectedFilterChipProps) {
   return (
     <Group gap={4} wrap="nowrap">
       {kind === "number" ? (

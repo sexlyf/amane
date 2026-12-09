@@ -933,7 +933,8 @@ function TitleDetailPage() {
                         <LockToggle {...lockProps("title")} />
                       </Box>
                     )}
-                    {!item.title && item.original_title &&
+                    {!item.title &&
+                      item.original_title &&
                       manualTranslateAction("title", t("detail.manualTranslateTitle"))}
                   </Group>
                 )}
