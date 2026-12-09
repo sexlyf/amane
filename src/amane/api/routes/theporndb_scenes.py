@@ -1,6 +1,6 @@
 import asyncio
 import hashlib
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
@@ -12,6 +12,22 @@ from ...media.resource_refs import invalidate_removed_resource_urls
 from ..deps import RepoDep, RuntimeDep
 
 router = APIRouter(prefix="/theporndb-scenes", tags=["theporndb-scenes"])
+
+
+class _ApiResponse(Protocol):
+    def raise_for_status(self) -> None: ...
+
+    def json(self) -> Any: ...
+
+
+class _ApiClient(Protocol):
+    async def get(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any],
+        headers: dict[str, str],
+    ) -> _ApiResponse: ...
 
 
 class SceneSearchRequest(BaseModel):
@@ -141,7 +157,7 @@ _API_PAGE_SIZE = 25
 
 
 async def _fetch_api_pages(
-    client: AsyncClient,
+    client: _ApiClient,
     endpoint: str,
     params: dict[str, Any],
     headers: dict[str, str],
@@ -208,7 +224,7 @@ async def _resolve_exact_site(client: AsyncClient, token: str, name: str) -> int
     return next(iter(unique))
 
 
-async def _resolve_exact_site_details(client: AsyncClient, token: str, name: str) -> tuple[int, str, str] | None:
+async def _resolve_exact_site_details(client: _ApiClient, token: str, name: str) -> tuple[int, str, str] | None:
     """解析制作商数字 ID、URL slug 与官方名称, 用于重建 REST /scenes 查询."""
     data = await _fetch_api_pages(
         client,
