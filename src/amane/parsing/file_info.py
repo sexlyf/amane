@@ -717,8 +717,8 @@ def _fallback(stem: str, escape: list[str]) -> tuple[str, ContentType]:
     t = _prepare(stem, escape)
     if "FC2" in t.catalog:
         return t.catalog.replace("PPV", "").replace("_", "-").replace("--", "-"), ContentType.FC2
-    if "HEYZO" in t.catalog:
-        return t.catalog.replace("_", "-").replace("--", "-"), ContentType.UNCENSORED
+    if match := re.search(r"(?<![A-Z0-9])HEYZO-?(\d{4})(?![A-Z0-9])", t.catalog):
+        return f"HEYZO-{match.group(1)}", ContentType.UNCENSORED
     temp_name = re.sub(r"[【(（\[].+?[]）)】]", "", t.escaped).strip("@. ")
     temp_name = unicodedata.normalize("NFC", temp_name)
     with contextlib.suppress(Exception):
