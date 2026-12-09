@@ -30,8 +30,10 @@ type CollectFieldPaths<
   SkipConst extends boolean = false,
 > =
   Concrete<T> extends infer C extends Record<string, unknown>
-    ? (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
-      ? // 非通配路径 → label 字段
+    ? C extends { "x-hidden": true }
+      ? never
+      : (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
+        ? // 非通配路径 → label 字段
         | (IsWildcard extends true ? never : P)
         // properties 递归
         | (C extends { properties: infer Props extends Record<string, unknown> }
@@ -52,7 +54,7 @@ type CollectFieldPaths<
         | (C extends { type: "array"; items: infer I }
             ? CollectFieldPaths<I, `${P}.$`, true, SkipConst>
             : never)
-      : never
+        : never
     : never;
 
 /**
@@ -63,8 +65,10 @@ type CollectFieldPaths<
  */
 type CollectEnumEntries<T, P extends string, SkipConst extends boolean = false> =
   Concrete<T> extends infer C extends Record<string, unknown>
-    ? (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
-      ? // 直接 enum
+    ? C extends { "x-hidden": true }
+      ? never
+      : (SkipConst extends true ? (C extends { const: unknown } ? never : 0) : 0) extends 0
+        ? // 直接 enum
         | (C extends { enum: readonly (infer V)[] } ? `${P}:${V & string}` : never)
         // propertyNames.enum (dict key)
         | (C extends { propertyNames: { enum: readonly (infer V)[] } }
