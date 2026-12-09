@@ -87,7 +87,7 @@ class UncollectedAventertainmentsScenesRepoMixin(RepositoryMixinBase):
 
     async def list_uncollected_aventertainments_numbers(self) -> set[str]:
         async with self._session() as session:
-            rows = (await session.exec(select(UncollectedAventertainmentsScene.number))).all()
+            rows = (await session.exec(select(col(UncollectedAventertainmentsScene.number)))).all()
         return {_normalize_ave_number(str(value)) for value in rows if value}
 
     async def list_collected_aventertainments_numbers(self, numbers: list[str]) -> set[str]:
