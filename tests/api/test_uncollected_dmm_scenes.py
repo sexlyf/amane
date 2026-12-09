@@ -1,4 +1,5 @@
 import pytest
+from typing import Any, cast
 
 from amane.api.routes.uncollected_dmm_scenes import (
     _delivery_date,
@@ -98,8 +99,8 @@ async def test_dmm_build_incremental_reuses_existing_poster_without_downloading(
 
     result = await build_dmm_uncollected_scenes(
         DmmBuildRequest(performer="演员甲", build_mode="incremental"),
-        runtime,
-        FakeRepo(),
+        cast(Any, runtime),
+        cast(Any, FakeRepo()),
     )
 
     assert result == {
@@ -181,8 +182,8 @@ async def test_dmm_build_full_update_replaces_poster_and_cleans_old_file(monkeyp
 
     result = await build_dmm_uncollected_scenes(
         DmmBuildRequest(performer="演员乙", build_mode="full"),
-        runtime,
-        FakeRepo(),
+        cast(Any, runtime),
+        cast(Any, FakeRepo()),
     )
 
     new_path = saved_scenes[0]["poster_path"]
