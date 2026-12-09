@@ -2906,19 +2906,14 @@ export const HotSettingsSchema = {
                         'caribbeancom',
                         'pacopacomama',
                         'heyzo',
-                        'tokyo_hot',
-                        'avsox'
+                        'tokyo_hot'
                     ],
                     western: [
                         'theporndb'
                     ]
                 },
-                uncensored_streaming_number_rules: [
-                    '[0-9]{6}[-_][0-9]{2,3}',
-                    'N[0-9]+',
-                    'HEYZO-[0-9]{4}'
-                ],
                 number_mapping_rules: [],
+                uncollected_number_mapping_rules: [],
                 mosaic_rules: {
                     cracked: '破解,克破,CRACKED,-U,-UC',
                     leaked: '流出,LEAKED'
@@ -3513,6 +3508,10 @@ export const HotSettingsSchema = {
                 rate_limit: 2
             }
         },
+        saved_queries: {
+            $ref: '#/components/schemas/SavedQueryConfig',
+            'x-hidden': true
+        },
         r18: {
             $ref: '#/components/schemas/R18Config',
             default: {
@@ -3562,15 +3561,6 @@ export const HotSettingsSchema = {
             },
             type: 'object',
             title: 'Plugins',
-            'x-hidden': true
-        },
-        saved_queries: {
-            $ref: '#/components/schemas/SavedQueryConfig',
-            default: {
-                sql_timeout_ms: 1000,
-                result_cache_ttl_s: 3600,
-                result_cache_max_entries: 64
-            },
             'x-hidden': true
         }
     },
@@ -6298,6 +6288,25 @@ export const MetadataSortFieldSchema = {
     title: 'MetadataSortField'
 } as const;
 
+export const MetadataTranslateRequestSchema = {
+    properties: {
+        field: {
+            type: 'string',
+            enum: [
+                'title',
+                'plot'
+            ],
+            title: 'Field'
+        }
+    },
+    type: 'object',
+    required: [
+        'field'
+    ],
+    title: 'MetadataTranslateRequest',
+    description: '详情页手动翻译仅允许标题与剧情字段.'
+} as const;
+
 export const MetadataUserTagsRequestSchema = {
     properties: {
         ids: {
@@ -7599,47 +7608,6 @@ export const ReleaseResponseSchema = {
     title: 'ReleaseResponse'
 } as const;
 
-export const RequestTokenUsageSchema = {
-    properties: {
-        input: {
-            type: 'integer',
-            title: 'Input'
-        },
-        cache_read: {
-            type: 'integer',
-            title: 'Cache Read'
-        },
-        cache_write: {
-            type: 'integer',
-            title: 'Cache Write'
-        },
-        output: {
-            type: 'integer',
-            title: 'Output'
-        },
-        duration_ms: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Duration Ms'
-        }
-    },
-    type: 'object',
-    required: [
-        'input',
-        'cache_read',
-        'cache_write',
-        'output'
-    ],
-    title: 'RequestTokenUsage',
-    description: '单次模型请求的用量. `duration_ms` 是请求发出到响应收到的本地时间差, 不含工具执行.'
-} as const;
-
 export const RescrapeResultSchema = {
     properties: {
         type: {
@@ -7792,6 +7760,38 @@ export const SavedQueryBatchResponseSchema = {
         'missing'
     ],
     title: 'SavedQueryBatchResponse'
+} as const;
+
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            maximum: 60000,
+            minimum: 50,
+            title: 'Sql Timeout Ms',
+            default: 1000,
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 60,
+            title: 'Result Cache Ttl S',
+            default: 3600,
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Result Cache Max Entries',
+            default: 64,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
 } as const;
 
 export const SavedQueryCreateRequestSchema = {
@@ -8446,6 +8446,18 @@ export const ScrapeSubmissionSchema = {
             title: 'Media Id',
             description: 'MediaFile ID. 通常仅用于内部提交任务，手动提交无需指定'
         },
+        metadata_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id',
+            description: '重新刮削时锁定原 Metadata，避免按网站返回番号另建作品'
+        },
         theporndb_uuid: {
             anyOf: [
                 {
@@ -8601,15 +8613,6 @@ export const ScrapingConfigSchema = {
             title: 'Content Routes',
             'x-frozen-keys': true
         },
-        uncensored_streaming_number_rules: {
-            items: {
-                type: 'string'
-            },
-            type: 'array',
-            title: 'Uncensored Streaming Number Rules',
-            description: '无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.',
-            'x-ordered': true
-        },
         number_mapping_rules: {
             items: {
                 type: 'string'
@@ -8617,6 +8620,15 @@ export const ScrapingConfigSchema = {
             type: 'array',
             title: 'Number Mapping Rules',
             description: '通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.',
+            'x-ordered': true
+        },
+        uncollected_number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: '未收录管理番号映射规则',
+            description: '将无码 DVD 源站返回的番号映射为本地片库番号; 每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号.',
             'x-ordered': true
         },
         mosaic_rules: {
@@ -10808,41 +10820,6 @@ export const TrashSummaryResponseSchema = {
     description: '回收目录历史内容: 展开即产出清单, 面板套用同一套审查与删除.'
 } as const;
 
-export const TurnTokenUsageSchema = {
-    properties: {
-        input: {
-            type: 'integer',
-            title: 'Input'
-        },
-        cache_read: {
-            type: 'integer',
-            title: 'Cache Read'
-        },
-        cache_write: {
-            type: 'integer',
-            title: 'Cache Write'
-        },
-        output: {
-            type: 'integer',
-            title: 'Output'
-        },
-        requests: {
-            type: 'integer',
-            title: 'Requests'
-        }
-    },
-    type: 'object',
-    required: [
-        'input',
-        'cache_read',
-        'cache_write',
-        'output',
-        'requests'
-    ],
-    title: 'TurnTokenUsage',
-    description: '`input` 是非缓存输入 (总量减去 cache_read/cache_write). pydantic-ai 的 `input_tokens` 含缓存, 此处拆开.\n\n字段不给默认值: 回放行里的用量总是全字段, 前端因此可以直接参与算术.'
-} as const;
-
 export const UpscaleResultSchema = {
     properties: {
         type: {
@@ -11388,36 +11365,4 @@ export const amane__api__routes__number_mappings__EntryUpdateSchema = {
         'id'
     ],
     title: 'EntryUpdate'
-} as const;
-
-export const SavedQueryConfigSchema = {
-    properties: {
-        sql_timeout_ms: {
-            type: 'integer',
-            maximum: 60000,
-            minimum: 50,
-            default: 1000,
-            title: 'Sql Timeout Ms',
-            'x-hidden': true
-        },
-        result_cache_ttl_s: {
-            type: 'integer',
-            maximum: 86400,
-            minimum: 60,
-            default: 3600,
-            title: 'Result Cache Ttl S',
-            'x-hidden': true
-        },
-        result_cache_max_entries: {
-            type: 'integer',
-            maximum: 1000,
-            minimum: 1,
-            default: 64,
-            title: 'Result Cache Max Entries',
-            'x-hidden': true
-        }
-    },
-    type: 'object',
-    title: 'SavedQueryConfig',
-    description: '查询预设 SQL 执行与结果缓存策略.'
 } as const;

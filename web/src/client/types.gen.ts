@@ -1702,6 +1702,7 @@ export type HotSettings = {
     semantic?: SemanticConfig;
     watermark?: WatermarkConfig;
     llm?: LlmConfig;
+    saved_queries?: SavedQueryConfig;
     r18?: R18Config;
     watcher?: WatcherConfig;
     worker?: WorkerConfig;
@@ -1712,7 +1713,6 @@ export type HotSettings = {
     plugins?: {
         [key: string]: PluginConfig;
     };
-    saved_queries?: SavedQueryConfig;
 };
 
 /**
@@ -3034,6 +3034,18 @@ export type MetadataResponse = {
 export type MetadataSortField = 'number' | 'title' | 'studio' | 'release' | 'created_at' | 'updated_at' | 'file_count' | 'score';
 
 /**
+ * MetadataTranslateRequest
+ *
+ * 详情页手动翻译仅允许标题与剧情字段.
+ */
+export type MetadataTranslateRequest = {
+    /**
+     * Field
+     */
+    field: 'title' | 'plot';
+};
+
+/**
  * MetadataUserTagsRequest
  */
 export type MetadataUserTagsRequest = {
@@ -3959,34 +3971,6 @@ export type ReleaseResponse = {
 };
 
 /**
- * RequestTokenUsage
- *
- * 单次模型请求的用量. `duration_ms` 是请求发出到响应收到的本地时间差, 不含工具执行.
- */
-export type RequestTokenUsage = {
-    /**
-     * Input
-     */
-    input: number;
-    /**
-     * Cache Read
-     */
-    cache_read: number;
-    /**
-     * Cache Write
-     */
-    cache_write: number;
-    /**
-     * Output
-     */
-    output: number;
-    /**
-     * Duration Ms
-     */
-    duration_ms?: number | null;
-};
-
-/**
  * RescrapeResult
  */
 export type RescrapeResult = {
@@ -4082,6 +4066,26 @@ export type SavedQueryBatchResponse = {
      * 不存在的 id 数量
      */
     missing: number;
+};
+
+/**
+ * SavedQueryConfig
+ *
+ * 查询预设 SQL 执行与结果缓存策略.
+ */
+export type SavedQueryConfig = {
+    /**
+     * Sql Timeout Ms
+     */
+    sql_timeout_ms?: number;
+    /**
+     * Result Cache Ttl S
+     */
+    result_cache_ttl_s?: number;
+    /**
+     * Result Cache Max Entries
+     */
+    result_cache_max_entries?: number;
 };
 
 /**
@@ -4531,17 +4535,17 @@ export type ScrapingConfig = {
         [key: string]: Array<'airav' | 'avbase' | 'aventertainments' | 'avsox' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'giga' | 'hanime1' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'official' | '1pondo' | 'pacopacomama' | 'caribbeancom' | 'caribbeancompr' | 'caribbeancom_index' | 'd2pass' | 'prestige' | 'r18dev' | '10musume' | 'tokyo_hot' | 'theporndb' | 'xcity'>;
     };
     /**
-     * Uncensored Streaming Number Rules
-     *
-     * 无码流媒体番号完整匹配规则; 每条规则为正则表达式, 不区分大小写.
-     */
-    uncensored_streaming_number_rules?: Array<string>;
-    /**
      * Number Mapping Rules
      *
      * 通用番号映射规则; 每行格式为完整匹配正则表达式 => 替换表达式, 仅自动非欧美非无码流媒体刮削使用.
      */
     number_mapping_rules?: Array<string>;
+    /**
+     * 未收录管理番号映射规则
+     *
+     * 将无码 DVD 源站返回的番号映射为本地片库番号; 每行格式为完整匹配正则表达式 => 替换表达式, 不匹配时保留原番号.
+     */
+    uncollected_number_mapping_rules?: Array<string>;
     /**
      * 无码识别规则词
      */
@@ -5662,36 +5666,6 @@ export type TrashSummaryResponse = {
 };
 
 /**
- * TurnTokenUsage
- *
- * `input` 是非缓存输入 (总量减去 cache_read/cache_write). pydantic-ai 的 `input_tokens` 含缓存, 此处拆开.
- *
- * 字段不给默认值: 回放行里的用量总是全字段, 前端因此可以直接参与算术.
- */
-export type TurnTokenUsage = {
-    /**
-     * Input
-     */
-    input: number;
-    /**
-     * Cache Read
-     */
-    cache_read: number;
-    /**
-     * Cache Write
-     */
-    cache_write: number;
-    /**
-     * Output
-     */
-    output: number;
-    /**
-     * Requests
-     */
-    requests: number;
-};
-
-/**
  * UpscaleResult
  */
 export type UpscaleResult = {
@@ -6015,26 +5989,6 @@ export type AmaneApiRoutesNumberMappingsEntryUpdate = {
      * Override Title
      */
     override_title?: string | null;
-};
-
-/**
- * SavedQueryConfig
- *
- * 查询预设 SQL 执行与结果缓存策略.
- */
-export type SavedQueryConfig = {
-    /**
-     * Sql Timeout Ms
-     */
-    sql_timeout_ms?: number;
-    /**
-     * Result Cache Ttl S
-     */
-    result_cache_ttl_s?: number;
-    /**
-     * Result Cache Max Entries
-     */
-    result_cache_max_entries?: number;
 };
 
 export type HealthCheckData = {
@@ -6898,6 +6852,36 @@ export type UpdateMetadataResponses = {
 };
 
 export type UpdateMetadataResponse = UpdateMetadataResponses[keyof UpdateMetadataResponses];
+
+export type TranslateMetadataFieldData = {
+    body: MetadataTranslateRequest;
+    path: {
+        /**
+         * Metadata Id
+         */
+        metadata_id: number;
+    };
+    query?: never;
+    url: '/api/metadata/{metadata_id}/translate';
+};
+
+export type TranslateMetadataFieldErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TranslateMetadataFieldError = TranslateMetadataFieldErrors[keyof TranslateMetadataFieldErrors];
+
+export type TranslateMetadataFieldResponses = {
+    /**
+     * Successful Response
+     */
+    200: MetadataResponse;
+};
+
+export type TranslateMetadataFieldResponse = TranslateMetadataFieldResponses[keyof TranslateMetadataFieldResponses];
 
 export type SetMetadataLocksData = {
     body: MetadataLocksRequest;
@@ -11101,15 +11085,6 @@ export type ListSavedQueriesData = {
     query?: never;
     url: '/api/saved-queries';
 };
-
-export type ListSavedQueriesErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ListSavedQueriesError = ListSavedQueriesErrors[keyof ListSavedQueriesErrors];
 
 export type ListSavedQueriesResponses = {
     /**
