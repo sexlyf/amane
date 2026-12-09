@@ -1129,7 +1129,13 @@ async def build_streaming_uncollected_scenes(
         raise HTTPException(404, detail="当前刮削源未找到可用作品；请检查演员映射或 TAG")
     existing = await repo.list_uncollected_streaming_poster_paths()
     collected_numbers = await repo.list_collected_streaming_numbers([scene["number"] for scene in scenes])
-    downloadable_scenes = [scene for scene in scenes if scene["number"].upper() not in collected_numbers]
+    existing_numbers_with_posters = {number for (_, number), path in existing.items() if path}
+    downloadable_scenes = [
+        scene
+        for scene in scenes
+        if scene["number"].upper() not in collected_numbers
+        and (req.build_mode == "full" or scene["number"] not in existing_numbers_with_posters)
+    ]
     downloaded = await _download_streaming_posters(
         downloadable_scenes,
         runtime,
