@@ -300,7 +300,7 @@ async def test_exact_performer_resolution_uses_id_and_official_alias() -> None:
 
     result = await _resolve_exact_performer(cast(AsyncClient, FakeClient()), "test-token", "Display Alias")
 
-    assert result == (42, "Canonical Performer")
+    assert result == ("42", "Canonical Performer")
 
 
 @pytest.mark.asyncio
@@ -328,6 +328,73 @@ async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
         await _resolve_exact_performer(cast(AsyncClient, FakeClient()), "test-token", "Same Name")
 
     assert exc_info.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_uncollected_search_uses_saved_theporndb_actor_uuid_without_numeric_validation(monkeypatch) -> None:
+    from amane.api.routes import theporndb_scenes
+
+    actor_uuid = "4899610b-d4af-4dfc-bd82-1d2e698d86c7"
+    captured: dict[str, Any] = {}
+
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self):
+            return None
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+    class FakeRepo:
+        async def get_actors_by_names(self, names: list[str]):
+            assert names == ["Local Actor"]
+            return [SimpleNamespace(provider_ids={"theporndb": actor_uuid})]
+
+    async def resolve_site(_client, _token: str, _name: str):
+        return None
+
+    async def resolve_tag(_client, _token: str, _name: str):
+        return None
+
+    async def fetch_pages(_client, params, _headers):
+        captured["params"] = params
+        return [{"id": "scene-1"}]
+
+    async def format_results(scenes, _repo):
+        captured["scenes"] = scenes
+        return {"items": [{"id": scene["id"]} for scene in scenes]}
+
+    monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(theporndb_scenes, "_resolve_exact_site", resolve_site)
+    monkeypatch.setattr(theporndb_scenes, "_resolve_exact_tag", resolve_tag)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
+    monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
+
+    runtime = cast(
+        AppRuntime,
+        SimpleNamespace(
+            config=SimpleNamespace(
+                hot=SimpleNamespace(
+                    scraping=SimpleNamespace(
+                        site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
+                    ),
+                    network=SimpleNamespace(proxy=None),
+                )
+            )
+        ),
+    )
+    req = SceneSearchFilterRequest(performer="Local Actor", record_actor_name="Local Actor")
+
+    result = await _search_uncollected_scenes(req, runtime, cast(Any, FakeRepo()))
+
+    assert result == {"items": [{"id": "scene-1"}]}
+    assert captured["params"] == {
+        "orderBy": "most_relevant",
+        f"performers[{actor_uuid}]": "Local Actor",
+        "performer_and": "0",
+    }
 
 
 @pytest.mark.asyncio
