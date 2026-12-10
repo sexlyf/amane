@@ -134,7 +134,13 @@ class ActorScrapeHandler(TaskHandler[ActorScrapePayload, ActorScrapeResult]):
 
             async def _one(site: SiteName) -> tuple[SiteName, ActorMetadata | None]:
                 nonlocal done
-                meta, cache_hit = await _fetch_site(site, crawlers.get(site), names, raw_cache)
+                meta, cache_hit = await _fetch_site(
+                    site,
+                    crawlers.get(site),
+                    names,
+                    raw_cache,
+                    provider_id=(actor.provider_ids or {}).get("theporndb") if site is SiteName.THEPORNDB else None,
+                )
                 done += 1
                 await self.report_progress(done, progress_total, f"{'cached' if cache_hit else 'fetched'} {site}")
                 return site, meta
@@ -214,10 +220,13 @@ async def _fetch_site(
     crawler: ActorFetcher | None,
     names: Sequence[str],
     raw_cache: Mapping[str, object],
+    *,
+    provider_id: str | None = None,
 ) -> tuple[ActorMetadata | None, bool]:
     """单站获取. 缓存命中与爬虫缺失都不发请求; 其余按查找名逐个尝试. 返回结果与是否命中缓存."""
     rec = current()
-    cached = _actor_from_raw(raw_cache.get(site))
+    # 手动指定 ThePornDB ID 时绕过旧站点快照, 确保使用当前 ID.
+    cached = None if provider_id else _actor_from_raw(raw_cache.get(site))
     if cached is not None:
         rec.info("actor site cache hit", site=site)
         rec.note_cache_hit(site)
@@ -228,6 +237,14 @@ async def _fetch_site(
         return None, False
 
     async def _by_lookup_name() -> ActorMetadata | None:
+        if provider_id and site is SiteName.THEPORNDB:
+            fetch_by_id = getattr(crawler, "fetch_by_id", None)
+            if callable(fetch_by_id):
+                meta = await fetch_by_id(provider_id)
+                if meta is not None:
+                    rec.info("actor site hit by provider id", site=site, provider_id=provider_id)
+                return meta
+
         last_error: SourceError | None = None
         lookup_names = names[:1] if getattr(crawler, "primary_name_only", False) else names
         for name in lookup_names:
