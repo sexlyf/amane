@@ -638,7 +638,7 @@ function SettingsPage() {
               if (key === NUMBER_MAPPING_SECTION) {
                 return (
                   <NumberMappingRules
-                    key={`${key}:${JSON.stringify(values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES)}`}
+                    key={key}
                     numberMappingRules={
                       values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
                     }
