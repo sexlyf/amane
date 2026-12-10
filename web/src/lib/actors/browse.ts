@@ -17,14 +17,19 @@ export const ACTOR_GENDERS = [
   "unknown",
 ] as const satisfies readonly ActorGender[];
 
-/** 管理界面性别筛选只提供女性与跨性别女性; 男性/未知仍保留在数据及 URL 类型中. */
+/** 管理界面性别筛选提供全部四种性别, 顺序与默认项保持稳定. */
 export const ACTOR_GENDER_FILTER_OPTIONS = [
   "female",
   "transgender_female",
+  "male",
+  "unknown",
 ] as const satisfies readonly ActorGender[];
 
 /** `/actors` 未带 gender 时的默认筛选; 从 URL 剥掉. 显式清空写入 `[]` 表示不限. */
-export const DEFAULT_ACTOR_GENDER_FILTER = ["female"] as const satisfies readonly ActorGender[];
+export const DEFAULT_ACTOR_GENDER_FILTER = [
+  "female",
+  "transgender_female",
+] as const satisfies readonly ActorGender[];
 
 export const ACTOR_FILTER_KEYS = [
   "has_person",
@@ -204,7 +209,7 @@ export const actorsBrowseSearchSchema = z.object({
 
 export type ActorsBrowseSearch = z.infer<typeof actorsBrowseSearchSchema>;
 
-/** URL 未带 gender → 默认女演员; `[]` 表示不限. */
+/** URL 未带 gender → 默认女性与跨性别女性; `[]` 表示不限. */
 function resolvedActorGenders(search: Pick<ActorsBrowseSearch, "gender">): ActorGender[] {
   return search.gender ?? [...DEFAULT_ACTOR_GENDER_FILTER];
 }
