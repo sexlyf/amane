@@ -1193,7 +1193,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "prefixRequired": "Both local and source prefixes are required",
-    "duplicateLocal": "Local number prefixes must be unique",
-    "duplicateSource": "Source-site number prefixes must be unique"
+    "duplicatePrefix": "This number prefix is already used by another mapping. Delete the existing mapping first."
   }
 }

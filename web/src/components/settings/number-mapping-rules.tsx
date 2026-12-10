@@ -28,7 +28,6 @@ interface PrefixRule {
 
 interface NumberMappingRulesProps {
   numberMappingRules: string[];
-  uncollectedNumberMappingRules: string[];
   saving: boolean;
   onSave: (rules: string[]) => Promise<void>;
 }
@@ -60,6 +59,10 @@ function parsePrefixRule(value: string): PrefixRule | null {
   } catch {
     return null;
   }
+}
+
+function normalizePrefixKey(prefix: string): string {
+  return [...prefix.toUpperCase()].filter((char) => /[\\p{L}\\p{N}]/u.test(char)).join("");
 }
 
 function serializePrefixRule(rule: PrefixRule): string {
@@ -191,20 +194,19 @@ export function NumberMappingRules({
       notifications.show({ color: "red", message: t("numberMappings.prefixRequired") });
       return;
     }
-    const duplicateLocal = rules.some(
-      (value, index) =>
-        index !== editingIndex && parsePrefixRule(value)?.local_prefix === rule.local_prefix,
+    const newPrefixKeys = new Set(
+      [rule.local_prefix, rule.source_prefix].map(normalizePrefixKey).filter(Boolean),
     );
-    if (duplicateLocal) {
-      notifications.show({ color: "red", message: t("numberMappings.duplicateLocal") });
-      return;
-    }
-    const duplicateSource = rules.some(
-      (value, index) =>
-        index !== editingIndex && parsePrefixRule(value)?.source_prefix === rule.source_prefix,
-    );
-    if (duplicateSource) {
-      notifications.show({ color: "red", message: t("numberMappings.duplicateSource") });
+    const duplicatePrefix = rules.some((value, index) => {
+      if (index === editingIndex) return false;
+      const existing = parsePrefixRule(value);
+      if (!existing) return false;
+      return [existing.local_prefix, existing.source_prefix].some((prefix) =>
+        newPrefixKeys.has(normalizePrefixKey(prefix)),
+      );
+    });
+    if (duplicatePrefix) {
+      notifications.show({ color: "red", message: t("numberMappings.duplicatePrefix") });
       return;
     }
 

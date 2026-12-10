@@ -642,9 +642,6 @@ function SettingsPage() {
                     numberMappingRules={
                       values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
                     }
-                    uncollectedNumberMappingRules={
-                      values.scraping?.uncollected_number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
-                    }
                     saving={saveMutation.isPending}
                     onSave={async (rules) => {
                       await saveMutation.mutateAsync({
