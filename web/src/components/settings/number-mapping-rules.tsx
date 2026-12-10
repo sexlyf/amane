@@ -13,7 +13,7 @@ import {
 } from "@mantine/core";
 import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HintedActionIcon } from "@/components/common/hinted-action-icon";
 
@@ -151,9 +151,6 @@ export function NumberMappingRules({
     number_width: 3,
   });
 
-  useEffect(() => {
-    setRules(numberMappingRules);
-  }, [numberMappingRules]);
 
   const pageCount = Math.max(1, Math.ceil(rules.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
