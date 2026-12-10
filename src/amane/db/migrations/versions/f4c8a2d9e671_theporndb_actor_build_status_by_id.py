@@ -20,10 +20,7 @@ def upgrade() -> None:
     with op.batch_alter_table("uncollected_scene_actor_builds", recreate="always") as batch_op:
         batch_op.add_column(sa.Column("identity_key", sa.String(), nullable=True))
 
-    op.execute(
-        "UPDATE uncollected_scene_actor_builds "
-        "SET identity_key = 'name:' || actor_name"
-    )
+    op.execute("UPDATE uncollected_scene_actor_builds SET identity_key = 'name:' || actor_name")
     # Preserve old Western build marks only when the local actor has a numeric
     # ThePornDB ID. UUID-shaped legacy values are deliberately not promoted.
     op.execute(

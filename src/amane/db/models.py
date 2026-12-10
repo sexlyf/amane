@@ -281,9 +281,7 @@ class UncollectedSceneActorBuild(SQLModel, table=True):
     """按建档模式与身份键记录用户主动发起建档的行为；欧美身份键为 ThePornDB 数字 ID."""
 
     __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
-    __table_args__ = (
-        UniqueConstraint("mode", "identity_key", name="uq_uncollected_scene_actor_builds_mode_identity"),
-    )
+    __table_args__ = (UniqueConstraint("mode", "identity_key", name="uq_uncollected_scene_actor_builds_mode_identity"),)
 
     id: int | None = Field(default=None, primary_key=True)
     mode: str = Field(nullable=False, index=True)

@@ -231,9 +231,7 @@ async def update_actor(actor_id: int, req: ActorUpdateRequest, repo: RepoDep) ->
         updates["provider_ids"] = provider_ids
         old_theporndb_id = (current.provider_ids or {}).get("theporndb")
         new_theporndb_id = provider_ids.get("theporndb")
-        if new_theporndb_id is not None and (
-            not isinstance(new_theporndb_id, str) or not new_theporndb_id.isdecimal()
-        ):
+        if new_theporndb_id is not None and (not isinstance(new_theporndb_id, str) or not new_theporndb_id.isdecimal()):
             raise HTTPException(status_code=422, detail="ThePornDB 演员 ID 必须为数字 ID")
         if old_theporndb_id != new_theporndb_id:
             # ID 修改或清空后, 旧快照不能再冒充新身份或阻止名称回退.

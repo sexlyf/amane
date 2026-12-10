@@ -109,6 +109,7 @@ async def uncollected_scene_status(
         )
     }
 
+
 def _gender(value: object) -> SceneGender:
     if isinstance(value, str) and value in {
         "female",

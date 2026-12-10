@@ -430,7 +430,6 @@ async def test_fetch_by_id_skips_name_search() -> None:
     )
 
 
-
 def test_rest_performer_saves_numeric_id_and_uuid_separately() -> None:
     metadata = rest_performer_to_metadata(
         {
