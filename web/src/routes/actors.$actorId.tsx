@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Anchor,
   Badge,
   Box,
@@ -14,6 +15,7 @@ import {
   Select,
   TextInput,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
@@ -25,6 +27,7 @@ import {
   IconFilter,
   IconLock,
   IconLockOpen,
+  IconLanguage,
   IconPencil,
   IconRefresh,
   IconStar,
@@ -86,10 +89,12 @@ function FieldBlock({
   label,
   children,
   lock,
+  action,
 }: {
   label: string;
   children: ReactNode;
   lock?: LockProps<ActorField>;
+  action?: ReactNode;
 }) {
   return (
     <div>
@@ -98,6 +103,7 @@ function FieldBlock({
           {label}
         </Text>
         {lock && <LockToggle {...lock} />}
+        {action}
       </Group>
       <div>{children}</div>
     </div>
@@ -122,6 +128,7 @@ function ActorDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
+  const [translatingOverview, setTranslatingOverview] = useState(false);
   const actorWorksSort = useUIStore((state) => state.actorWorksSort);
   const setActorWorksSort = useUIStore((state) => state.setActorWorksSort);
 
@@ -151,6 +158,35 @@ function ActorDetailPage() {
     void queryClient.invalidateQueries({ queryKey: listActorsQueryKey() });
     void queryClient.invalidateQueries({ queryKey: ["uncollected-scenes"] });
   };
+
+  async function handleManualTranslateOverview() {
+    if (translatingOverview) return;
+    setTranslatingOverview(true);
+    try {
+      const response = await apiFetch(`/api/actors/${id}/translate`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        let message = t("common:toast.operationFailed");
+        try {
+          const payload = (await response.json()) as { detail?: string };
+          if (payload.detail) message = payload.detail;
+        } catch {
+          // Keep the generic error when the response is not JSON.
+        }
+        throw new Error(message);
+      }
+      notifications.show({ message: t("detail.manualTranslateSuccess"), color: "blue" });
+      invalidate();
+    } catch (err) {
+      notifications.show({
+        message: err instanceof Error ? err.message : t("common:toast.operationFailed"),
+        color: "red",
+      });
+    } finally {
+      setTranslatingOverview(false);
+    }
+  }
 
   const scrapeMutation = useMutation({
     ...batchSubmitTasksMutation(),
@@ -383,6 +419,8 @@ function ActorDetailPage() {
           onClear={() => void handleClear()}
           onDelete={() => void handleDelete()}
           onSetDisplay={(alias) => void handleSetDisplay(alias)}
+          translatingOverview={translatingOverview}
+          onTranslateOverview={() => void handleManualTranslateOverview()}
         />
       ) : null}
 
@@ -811,6 +849,8 @@ function ActorHero({
   onClear,
   onDelete,
   onSetDisplay,
+  translatingOverview,
+  onTranslateOverview,
 }: {
   actor: ActorResponse;
   scrapePending: boolean;
@@ -827,6 +867,8 @@ function ActorHero({
   onClear: () => void;
   onDelete: () => void;
   onSetDisplay: (alias: string) => void;
+  translatingOverview: boolean;
+  onTranslateOverview: () => void;
 }) {
   const { t } = useTranslation(["metadata", "common"]);
   const [lightboxOpen, lightbox] = useDisclosure(false);
@@ -1035,7 +1077,25 @@ function ActorHero({
           </FieldBlock>
         )}
         {(actor.overview || lockedFields.has("overview")) && (
-          <FieldBlock label={t("browse.person.overview")} lock={lockProps("overview")}>
+          <FieldBlock
+            label={t("browse.person.overview")}
+            lock={lockProps("overview")}
+            action={
+              <Tooltip label={t("detail.manualTranslateOverview")}>
+                <ActionIcon
+                  variant="subtle"
+                  size="xs"
+                  color="blue"
+                  aria-label={t("detail.manualTranslateOverview")}
+                  loading={translatingOverview}
+                  disabled={translatingOverview}
+                  onClick={onTranslateOverview}
+                >
+                  <IconLanguage size={14} />
+                </ActionIcon>
+              </Tooltip>
+            }
+          >
             {actor.overview ? (
               <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
                 {actor.overview}
