@@ -249,7 +249,7 @@ async def _resolve_exact_site_details(client: _ApiClient, token: str, name: str)
     return site_id, slug.strip(), canonical_name.strip()
 
 
-async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[int, str] | None:
+async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -> tuple[str, str] | None:
     """按演员名称或官方别名解析唯一 ThePornDB 演员 ID, 不将名称用于场景通用搜索."""
     data = await _fetch_api_pages(
         client,
@@ -258,7 +258,7 @@ async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -
         {"Authorization": f"Bearer {token}"},
         error_detail="ThePornDB 演员搜索返回了无效响应",
     )
-    unique: dict[int, dict[str, Any]] = {}
+    unique: dict[str, dict[str, Any]] = {}
     for item in data:
         aliases = item.get("aliases")
         exact_alias = isinstance(aliases, list) and name in aliases
@@ -274,7 +274,7 @@ async def _resolve_exact_performer(client: AsyncClient, token: str, name: str) -
         canonical_name = item.get("name")
         if not isinstance(canonical_name, str) or not canonical_name.strip():
             raise HTTPException(502, detail=f"ThePornDB 演员资料缺少正式名称：{name}")
-        unique[raw_id] = item
+        unique[str(raw_id)] = item
 
     if not unique:
         return None
@@ -464,9 +464,8 @@ async def _search_uncollected_scenes(
                         provider_id = (local_actors[0].provider_ids or {}).get("theporndb")
                 if provider_id:
                     raw_id = str(provider_id).strip()
-                    if not raw_id.isdecimal():
-                        raise HTTPException(422, detail=f"ThePornDB 演员 ID 无效：{raw_id}")
-                    performer_match = (int(raw_id), performer)
+                    # 演员档案中的 ThePornDB ID 可能是 UUID, 必须原样作为字符串传递.
+                    performer_match = (raw_id, performer)
                 else:
                     performer_match = await _resolve_exact_performer(client, token, performer)
             if tag and tag_filter is None:
