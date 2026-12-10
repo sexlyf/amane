@@ -103,7 +103,6 @@ class TestActorsApi:
         inverted = await client.get("actors", params={"height_min": 200, "height_max": 150})
         assert inverted.status_code == 422
 
-
     @pytest.mark.asyncio(loop_scope="function")
     async def test_manual_overview_translation_updates_only_after_valid_result(
         self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
