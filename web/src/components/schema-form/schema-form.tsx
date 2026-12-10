@@ -272,10 +272,7 @@ export function SchemaForm({
       form.reset(nextDefaults);
       if (changedWhileSaving) {
         for (const fieldKey of Object.keys(nextFields)) {
-          form.setFieldValue(
-            `${prefix}.${fieldKey}` as never,
-            liveValues[fieldKey] as never,
-          );
+          form.setFieldValue(`${prefix}.${fieldKey}` as never, liveValues[fieldKey] as never);
         }
       }
     },
