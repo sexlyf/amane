@@ -1,5 +1,6 @@
 import asyncio
-from typing import TYPE_CHECKING, Protocol
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Protocol, cast
 
 from pydantic import ValidationError
 from structlog.contextvars import bind_contextvars
@@ -242,6 +243,7 @@ async def _fetch_site(
             if not callable(fetch_by_id):
                 rec.warning("actor crawler does not support provider ID lookup", site=site, provider_id=provider_id)
                 return None
+            fetch_by_id = cast(Callable[[str], Awaitable[ActorMetadata | None]], fetch_by_id)
             meta = await fetch_by_id(provider_id)
             if meta is not None:
                 rec.info("actor site hit by provider id", site=site, provider_id=provider_id)
