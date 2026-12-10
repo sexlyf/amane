@@ -1,6 +1,7 @@
 import { Paper, Stack, Tabs, Text, Title } from "@mantine/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { DmmIdentityMappings } from "@/components/dmm-identity-mappings";
+import { HarmonyMappingPanel } from "@/components/dmm-harmony-mapping";
 
 export const Route = createFileRoute("/uncensored-mappings")({
   component: UncensoredMappingsPage,
@@ -16,62 +17,95 @@ function UncensoredMappingsPage() {
           的演员、TAG 映射独立保存。
         </Text>
       </div>
-      <Tabs defaultValue="aventertainments-tags" keepMounted={false}>
+      <Tabs defaultValue="dmm-harmony" keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="aventertainments-tags">AVEntertainments TAG映射</Tabs.Tab>
-          <Tabs.Tab value="streaming-actors">10mu+1pon+paco 演员映射</Tabs.Tab>
-          <Tabs.Tab value="streaming-tags">10mu+1pon+paco TAG映射</Tabs.Tab>
-          <Tabs.Tab value="heyzo-actors">HEYZO演员映射</Tabs.Tab>
-          <Tabs.Tab value="heyzo-tags">HEYZO TAG映射</Tabs.Tab>
+          <Tabs.Tab value="dmm-harmony">DMM和谐词</Tabs.Tab>
+          <Tabs.Tab value="actors">演员</Tabs.Tab>
+          <Tabs.Tab value="tags">TAG</Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel value="aventertainments-tags" pt="md">
-          <Paper p="md" withBorder>
-            <DmmIdentityMappings
-              kind="tags"
-              apiBase="/api/uncollected-aventertainments/mapping-admin"
-              titleOverride="AVEntertainments TAG映射"
-            />
-          </Paper>
+        <Tabs.Panel value="dmm-harmony" pt="md">
+          <HarmonyMappingPanel showTitle={false} />
         </Tabs.Panel>
-        <Tabs.Panel value="streaming-actors" pt="md">
-          <Paper p="md" withBorder>
-            <DmmIdentityMappings
-              kind="actors"
-              apiBase="/api/uncollected-streaming/mapping-admin"
-              titleOverride="10mu+1pon+paco 演员映射"
-              excelImportEnabled={false}
-            />
-          </Paper>
+        <Tabs.Panel value="actors" pt="md">
+          <Tabs defaultValue="dmm" keepMounted={false}>
+            <Tabs.List>
+              <Tabs.Tab value="dmm">DMM</Tabs.Tab>
+              <Tabs.Tab value="streaming">10mu+1pon+paco</Tabs.Tab>
+              <Tabs.Tab value="heyzo">HEYZO</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="dmm" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings kind="actors" showTitle={false} />
+              </Paper>
+            </Tabs.Panel>
+            <Tabs.Panel value="streaming" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings
+                  kind="actors"
+                  apiBase="/api/uncollected-streaming/mapping-admin"
+                  excelImportEnabled={false}
+                  showTitle={false}
+                />
+              </Paper>
+            </Tabs.Panel>
+            <Tabs.Panel value="heyzo" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings
+                  kind="actors"
+                  apiBase="/api/uncollected-streaming/heyzo-mapping-admin"
+                  excelImportEnabled={false}
+                  showTitle={false}
+                />
+              </Paper>
+            </Tabs.Panel>
+          </Tabs>
         </Tabs.Panel>
-        <Tabs.Panel value="streaming-tags" pt="md">
-          <Paper p="md" withBorder>
-            <DmmIdentityMappings
-              kind="tags"
-              apiBase="/api/uncollected-streaming/mapping-admin"
-              titleOverride="10mu+1pon+paco TAG映射"
-              excelImportEnabled={false}
-            />
-          </Paper>
-        </Tabs.Panel>
-        <Tabs.Panel value="heyzo-actors" pt="md">
-          <Paper p="md" withBorder>
-            <DmmIdentityMappings
-              kind="actors"
-              apiBase="/api/uncollected-streaming/heyzo-mapping-admin"
-              titleOverride="HEYZO演员映射"
-              excelImportEnabled={false}
-            />
-          </Paper>
-        </Tabs.Panel>
-        <Tabs.Panel value="heyzo-tags" pt="md">
-          <Paper p="md" withBorder>
-            <DmmIdentityMappings
-              kind="tags"
-              apiBase="/api/uncollected-streaming/heyzo-mapping-admin"
-              titleOverride="HEYZO TAG映射"
-              excelImportEnabled={false}
-            />
-          </Paper>
+        <Tabs.Panel value="tags" pt="md">
+          <Tabs defaultValue="dmm" keepMounted={false}>
+            <Tabs.List>
+              <Tabs.Tab value="dmm">DMM</Tabs.Tab>
+              <Tabs.Tab value="aventertainments">AVEntertainments</Tabs.Tab>
+              <Tabs.Tab value="streaming">10mu+1pon+paco</Tabs.Tab>
+              <Tabs.Tab value="heyzo">HEYZO</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="dmm" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings kind="tags" showTitle={false} />
+              </Paper>
+            </Tabs.Panel>
+            <Tabs.Panel value="aventertainments" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings
+                  kind="tags"
+                  apiBase="/api/uncollected-aventertainments/mapping-admin"
+                  showTitle={false}
+                  showTagImportHint={false}
+                />
+              </Paper>
+            </Tabs.Panel>
+            <Tabs.Panel value="streaming" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings
+                  kind="tags"
+                  apiBase="/api/uncollected-streaming/mapping-admin"
+                  excelImportEnabled={false}
+                  showTitle={false}
+                  showTagImportHint={false}
+                />
+              </Paper>
+            </Tabs.Panel>
+            <Tabs.Panel value="heyzo" pt="md">
+              <Paper p="md" withBorder>
+                <DmmIdentityMappings
+                  kind="tags"
+                  apiBase="/api/uncollected-streaming/heyzo-mapping-admin"
+                  excelImportEnabled={false}
+                  showTitle={false}
+                  showTagImportHint={false}
+                />
+              </Paper>
+            </Tabs.Panel>
+          </Tabs>
         </Tabs.Panel>
       </Tabs>
     </Stack>

@@ -67,11 +67,15 @@ export function DmmIdentityMappings({
   apiBase = "/api/uncollected-dmm-scenes/mapping-admin",
   titleOverride,
   excelImportEnabled = true,
+  showTitle = true,
+  showTagImportHint = true,
 }: {
   kind: Kind;
   apiBase?: string;
   titleOverride?: string;
   excelImportEnabled?: boolean;
+  showTitle?: boolean;
+  showTagImportHint?: boolean;
 }) {
   const qc = useQueryClient();
   const actorMode = kind === "actors";
@@ -271,7 +275,7 @@ export function DmmIdentityMappings({
   return (
     <Stack gap="md" pb={80}>
       <div>
-        <Title order={3}>{title}</Title>
+        {showTitle && <Title order={3}>{title}</Title>}
         <Text c="dimmed" size="sm">
           {actorMode
             ? "维护演员名称与唯一 ID 的对应关系；同名不同 ID、同 ID 不同名均进入冲突复查。"
@@ -373,7 +377,7 @@ export function DmmIdentityMappings({
               Excel 列顺序：第一列演员名称，第二列 ID；支持 .xlsx 文件。
             </Text>
           )}
-          {!actorMode && (
+          {!actorMode && showTagImportHint && (
             <Text size="xs" c="dimmed">
               多个 ID 使用英文逗号分隔；导入导出均使用 JSON。
             </Text>

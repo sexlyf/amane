@@ -45,7 +45,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function HarmonyMappingPanel() {
+export function HarmonyMappingPanel({ showTitle = true }: { showTitle?: boolean } = {}) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -230,7 +230,7 @@ export function HarmonyMappingPanel() {
   return (
     <Stack gap="md" pb={100}>
       <div>
-        <Title order={2}>DMM和谐词映射表</Title>
+        {showTitle && <Title order={2}>DMM和谐词映射表</Title>}
         <Text c="dimmed" size="sm">
           将 DMM
           标题、剧情中的和谐词替换为修正文字；原和谐词必须唯一，修正后的文字允许重复。搜索按原和谐词或修正后文字完整精确匹配。
