@@ -169,9 +169,8 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
             == "name:Numeric Actor A"
         )
 
-        with pytest.raises(IntegrityError):
-            with conn.begin_nested():
-                conn.execute(
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(
                     text(
                         """
                         INSERT INTO uncollected_scene_actor_builds
