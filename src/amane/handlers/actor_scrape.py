@@ -239,11 +239,13 @@ async def _fetch_site(
     async def _by_lookup_name() -> ActorMetadata | None:
         if provider_id and site is SiteName.THEPORNDB:
             fetch_by_id = getattr(crawler, "fetch_by_id", None)
-            if callable(fetch_by_id):
-                meta = await fetch_by_id(provider_id)
-                if meta is not None:
-                    rec.info("actor site hit by provider id", site=site, provider_id=provider_id)
-                return meta
+            if not callable(fetch_by_id):
+                rec.warning("actor crawler does not support provider ID lookup", site=site, provider_id=provider_id)
+                return None
+            meta = await fetch_by_id(provider_id)
+            if meta is not None:
+                rec.info("actor site hit by provider id", site=site, provider_id=provider_id)
+            return meta
 
         last_error: SourceError | None = None
         lookup_names = names[:1] if getattr(crawler, "primary_name_only", False) else names
