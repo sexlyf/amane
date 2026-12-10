@@ -189,7 +189,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         else:
             if not normalized_name:
                 return
-            identity_key = f"name:{normalized_name}
+            identity_key = f"name:{normalized_name}"
         async with self._session() as session:
             await acquire_write_lock(session)
             existing = (
@@ -226,7 +226,7 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
         else:
             if not normalized_name:
                 return False
-            identity_key = f"name:{normalized_name.casefold()}"
+            identity_key = f"name:{normalized_name}"
         async with self._session() as session:
             result = await session.exec(
                 select(UncollectedSceneActorBuild.id)
