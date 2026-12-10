@@ -112,6 +112,7 @@
     },
     "manualTranslateTitle": "Manually translate title",
     "manualTranslatePlot": "Manually translate plot",
+    "manualTranslateOverview": "Manually translate actor overview",
     "manualTranslateSuccess": "Manual translation completed",
     "connections": "Related Files",
     "noFiles": "No related files",

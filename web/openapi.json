@@ -3750,6 +3750,49 @@
         }
       }
     },
+    "/api/actors/{actor_id}/translate": {
+      "post": {
+        "tags": [
+          "actors"
+        ],
+        "summary": "Translate Actor Overview",
+        "description": "手动翻译当前演员简介; 仅在生成有效译文后写回, 不访问刮削来源.",
+        "operationId": "translate_actor_overview",
+        "parameters": [
+          {
+            "name": "actor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Actor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/actors/{actor_id}/locks": {
       "put": {
         "tags": [

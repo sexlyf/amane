@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from amane.db.models import Actor, FacetKind
-from amane.enums import ActorGender
+from amane.enums import ActorField, ActorGender, MetadataField
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -102,6 +102,76 @@ class TestActorsApi:
 
         inverted = await client.get("actors", params={"height_min": 200, "height_max": 150})
         assert inverted.status_code == 422
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_overview_translation_updates_only_after_valid_result(
+        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        await repo.upsert_metadata(number="ACT-TRANSLATE-1", actors=["TranslateMe"])
+        actors, _ = await repo.list_facets(FacetKind.ACTOR)
+        actor_id = next(actor.id for actor in actors if actor.name == "TranslateMe")
+        assert actor_id is not None
+        actor = await repo.get_actor(actor_id)
+        assert actor is not None
+        actor.overview = "Original actor overview"
+        actor.tagline = "Keep this tagline"
+        await repo.save_actor(actor)
+        await repo.set_actor_locks(actor_id, [ActorField.BIRTHDAY])
+
+        app.state.runtime.config.update({"llm": {"enabled": True, "api_key": "test-key"}})
+        calls: list[tuple[str, MetadataField, bool]] = []
+
+        class StubTranslator:
+            async def translate_actor(self, text, field, *, use_cache=True):
+                calls.append((text, field, use_cache))
+                return "翻译后的演员简介"
+
+        monkeypatch.setattr("amane.api.routes.actors.build_translator", lambda **kwargs: StubTranslator())
+        response = await client.post(f"actors/{actor_id}/translate")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["overview"] == "翻译后的演员简介"
+        assert body["tagline"] == "Keep this tagline"
+        assert body["locked_fields"] == ["birthday"]
+        assert calls == [("Original actor overview", MetadataField.ACTOR_OVERVIEW, False)]
+
+    @pytest.mark.parametrize("translation", [None, "", "   "])
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_manual_overview_translation_failure_preserves_existing_value(
+        self,
+        client: AsyncClient,
+        repo: Repository,
+        app: FastAPI,
+        monkeypatch: pytest.MonkeyPatch,
+        translation: str | None,
+    ) -> None:
+        await repo.upsert_metadata(number="ACT-TRANSLATE-2", actors=["TranslateFailure"])
+        actors, _ = await repo.list_facets(FacetKind.ACTOR)
+        actor_id = next(actor.id for actor in actors if actor.name == "TranslateFailure")
+        assert actor_id is not None
+        actor = await repo.get_actor(actor_id)
+        assert actor is not None
+        actor.overview = "Existing overview must remain"
+        await repo.save_actor(actor)
+
+        app.state.runtime.config.update({"llm": {"enabled": True, "api_key": "test-key"}})
+
+        class FailedTranslator:
+            async def translate_actor(self, text, field, *, use_cache=True):
+                assert text == "Existing overview must remain"
+                assert field is MetadataField.ACTOR_OVERVIEW
+                assert use_cache is False
+                return translation
+
+        monkeypatch.setattr("amane.api.routes.actors.build_translator", lambda **kwargs: FailedTranslator())
+        response = await client.post(f"actors/{actor_id}/translate")
+
+        assert response.status_code == 502
+        assert response.json()["detail"] == "未生成有效译文，原简介未修改"
+        saved = await repo.get_actor(actor_id)
+        assert saved is not None
+        assert saved.overview == "Existing overview must remain"
 
     @pytest.mark.asyncio(loop_scope="function")
     async def test_actor_locks(self, client: AsyncClient, repo: Repository) -> None:

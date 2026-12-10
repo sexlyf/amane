@@ -111,6 +111,7 @@
     },
     "manualTranslateTitle": "手动翻译标题",
     "manualTranslatePlot": "手动翻译剧情",
+    "manualTranslateOverview": "手动翻译演员简介",
     "manualTranslateSuccess": "手动翻译完成",
     "connections": "关联文件",
     "noFiles": "无关联文件",
