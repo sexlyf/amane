@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Query
 
 from ...db.models import Actor, FacetKind, SavedQueryEntity, TaskType
 from ...db.repo_types import ActorBrowseItem, ActorBrowseParams, ActorPersonFields, WriteMode
+from ...enums import MetadataField
+from ...llm import build_translator
 from ...handlers import ActorScrapePayload
 from ...media import manual_crop_image
 from ...utils.dates import normalize_calendar_date
@@ -155,6 +157,64 @@ async def get_actor(actor_id: int, repo: RepoDep) -> ActorResponse:
     if item is None or actor is None:
         raise HTTPException(status_code=404, detail="演员不存在")
     return await _detail_response(repo, actor)
+
+
+@router.post("/{actor_id}/translate")
+async def translate_actor_overview(actor_id: int, repo: RepoDep, runtime: RuntimeDep) -> ActorResponse:
+    """手动翻译当前演员简介; 仅在生成有效译文后写回, 不访问刮削来源."""
+    actor = await repo.get_actor(actor_id)
+    if actor is None:
+        raise HTTPException(status_code=404, detail="演员不存在")
+
+    original = actor.overview
+    if not isinstance(original, str) or not original.strip():
+        raise HTTPException(status_code=422, detail="没有可供翻译的简介")
+
+    hot = runtime.config.hot
+    if not hot.llm.enabled:
+        raise HTTPException(status_code=503, detail="LLM 翻译未启用")
+    if not hot.llm.api_key:
+        raise HTTPException(status_code=503, detail="LLM API Key 未配置")
+
+    translator = build_translator(
+        enabled=hot.llm.enabled,
+        api_type=hot.llm.api_type,
+        api_key=hot.llm.api_key,
+        base_url=hot.llm.base_url,
+        model=hot.llm.model,
+        system_prompt=hot.llm.system_prompt,
+        field_prompts=hot.llm.field_prompts,
+        cache=runtime.translation_cache,
+        coalescer=runtime.translation_coalescer,
+        scheduler=runtime.llm_scheduler,
+        http_client=runtime.llm_http_client,
+    )
+    if translator is None:
+        raise HTTPException(status_code=503, detail="LLM 翻译服务不可用")
+
+    try:
+        translated = await translator.translate_actor(
+            original,
+            MetadataField.ACTOR_OVERVIEW,
+            use_cache=False,
+        )
+    except Exception as exc:
+        logger.warning("manual actor overview translation failed", actor_id=actor_id, error=str(exc))
+        raise HTTPException(status_code=502, detail="翻译请求失败，原简介未修改") from exc
+    if not isinstance(translated, str) or not translated.strip():
+        raise HTTPException(status_code=502, detail="未生成有效译文，原简介未修改")
+
+    # INTERNAL 写入只更新简介, 不自动锁定字段, 也不触碰其他人物资料.
+    updated = await repo.update_actor(
+        actor_id,
+        mode=WriteMode.INTERNAL,
+        overview=translated.strip(),
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="演员不存在")
+
+    logger.info("actor overview translated manually", actor_id=actor_id)
+    return await _detail_response(repo, updated)
 
 
 @router.patch("/{actor_id}")
