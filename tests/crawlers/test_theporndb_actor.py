@@ -380,3 +380,50 @@ async def test_fetch_translates_complex_birthplace_independently() -> None:
         "English biography.",
         MetadataField.ACTOR_OVERVIEW,
     )
+
+
+@pytest.mark.asyncio
+async def test_fetch_rejects_multiple_exact_name_matches() -> None:
+    client = AsyncMock()
+    client.post_json.return_value = {
+        "data": {
+            "searchPerformer": [
+                {"id": "performer-1", "name": "Bree Brooks", "deleted": False},
+                {"id": "performer-2", "name": "Bree Brooks", "deleted": False},
+            ]
+        }
+    }
+    crawler = ThePornDBActorCrawler(client)
+    crawler.config = SiteConfig(api_token="test")
+
+    metadata = await crawler.fetch("Bree Brooks")
+
+    assert metadata is None
+    client.get_json.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_fetch_by_id_skips_name_search() -> None:
+    client = AsyncMock()
+    client.get_json.return_value = {
+        "data": {
+            "id": "12345",
+            "name": "Bree Brooks",
+            "aliases": [],
+            "bio": "Biography.",
+            "extras": {},
+        }
+    }
+    crawler = ThePornDBActorCrawler(client)
+    crawler.config = SiteConfig(api_token="test")
+
+    metadata = await crawler.fetch_by_id("12345")
+
+    assert metadata is not None
+    assert metadata.name == "Bree Brooks"
+    assert metadata.provider_ids["theporndb"] == "12345"
+    client.post_json.assert_not_awaited()
+    client.get_json.assert_awaited_once_with(
+        "https://api.theporndb.net/performers/12345",
+        headers={"Authorization": "Bearer test"},
+    )

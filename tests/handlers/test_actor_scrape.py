@@ -834,3 +834,45 @@ async def test_actor_scrape_learned_transgender_female_skips_unsupported_deferre
     assert saved.overview == "bio"
     assert saved.birthday is None
     assert saved.image_urls == []
+
+
+class _FakeThePornDBCrawler:
+    def __init__(self) -> None:
+        self.id_calls: list[str] = []
+        self.name_calls: list[str] = []
+
+    async def fetch(self, name: str) -> ActorMetadata | None:
+        self.name_calls.append(name)
+        return None
+
+    async def fetch_by_id(self, performer_id: str) -> ActorMetadata | None:
+        self.id_calls.append(performer_id)
+        return ActorMetadata(
+            name="Manual Performer",
+            overview="metadata from selected ID",
+            provider_ids={"theporndb": performer_id},
+        )
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_theporndb_manual_id_bypasses_name_search_and_raw_cache(repo: Repository, hot: HotSettings) -> None:
+    hot.actor_scraping.profile_sites = [SiteName.THEPORNDB]
+    hot.actor_scraping.image_sites = []
+    actor_id = await _actor_id(repo, "Manual Performer")
+    actor = await repo.get_actor(actor_id)
+    assert actor is not None
+    actor.provider_ids = {"theporndb": "12345"}
+    actor.raw = {"theporndb": {"name": "Wrong Performer", "overview": "stale metadata"}}
+    await repo.save_actor(actor)
+
+    crawler = _FakeThePornDBCrawler()
+    handler = ActorScrapeHandler(repo, _FakeFactory({"theporndb": crawler}), AsyncMock(), hot, web_client=None)
+
+    result = await handler.handle(ActorScrapePayload(actor_id=actor_id, use_cache={CacheKind.metadata}))
+
+    assert result.success
+    assert crawler.id_calls == ["12345"]
+    assert crawler.name_calls == []
+    saved = await repo.get_actor(actor_id)
+    assert saved is not None
+    assert saved.overview == "metadata from selected ID"

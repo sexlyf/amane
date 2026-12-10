@@ -557,3 +557,35 @@ def test_actor_blood_type_is_included_in_emby_profile() -> None:
     updates = _profile_updates(actor, person)
 
     assert updates["Overview"] == "血型：A型"
+
+
+def test_emby_actor_overview_order_and_theporndb_id() -> None:
+    actor = Actor(
+        name="Alice",
+        gender=ActorGender.FEMALE,
+        cup="C",
+        blood_type="A",
+        height=178,
+        birthday="1991-05-20",
+        bust=34,
+        waist=26,
+        hip=35,
+        birthplace="美国加利福尼亚州",
+        provider_ids={"theporndb": "12345"},
+        overview="Biography.",
+    )
+    person = _person("Alice")
+
+    updates = _profile_updates(actor, person)
+
+    assert updates["Overview"] == (
+        "性别：女\n"
+        "罩杯：C\n"
+        "血型：A\n"
+        "身高：178 cm\n"
+        "生日：1991-05-20\n"
+        "三围：B 34 / W 26 / H 35\n"
+        "出生地：美国加利福尼亚州\n"
+        "ThePornDB ID：12345\n"
+        "简介：Biography."
+    )

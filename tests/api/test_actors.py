@@ -389,3 +389,37 @@ class TestActorsApi:
                 json={"left": 0, "top": 0, "right": 200, "bottom": 200, "rotation": 180.5},
             )
         ).status_code == 422
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_changing_theporndb_id_clears_only_its_raw_cache(self, client: AsyncClient, repo: Repository) -> None:
+        await repo.upsert_metadata(number="ACT-TPDB-ID", actors=["Performer"])
+        actors, _ = await repo.list_facets(FacetKind.ACTOR)
+        actor_id = next(actor.id for actor in actors if actor.name == "Performer")
+        assert actor_id is not None
+        actor = await repo.get_actor(actor_id)
+        assert actor is not None
+        actor.provider_ids = {"theporndb": "old-id", "iafd": "iafd-id"}
+        actor.raw = {
+            "theporndb": {"name": "Old performer", "provider_ids": {"theporndb": "old-id"}},
+            "minnano": {"name": "Other source"},
+        }
+        await repo.save_actor(actor)
+
+        changed = await client.patch(
+            f"actors/{actor_id}",
+            json={"provider_ids": {"theporndb": "new-id", "iafd": "iafd-id"}},
+        )
+        assert changed.status_code == 200
+        body = changed.json()
+        assert body["provider_ids"] == {"theporndb": "new-id", "iafd": "iafd-id"}
+        assert "theporndb" not in body["raw"]
+        assert body["raw"]["minnano"]["name"] == "Other source"
+
+        cleared = await client.patch(
+            f"actors/{actor_id}",
+            json={"provider_ids": {"iafd": "iafd-id"}},
+        )
+        assert cleared.status_code == 200
+        body = cleared.json()
+        assert body["provider_ids"] == {"iafd": "iafd-id"}
+        assert "theporndb" not in body["raw"]

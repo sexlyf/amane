@@ -26,6 +26,7 @@ interface ActorDraft {
   gender: ActorGender;
   birthday: string;
   birthplace: string;
+  theporndbId: string;
   bloodType: string;
   height: number | string;
   bust: number | string;
@@ -43,6 +44,7 @@ function draftFromActor(actor: ActorResponse): ActorDraft {
     gender: actor.gender ?? "unknown",
     birthday: actor.birthday ?? "",
     birthplace: actor.birthplace ?? "",
+    theporndbId: actor.provider_ids?.theporndb ?? "",
     bloodType: actor.blood_type ?? "",
     height: actor.height ?? "",
     bust: actor.bust ?? "",
@@ -74,6 +76,12 @@ function patchFromDraft(draft: ActorDraft, actor: ActorResponse): ActorUpdateReq
   if (draft.birthday.trim() !== initial.birthday) patch.birthday = draft.birthday.trim() || null;
   if (draft.birthplace.trim() !== initial.birthplace)
     patch.birthplace = draft.birthplace.trim() || null;
+  if (draft.theporndbId.trim() !== initial.theporndbId) {
+    const providerIds = { ...actor.provider_ids };
+    if (draft.theporndbId.trim()) providerIds.theporndb = draft.theporndbId.trim();
+    else delete providerIds.theporndb;
+    patch.provider_ids = providerIds;
+  }
   if (draft.bloodType.trim() !== initial.bloodType)
     patch.blood_type = draft.bloodType.trim() || null;
   if (numOrNull(draft.height) !== numOrNull(initial.height)) patch.height = numOrNull(draft.height);
@@ -173,11 +181,17 @@ export function ActorEditDialog({
             placeholder="YYYY-MM-DD"
           />
           <TextInput
+            style={{ gridColumn: "1 / -1" }}
             label={t("browse.person.birthplace")}
             value={draft.birthplace}
             onChange={(e) => patchDraft({ birthplace: e.currentTarget.value })}
           />
-          <Group grow align="flex-end">
+          <Group grow align="flex-end" style={{ gridColumn: "1 / -1" }}>
+            <TextInput
+              label="ThePornDB ID"
+              value={draft.theporndbId}
+              onChange={(e) => patchDraft({ theporndbId: e.currentTarget.value })}
+            />
             <NumberInput
               label={t("browse.person.height")}
               value={draft.height}
