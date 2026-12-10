@@ -54,7 +54,7 @@ export function UnsavedChangesBar({
   );
 
   const overlay = (
-    <Transition mounted={dirty} transition="slide-up" duration={180}>
+    <Transition mounted={dirty} transition="slide-up" duration={180} exitDuration={0}>
       {(styles) => (
         <Box
           style={{

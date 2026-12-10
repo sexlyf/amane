@@ -643,13 +643,13 @@ function SettingsPage() {
                       values.scraping?.uncollected_number_mapping_rules ?? []
                     }
                     saving={saveMutation.isPending}
-                    onSave={async (field, rules) => {
+                    onSave={async (rules) => {
                       await saveMutation.mutateAsync({
                         body: {
-                          scraping:
-                            field === "number_mapping_rules"
-                              ? { number_mapping_rules: rules }
-                              : { uncollected_number_mapping_rules: rules },
+                          scraping: {
+                            number_mapping_rules: rules,
+                            uncollected_number_mapping_rules: rules,
+                          },
                         },
                       });
                     }}
@@ -707,7 +707,10 @@ function SettingsPage() {
                         actionsPlacement="affix"
                         fieldActions={key === "scraping" ? scrapingFieldActions : undefined}
                         fieldRenderers={key === "scraping" ? scrapingFieldRenderers : undefined}
-                        onSave={(patch) => saveMutation.mutate({ body: { [key]: patch } })}
+                        onSave={async (patch) => {
+                          const saved = await saveMutation.mutateAsync({ body: { [key]: patch } });
+                          return (saved as unknown as Record<string, Record<string, unknown>>)[key];
+                        }}
                         saving={saveMutation.isPending}
                       />
                     </>

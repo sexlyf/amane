@@ -129,7 +129,9 @@ interface SchemaFormProps {
   values: Record<string, unknown>;
   /** i18n lookup prefix: "namespace:pathPrefix" (e.g., "settings:fields"). */
   i18nPrefix: string;
-  onSave: (patch: Record<string, unknown>) => void;
+  onSave: (
+    patch: Record<string, unknown>,
+  ) => Promise<Record<string, unknown> | void> | Record<string, unknown> | void;
   saving: boolean;
   /**
    * Where dirty save/reset actions appear.
@@ -205,11 +207,12 @@ export function SchemaForm({
     return { [prefix]: fields };
   }, [prefix, properties, values]);
 
-  // patch 模式的 diff 基准必须与表单初值同源: 缺失字段在表单里按 schema 默认值展开,
-  // 若基准取原始 `values`, 空值字段会被判成改动, 未编辑也弹出保存条.
+  // 保存成功后以服务端返回的规范化值（包括脱敏字段）作为当前表单的新基准。
+  // 不监听全局 config query 刷新，避免其它表单的未保存内容被重置。
+  const [savedDefaultValues, setSavedDefaultValues] = useState(defaultValues);
   const baseline = useMemo(
-    () => encodeFormBody(schema, { ...defaultValues[prefix] }),
-    [schema, defaultValues, prefix],
+    () => encodeFormBody(schema, { ...savedDefaultValues[prefix] }),
+    [schema, savedDefaultValues, prefix],
   );
 
   // JSON Schema 约束校验器 - 投影逐字段错误到 TanStack Form 的 field.meta.errors.
@@ -226,29 +229,61 @@ export function SchemaForm({
   const form = useForm({
     defaultValues,
     validators: { onChange: validate },
-    onSubmit: ({ value }) => {
+    onSubmit: async ({ value }) => {
       const sectionVal = isRecord(value) && isRecord(value[prefix]) ? value[prefix] : {};
-      // create: 提交完整表单值; patch: 只提交相对初始值有变化的字段
+      const submittedSection = { ...sectionVal };
+      // create: 提交完整表单值; patch: 只提交相对已保存值有变化的字段
+      let result: Record<string, unknown> | void;
       if (isCreate) {
-        onSave(encodeFormBody(schema, { ...sectionVal }));
-        return;
+        result = await onSave(encodeFormBody(schema, { ...sectionVal }));
+      } else {
+        const encoded = encodeFormBody(schema, { ...sectionVal });
+        const patch: Record<string, unknown> = {};
+        for (const [field, val] of Object.entries(encoded)) {
+          if (!deepEqual(val, baseline[field])) {
+            patch[field] = val;
+          }
+        }
+        if (Object.keys(patch).length === 0) return;
+        result = await onSave(patch);
       }
-      const encoded = encodeFormBody(schema, { ...sectionVal });
-      const patch: Record<string, unknown> = {};
-      for (const [field, val] of Object.entries(encoded)) {
-        if (!deepEqual(val, baseline[field])) {
-          patch[field] = val;
+
+      // onSave 返回当前分组的服务端完整值时，以它作为新 baseline。
+      // 若保存期间用户继续编辑，则先重置 baseline，再恢复这些新编辑。
+      if (!isRecord(result)) return;
+      const nextFields: Record<string, unknown> = {};
+      for (const [fieldKey, fieldSchema] of Object.entries(properties)) {
+        if (Object.prototype.hasOwnProperty.call(result, fieldKey)) {
+          nextFields[fieldKey] = result[fieldKey];
+        } else if (typeof fieldSchema !== "boolean" && "default" in fieldSchema) {
+          nextFields[fieldKey] = fieldSchema.default;
+        } else {
+          nextFields[fieldKey] = null;
         }
       }
-      if (Object.keys(patch).length > 0) {
-        onSave(patch);
+      const nextDefaults = { [prefix]: nextFields };
+      const liveValues =
+        isRecord(form.state.values) && isRecord(form.state.values[prefix])
+          ? { ...form.state.values[prefix] }
+          : submittedSection;
+      const changedWhileSaving = !deepEqual(liveValues, submittedSection);
+
+      setSavedDefaultValues(nextDefaults);
+      form.reset(nextDefaults);
+      if (changedWhileSaving) {
+        for (const fieldKey of Object.keys(nextFields)) {
+          form.setFieldValue(
+            `${prefix}.${fieldKey}` as never,
+            liveValues[fieldKey] as never,
+          );
+        }
       }
     },
   });
 
   const handleReset = useCallback(() => {
-    form.reset(defaultValues);
-  }, [form, defaultValues]);
+    form.reset(savedDefaultValues);
+  }, [form, savedDefaultValues]);
 
   const primaryLabel =
     submitLabel ??
