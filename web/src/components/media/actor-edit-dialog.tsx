@@ -77,7 +77,7 @@ function patchFromDraft(draft: ActorDraft, actor: ActorResponse): ActorUpdateReq
   if (draft.birthplace.trim() !== initial.birthplace)
     patch.birthplace = draft.birthplace.trim() || null;
   if (draft.theporndbId.trim() !== initial.theporndbId) {
-    const providerIds = { ...(actor.provider_ids ?? {}) };
+    const providerIds = { ...actor.provider_ids };
     if (draft.theporndbId.trim()) providerIds.theporndb = draft.theporndbId.trim();
     else delete providerIds.theporndb;
     patch.provider_ids = providerIds;

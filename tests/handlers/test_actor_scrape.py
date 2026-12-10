@@ -835,6 +835,7 @@ async def test_actor_scrape_learned_transgender_female_skips_unsupported_deferre
     assert saved.birthday is None
     assert saved.image_urls == []
 
+
 class _FakeThePornDBCrawler:
     def __init__(self) -> None:
         self.id_calls: list[str] = []
@@ -854,9 +855,7 @@ class _FakeThePornDBCrawler:
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_theporndb_manual_id_bypasses_name_search_and_raw_cache(
-    repo: Repository, hot: HotSettings
-) -> None:
+async def test_theporndb_manual_id_bypasses_name_search_and_raw_cache(repo: Repository, hot: HotSettings) -> None:
     hot.actor_scraping.profile_sites = [SiteName.THEPORNDB]
     hot.actor_scraping.image_sites = []
     actor_id = await _actor_id(repo, "Manual Performer")

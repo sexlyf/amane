@@ -381,6 +381,7 @@ async def test_fetch_translates_complex_birthplace_independently() -> None:
         MetadataField.ACTOR_OVERVIEW,
     )
 
+
 @pytest.mark.asyncio
 async def test_fetch_rejects_multiple_exact_name_matches() -> None:
     client = AsyncMock()

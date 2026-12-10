@@ -558,6 +558,7 @@ def test_actor_blood_type_is_included_in_emby_profile() -> None:
 
     assert updates["Overview"] == "血型：A型"
 
+
 def test_emby_actor_overview_order_and_theporndb_id() -> None:
     actor = Actor(
         name="Alice",

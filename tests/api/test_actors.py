@@ -390,10 +390,8 @@ class TestActorsApi:
             )
         ).status_code == 422
 
-@pytest.mark.asyncio(loop_scope="function")
-    async def test_changing_theporndb_id_clears_only_its_raw_cache(
-        self, client: AsyncClient, repo: Repository
-    ) -> None:
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_changing_theporndb_id_clears_only_its_raw_cache(self, client: AsyncClient, repo: Repository) -> None:
         await repo.upsert_metadata(number="ACT-TPDB-ID", actors=["Performer"])
         actors, _ = await repo.list_facets(FacetKind.ACTOR)
         actor_id = next(actor.id for actor in actors if actor.name == "Performer")
