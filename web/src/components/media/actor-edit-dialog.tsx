@@ -181,6 +181,7 @@ export function ActorEditDialog({
             placeholder="YYYY-MM-DD"
           />
           <TextInput
+            style={{ gridColumn: "1 / -1" }}
             label={t("browse.person.birthplace")}
             value={draft.birthplace}
             onChange={(e) => patchDraft({ birthplace: e.currentTarget.value })}
