@@ -112,7 +112,7 @@ async def test_build_by_unique_performer_name_records_resolved_theporndb_id(monk
     monkeypatch.setattr(
         theporndb_scenes,
         "_search_uncollected_scenes",
-        AsyncMock(return_value={"items": [scene], "_resolved_performer_id": 12345}),
+        AsyncMock(return_value=({"items": [scene]}, 12345)),
     )
     repo = SimpleNamespace(
         add_uncollected_scenes=AsyncMock(return_value=(1, 0, 0, 0, [])),
