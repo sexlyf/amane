@@ -286,7 +286,16 @@ export function DmmIdentityMappings({
         <Stack gap="sm">
           <Group grow align="end">
             <TextInput
-              label={`${nameLabel}检索`}
+              label={
+                <Group gap={6}>
+                  <span>{`${nameLabel}检索`}</span>
+                  {!actorMode && showTagImportHint && (
+                    <Text size="xs" c="dimmed">
+                      多个 ID 使用英文逗号分隔
+                    </Text>
+                  )}
+                </Group>
+              }
               placeholder={`输入${nameLabel}或 ID`}
               value={search}
               onChange={(event) => {
@@ -372,16 +381,6 @@ export function DmmIdentityMappings({
               />
             )}
           </Group>
-          {actorMode && excelImportEnabled && (
-            <Text size="xs" c="dimmed">
-              Excel 列顺序：第一列演员名称，第二列 ID；支持 .xlsx 文件。
-            </Text>
-          )}
-          {!actorMode && showTagImportHint && (
-            <Text size="xs" c="dimmed">
-              多个 ID 使用英文逗号分隔；导入导出均使用 JSON。
-            </Text>
-          )}
         </Stack>
       </Paper>
       {message && <Alert>{message}</Alert>}
