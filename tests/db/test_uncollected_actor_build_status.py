@@ -118,6 +118,7 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
                 VALUES
                     ('western', 'Numeric Actor A', CURRENT_TIMESTAMP),
                     ('western', 'Numeric Actor B', CURRENT_TIMESTAMP),
+                    ('dmm', 'Numeric Actor A', CURRENT_TIMESTAMP),
                     ('western', 'UUID Actor', CURRENT_TIMESTAMP),
                     ('western', 'Actor Without Profile', CURRENT_TIMESTAMP)
                 """
@@ -154,6 +155,18 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
                 )
             ).scalar_one()
             == 1
+        )
+        assert (
+            conn.execute(
+                text(
+                    """
+                    SELECT identity_key
+                    FROM uncollected_scene_actor_builds
+                    WHERE mode = 'dmm' AND actor_name = 'Numeric Actor A'
+                    """
+                )
+            ).scalar_one()
+            == 'name:Numeric Actor A'
         )
 
         with pytest.raises(IntegrityError):
