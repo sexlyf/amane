@@ -331,6 +331,62 @@ async def test_exact_performer_resolution_rejects_ambiguous_identity() -> None:
 
 
 @pytest.mark.asyncio
+async def test_uncollected_search_uses_explicit_theporndb_performer_id(monkeypatch) -> None:
+    from amane.api.routes import theporndb_scenes
+
+    captured: dict[str, Any] = {}
+
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self):
+            return None
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+    async def fetch_pages(_client, params, _headers):
+        captured["params"] = params
+        return [{"id": "scene-1"}]
+
+    async def format_results(scenes, _repo):
+        return {"items": [{"id": scene["id"]} for scene in scenes]}
+
+    monkeypatch.setattr(theporndb_scenes, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(theporndb_scenes, "_fetch_scene_pages", fetch_pages)
+    monkeypatch.setattr(theporndb_scenes, "_format_scene_results", format_results)
+
+    runtime = cast(
+        AppRuntime,
+        SimpleNamespace(
+            config=SimpleNamespace(
+                hot=SimpleNamespace(
+                    scraping=SimpleNamespace(
+                        site_config={str(SiteName.THEPORNDB): SimpleNamespace(api_token="test-token")}
+                    ),
+                    network=SimpleNamespace(proxy=None),
+                )
+            )
+        ),
+    )
+    req = SceneSearchFilterRequest(
+        performer="Current Actor",
+        record_actor_name="Current Actor",
+        theporndb_performer_id=123456,
+    )
+
+    result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
+
+    assert result == {"items": [{"id": "scene-1"}]}
+    assert captured["params"] == {
+        "orderBy": "most_relevant",
+        "performers[123456]": "Current Actor",
+        "performer_and": "0",
+    }
+
+
+@pytest.mark.asyncio
 async def test_uncollected_search_trusts_official_filters_and_overrides_studio(monkeypatch) -> None:
     from amane.api.routes import theporndb_scenes
 

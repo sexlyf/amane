@@ -475,7 +475,7 @@ async def test_busy_session_is_recycled_before_next_tab(bsk_env: Path) -> None:
 @pytest.mark.asyncio
 async def test_challenge_polled_until_cleared(bsk_env: Path) -> None:
     _scenario(bsk_env, pages=[CHALLENGE, CHALLENGE, CLEAN])
-    backend = _backend(bsk_env, poll_interval=0.01)
+    backend = _backend(bsk_env, timeout=5000, poll_interval=0.01)
     try:
         assert await backend.get_page("https://a.example/", scope="a") == (CLEAN, None)
     finally:

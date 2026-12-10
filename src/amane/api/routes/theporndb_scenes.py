@@ -38,6 +38,7 @@ class SceneSearchFilterRequest(BaseModel):
     performer: str = Field(default="", max_length=200)
     tag: str = Field(default="", max_length=200)
     record_actor_name: str = Field(default="", max_length=200)
+    theporndb_performer_id: int | None = Field(default=None, gt=0)
     build_mode: Literal["incremental", "full"] = "incremental"
 
 
@@ -455,18 +456,10 @@ async def _search_uncollected_scenes(
             )
             performer_match = None
             if performer:
-                # 演员详情页快捷建档携带 record_actor_name; 本地已有 ThePornDB ID 时优先使用.
-                # 未收录管理本身不传该字段, 仍按原来的名字唯一匹配规则处理.
-                provider_id = None
-                if req.record_actor_name.strip():
-                    local_actors = await repo.get_actors_by_names([req.record_actor_name.strip()])
-                    if local_actors:
-                        provider_id = (local_actors[0].provider_ids or {}).get("theporndb")
-                if provider_id:
-                    raw_id = str(provider_id).strip()
-                    if not raw_id.isdecimal():
-                        raise HTTPException(422, detail=f"ThePornDB 演员 ID 无效：{raw_id}")
-                    performer_match = (int(raw_id), performer)
+                # 演员详情页直接传当前演员档案中的 ThePornDB 数字 ID,
+                # 不再通过展示名二次查找本地演员, 避免取到其它身份的 provider ID.
+                if req.theporndb_performer_id is not None:
+                    performer_match = (req.theporndb_performer_id, performer)
                 else:
                     performer_match = await _resolve_exact_performer(client, token, performer)
             if tag and tag_filter is None:

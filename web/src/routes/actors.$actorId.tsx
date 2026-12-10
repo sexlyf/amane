@@ -552,8 +552,9 @@ async function requestUncollectedJson<T>(url: string, init?: RequestInit): Promi
   return (await response.json()) as T;
 }
 
-function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
+function ActorUncollectedBuilder({ actor }: { actor: ActorResponse }) {
   const queryClient = useQueryClient();
+  const actorName = actor.name;
   const [mode, setMode] = useState<ActorBuildMode>(() =>
     /[\u3040-\u30ff\u3400-\u9fff]/u.test(actorName) ? "japanese-censored" : "western",
   );
@@ -595,6 +596,7 @@ function ActorUncollectedBuilder({ actorName }: { actorName: string }) {
             studio: numberQuery.trim(),
             tag: tag.trim(),
             record_actor_name: performer,
+            theporndb_performer_id: actor.provider_ids?.theporndb ?? null,
             build_mode: buildMode,
           }),
         },
@@ -972,7 +974,7 @@ function ActorHero({
         <Box mt="xs">
           <LockChip label={t("actors.imagesEdit")} {...lockProps("image_urls")} />
         </Box>
-        <ActorUncollectedBuilder key={actor.name} actorName={actor.name} />
+        <ActorUncollectedBuilder key={actor.id} actor={actor} />
       </Box>
 
       {/* basis 不能为 0: 换行按 flex-basis 判定, 取 0 时信息列永不换行, 窄屏只会被压成几十像素宽. */}
