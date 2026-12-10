@@ -133,7 +133,6 @@ function MappingRuleCard({
 
 export function NumberMappingRules({
   numberMappingRules,
-  uncollectedNumberMappingRules,
   saving,
   onSave,
 }: NumberMappingRulesProps) {
