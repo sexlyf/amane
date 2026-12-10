@@ -1,7 +1,7 @@
 """use ThePornDB numeric actor IDs for western build status
 
 Revision ID: f4c8a2d9e671
-Revises: e3b9a71c5d20
+Revises: a3c1e7b9d240
 Create Date: 2026-12-10
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f4c8a2d9e671"
-down_revision: str | None = "e3b9a71c5d20"
+down_revision: str | None = "a3c1e7b9d240"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
