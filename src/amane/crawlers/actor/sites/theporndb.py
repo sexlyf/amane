@@ -441,16 +441,18 @@ class ThePornDBActorCrawler(ActorCrawler):
         if not isinstance(results, list):
             return None
 
-        matches = [
-            item
-            for item in results
-            if isinstance(item, dict) and any(is_same_name(n, name) for n in _performer_names(item))
-        ]
+        matches: dict[str, dict[str, Any]] = {}
+        for item in results:
+            if not isinstance(item, dict) or not any(is_same_name(n, name) for n in _performer_names(item)):
+                continue
+            performer_id = str(item.get("id") or "").strip()
+            if performer_id:
+                matches.setdefault(performer_id, item)
         # 同名演员不自动选择; 交由用户在演员编辑界面指定 ThePornDB ID.
         if len(matches) != 1:
             return None
 
-        resolved = await self._follow_merge(matches[0], headers)
+        resolved = await self._follow_merge(next(iter(matches.values())), headers)
         if resolved is None:
             return None
         performer_id = str(resolved.get("id") or "").strip()
@@ -581,13 +583,17 @@ class ThePornDBActorCrawler(ActorCrawler):
 
 
 def pick_performer(results: list[Any], name: str) -> dict[str, Any] | None:
-    """精确匹配 canonical 名或 aliases. 不允许回退首条."""
+    """精确匹配 canonical 名或 aliases; 仅唯一身份可自动选择."""
+    matches: dict[str, dict[str, Any]] = {}
     for item in results:
         if not isinstance(item, dict):
             continue
-        if any(is_same_name(n, name) for n in _performer_names(item)):
-            return item
-    return None
+        if not any(is_same_name(n, name) for n in _performer_names(item)):
+            continue
+        performer_id = str(item.get("id") or "").strip()
+        if performer_id:
+            matches.setdefault(performer_id, item)
+    return next(iter(matches.values())) if len(matches) == 1 else None
 
 
 def performer_to_metadata(perf: dict[str, Any]) -> ActorMetadata | None:
