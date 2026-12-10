@@ -449,11 +449,26 @@ async def _search_uncollected_scenes(
         async with AsyncClient(
             proxy=runtime.config.hot.network.proxy, timeout=Timeout(30), follow_redirects=True
         ) as client:
-            tag_filter, site_id, performer_match = await asyncio.gather(
+            tag_filter, site_id = await asyncio.gather(
                 _resolve_exact_tag(client, token, tag) if tag else _empty_filter(),
                 _resolve_exact_site(client, token, studio) if studio else _empty_filter(),
-                _resolve_exact_performer(client, token, performer) if performer else _empty_filter(),
             )
+            performer_match = None
+            if performer:
+                # 演员详情页快捷建档携带 record_actor_name; 本地已有 ThePornDB ID 时优先使用.
+                # 未收录管理本身不传该字段, 仍按原来的名字唯一匹配规则处理.
+                provider_id = None
+                if req.record_actor_name.strip():
+                    local_actors = await repo.get_actors_by_names([req.record_actor_name.strip()])
+                    if local_actors:
+                        provider_id = (local_actors[0].provider_ids or {}).get("theporndb")
+                if provider_id:
+                    raw_id = str(provider_id).strip()
+                    if not raw_id.isdecimal():
+                        raise HTTPException(422, detail=f"ThePornDB 演员 ID 无效：{raw_id}")
+                    performer_match = (int(raw_id), performer)
+                else:
+                    performer_match = await _resolve_exact_performer(client, token, performer)
             if tag and tag_filter is None:
                 return {"items": []}
             if studio and site_id is None:
