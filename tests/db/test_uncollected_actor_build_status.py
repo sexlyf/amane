@@ -91,3 +91,82 @@ def test_actor_build_status_migration_preserves_legacy_western_rows(alembic_cfg:
             )
 
     engine.dispose()
+
+
+def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_cfg: Config) -> None:
+    command.upgrade(alembic_cfg, "a3c1e7b9d240")
+
+    url = alembic_cfg.get_main_option("sqlalchemy.url")
+    assert url is not None
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                INSERT INTO actors (name, gender, provider_ids, created_at, updated_at)
+                VALUES
+                    ('Numeric Actor A', 'UNKNOWN', '{"theporndb":"12345"}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                    ('Numeric Actor B', 'UNKNOWN', '{"theporndb":"12345"}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                    ('UUID Actor', 'UNKNOWN', '{"theporndb":"550e8400-e29b-41d4-a716-446655440000"}', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """
+            )
+        )
+        conn.execute(
+            text(
+                """
+                INSERT INTO uncollected_scene_actor_builds (mode, actor_name, created_at)
+                VALUES
+                    ('western', 'Numeric Actor A', CURRENT_TIMESTAMP),
+                    ('western', 'Numeric Actor B', CURRENT_TIMESTAMP),
+                    ('western', 'UUID Actor', CURRENT_TIMESTAMP),
+                    ('western', 'Actor Without Profile', CURRENT_TIMESTAMP)
+                """
+            )
+        )
+
+    command.upgrade(alembic_cfg, "head")
+
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text(
+                """
+                SELECT actor_name, identity_key
+                FROM uncollected_scene_actor_builds
+                WHERE mode = 'western'
+                ORDER BY id
+                """
+            )
+        ).all()
+        assert rows == [
+            ("Numeric Actor A", "theporndb:12345"),
+            ("UUID Actor", "name:UUID Actor"),
+            ("Actor Without Profile", "name:Actor Without Profile"),
+        ]
+
+        assert (
+            conn.execute(
+                text(
+                    """
+                    SELECT COUNT(*)
+                    FROM uncollected_scene_actor_builds
+                    WHERE mode = 'western' AND identity_key = 'theporndb:12345'
+                    """
+                )
+            ).scalar_one()
+            == 1
+        )
+
+        with pytest.raises(IntegrityError):
+            with conn.begin_nested():
+                conn.execute(
+                    text(
+                        """
+                        INSERT INTO uncollected_scene_actor_builds
+                            (mode, actor_name, identity_key, created_at)
+                        VALUES ('western', 'Another Alias', 'theporndb:12345', CURRENT_TIMESTAMP)
+                        """
+                    )
+                )
+
+    engine.dispose()
+
