@@ -95,3 +95,59 @@ async def test_manual_scene_search_uses_rest_candidates_without_graphql(monkeypa
             "image": "https://example.com/landscape.jpg",
         }
     ]
+
+
+@pytest.mark.asyncio
+async def test_build_by_unique_performer_name_records_resolved_theporndb_id(monkeypatch):
+    from amane.api.routes.theporndb_scenes import SceneSearchFilterRequest, build_uncollected_scenes
+
+    scene = {
+        "id": "scene-uuid",
+        "title": "Scene",
+        "date": "2026-12-11",
+        "studio": "Studio",
+        "performers": [{"name": "Performer A", "official_gender": "female"}],
+        "image": None,
+    }
+    monkeypatch.setattr(
+        theporndb_scenes,
+        "_search_uncollected_scenes",
+        AsyncMock(return_value={"items": [scene], "_resolved_performer_id": 12345}),
+    )
+    repo = SimpleNamespace(
+        add_uncollected_scenes=AsyncMock(return_value=(1, 0, 0, 0, [])),
+        record_uncollected_scene_actor_build=AsyncMock(),
+    )
+    runtime = SimpleNamespace(resource_store=None)
+
+    result = await build_uncollected_scenes(
+        SceneSearchFilterRequest(performer="Performer A"),
+        cast(Any, runtime),
+        cast(Any, repo),
+    )
+
+    assert result["added"] == 1
+    repo.record_uncollected_scene_actor_build.assert_awaited_once_with("Performer A", "western", 12345)
+
+
+@pytest.mark.asyncio
+async def test_failed_uncollected_name_search_does_not_record_actor_build(monkeypatch):
+    from fastapi import HTTPException
+
+    from amane.api.routes.theporndb_scenes import SceneSearchFilterRequest, build_uncollected_scenes
+
+    search = AsyncMock(side_effect=HTTPException(status_code=422, detail="ambiguous performer"))
+    monkeypatch.setattr(theporndb_scenes, "_search_uncollected_scenes", search)
+    repo = SimpleNamespace(
+        add_uncollected_scenes=AsyncMock(),
+        record_uncollected_scene_actor_build=AsyncMock(),
+    )
+
+    with pytest.raises(HTTPException):
+        await build_uncollected_scenes(
+            SceneSearchFilterRequest(performer="Duplicate Name"),
+            cast(Any, SimpleNamespace(resource_store=None)),
+            cast(Any, repo),
+        )
+
+    repo.record_uncollected_scene_actor_build.assert_not_awaited()
