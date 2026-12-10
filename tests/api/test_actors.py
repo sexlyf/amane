@@ -137,9 +137,15 @@ class TestActorsApi:
         assert body["locked_fields"] == ["overview"]
         assert calls == [("Original actor overview", MetadataField.ACTOR_OVERVIEW, False)]
 
+    @pytest.mark.parametrize("translation", [None, "", "   "])
     @pytest.mark.asyncio(loop_scope="function")
     async def test_manual_overview_translation_failure_preserves_existing_value(
-        self, client: AsyncClient, repo: Repository, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+        self,
+        client: AsyncClient,
+        repo: Repository,
+        app: FastAPI,
+        monkeypatch: pytest.MonkeyPatch,
+        translation: str | None,
     ) -> None:
         await repo.upsert_metadata(number="ACT-TRANSLATE-2", actors=["TranslateFailure"])
         actors, _ = await repo.list_facets(FacetKind.ACTOR)
@@ -157,7 +163,7 @@ class TestActorsApi:
                 assert text == "Existing overview must remain"
                 assert field is MetadataField.ACTOR_OVERVIEW
                 assert use_cache is False
-                return None
+                return translation
 
         monkeypatch.setattr("amane.api.routes.actors.build_translator", lambda **kwargs: FailedTranslator())
         response = await client.post(f"actors/{actor_id}/translate")
