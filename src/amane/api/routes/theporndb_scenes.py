@@ -432,7 +432,7 @@ async def _search_manual_scenes(
 
 async def _search_uncollected_scenes(
     req: SceneSearchFilterRequest, runtime: RuntimeDep, repo: RepoDep
-) -> dict[str, list[dict[str, Any]]]:
+) -> dict[str, Any]:
     """未收录建档: 搜索条件交由 ThePornDB 官方筛选, 本地仅按 UUID 排除已收录作品."""
     studio = req.studio.strip()
     performer = req.performer.strip()
@@ -499,6 +499,10 @@ async def _search_uncollected_scenes(
     if studio:
         for item in result["items"]:
             item["studio"] = studio
+    # 建档接口需要把按名称唯一解析出的数字 ID 写入演员建档记录;
+    # 搜索预览接口会移除此内部字段, 不改变前端响应结构.
+    if performer_id is not None:
+        result["_resolved_performer_id"] = performer_id
     return result
 
 
@@ -540,7 +544,9 @@ async def search_scenes_filtered(
     runtime: RuntimeDep,
     repo: RepoDep,
 ) -> dict[str, list[dict[str, Any]]]:
-    return await _search_uncollected_scenes(req, runtime, repo)
+    result = await _search_uncollected_scenes(req, runtime, repo)
+    result.pop("_resolved_performer_id", None)
+    return result
 
 
 @router.post("/build-uncollected", include_in_schema=False)
@@ -572,11 +578,12 @@ async def build_uncollected_scenes(
         scenes,
         full_update=req.build_mode == "full",
     )
-    if req.theporndb_performer_id is not None:
+    performer_id = req.theporndb_performer_id or result.get("_resolved_performer_id")
+    if performer_id is not None:
         await repo.record_uncollected_scene_actor_build(
-            req.record_actor_name,
+            req.record_actor_name.strip() or req.performer.strip(),
             "western",
-            req.theporndb_performer_id,
+            performer_id,
         )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
