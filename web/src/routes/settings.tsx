@@ -639,7 +639,9 @@ function SettingsPage() {
                 return (
                   <NumberMappingRules
                     key={key}
-                    numberMappingRules={values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES}
+                    numberMappingRules={
+                      values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
+                    }
                     uncollectedNumberMappingRules={
                       values.scraping?.uncollected_number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
                     }

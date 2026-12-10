@@ -93,10 +93,7 @@ function MappingRuleCard({
   return (
     <Paper withBorder radius="md" p="md">
       <Stack gap="xs">
-        <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Text fw={600} size="sm" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            {rule.local_prefix} ↔ {rule.source_prefix}
-          </Text>
+        <Group justify="flex-end" wrap="nowrap" gap="xs">
           <Group gap={4} wrap="nowrap">
             <HintedActionIcon
               label={t("numberMappings.edit")}
