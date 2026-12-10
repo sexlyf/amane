@@ -376,9 +376,10 @@ async def test_uncollected_search_uses_explicit_theporndb_performer_id(monkeypat
         theporndb_performer_id=123456,
     )
 
-    result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
+    result, resolved_performer_id = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
 
     assert result == {"items": [{"id": "scene-1"}]}
+    assert resolved_performer_id == 123456
     assert captured["params"] == {
         "orderBy": "most_relevant",
         "performers[123456]": "Current Actor",
@@ -456,7 +457,7 @@ async def test_uncollected_search_trusts_official_filters_and_overrides_studio(m
     )
     req = SceneSearchFilterRequest(performer="Display Alias", studio="Studio X", tag="Exact Tag")
 
-    result = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
+    result, resolved_performer_id = await _search_uncollected_scenes(req, runtime, cast(Any, object()))
 
     assert result == {
         "items": [
@@ -464,6 +465,7 @@ async def test_uncollected_search_trusts_official_filters_and_overrides_studio(m
             {"id": "mismatch", "studio": "Studio X"},
         ]
     }
+    assert resolved_performer_id == 42
     assert captured["params"] == {
         "orderBy": "most_relevant",
         "performers[42]": "Canonical Performer",
