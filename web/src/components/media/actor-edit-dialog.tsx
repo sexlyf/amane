@@ -186,7 +186,7 @@ export function ActorEditDialog({
             value={draft.birthplace}
             onChange={(e) => patchDraft({ birthplace: e.currentTarget.value })}
           />
-          <Group grow align="flex-end">
+          <Group grow align="flex-end" style={{ gridColumn: "1 / -1" }}>
             <TextInput
               label="ThePornDB ID"
               value={draft.theporndbId}
