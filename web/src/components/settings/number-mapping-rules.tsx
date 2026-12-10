@@ -66,10 +66,6 @@ function serializePrefixRule(rule: PrefixRule): string {
   return PREFIX_RULE_MARKER + JSON.stringify(rule);
 }
 
-function mergeRules(normal: string[], reverse: string[]): string[] {
-  return [...new Set([...normal, ...reverse])];
-}
-
 function sampleDigits(width: 2 | 3): string {
   return width === 2 ? "02" : "013";
 }
@@ -142,9 +138,8 @@ export function NumberMappingRules({
   onSave,
 }: NumberMappingRulesProps) {
   const { t } = useTranslation("settings");
-  const [rules, setRules] = useState(() =>
-    mergeRules(numberMappingRules, uncollectedNumberMappingRules),
-  );
+  // 两个配置字段始终由同一套成对规则生成，以正常映射字段作为唯一读取来源。
+  const [rules, setRules] = useState(() => numberMappingRules);
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -155,8 +150,8 @@ export function NumberMappingRules({
   });
 
   useEffect(() => {
-    setRules(mergeRules(numberMappingRules, uncollectedNumberMappingRules));
-  }, [numberMappingRules, uncollectedNumberMappingRules]);
+    setRules(numberMappingRules);
+  }, [numberMappingRules]);
 
   const pageCount = Math.max(1, Math.ceil(rules.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
