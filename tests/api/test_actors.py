@@ -117,7 +117,7 @@ class TestActorsApi:
         actor.overview = "Original actor overview"
         actor.tagline = "Keep this tagline"
         await repo.save_actor(actor)
-        await repo.set_actor_locks(actor_id, [ActorField.OVERVIEW])
+        await repo.set_actor_locks(actor_id, [ActorField.BIRTHDAY])
 
         app.state.runtime.config.update({"llm": {"enabled": True, "api_key": "test-key"}})
         calls: list[tuple[str, MetadataField, bool]] = []
@@ -134,7 +134,7 @@ class TestActorsApi:
         body = response.json()
         assert body["overview"] == "翻译后的演员简介"
         assert body["tagline"] == "Keep this tagline"
-        assert body["locked_fields"] == ["overview"]
+        assert body["locked_fields"] == ["birthday"]
         assert calls == [("Original actor overview", MetadataField.ACTOR_OVERVIEW, False)]
 
     @pytest.mark.parametrize("translation", [None, "", "   "])
