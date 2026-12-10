@@ -338,11 +338,10 @@ def _profile_updates(
     overview_lines: list[str] = []
     values = [
         ("性别", {"female": "女", "transgender_female": "跨性别女性", "male": "男"}.get(str(actor.gender), "")),
-        ("生日", actor.birthday or ""),
-        ("出生地", actor.birthplace or ""),
-        ("身高", f"{actor.height} cm" if actor.height else ""),
-        ("血型", actor.blood_type or ""),
         ("罩杯", actor.cup or ""),
+        ("血型", actor.blood_type or ""),
+        ("身高", f"{actor.height} cm" if actor.height else ""),
+        ("生日", actor.birthday or ""),
         (
             "三围",
             " / ".join(
@@ -351,6 +350,8 @@ def _profile_updates(
                 if value
             ),
         ),
+        ("出生地", actor.birthplace or ""),
+        ("ThePornDB ID", (actor.provider_ids or {}).get("theporndb", "")),
         ("简介", actor.overview or ""),
     ]
     overview_lines.extend(f"{label}：{value}" for label, value in values if value)
