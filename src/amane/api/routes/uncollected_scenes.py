@@ -94,13 +94,20 @@ async def uncollected_scene_facets(repo: RepoDep) -> dict[str, list[str]]:
 @router.get("/status", include_in_schema=False)
 async def uncollected_scene_status(
     repo: RepoDep,
-    actor_name: Annotated[str, Query(min_length=1, max_length=200)],
+    actor_name: Annotated[str | None, Query(max_length=200)] = None,
+    theporndb_performer_id: Annotated[int | None, Query(gt=0)] = None,
     mode: Annotated[
         Literal["western", "dmm", "aventertainments", "10mu+1pon+paco", "heyzo", "caribbeancom"],
         Query(),
     ] = "western",
 ) -> dict[str, bool]:
-    return {"exists": await repo.has_uncollected_scene_actor_build(actor_name, mode)}
+    return {
+        "exists": await repo.has_uncollected_scene_actor_build(
+            actor_name or "",
+            mode,
+            theporndb_performer_id,
+        )
+    }
 
 
 def _gender(value: object) -> SceneGender:

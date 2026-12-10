@@ -188,19 +188,22 @@ async def test_rebuilding_uncollected_scene_replaces_stale_cover_url(client, app
     await _add_uncollected(repo, uuid, old_url)
 
     async def search(*_args, **_kwargs):
-        return {
-            "items": [
-                {
-                    "id": uuid,
-                    "title": "Scene",
-                    "date": "2026-12-01",
-                    "studio": "Studio",
-                    "performers": [],
-                    "tags": [],
-                    "image": new_url,
-                }
-            ]
-        }
+        return (
+            {
+                "items": [
+                    {
+                        "id": uuid,
+                        "title": "Scene",
+                        "date": "2026-12-01",
+                        "studio": "Studio",
+                        "performers": [],
+                        "tags": [],
+                        "image": new_url,
+                    }
+                ]
+            },
+            None,
+        )
 
     monkeypatch.setattr(theporndb_scenes, "_search_uncollected_scenes", search)
 

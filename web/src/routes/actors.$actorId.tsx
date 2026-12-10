@@ -570,19 +570,23 @@ function ActorUncollectedBuilder({ actor }: { actor: ActorResponse }) {
         : mode === "japanese-dvd"
           ? "aventertainments"
           : source;
-  const statusQueryKey = ["uncollected-scene-status", actorName, statusMode];
+  const theporndbPerformerId = actor.provider_ids?.theporndb ?? "";
+  const statusIdentity = statusMode === "western" ? theporndbPerformerId : actorName;
+  const statusQueryKey = ["uncollected-scene-status", statusIdentity, statusMode];
   const invalidateActorBuildStatus = () =>
     void queryClient.invalidateQueries({ queryKey: statusQueryKey });
   const statusQuery = useQuery({
     queryKey: statusQueryKey,
     queryFn: () =>
       requestUncollectedJson<{ exists: boolean }>(
-        "/api/uncollected-scenes/status?actor_name=" +
-          encodeURIComponent(actorName) +
+        "/api/uncollected-scenes/status?" +
+          (statusMode === "western"
+            ? "theporndb_performer_id=" + encodeURIComponent(theporndbPerformerId)
+            : "actor_name=" + encodeURIComponent(actorName)) +
           "&mode=" +
           encodeURIComponent(statusMode),
       ),
-    enabled: Boolean(actorName),
+    enabled: statusMode === "western" ? /^\d+$/.test(theporndbPerformerId) : Boolean(actorName),
   });
   const westernBuildMutation = useMutation({
     mutationFn: (buildMode: "incremental" | "full") =>

@@ -140,7 +140,12 @@ class ActorScrapeHandler(TaskHandler[ActorScrapePayload, ActorScrapeResult]):
                     crawlers.get(site),
                     names,
                     raw_cache,
-                    provider_id=(actor.provider_ids or {}).get("theporndb") if site is SiteName.THEPORNDB else None,
+                    provider_id=(
+                        str((actor.provider_ids or {}).get("theporndb") or "")
+                        if site is SiteName.THEPORNDB
+                        and str((actor.provider_ids or {}).get("theporndb") or "").isdecimal()
+                        else None
+                    ),
                 )
                 done += 1
                 await self.report_progress(done, progress_total, f"{'cached' if cache_hit else 'fetched'} {site}")
@@ -228,6 +233,10 @@ async def _fetch_site(
     rec = current()
     # 手动指定 ThePornDB ID 时绕过旧站点快照, 确保使用当前 ID.
     cached = None if provider_id else _actor_from_raw(raw_cache.get(site))
+    if site is SiteName.THEPORNDB and cached is not None:
+        cached_id = (cached.provider_ids or {}).get("theporndb", "")
+        if not cached_id.isdecimal():
+            cached = None
     if cached is not None:
         rec.info("actor site cache hit", site=site)
         rec.note_cache_hit(site)

@@ -278,14 +278,15 @@ class UncollectedStreamingScene(SQLModel, table=True):
 
 
 class UncollectedSceneActorBuild(SQLModel, table=True):
-    """按建档模式与演员展示名记录用户主动发起建档的行为."""
+    """按建档模式与身份键记录用户主动发起建档的行为；欧美身份键为 ThePornDB 数字 ID."""
 
     __tablename__ = "uncollected_scene_actor_builds"  # type: ignore[assignment]
-    __table_args__ = (UniqueConstraint("mode", "actor_name", name="uq_uncollected_scene_actor_builds_mode_actor"),)
+    __table_args__ = (UniqueConstraint("mode", "identity_key", name="uq_uncollected_scene_actor_builds_mode_identity"),)
 
     id: int | None = Field(default=None, primary_key=True)
     mode: str = Field(nullable=False, index=True)
     actor_name: str = Field(nullable=False, index=True)
+    identity_key: str = Field(nullable=False, index=True)
     created_at: datetime = Field(default_factory=_utcnow)
 
 

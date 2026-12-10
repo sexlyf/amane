@@ -16,6 +16,7 @@ from amane.config.manager import SiteConfig
 from amane.crawlers.actor.sites.theporndb import (
     ThePornDBActorCrawler,
     performer_to_metadata,
+    rest_performer_to_metadata,
 )
 from amane.enums import ActorGender, MetadataField
 
@@ -427,3 +428,34 @@ async def test_fetch_by_id_skips_name_search() -> None:
         "https://api.theporndb.net/performers/12345",
         headers={"Authorization": "Bearer test"},
     )
+
+
+def test_rest_performer_saves_numeric_id_and_uuid_separately() -> None:
+    metadata = rest_performer_to_metadata(
+        {
+            "_id": 12345,
+            "id": "6d2f7a3c-4f6b-4c20-8a7d-123456789abc",
+            "name": "Test Performer",
+            "extras": {},
+        },
+        "12345",
+    )
+
+    assert metadata is not None
+    assert metadata.provider_ids["theporndb"] == "12345"
+    assert metadata.provider_ids["theporndb_uuid"] == "6d2f7a3c-4f6b-4c20-8a7d-123456789abc"
+
+
+def test_rest_performer_never_uses_uuid_as_numeric_id() -> None:
+    metadata = rest_performer_to_metadata(
+        {
+            "id": "6d2f7a3c-4f6b-4c20-8a7d-123456789abc",
+            "name": "Test Performer",
+            "extras": {},
+        },
+        "6d2f7a3c-4f6b-4c20-8a7d-123456789abc",
+    )
+
+    assert metadata is not None
+    assert "theporndb" not in metadata.provider_ids
+    assert metadata.provider_ids["theporndb_uuid"] == "6d2f7a3c-4f6b-4c20-8a7d-123456789abc"

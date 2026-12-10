@@ -462,7 +462,7 @@ class ThePornDBActorCrawler(ActorCrawler):
         """按用户明确指定的 ThePornDB ID 获取资料, 跳过名称搜索与重名判断."""
         token = self.config.api_token if self.config else None
         normalized_id = performer_id.strip()
-        if not token or not normalized_id:
+        if not token or not normalized_id.isdecimal():
             return None
         return await self._fetch_by_id(normalized_id, {"Authorization": f"Bearer {token}"})
 
@@ -609,7 +609,7 @@ def performer_to_metadata(perf: dict[str, Any]) -> ActorMetadata | None:
 
     raw_meas = perf.get("measurements")
     meas = raw_meas if isinstance(raw_meas, dict) else {}
-    performer_id = str(perf.get("id") or "").strip()
+    performer_uuid = str(perf.get("id") or "").strip()
     birthday = perf.get("birth_date")
     tagline = normalize_name(str(perf.get("disambiguation") or "")) or None
 
@@ -626,8 +626,11 @@ def performer_to_metadata(perf: dict[str, Any]) -> ActorMetadata | None:
         cup=normalize_name(str(meas.get("cup_size") or "")) or None,
         tagline=tagline,
         image_urls=_image_urls(perf),
-        provider_ids=_provider_ids(perf, performer_id),
-        source_url=f"https://theporndb.net/performers/{performer_id}" if performer_id else None,
+        provider_ids={
+            **_provider_ids(perf, ""),
+            **({"theporndb_uuid": performer_uuid} if performer_uuid else {}),
+        },
+        source_url=None,
     )
 
 
@@ -651,7 +654,12 @@ def rest_performer_to_metadata(
     )
     aliases = _drop_garbled_aliases(aliases, name)
 
-    performer_id = str(data.get("id") or fallback_performer_id).strip()
+    raw_performer_id = str(data.get("_id") or "").strip()
+    fallback_id = fallback_performer_id.strip()
+    performer_id = raw_performer_id if raw_performer_id.isdecimal() else fallback_id
+    if not performer_id.isdecimal():
+        performer_id = ""
+    performer_uuid = str(data.get("id") or "").strip()
     tagline = normalize_name(str(data.get("disambiguation") or "")) or None
 
     bust, cup, waist, hip = _parse_measurements(extras.get("measurements"))
@@ -668,7 +676,7 @@ def rest_performer_to_metadata(
         hip=hip,
         tagline=tagline,
         image_urls=_rest_image_urls(data),
-        provider_ids=_rest_provider_ids(extras.get("links"), performer_id),
+        provider_ids=_rest_provider_ids(extras.get("links"), performer_id, performer_uuid),
         source_url=(f"https://theporndb.net/performers/{performer_id}" if performer_id else None),
     )
 
@@ -767,12 +775,15 @@ def _poster_order(poster: dict[str, Any]) -> tuple[int, int]:
 def _rest_provider_ids(
     raw_links: object,
     performer_id: str,
+    performer_uuid: str = "",
 ) -> dict[str, str]:
-    """兼容 REST links 字典；未知键跳过，避免猜测映射."""
+    """REST 同时保存数字 ID 与 UUID；当前演员业务只读取数字 ID."""
     out: dict[str, str] = {}
 
-    if performer_id:
+    if performer_id.isdecimal():
         out["theporndb"] = performer_id
+    if performer_uuid:
+        out["theporndb_uuid"] = performer_uuid
 
     if not isinstance(raw_links, dict):
         return out

@@ -181,17 +181,16 @@ export function ActorEditDialog({
             placeholder="YYYY-MM-DD"
           />
           <TextInput
-            style={{ gridColumn: "1 / -1" }}
             label={t("browse.person.birthplace")}
             value={draft.birthplace}
             onChange={(e) => patchDraft({ birthplace: e.currentTarget.value })}
           />
-          <Group grow align="flex-end" style={{ gridColumn: "1 / -1" }}>
-            <TextInput
-              label="ThePornDB ID"
-              value={draft.theporndbId}
-              onChange={(e) => patchDraft({ theporndbId: e.currentTarget.value })}
-            />
+          <TextInput
+            label="ThePornDB ID"
+            value={draft.theporndbId}
+            onChange={(e) => patchDraft({ theporndbId: e.currentTarget.value })}
+          />
+          <Group grow align="flex-end" wrap="nowrap" style={{ gridColumn: "1 / -1" }}>
             <NumberInput
               label={t("browse.person.height")}
               value={draft.height}
@@ -209,31 +208,29 @@ export function ActorEditDialog({
               value={draft.bloodType}
               onChange={(e) => patchDraft({ bloodType: e.currentTarget.value })}
             />
+            <NumberInput
+              label="B"
+              value={draft.bust}
+              onChange={(v) => patchDraft({ bust: v })}
+              min={0}
+              allowDecimal={false}
+            />
+            <NumberInput
+              label="W"
+              value={draft.waist}
+              onChange={(v) => patchDraft({ waist: v })}
+              min={0}
+              allowDecimal={false}
+            />
+            <NumberInput
+              label="H"
+              value={draft.hip}
+              onChange={(v) => patchDraft({ hip: v })}
+              min={0}
+              allowDecimal={false}
+            />
           </Group>
         </SimpleGrid>
-        <Group grow>
-          <NumberInput
-            label="B"
-            value={draft.bust}
-            onChange={(v) => patchDraft({ bust: v })}
-            min={0}
-            allowDecimal={false}
-          />
-          <NumberInput
-            label="W"
-            value={draft.waist}
-            onChange={(v) => patchDraft({ waist: v })}
-            min={0}
-            allowDecimal={false}
-          />
-          <NumberInput
-            label="H"
-            value={draft.hip}
-            onChange={(v) => patchDraft({ hip: v })}
-            min={0}
-            allowDecimal={false}
-          />
-        </Group>
         <TextInput
           label={t("browse.person.tagline")}
           value={draft.tagline}

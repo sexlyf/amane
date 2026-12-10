@@ -432,7 +432,7 @@ async def _search_manual_scenes(
 
 async def _search_uncollected_scenes(
     req: SceneSearchFilterRequest, runtime: RuntimeDep, repo: RepoDep
-) -> dict[str, list[dict[str, Any]]]:
+) -> tuple[dict[str, list[dict[str, Any]]], int | None]:
     """未收录建档: 搜索条件交由 ThePornDB 官方筛选, 本地仅按 UUID 排除已收录作品."""
     studio = req.studio.strip()
     performer = req.performer.strip()
@@ -463,11 +463,11 @@ async def _search_uncollected_scenes(
                 else:
                     performer_match = await _resolve_exact_performer(client, token, performer)
             if tag and tag_filter is None:
-                return {"items": []}
+                return {"items": []}, None
             if studio and site_id is None:
-                return {"items": []}
+                return {"items": []}, None
             if performer and performer_match is None:
-                return {"items": []}
+                return {"items": []}, None
 
             performer_id, matched_performer = performer_match if performer_match is not None else (None, "")
             params: dict[str, Any] = {"orderBy": "most_relevant" if performer else "recently_released"}
@@ -499,7 +499,8 @@ async def _search_uncollected_scenes(
     if studio:
         for item in result["items"]:
             item["studio"] = studio
-    return result
+    # 单独返回按名称唯一解析出的数字 ID, 不混入场景列表响应结构.
+    return result, performer_id
 
 
 @router.post("/search")
@@ -540,7 +541,8 @@ async def search_scenes_filtered(
     runtime: RuntimeDep,
     repo: RepoDep,
 ) -> dict[str, list[dict[str, Any]]]:
-    return await _search_uncollected_scenes(req, runtime, repo)
+    result, _ = await _search_uncollected_scenes(req, runtime, repo)
+    return result
 
 
 @router.post("/build-uncollected", include_in_schema=False)
@@ -550,7 +552,7 @@ async def build_uncollected_scenes(
     repo: RepoDep,
 ) -> dict[str, int | str]:
     """按检索条件搜索全部分页并一次性幂等写入未收录名单."""
-    result = await _search_uncollected_scenes(req, runtime, repo)
+    result, resolved_performer_id = await _search_uncollected_scenes(req, runtime, repo)
     scenes = [
         {
             "theporndb_uuid": scene["id"],
@@ -572,8 +574,13 @@ async def build_uncollected_scenes(
         scenes,
         full_update=req.build_mode == "full",
     )
-    if req.record_actor_name.strip():
-        await repo.record_uncollected_scene_actor_build(req.record_actor_name, "western")
+    performer_id = req.theporndb_performer_id or resolved_performer_id
+    if performer_id is not None:
+        await repo.record_uncollected_scene_actor_build(
+            req.record_actor_name.strip() or req.performer.strip(),
+            "western",
+            performer_id,
+        )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
     matched = len(scenes)

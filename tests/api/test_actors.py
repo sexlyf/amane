@@ -398,20 +398,20 @@ class TestActorsApi:
         assert actor_id is not None
         actor = await repo.get_actor(actor_id)
         assert actor is not None
-        actor.provider_ids = {"theporndb": "old-id", "iafd": "iafd-id"}
+        actor.provider_ids = {"theporndb": "12345", "iafd": "iafd-id"}
         actor.raw = {
-            "theporndb": {"name": "Old performer", "provider_ids": {"theporndb": "old-id"}},
+            "theporndb": {"name": "Old performer", "provider_ids": {"theporndb": "12345"}},
             "minnano": {"name": "Other source"},
         }
         await repo.save_actor(actor)
 
         changed = await client.patch(
             f"actors/{actor_id}",
-            json={"provider_ids": {"theporndb": "new-id", "iafd": "iafd-id"}},
+            json={"provider_ids": {"theporndb": "67890", "iafd": "iafd-id"}},
         )
         assert changed.status_code == 200
         body = changed.json()
-        assert body["provider_ids"] == {"theporndb": "new-id", "iafd": "iafd-id"}
+        assert body["provider_ids"] == {"theporndb": "67890", "iafd": "iafd-id"}
         assert "theporndb" not in body["raw"]
         assert body["raw"]["minnano"]["name"] == "Other source"
 

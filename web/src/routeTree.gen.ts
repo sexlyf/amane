@@ -290,6 +290,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/western-subscriptions': typeof WesternSubscriptionsRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
+  '/uncensored-mappings': typeof UncensoredMappingsRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
   '/feeds/sources': typeof FeedsSourcesRoute
@@ -329,6 +330,7 @@ export interface FileRoutesById {
   '/tasks': typeof TasksRoute
   '/western-subscriptions': typeof WesternSubscriptionsRoute
   '/uncollected-scenes': typeof UncollectedScenesRoute
+  '/uncensored-mappings': typeof UncensoredMappingsRoute
   '/actors/$actorId': typeof ActorsActorIdRoute
   '/catalog/$kind': typeof CatalogKindRoute
   '/feeds/sources': typeof FeedsSourcesRoute
@@ -369,6 +371,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/western-subscriptions'
     | '/uncollected-scenes'
+    | '/uncensored-mappings'
     | '/actors/$actorId'
     | '/catalog/$kind'
     | '/feeds/sources'
@@ -401,6 +404,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/western-subscriptions'
     | '/uncollected-scenes'
+    | '/uncensored-mappings'
     | '/actors/$actorId'
     | '/catalog/$kind'
     | '/feeds/sources'
@@ -439,6 +443,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/western-subscriptions'
     | '/uncollected-scenes'
+    | '/uncensored-mappings'
     | '/actors/$actorId'
     | '/catalog/$kind'
     | '/feeds/sources'

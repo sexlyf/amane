@@ -7,7 +7,12 @@ from .models import Actor
 
 
 def actor_to_aggregated(actor: Actor) -> AggregatedActor:
-    """不含别名."""
+    """不含别名；ThePornDB 演员身份只保留数字 ID，旧 UUID 值不作为 ID 使用."""
+    provider_ids = dict(actor.provider_ids or {})
+    theporndb_id = provider_ids.get("theporndb")
+    if theporndb_id and not theporndb_id.isdecimal():
+        provider_ids.pop("theporndb", None)
+        provider_ids.setdefault("theporndb_uuid", theporndb_id)
     return AggregatedActor(
         gender=actor.gender,
         birthday=actor.birthday,
@@ -21,7 +26,7 @@ def actor_to_aggregated(actor: Actor) -> AggregatedActor:
         overview=actor.overview,
         tagline=actor.tagline,
         image_urls=list(actor.image_urls or []),
-        provider_ids=dict(actor.provider_ids or {}),
+        provider_ids=provider_ids,
         source_urls=dict(actor.source_urls or {}),
         field_sources=dict(actor.field_sources or {}),
         raw=dict(actor.raw or {}),
