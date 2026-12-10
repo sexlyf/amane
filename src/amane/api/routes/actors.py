@@ -223,6 +223,19 @@ async def update_actor(actor_id: int, req: ActorUpdateRequest, repo: RepoDep) ->
     updates = cast("ActorPersonFields", req.model_dump(exclude_unset=True))
     if not updates:
         raise HTTPException(status_code=422, detail="没有需要修改的字段")
+    if "provider_ids" in updates:
+        current = await repo.get_actor(actor_id)
+        if current is None:
+            raise HTTPException(status_code=404, detail="演员不存在")
+        provider_ids = updates.get("provider_ids") or {}
+        updates["provider_ids"] = provider_ids
+        old_theporndb_id = (current.provider_ids or {}).get("theporndb")
+        new_theporndb_id = provider_ids.get("theporndb")
+        if old_theporndb_id != new_theporndb_id:
+            # ID 修改或清空后, 旧快照不能再冒充新身份或阻止名称回退.
+            raw = dict(current.raw or {})
+            raw.pop("theporndb", None)
+            updates["raw"] = raw
     if "birthday" in updates:
         raw_bday = updates["birthday"]
         if raw_bday is None or (isinstance(raw_bday, str) and not raw_bday.strip()):
