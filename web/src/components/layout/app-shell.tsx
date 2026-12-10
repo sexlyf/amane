@@ -86,7 +86,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/western-subscriptions", labelKey: "nav.westernSubscriptions", icon: IconWorldSearch },
       { to: "/strm-sync-tasks", labelKey: "nav.strmSyncTasks", icon: IconFolders },
       { to: "/tag-mappings", labelKey: "nav.chineseMappings", icon: IconTags },
-      { to: "/dmm-mappings", labelKey: "nav.dmmMappings", icon: IconListDetails },
       { to: "/uncensored-mappings", labelKey: "nav.uncensoredMappings", icon: IconListDetails },
       { to: "/number-mappings", labelKey: "nav.numberMappings", icon: IconListDetails },
       { to: "/actor-mappings", labelKey: "nav.actorMappings", icon: IconListDetails },
