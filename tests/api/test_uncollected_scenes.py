@@ -656,12 +656,13 @@ async def test_actor_build_status_is_recorded_independently_of_scene_batch() -> 
     session = FakeSession()
     repo = TestRepo(session)
 
-    await repo.record_uncollected_scene_actor_build("  Actor Name  ", "western")
+    await repo.record_uncollected_scene_actor_build("  Actor Name  ", "western", 123)
 
     assert session.committed
     assert len(session.added) == 1
     assert session.added[0].actor_name == "Actor Name"
     assert session.added[0].mode == "western"
+    assert session.added[0].identity_key == "theporndb:123"
 
 
 @pytest.mark.asyncio

@@ -175,10 +175,21 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
             await session.commit()
             return added, updated, already_listed, already_collected, replaced_image_urls
 
-    async def record_uncollected_scene_actor_build(self, actor_name: str, mode: str) -> None:
+    async def record_uncollected_scene_actor_build(
+        self,
+        actor_name: str,
+        mode: str,
+        theporndb_performer_id: int | None = None,
+    ) -> None:
         normalized_name = actor_name.strip()
-        if not normalized_name:
-            return
+        if mode == "western":
+            if theporndb_performer_id is None or theporndb_performer_id <= 0:
+                return
+            identity_key = f"theporndb:{theporndb_performer_id}"
+        else:
+            if not normalized_name:
+                return
+            identity_key = f"name:{normalized_name}
         async with self._session() as session:
             await acquire_write_lock(session)
             existing = (
@@ -186,25 +197,42 @@ class UncollectedScenesRepoMixin(RepositoryMixinBase):
                     select(UncollectedSceneActorBuild.id)
                     .where(
                         col(UncollectedSceneActorBuild.mode) == mode,
-                        col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                        col(UncollectedSceneActorBuild.identity_key) == identity_key,
                     )
                     .limit(1)
                 )
             ).first()
             if existing is None:
-                session.add(UncollectedSceneActorBuild(mode=mode, actor_name=normalized_name))
+                session.add(
+                    UncollectedSceneActorBuild(
+                        mode=mode,
+                        actor_name=normalized_name,
+                        identity_key=identity_key,
+                    )
+                )
                 await session.commit()
 
-    async def has_uncollected_scene_actor_build(self, actor_name: str, mode: str = "western") -> bool:
+    async def has_uncollected_scene_actor_build(
+        self,
+        actor_name: str = "",
+        mode: str = "western",
+        theporndb_performer_id: int | None = None,
+    ) -> bool:
         normalized_name = actor_name.strip()
-        if not normalized_name:
-            return False
+        if mode == "western":
+            if theporndb_performer_id is None or theporndb_performer_id <= 0:
+                return False
+            identity_key = f"theporndb:{theporndb_performer_id}"
+        else:
+            if not normalized_name:
+                return False
+            identity_key = f"name:{normalized_name.casefold()}"
         async with self._session() as session:
             result = await session.exec(
                 select(UncollectedSceneActorBuild.id)
                 .where(
                     col(UncollectedSceneActorBuild.mode) == mode,
-                    col(UncollectedSceneActorBuild.actor_name) == normalized_name,
+                    col(UncollectedSceneActorBuild.identity_key) == identity_key,
                 )
                 .limit(1)
             )

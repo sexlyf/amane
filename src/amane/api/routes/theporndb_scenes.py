@@ -572,8 +572,12 @@ async def build_uncollected_scenes(
         scenes,
         full_update=req.build_mode == "full",
     )
-    if req.record_actor_name.strip():
-        await repo.record_uncollected_scene_actor_build(req.record_actor_name, "western")
+    if req.theporndb_performer_id is not None:
+        await repo.record_uncollected_scene_actor_build(
+            req.record_actor_name,
+            "western",
+            req.theporndb_performer_id,
+        )
     if replaced_image_urls:
         await invalidate_removed_resource_urls(replaced_image_urls, repo, runtime.resource_store)
     matched = len(scenes)

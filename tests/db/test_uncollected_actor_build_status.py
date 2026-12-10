@@ -19,11 +19,16 @@ if TYPE_CHECKING:
 async def test_actor_build_status_is_independent_per_mode(repo: Repository) -> None:
     await repo.record_uncollected_scene_actor_build("Same Display Name", "dmm")
     await repo.record_uncollected_scene_actor_build("Same Display Name", "heyzo")
+    await repo.record_uncollected_scene_actor_build("Same Display Name", "western", 101)
+    await repo.record_uncollected_scene_actor_build("Same Display Name", "western", 102)
 
     assert await repo.has_uncollected_scene_actor_build("Same Display Name", "dmm")
     assert await repo.has_uncollected_scene_actor_build("Same Display Name", "heyzo")
+    assert await repo.has_uncollected_scene_actor_build("", "western", 101)
+    assert await repo.has_uncollected_scene_actor_build("", "western", 102)
     assert not await repo.has_uncollected_scene_actor_build("Same Display Name", "western")
     assert not await repo.has_uncollected_scene_actor_build("Different Display Name", "dmm")
+    assert not await repo.has_uncollected_scene_actor_build("same display name", "dmm")
 
 
 @pytest.fixture
@@ -50,18 +55,19 @@ def test_actor_build_status_migration_preserves_legacy_western_rows(alembic_cfg:
     with engine.begin() as conn:
         inspector = inspect(conn)
         columns = inspector.get_columns("uncollected_scene_actor_builds")
-        assert {"mode", "actor_name"} <= {column["name"] for column in columns}
+        assert {"mode", "actor_name", "identity_key"} <= {column["name"] for column in columns}
         mode_column = next(column for column in columns if column["name"] == "mode")
         assert mode_column["default"] is None
 
         unique_constraints = inspector.get_unique_constraints("uncollected_scene_actor_builds")
         assert any(
-            constraint["name"] == "uq_uncollected_scene_actor_builds_mode_actor"
-            and constraint["column_names"] == ["mode", "actor_name"]
+            constraint["name"] == "uq_uncollected_scene_actor_builds_mode_identity"
+            and constraint["column_names"] == ["mode", "identity_key"]
             for constraint in unique_constraints
         )
         indexes = {index["name"] for index in inspector.get_indexes("uncollected_scene_actor_builds")}
         assert "ix_uncollected_scene_actor_builds_mode" in indexes
+        assert "ix_uncollected_scene_actor_builds_identity_key" in indexes
 
         assert (
             conn.execute(
@@ -72,15 +78,15 @@ def test_actor_build_status_migration_preserves_legacy_western_rows(alembic_cfg:
 
         conn.execute(
             text(
-                "INSERT INTO uncollected_scene_actor_builds (mode, actor_name, created_at) "
-                "VALUES ('dmm', 'Legacy Actor', CURRENT_TIMESTAMP)"
+                "INSERT INTO uncollected_scene_actor_builds (mode, actor_name, identity_key, created_at) "
+                "VALUES ('dmm', 'Legacy Actor', 'name:Legacy Actor', CURRENT_TIMESTAMP)"
             )
         )
         with pytest.raises(IntegrityError):
             conn.execute(
                 text(
-                    "INSERT INTO uncollected_scene_actor_builds (mode, actor_name, created_at) "
-                    "VALUES ('dmm', 'Legacy Actor', CURRENT_TIMESTAMP)"
+                    "INSERT INTO uncollected_scene_actor_builds (mode, actor_name, identity_key, created_at) "
+                    "VALUES ('dmm', 'Legacy Actor', 'name:Legacy Actor', CURRENT_TIMESTAMP)"
                 )
             )
 
