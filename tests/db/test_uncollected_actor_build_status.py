@@ -166,7 +166,7 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
                     """
                 )
             ).scalar_one()
-            == 'name:Numeric Actor A'
+            == "name:Numeric Actor A"
         )
 
         with pytest.raises(IntegrityError):
