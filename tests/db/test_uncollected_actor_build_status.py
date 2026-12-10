@@ -181,4 +181,3 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
             )
 
     engine.dispose()
-
