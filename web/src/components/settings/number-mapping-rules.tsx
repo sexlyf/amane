@@ -62,7 +62,7 @@ function parsePrefixRule(value: string): PrefixRule | null {
 }
 
 function normalizePrefixKey(prefix: string): string {
-  return [...prefix.toUpperCase()].filter((char) => /[\\p{L}\\p{N}]/u.test(char)).join("");
+  return [...prefix.toUpperCase()].filter((char) => /[\p{L}\p{N}]/u.test(char)).join("");
 }
 
 function serializePrefixRule(rule: PrefixRule): string {
