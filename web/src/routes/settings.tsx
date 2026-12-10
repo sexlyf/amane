@@ -50,6 +50,7 @@ const settingsSearchSchema = z.object({
   section: z.string().optional(),
 });
 const NUMBER_MAPPING_SECTION = "number_mapping_management";
+const EMPTY_NUMBER_MAPPING_RULES: string[] = [];
 
 const DEFAULT_UNCENSORED_STREAMING_NUMBER_RULES = [
   "[0-9]{6}[-_][0-9]{2,3}",
@@ -638,9 +639,9 @@ function SettingsPage() {
                 return (
                   <NumberMappingRules
                     key={key}
-                    numberMappingRules={values.scraping?.number_mapping_rules ?? []}
+                    numberMappingRules={values.scraping?.number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES}
                     uncollectedNumberMappingRules={
-                      values.scraping?.uncollected_number_mapping_rules ?? []
+                      values.scraping?.uncollected_number_mapping_rules ?? EMPTY_NUMBER_MAPPING_RULES
                     }
                     saving={saveMutation.isPending}
                     onSave={async (rules) => {
