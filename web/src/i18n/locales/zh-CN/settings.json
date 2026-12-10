@@ -1191,7 +1191,6 @@
     "save": "保存",
     "cancel": "取消",
     "prefixRequired": "本地前缀和源站前缀不能为空",
-    "duplicateLocal": "本地番号前缀不能重复",
-    "duplicateSource": "源站番号前缀不能重复"
+    "duplicatePrefix": "该番号前缀已被其他映射占用，请先删除原映射"
   }
 }

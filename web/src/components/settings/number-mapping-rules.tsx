@@ -20,8 +20,6 @@ import { HintedActionIcon } from "@/components/common/hinted-action-icon";
 const PREFIX_RULE_MARKER = "@amane-prefix-v1:";
 const PAGE_SIZE = 10;
 
-type MappingField = "number_mapping_rules" | "uncollected_number_mapping_rules";
-
 interface PrefixRule {
   local_prefix: string;
   source_prefix: string;
@@ -30,9 +28,8 @@ interface PrefixRule {
 
 interface NumberMappingRulesProps {
   numberMappingRules: string[];
-  uncollectedNumberMappingRules: string[];
   saving: boolean;
-  onSave: (field: MappingField, rules: string[]) => Promise<void>;
+  onSave: (rules: string[]) => Promise<void>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,8 +48,9 @@ function parsePrefixRule(value: string): PrefixRule | null {
       typeof localPrefix !== "string" ||
       typeof sourcePrefix !== "string" ||
       (numberWidth !== 2 && numberWidth !== 3)
-    )
+    ) {
       return null;
+    }
     return {
       local_prefix: localPrefix.trim().toUpperCase(),
       source_prefix: sourcePrefix.trim().toUpperCase(),
@@ -61,6 +59,10 @@ function parsePrefixRule(value: string): PrefixRule | null {
   } catch {
     return null;
   }
+}
+
+function normalizePrefixKey(prefix: string): string {
+  return [...prefix.toUpperCase()].filter((char) => /[\p{L}\p{N}]/u.test(char)).join("");
 }
 
 function serializePrefixRule(rule: PrefixRule): string {
@@ -90,10 +92,7 @@ function MappingRuleCard({
   return (
     <Paper withBorder radius="md" p="md">
       <Stack gap="xs">
-        <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Text fw={600} size="sm" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            {rule.local_prefix} → {rule.source_prefix}
-          </Text>
+        <Group justify="flex-end" wrap="nowrap" gap="xs">
           <Group gap={4} wrap="nowrap">
             <HintedActionIcon
               label={t("numberMappings.edit")}
@@ -113,10 +112,16 @@ function MappingRuleCard({
           </Group>
         </Group>
         <Stack gap={2}>
+          <Text size="xs" c="dimmed">
+            {t("numberMappings.forwardLabel")}
+          </Text>
           <Text size="sm" ff="monospace" style={{ overflowWrap: "anywhere" }}>
             {rule.local_prefix}
             {digits} → {rule.source_prefix}
             {digits}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t("numberMappings.reverseLabel")}
           </Text>
           <Text size="sm" ff="monospace" style={{ overflowWrap: "anywhere" }}>
             {rule.source_prefix}
@@ -129,81 +134,16 @@ function MappingRuleCard({
   );
 }
 
-function MappingRuleSection({
-  field,
-  title,
-  rules,
-  onEdit,
-  onSave,
-}: {
-  field: MappingField;
-  title: string;
-  rules: string[];
-  onEdit: (field: MappingField, index: number, rule: PrefixRule) => void;
-  onSave: (field: MappingField, rules: string[]) => Promise<void>;
-}) {
-  const { t } = useTranslation("settings");
-  const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(rules.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const visible = rules.slice(start, start + PAGE_SIZE);
-
-  async function deleteRule(index: number) {
-    if (!window.confirm(t("numberMappings.deleteConfirm"))) return;
-    const next = rules.filter((_, itemIndex) => itemIndex !== index);
-    try {
-      await onSave(field, next);
-      setPage(Math.min(currentPage, Math.max(1, Math.ceil(next.length / PAGE_SIZE))));
-    } catch {
-      // The shared config mutation reports the failure.
-    }
-  }
-
-  return (
-    <Stack gap="sm">
-      <Title order={3}>{title}</Title>
-      {rules.length === 0 ? (
-        <Text c="dimmed" size="sm" ta="center" py="md">
-          {t("numberMappings.empty")}
-        </Text>
-      ) : (
-        <>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-            {visible.map((value, offset) => {
-              const index = start + offset;
-              if (!parsePrefixRule(value)) return null;
-              return (
-                <MappingRuleCard
-                  key={index}
-                  value={value}
-                  index={index}
-                  onEdit={(itemIndex, rule) => onEdit(field, itemIndex, rule)}
-                  onDelete={(itemIndex) => void deleteRule(itemIndex)}
-                />
-              );
-            })}
-          </SimpleGrid>
-          {pageCount > 1 && (
-            <Group justify="center">
-              <Pagination value={currentPage} onChange={setPage} total={pageCount} />
-            </Group>
-          )}
-        </>
-      )}
-    </Stack>
-  );
-}
-
 export function NumberMappingRules({
   numberMappingRules,
-  uncollectedNumberMappingRules,
   saving,
   onSave,
 }: NumberMappingRulesProps) {
   const { t } = useTranslation("settings");
+  // 两个配置字段始终由同一套成对规则生成，以正常映射字段作为唯一读取来源。
+  const [rules, setRules] = useState(() => numberMappingRules);
+  const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
-  const [target, setTarget] = useState<MappingField>("number_mapping_rules");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<PrefixRule>({
     local_prefix: "",
@@ -211,21 +151,33 @@ export function NumberMappingRules({
     number_width: 3,
   });
 
-  const targetRules =
-    target === "number_mapping_rules" ? numberMappingRules : uncollectedNumberMappingRules;
+  const pageCount = Math.max(1, Math.ceil(rules.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = rules.slice(start, start + PAGE_SIZE);
 
   function openCreate() {
-    setTarget("number_mapping_rules");
     setEditingIndex(null);
     setDraft({ local_prefix: "", source_prefix: "", number_width: 3 });
     setModalOpen(true);
   }
 
-  function openEdit(field: MappingField, index: number, rule: PrefixRule) {
-    setTarget(field);
+  function openEdit(index: number, rule: PrefixRule) {
     setEditingIndex(index);
     setDraft(rule);
     setModalOpen(true);
+  }
+
+  async function deleteRule(index: number) {
+    if (!window.confirm(t("numberMappings.deleteConfirm"))) return;
+    const next = rules.filter((_, itemIndex) => itemIndex !== index);
+    try {
+      await onSave(next);
+      setRules(next);
+      setPage(Math.min(currentPage, Math.max(1, Math.ceil(next.length / PAGE_SIZE))));
+    } catch {
+      // The shared config mutation reports the failure.
+    }
   }
 
   async function saveRule() {
@@ -238,29 +190,30 @@ export function NumberMappingRules({
       notifications.show({ color: "red", message: t("numberMappings.prefixRequired") });
       return;
     }
-    const duplicateLocal = targetRules.some(
-      (value, index) =>
-        index !== editingIndex && parsePrefixRule(value)?.local_prefix === rule.local_prefix,
+    const newPrefixKeys = new Set(
+      [rule.local_prefix, rule.source_prefix].map(normalizePrefixKey).filter(Boolean),
     );
-    if (duplicateLocal) {
-      notifications.show({ color: "red", message: t("numberMappings.duplicateLocal") });
+    const duplicatePrefix = rules.some((value, index) => {
+      if (index === editingIndex) return false;
+      const existing = parsePrefixRule(value);
+      if (!existing) return false;
+      return [existing.local_prefix, existing.source_prefix].some((prefix) =>
+        newPrefixKeys.has(normalizePrefixKey(prefix)),
+      );
+    });
+    if (duplicatePrefix) {
+      notifications.show({ color: "red", message: t("numberMappings.duplicatePrefix") });
       return;
     }
-    const duplicateSource = targetRules.some(
-      (value, index) =>
-        index !== editingIndex &&
-        parsePrefixRule(value)?.source_prefix.toUpperCase() === rule.source_prefix,
-    );
-    if (duplicateSource) {
-      notifications.show({ color: "red", message: t("numberMappings.duplicateSource") });
-      return;
-    }
-    const next = [...targetRules];
+
+    const next = [...rules];
     const encoded = serializePrefixRule(rule);
     if (editingIndex === null) next.push(encoded);
     else next[editingIndex] = encoded;
+
     try {
-      await onSave(target, next);
+      await onSave(next);
+      setRules(next);
       setModalOpen(false);
       setEditingIndex(null);
     } catch {
@@ -294,20 +247,34 @@ export function NumberMappingRules({
         </Button>
       </Group>
 
-      <MappingRuleSection
-        field="number_mapping_rules"
-        title={t("numberMappings.normal")}
-        rules={numberMappingRules}
-        onEdit={openEdit}
-        onSave={onSave}
-      />
-      <MappingRuleSection
-        field="uncollected_number_mapping_rules"
-        title={t("numberMappings.uncollected")}
-        rules={uncollectedNumberMappingRules}
-        onEdit={openEdit}
-        onSave={onSave}
-      />
+      {rules.length === 0 ? (
+        <Text c="dimmed" size="sm" ta="center" py="md">
+          {t("numberMappings.empty")}
+        </Text>
+      ) : (
+        <>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+            {visible.map((value, offset) => {
+              const index = start + offset;
+              if (!parsePrefixRule(value)) return null;
+              return (
+                <MappingRuleCard
+                  key={index}
+                  value={value}
+                  index={index}
+                  onEdit={openEdit}
+                  onDelete={(itemIndex) => void deleteRule(itemIndex)}
+                />
+              );
+            })}
+          </SimpleGrid>
+          {pageCount > 1 && (
+            <Group justify="center">
+              <Pagination value={currentPage} onChange={setPage} total={pageCount} />
+            </Group>
+          )}
+        </>
+      )}
 
       <Modal
         opened={modalOpen}
@@ -317,52 +284,39 @@ export function NumberMappingRules({
         centered
       >
         <Stack gap="md">
-          <Select
-            label={t("numberMappings.type")}
-            value={target}
-            disabled={editingIndex !== null}
-            onChange={(value) => {
-              if (value === "number_mapping_rules" || value === "uncollected_number_mapping_rules")
-                setTarget(value);
-            }}
-            data={[
-              { value: "number_mapping_rules", label: t("numberMappings.normal") },
-              {
-                value: "uncollected_number_mapping_rules",
-                label: t("numberMappings.uncollected"),
-              },
-            ]}
-          />
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
             <TextInput
               label={t("numberMappings.localPrefix")}
               value={draft.local_prefix}
-              onChange={(event) =>
-                setDraft((value) => ({
-                  ...value,
-                  local_prefix: event.currentTarget.value.toUpperCase(),
-                }))
-              }
+              onChange={(event) => {
+                const localPrefix = event.currentTarget.value.toUpperCase();
+                setDraft((current) => ({
+                  ...current,
+                  local_prefix: localPrefix,
+                }));
+              }}
             />
             <TextInput
               label={t("numberMappings.sourcePrefix")}
               value={draft.source_prefix}
-              onChange={(event) =>
-                setDraft((value) => ({
-                  ...value,
-                  source_prefix: event.currentTarget.value.toUpperCase(),
-                }))
-              }
+              onChange={(event) => {
+                const sourcePrefix = event.currentTarget.value.toUpperCase();
+                setDraft((current) => ({
+                  ...current,
+                  source_prefix: sourcePrefix,
+                }));
+              }}
             />
             <Select
               label={t("numberMappings.numberWidth")}
               value={String(draft.number_width)}
               onChange={(value) => {
-                if (value === "2" || value === "3")
+                if (value === "2" || value === "3") {
                   setDraft((current) => ({
                     ...current,
                     number_width: value === "2" ? 2 : 3,
                   }));
+                }
               }}
               data={[
                 { value: "2", label: t("numberMappings.twoDigits") },
