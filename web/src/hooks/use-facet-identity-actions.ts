@@ -1,6 +1,6 @@
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   deleteFacetMutation,
@@ -42,6 +42,7 @@ export function useFacetIdentityActions({
   const queryClient = useQueryClient();
   const isUserTag = kind === "user_tag";
 
+  const suppressDeleteSuccessToast = useRef(false);
   const [renameTarget, setRenameTarget] = useState<FacetNamedTarget | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
@@ -84,11 +85,17 @@ export function useFacetIdentityActions({
 
   const deleteMutation = useMutation({
     ...deleteFacetMutation(),
-    onSuccess: () => {
-      notifications.show({
-        message: isUserTag ? t("common:toast.userTagDeleted") : t("common:toast.facetDeleted"),
-        color: "blue",
-      });
+    onSuccess: (_data, variables) => {
+      if (!suppressDeleteSuccessToast.current) {
+        notifications.show({
+          message: isUserTag
+            ? t("common:toast.userTagDeleted")
+            : variables.query?.add_rule
+              ? t("common:toast.facetDeletedAndDropped")
+              : t("common:toast.facetDeleted"),
+          color: "blue",
+        });
+      }
       invalidate();
     },
     onError: fail,
@@ -173,16 +180,21 @@ export function useFacetIdentityActions({
         if (!ok) return;
       }
       let deleted = 0;
-      for (const id of ids) {
-        try {
-          await deleteMutation.mutateAsync({
-            path: { kind, facet_id: id },
-            query: { add_rule: addRule },
-          });
-          deleted += 1;
-        } catch {
-          // 单项 mutation 已通过 onError 展示错误; 继续处理剩余选中项.
+      suppressDeleteSuccessToast.current = true;
+      try {
+        for (const id of ids) {
+          try {
+            await deleteMutation.mutateAsync({
+              path: { kind, facet_id: id },
+              query: { add_rule: addRule },
+            });
+            deleted += 1;
+          } catch {
+            // 单项 mutation 已通过 onError 展示错误; 继续处理剩余选中项.
+          }
         }
+      } finally {
+        suppressDeleteSuccessToast.current = false;
       }
       if (deleted > 0) onMerged?.();
       invalidate();
