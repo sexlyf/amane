@@ -8042,6 +8042,36 @@ export type UpdateActorResponses = {
 
 export type UpdateActorResponse = UpdateActorResponses[keyof UpdateActorResponses];
 
+export type TranslateActorOverviewData = {
+    body?: never;
+    path: {
+        /**
+         * Actor Id
+         */
+        actor_id: number;
+    };
+    query?: never;
+    url: '/api/actors/{actor_id}/translate';
+};
+
+export type TranslateActorOverviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TranslateActorOverviewError = TranslateActorOverviewErrors[keyof TranslateActorOverviewErrors];
+
+export type TranslateActorOverviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActorResponse;
+};
+
+export type TranslateActorOverviewResponse = TranslateActorOverviewResponses[keyof TranslateActorOverviewResponses];
+
 export type SetActorLocksData = {
     body: ActorLocksRequest;
     path: {
