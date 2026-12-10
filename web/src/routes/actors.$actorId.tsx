@@ -1081,19 +1081,21 @@ function ActorHero({
             label={t("browse.person.overview")}
             lock={lockProps("overview")}
             action={
-              <Tooltip label={t("detail.manualTranslateOverview")}>
-                <ActionIcon
-                  variant="subtle"
-                  size="xs"
-                  color="blue"
-                  aria-label={t("detail.manualTranslateOverview")}
-                  loading={translatingOverview}
-                  disabled={translatingOverview}
-                  onClick={onTranslateOverview}
-                >
-                  <IconLanguage size={14} />
-                </ActionIcon>
-              </Tooltip>
+              actor.overview ? (
+                <Tooltip label={t("detail.manualTranslateOverview")}>
+                  <ActionIcon
+                    variant="subtle"
+                    size="xs"
+                    color="blue"
+                    aria-label={t("detail.manualTranslateOverview")}
+                    loading={translatingOverview}
+                    disabled={translatingOverview}
+                    onClick={onTranslateOverview}
+                  >
+                    <IconLanguage size={14} />
+                  </ActionIcon>
+                </Tooltip>
+              ) : undefined
             }
           >
             {actor.overview ? (
