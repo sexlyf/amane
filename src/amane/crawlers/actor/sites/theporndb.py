@@ -441,20 +441,31 @@ class ThePornDBActorCrawler(ActorCrawler):
         if not isinstance(results, list):
             return None
 
-        hit = pick_performer(results, name)
-        if hit is None:
+        matches = [
+            item
+            for item in results
+            if isinstance(item, dict) and any(is_same_name(n, name) for n in _performer_names(item))
+        ]
+        # 同名演员不自动选择; 交由用户在演员编辑界面指定 ThePornDB ID.
+        if len(matches) != 1:
             return None
 
-        # GraphQL 只负责解析最终 performer ID 与跟随合并目标.
-        resolved = await self._follow_merge(hit, headers)
+        resolved = await self._follow_merge(matches[0], headers)
         if resolved is None:
             return None
-
         performer_id = str(resolved.get("id") or "").strip()
-        if not performer_id:
-            return None
+        return await self._fetch_by_id(performer_id, headers) if performer_id else None
 
-        # 最终演员资料必须来自 REST；REST 失败时不回退 GraphQL 资料.
+    async def fetch_by_id(self, performer_id: str) -> ActorMetadata | None:
+        """按用户明确指定的 ThePornDB ID 获取资料, 跳过名称搜索与重名判断."""
+        token = self.config.api_token if self.config else None
+        normalized_id = performer_id.strip()
+        if not token or not normalized_id:
+            return None
+        return await self._fetch_by_id(normalized_id, {"Authorization": f"Bearer {token}"})
+
+    async def _fetch_by_id(self, performer_id: str, headers: dict[str, str]) -> ActorMetadata | None:
+        # 指定 ID 直接请求 REST; 不经过名字搜索, 也不自动改选其他身份.
         try:
             detail = await self.client.get_json(
                 f"https://api.theporndb.net/performers/{performer_id}",
@@ -465,11 +476,9 @@ class ThePornDBActorCrawler(ActorCrawler):
 
         if not isinstance(detail, dict):
             return None
-
         data = detail.get("data")
         if not isinstance(data, dict):
             return None
-
         extras = data.get("extras")
         if not isinstance(extras, dict):
             return None
@@ -478,7 +487,6 @@ class ThePornDBActorCrawler(ActorCrawler):
         if metadata is None:
             return None
 
-        # 出生地：国家/地区精确映射优先；复杂地名整体交给专用 LLM.
         raw_birthplace = normalize_name(str(extras.get("birthplace") or ""))
         if raw_birthplace:
             mapped = _map_country_only(raw_birthplace, extras.get("birthplace_code"))
@@ -490,19 +498,15 @@ class ThePornDBActorCrawler(ActorCrawler):
                     MetadataField.ACTOR_BIRTHPLACE,
                 )
         else:
-            # birthplace 缺失时，允许用代码映射出国家名称；
-            # 代码本身不作为最终显示内容。
             code = str(extras.get("birthplace_code") or "").strip().upper()
             metadata.birthplace = _COUNTRY_CODES.get(code) or None
 
-        # 简介独立翻译；未启用翻译器或翻译失败时保留原文.
         raw_overview = normalize_name(str(data.get("bio") or ""))
         if raw_overview:
             metadata.overview = await self._translate_actor_value(
                 raw_overview,
                 MetadataField.ACTOR_OVERVIEW,
             )
-
         return metadata
 
     async def _translate_actor_value(self, text: str, field: MetadataField) -> str:
