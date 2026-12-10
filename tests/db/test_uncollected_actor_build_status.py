@@ -171,14 +171,14 @@ def test_actor_build_status_migration_uses_numeric_ids_and_deduplicates(alembic_
 
         with pytest.raises(IntegrityError), conn.begin_nested():
             conn.execute(
-                    text(
-                        """
-                        INSERT INTO uncollected_scene_actor_builds
-                            (mode, actor_name, identity_key, created_at)
-                        VALUES ('western', 'Another Alias', 'theporndb:12345', CURRENT_TIMESTAMP)
-                        """
-                    )
+                text(
+                    """
+                    INSERT INTO uncollected_scene_actor_builds
+                        (mode, actor_name, identity_key, created_at)
+                    VALUES ('western', 'Another Alias', 'theporndb:12345', CURRENT_TIMESTAMP)
+                    """
                 )
+            )
 
     engine.dispose()
 
