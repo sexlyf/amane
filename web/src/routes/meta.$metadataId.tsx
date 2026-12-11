@@ -79,6 +79,7 @@ import { confirm } from "@/lib/confirm";
 import { USER_TAG_FACET_LIST } from "@/lib/facets";
 import { FIELD_LABEL_KEY, LOCKABLE_FIELDS } from "@/lib/media/metadata-fields";
 import { metaSearchSchema, metadataListQueryFromSearch } from "@/lib/media/browse";
+import { fetchAllPaginatedIds, METADATA_NAVIGATION_PAGE_SIZE } from "@/lib/media/paginated-ids";
 import { formatReleaseYearMonth } from "@/lib/format-release";
 import { isRecord, proxyImageUrl } from "@/lib/utils";
 import { displaySourceName } from "@/lib/source-display";
@@ -232,22 +233,14 @@ function TitleDetailPage() {
     refetch: refetchMetadataNavigation,
   } = useQuery({
     queryKey: ["metadata-navigation", metadataBrowseQuery],
-    queryFn: async () => {
-      const ids: number[] = [];
-      let offset = 0;
-      let total = 0;
-      do {
+    queryFn: () =>
+      fetchAllPaginatedIds(async (offset, limit) => {
         const { data: page } = await listMetadata({
-          query: { ...metadataBrowseQuery, offset, limit: 1000 },
+          query: { ...metadataBrowseQuery, offset, limit },
           throwOnError: true,
         });
-        total = page.total;
-        if (page.items.length === 0) break;
-        ids.push(...page.items.map((entry) => entry.id));
-        offset = ids.length;
-      } while (offset < total);
-      return { ids, total };
-    },
+        return page;
+      }, METADATA_NAVIGATION_PAGE_SIZE),
     enabled: validId,
   });
   const currentMetadataIndex = metadataNavigation?.ids.indexOf(id) ?? -1;
