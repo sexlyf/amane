@@ -635,6 +635,7 @@ export function ActorTable({
                   <Link
                     to="/actors/$actorId"
                     params={{ actorId: String(actor.id) }}
+                    search={(prev) => prev}
                     style={{ textDecoration: "none", color: "inherit", display: "block" }}
                   >
                     <Text span c="brand" size="sm" truncate title={actor.name}>
