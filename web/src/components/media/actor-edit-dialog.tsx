@@ -21,6 +21,7 @@ import { UnsavedChangesBar } from "@/components/common/unsaved-changes-bar";
 import { FanartLightbox } from "@/components/media/fanart-lightbox";
 import { SortableImageList } from "@/components/media/sortable-image-list";
 import { useResettingState } from "@/hooks/use-resetting-state";
+import { actorEditDialogFormKey } from "@/lib/actors/actor-edit-dialog-key";
 
 interface ActorDraft {
   gender: ActorGender;
@@ -114,7 +115,8 @@ export function ActorEditDialog({
 }: ActorEditDialogProps) {
   const { t } = useTranslation(["metadata", "common"]);
   const formId = useId();
-  const formKey = opened ? actor.id : "closed";
+  // Reset the draft when either the actor or dialog visibility changes.
+  const formKey = actorEditDialogFormKey(actor.id, opened);
   const [draft, setDraft] = useResettingState(() => draftFromActor(actor), formKey);
   const [newImageUrl, setNewImageUrl] = useResettingState(() => "", formKey);
   const [lightboxOpen, { open: openLightbox, close: closeLightbox }] = useDisclosure(false);

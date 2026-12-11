@@ -9,7 +9,7 @@
 
 import type { ParseKeys } from "i18next";
 import { z } from "zod";
-import type { MetadataSortField } from "@/client/types.gen";
+import type { ListMetadataData, MetadataSortField } from "@/client/types.gen";
 import {
   CONTENT_TYPE_FILTERS,
   EMBEDDING_KINDS,
@@ -80,3 +80,38 @@ export const metaSearchSchema = z.object({
 });
 
 export type MetaSearch = z.infer<typeof metaSearchSchema>;
+
+/**
+ * Build the exact API query used by the media-library browse page.
+ * Detail navigation uses this same projection so it cannot silently drop active filters.
+ */
+export function metadataListQueryFromSearch(
+  search: MetaSearch,
+): NonNullable<ListMetadataData["query"]> {
+  const semanticQuery = search.semantic === 1 && search.q ? search.q : undefined;
+  return {
+    search: semanticQuery != null ? undefined : search.q || undefined,
+    sort_by: semanticQuery != null ? undefined : search.sort_by,
+    order: semanticQuery != null ? undefined : search.order,
+    ...(semanticQuery != null
+      ? { semantic_query: semanticQuery, semantic_kind: search.kind ?? "all" }
+      : {}),
+    actor_id: search.actor_id,
+    director_id: search.director_id,
+    tag_id: search.tag_id,
+    studio_id: search.studio_id,
+    publisher_id: search.publisher_id,
+    series_id: search.series_id,
+    user_tag_id: search.user_tag_id,
+    library_id: search.library_id?.length ? search.library_id : undefined,
+    has_files: search.has_files === undefined ? undefined : search.has_files === "true",
+    has_subtitle: search.has_subtitle === undefined ? undefined : search.has_subtitle === "true",
+    hentai: search.hentai === undefined ? undefined : search.hentai === "true",
+    vr: search.vr === undefined ? undefined : search.vr === "true",
+    uncensored: search.uncensored === undefined ? undefined : search.uncensored === "true",
+    mosaic: search.mosaic,
+    definition: search.definition,
+    content_type: search.content_type,
+    saved_query_id: search.saved_query_id,
+  };
+}

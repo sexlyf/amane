@@ -1,5 +1,6 @@
 import { AspectRatio, Center, SimpleGrid, Skeleton, Stack, Text } from "@mantine/core";
 import type { MetadataResponse } from "@/client/types.gen";
+import type { MetaSearch } from "@/lib/media/browse";
 import { PosterCard } from "./poster-card";
 
 export type PosterGridCardSize =
@@ -28,6 +29,8 @@ export function getPosterGridMinCardWidth(cardSize: PosterGridCardSize): number 
 interface PosterGridProps {
   cardSize?: PosterGridCardSize;
   items: MetadataResponse[];
+  /** 当前片库查询条件; 演员出演墙不传. */
+  detailSearch?: MetaSearch;
   loading?: boolean;
   emptyMessage?: string;
   /** 传入时海报显示演员出演时年龄. */
@@ -43,6 +46,7 @@ interface PosterGridProps {
 
 export function PosterGrid({
   items,
+  detailSearch,
   loading = false,
   emptyMessage,
   actorBirthday,
@@ -88,6 +92,7 @@ export function PosterGrid({
         <PosterCard
           key={item.id}
           item={item}
+          detailSearch={detailSearch}
           actorBirthday={actorBirthday}
           imageUrl={imageUrlOf?.(item)}
           imageRatio={imageRatioOf?.(item) ?? defaultImageRatio}

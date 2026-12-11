@@ -33,7 +33,6 @@ import {
 import type {
   EmbeddingKind,
   FacetKind,
-  ListMetadataData,
   MetadataSortField,
   SemanticHitInfo,
 } from "@/client/types.gen";
@@ -54,7 +53,11 @@ import { PosterGrid } from "@/components/media/poster-grid";
 import { activeFacetFilters, addFacetId, type FacetFilters, removeFacetId } from "@/lib/facets";
 import { useNarrowViewport } from "@/hooks/use-narrow-viewport";
 import { EMBEDDING_KINDS } from "@/lib/exhaustive-maps";
-import { metaSearchSchema, METADATA_SORT_OPTIONS } from "@/lib/media/browse";
+import {
+  metaSearchSchema,
+  metadataListQueryFromSearch,
+  METADATA_SORT_OPTIONS,
+} from "@/lib/media/browse";
 import { metaListDefaults } from "@/lib/nav-defaults";
 import { useUIStore } from "@/stores/ui";
 import classes from "./meta.module.css";
@@ -207,32 +210,7 @@ function MetaIndexPage() {
     user_tag_id: search.user_tag_id,
   };
 
-  const filterParams = {
-    library_id: libraryIds.length > 0 ? libraryIds : undefined,
-    has_files: hasFiles === null ? undefined : hasFiles,
-    vr: vr === null ? undefined : vr,
-    has_subtitle: filePhase.has_subtitle === null ? undefined : filePhase.has_subtitle,
-    hentai: filePhase.hentai === null ? undefined : filePhase.hentai,
-    uncensored: filePhase.uncensored === null ? undefined : filePhase.uncensored,
-    mosaic: filePhase.mosaic ?? undefined,
-    definition: filePhase.definition ?? undefined,
-    content_type: filePhase.content_type ?? undefined,
-    ...filters,
-    ...(search.saved_query_id != null ? { saved_query_id: search.saved_query_id } : {}),
-  };
-
-  const semanticParams: NonNullable<ListMetadataData["query"]> =
-    semanticQuery != null
-      ? { semantic_query: semanticQuery, semantic_kind: search.kind ?? "all" }
-      : {};
-
-  const listQueryParams = {
-    search: semanticActive ? undefined : search.q || undefined,
-    sort_by: semanticActive ? undefined : search.sort_by,
-    order: semanticActive ? undefined : search.order,
-    ...semanticParams,
-    ...filterParams,
-  };
+  const listQueryParams = metadataListQueryFromSearch(search);
 
   const isList = search.view === "list";
   const { data: semanticStatus, refetch: refetchSemanticStatus } =
@@ -722,6 +700,7 @@ function MetaIndexPage() {
           order={search.order}
           onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
           onSort={handleSort}
+          detailSearch={search}
         />
       ) : (
         <Stack
@@ -740,6 +719,7 @@ function MetaIndexPage() {
           >
             <PosterGrid
               cardSize={cardSize}
+              detailSearch={search}
               items={gridItems}
               loading={gridQuery.isLoading && gridItems.length === 0}
               emptyMessage={t("empty")}

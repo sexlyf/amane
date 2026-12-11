@@ -31,6 +31,7 @@ type Language = "zh-CN" | "en";
 
 export type CardSize = "xs" | "sm" | "small" | "medium" | "default" | "large" | "xl" | "xxl";
 export type CardSizeKey = "meta" | "metaGrid" | "metaCover" | "actors";
+export type ActorWorksImageMode = "poster" | "cover";
 
 export type UncollectedBuildModule = "western" | "dmm" | "aventertainments" | "streaming";
 export type UncollectedBuildResult = {
@@ -109,6 +110,8 @@ interface UIState {
    * 演员详情页出演作品的排序记忆, 与片库列表排序分别保存.
    */
   actorWorksSort: MetadataSortPreference;
+  /** 演员详情页出演作品的图片模式记忆. */
+  actorWorksImageMode: ActorWorksImageMode;
   /** 片库主列表排序记忆. */
   metaSort: MetadataSortPreference;
   /** 演员列表排序记忆. */
@@ -133,6 +136,7 @@ interface UIState {
   setListDefault: (update: NavListDefaultsUpdate) => void;
   clearListDefault: (key: NavListKey) => void;
   setActorWorksSort: (sort: MetadataSortPreference) => void;
+  setActorWorksImageMode: (mode: ActorWorksImageMode) => void;
   setMetaSort: (sort: MetadataSortPreference) => void;
   setActorListSort: (sort: { sort_by: ActorSortField; order: "asc" | "desc" }) => void;
   setLibraryMediaSort: (sort: { sort_by: MediaSortField; order: "asc" | "desc" }) => void;
@@ -155,6 +159,7 @@ export const useUIStore = create<UIState>()(
       playbackSourceOrder: [],
       listDefaults: {},
       actorWorksSort: { ...DEFAULT_METADATA_SORT_PREFERENCE },
+      actorWorksImageMode: "poster",
       metaSort: { ...DEFAULT_METADATA_SORT_PREFERENCE },
       actorListSort: { sort_by: "count", order: "desc" },
       libraryMediaSort: { sort_by: "updated_at", order: "desc" },
@@ -187,6 +192,7 @@ export const useUIStore = create<UIState>()(
       clearListDefault: (key) =>
         set((state) => ({ listDefaults: withoutListDefault(state.listDefaults, key) })),
       setActorWorksSort: (sort) => set({ actorWorksSort: sort }),
+      setActorWorksImageMode: (mode) => set({ actorWorksImageMode: mode }),
       setMetaSort: (sort) => set({ metaSort: sort }),
       setActorListSort: (sort) => set({ actorListSort: sort }),
       setLibraryMediaSort: (sort) => set({ libraryMediaSort: sort }),
@@ -249,6 +255,7 @@ export const useUIStore = create<UIState>()(
           actorWorksSort: metadataSortPreferenceSchema.safeParse(p?.actorWorksSort).data ?? {
             ...DEFAULT_METADATA_SORT_PREFERENCE,
           },
+          actorWorksImageMode: p?.actorWorksImageMode === "cover" ? "cover" : "poster",
           metaSort: metadataSortPreferenceSchema.safeParse(p?.metaSort).data ?? {
             ...DEFAULT_METADATA_SORT_PREFERENCE,
           },

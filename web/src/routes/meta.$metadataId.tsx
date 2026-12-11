@@ -22,6 +22,8 @@ import {
   IconAlertCircle,
   IconCalendar,
   IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
   IconCrop,
   IconExternalLink,
   IconFolders,
@@ -57,7 +59,7 @@ import {
   submitTaskMutation,
   updateMetadataMutation,
 } from "@/client/@tanstack/react-query.gen";
-import { getMetadataSchema } from "@/client/sdk.gen";
+import { getMetadataSchema, listMetadata } from "@/client/sdk.gen";
 import type { MetadataField, MetadataResponse } from "@/client/types.gen";
 import { FacetBadge } from "@/components/media/facet-badge";
 import { LockChip, LockToggle, type LockProps } from "@/components/media/field-lock";
@@ -76,6 +78,8 @@ import { apiFetch } from "@/lib/api-token";
 import { confirm } from "@/lib/confirm";
 import { USER_TAG_FACET_LIST } from "@/lib/facets";
 import { FIELD_LABEL_KEY, LOCKABLE_FIELDS } from "@/lib/media/metadata-fields";
+import { metaSearchSchema, metadataListQueryFromSearch } from "@/lib/media/browse";
+import { fetchAllPaginatedIds, METADATA_NAVIGATION_PAGE_SIZE } from "@/lib/media/paginated-ids";
 import { formatReleaseYearMonth } from "@/lib/format-release";
 import { isRecord, proxyImageUrl } from "@/lib/utils";
 import { displaySourceName } from "@/lib/source-display";
@@ -89,7 +93,7 @@ import type { SeekRequest } from "@/components/media/playback-player";
  * `t` 是评论时间戳跳转的目标秒数: 写进地址栏以便分享与刷新后定位, 因此可以非整数以外的任何值
  * 都按未提供处理.
  */
-const metaDetailSearchSchema = z.object({
+const metaDetailSearchSchema = metaSearchSchema.extend({
   t: z.coerce.number().int().min(0).optional().catch(undefined),
 });
 
@@ -187,7 +191,8 @@ function TitleDetailPage() {
   // 跳转请求在处理之后会被清空, 因此 nonce 不能取自请求本身: 每次都从 1 重新计数时, 播放器会把
   // 新请求当成已处理的那一条而忽略. 计数只增不减, 见 `SeekRequest`.
   const seekNonceRef = useRef(0);
-  const { t: urlSeekSeconds } = Route.useSearch();
+  const browseSearch = Route.useSearch();
+  const { t: urlSeekSeconds, ...librarySearch } = browseSearch;
 
   useEffect(() => {
     if (urlSeekSeconds == null || seekFromUrlRef.current === urlSeekSeconds) {
@@ -208,7 +213,7 @@ function TitleDetailPage() {
       void navigate({
         to: "/meta/$metadataId",
         params: { metadataId },
-        search: (prev) => ({ ...prev, t: seconds }),
+        search: (prev) => ({ ...metaSearchSchema.parse(prev), t: seconds }),
         replace: true,
         resetScroll: false,
       });
@@ -218,6 +223,84 @@ function TitleDetailPage() {
 
   const id = Number(metadataId);
   const validId = Number.isInteger(id) && id > 0;
+  const metadataBrowseQuery = useMemo(
+    () => metadataListQueryFromSearch(librarySearch),
+    [librarySearch],
+  );
+  const {
+    data: metadataNavigation,
+    isError: metadataNavigationError,
+    refetch: refetchMetadataNavigation,
+  } = useQuery({
+    queryKey: ["metadata-navigation", metadataBrowseQuery],
+    queryFn: () =>
+      fetchAllPaginatedIds(async (offset, limit) => {
+        const { data: page } = await listMetadata({
+          query: { ...metadataBrowseQuery, offset, limit },
+          throwOnError: true,
+        });
+        return page;
+      }, METADATA_NAVIGATION_PAGE_SIZE),
+    enabled: validId,
+  });
+  const currentMetadataIndex = metadataNavigation?.ids.indexOf(id) ?? -1;
+  // Prefetch neighboring detail records so switching does not flash a loading/list view.
+  useEffect(() => {
+    if (!metadataNavigation || currentMetadataIndex < 0) return;
+    const adjacentIds = [
+      metadataNavigation.ids[currentMetadataIndex - 1],
+      metadataNavigation.ids[currentMetadataIndex + 1],
+    ].filter((candidateId): candidateId is number => candidateId != null);
+    for (const adjacentMetadataId of adjacentIds) {
+      void queryClient.prefetchQuery({
+        ...getMetadataOptions({ path: { metadata_id: adjacentMetadataId } }),
+        staleTime: 30_000,
+      });
+    }
+  }, [metadataNavigation, currentMetadataIndex, queryClient]);
+  const navigateToMetadataIndex = useCallback(
+    (index: number) => {
+      if (editOpen) return;
+      const targetId = metadataNavigation?.ids[index];
+      if (targetId == null) return;
+      void navigate({
+        to: "/meta/$metadataId",
+        params: { metadataId: String(targetId) },
+        search: librarySearch,
+      });
+    },
+    [editOpen, librarySearch, metadataNavigation, navigate],
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      if (editOpen) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest("input, textarea, select, [contenteditable=true], [role=textbox]"))
+      ) {
+        return;
+      }
+      const nextIndex = currentMetadataIndex + (event.key === "ArrowLeft" ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= (metadataNavigation?.ids.length ?? 0)) return;
+      event.preventDefault();
+      navigateToMetadataIndex(nextIndex);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [currentMetadataIndex, editOpen, metadataNavigation, navigateToMetadataIndex]);
   const [prevId, setPrevId] = useState(id);
   if (id !== prevId) {
     setPrevId(id);
@@ -344,7 +427,7 @@ function TitleDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataDeleted"), color: "blue" });
       void queryClient.invalidateQueries({ queryKey: listMetadataQueryKey() });
-      void navigate({ to: "/meta" });
+      void navigate({ to: "/meta", search: librarySearch });
     },
     onError: (err) =>
       notifications.show({
@@ -857,6 +940,56 @@ function TitleDetailPage() {
             <LockChip label={t("detail.fields.cover")} {...lockProps("cover_urls")} />
             <LockChip label={t("detail.fields.poster")} {...lockProps("poster_urls")} />
             <LockChip label={t("detail.fields.trailer")} {...lockProps("trailer_urls")} />
+            {metadataNavigation && currentMetadataIndex >= 0 ? (
+              <Group
+                gap="xs"
+                align="center"
+                wrap="nowrap"
+                style={{ marginLeft: "auto", flexShrink: 0 }}
+              >
+                <Button
+                  size="xs"
+                  variant="default"
+                  leftSection={<IconChevronLeft size={14} />}
+                  disabled={editOpen || currentMetadataIndex === 0}
+                  onClick={() => navigateToMetadataIndex(currentMetadataIndex - 1)}
+                >
+                  上一部
+                </Button>
+                <Text size="xs" c="dimmed" ff="monospace" style={{ whiteSpace: "nowrap" }}>
+                  {currentMetadataIndex + 1} / {metadataNavigation.total}
+                </Text>
+                <Button
+                  size="xs"
+                  variant="default"
+                  rightSection={<IconChevronRight size={14} />}
+                  disabled={editOpen || currentMetadataIndex >= metadataNavigation.ids.length - 1}
+                  onClick={() => navigateToMetadataIndex(currentMetadataIndex + 1)}
+                >
+                  下一部
+                </Button>
+              </Group>
+            ) : !metadataNavigation && !metadataNavigationError ? (
+              <Group gap="xs" align="center" style={{ marginLeft: "auto" }}>
+                <Loader size="xs" />
+                <Text size="xs" c="dimmed">
+                  正在加载片库导航列表…
+                </Text>
+              </Group>
+            ) : metadataNavigationError ? (
+              <Group gap="xs" align="center" style={{ marginLeft: "auto" }}>
+                <Text size="xs" c="red">
+                  片库导航列表加载失败
+                </Text>
+                <Button size="xs" variant="subtle" onClick={() => void refetchMetadataNavigation()}>
+                  重试
+                </Button>
+              </Group>
+            ) : metadataNavigation && currentMetadataIndex < 0 ? (
+              <Text size="xs" c="dimmed" style={{ marginLeft: "auto" }}>
+                当前影片不在此筛选结果中，无法切换。
+              </Text>
+            ) : null}
           </Group>
         </Stack>
 
@@ -1337,12 +1470,14 @@ function TitleDetailPage() {
           )}
         </Card>
 
-        <CommentSection
-          metadataId={id}
-          comments={data.comments ?? []}
-          canSeek={canSeek}
-          onSeek={requestSeek}
-        />
+        <Stack gap="sm" style={{ minWidth: 0 }}>
+          <CommentSection
+            metadataId={id}
+            comments={data.comments ?? []}
+            canSeek={canSeek}
+            onSeek={requestSeek}
+          />
+        </Stack>
       </SimpleGrid>
 
       <Modal
