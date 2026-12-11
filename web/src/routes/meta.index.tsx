@@ -33,7 +33,6 @@ import {
 import type {
   EmbeddingKind,
   FacetKind,
-  ListMetadataData,
   MetadataSortField,
   SemanticHitInfo,
 } from "@/client/types.gen";
