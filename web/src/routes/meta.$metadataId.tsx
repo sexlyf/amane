@@ -191,7 +191,7 @@ function TitleDetailPage() {
   // 新请求当成已处理的那一条而忽略. 计数只增不减, 见 `SeekRequest`.
   const seekNonceRef = useRef(0);
   const browseSearch = Route.useSearch();
-  const { t: urlSeekSeconds } = browseSearch;
+  const { t: urlSeekSeconds, ...librarySearch } = browseSearch;
 
   useEffect(() => {
     if (urlSeekSeconds == null || seekFromUrlRef.current === urlSeekSeconds) {
@@ -223,8 +223,8 @@ function TitleDetailPage() {
   const id = Number(metadataId);
   const validId = Number.isInteger(id) && id > 0;
   const metadataBrowseQuery = useMemo(
-    () => metadataListQueryFromSearch(browseSearch),
-    [browseSearch],
+    () => metadataListQueryFromSearch(librarySearch),
+    [librarySearch],
   );
   const { data: metadataNavigation } = useQuery({
     queryKey: ["metadata-navigation", metadataBrowseQuery],
@@ -255,10 +255,10 @@ function TitleDetailPage() {
       void navigate({
         to: "/meta/$metadataId",
         params: { metadataId: String(targetId) },
-        search: { ...browseSearch, t: undefined },
+        search: librarySearch,
       });
     },
-    [browseSearch, editOpen, metadataNavigation, navigate],
+    [editOpen, librarySearch, metadataNavigation, navigate],
   );
 
   useEffect(() => {
