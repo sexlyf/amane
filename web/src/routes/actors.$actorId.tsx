@@ -549,7 +549,7 @@ function ActorDetailPage() {
           }}
           saving={updateMutation.isPending}
           onDirtyChange={handleEditDirtyChange}
-          onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })
+          onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })}
         />
       )}
 
