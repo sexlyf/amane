@@ -21,6 +21,8 @@ import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
   IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
   IconCrop,
   IconEraser,
   IconExternalLink,
@@ -35,7 +37,7 @@ import {
 } from "@tabler/icons-react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   batchClearActorPersonMutation,
@@ -50,6 +52,7 @@ import {
   setActorLocksMutation,
   updateActorMutation,
 } from "@/client/@tanstack/react-query.gen";
+import { listActors } from "@/client/sdk.gen";
 import type { ActorField, ActorResponse, CacheKind } from "@/client/types.gen";
 import { InfiniteScrollSentinel } from "@/components/common/infinite-scroll-sentinel";
 import { SortMenu } from "@/components/common/sort-menu";
@@ -61,6 +64,7 @@ import { FanartLightbox } from "@/components/media/fanart-lightbox";
 import { LockChip, LockToggle, type LockProps } from "@/components/media/field-lock";
 import { PosterGrid } from "@/components/media/poster-grid";
 import { ACTOR_FIELD_LABEL_KEY, LOCKABLE_ACTOR_FIELDS } from "@/lib/actors/fields";
+import { actorListQueryFromSearch, actorsBrowseSearchSchema } from "@/lib/actors/browse";
 import { extractErrorMessage } from "@/lib/api-error";
 import { confirm } from "@/lib/confirm";
 import { metaSearchForFacet } from "@/lib/facets";
@@ -82,6 +86,7 @@ const NO_PHOTO_HEIGHT = 320;
 const FALLBACK_IMAGE_SRC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
 
 export const Route = createFileRoute("/actors/$actorId")({
+  validateSearch: actorsBrowseSearchSchema,
   component: ActorDetailPage,
 });
 
@@ -120,6 +125,7 @@ function EmptyValue() {
 
 function ActorDetailPage() {
   const { actorId } = Route.useParams();
+  const browseSearch = Route.useSearch();
   const { t } = useTranslation(["metadata", "common"]);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -127,8 +133,68 @@ function ActorDetailPage() {
   const validId = Number.isInteger(id) && id > 0;
 
   const [editOpen, setEditOpen] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const handleEditDirtyChange = useCallback((dirty: boolean) => setEditDirty(dirty), []);
   const [cropOpen, setCropOpen] = useState(false);
   const [translatingOverview, setTranslatingOverview] = useState(false);
+  const actorBrowseQuery = useMemo(() => actorListQueryFromSearch(browseSearch), [browseSearch]);
+  const { data: actorNavigation } = useQuery({
+    queryKey: ["actor-navigation", actorBrowseQuery],
+    queryFn: async () => {
+      const ids: number[] = [];
+      let offset = 0;
+      let total = 0;
+      do {
+        const { data: page } = await listActors({
+          query: { ...actorBrowseQuery, offset, limit: 1000 },
+          throwOnError: true,
+        });
+        total = page.total;
+        if (page.items.length === 0) break;
+        ids.push(...page.items.map((item) => item.id));
+        offset = ids.length;
+      } while (offset < total);
+      return { ids, total };
+    },
+    enabled: validId,
+  });
+  const currentActorIndex = actorNavigation?.ids.indexOf(id) ?? -1;
+  const navigateToActorIndex = useCallback(
+    (index: number) => {
+      if (editOpen || editDirty) return;
+      const targetId = actorNavigation?.ids[index];
+      if (targetId == null) return;
+      void navigate({
+        to: "/actors/$actorId",
+        params: { actorId: String(targetId) },
+        search: (prev) => prev,
+      });
+    },
+    [actorNavigation, editOpen, editDirty, navigate],
+  );
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      if (editOpen || editDirty) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest("input, textarea, select, [contenteditable=true], [role=textbox]"))
+      ) {
+        return;
+      }
+      const nextIndex = currentActorIndex + (event.key === "ArrowLeft" ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= (actorNavigation?.ids.length ?? 0)) return;
+      event.preventDefault();
+      navigateToActorIndex(nextIndex);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [actorNavigation, currentActorIndex, editOpen, editDirty, navigateToActorIndex]);
   const actorWorksSort = useUIStore((state) => state.actorWorksSort);
   const setActorWorksSort = useUIStore((state) => state.setActorWorksSort);
 
@@ -210,6 +276,7 @@ function ActorDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataUpdated"), color: "blue" });
       setEditOpen(false);
+      setEditDirty(false);
       invalidate();
     },
     onError: (err) =>
@@ -421,6 +488,19 @@ function ActorDetailPage() {
           onSetDisplay={(alias) => void handleSetDisplay(alias)}
           translatingOverview={translatingOverview}
           onTranslateOverview={() => void handleManualTranslateOverview()}
+          navigation={
+            actorNavigation && currentActorIndex >= 0
+              ? {
+                  position: currentActorIndex + 1,
+                  total: actorNavigation.total,
+                  previousDisabled: editOpen || editDirty || currentActorIndex === 0,
+                  nextDisabled:
+                    editOpen || editDirty || currentActorIndex >= actorNavigation.ids.length - 1,
+                  onPrevious: () => navigateToActorIndex(currentActorIndex - 1),
+                  onNext: () => navigateToActorIndex(currentActorIndex + 1),
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -463,9 +543,13 @@ function ActorDetailPage() {
         <ActorEditDialog
           actor={actor}
           opened={editOpen}
-          onClose={() => setEditOpen(false)}
+          onClose={() => {
+            setEditOpen(false);
+            setEditDirty(false);
+          }}
           saving={updateMutation.isPending}
-          onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })}
+          onDirtyChange={handleEditDirtyChange}
+          onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })
         />
       )}
 
@@ -857,6 +941,7 @@ function ActorHero({
   onSetDisplay,
   translatingOverview,
   onTranslateOverview,
+  navigation,
 }: {
   actor: ActorResponse;
   scrapePending: boolean;
@@ -875,6 +960,14 @@ function ActorHero({
   onSetDisplay: (alias: string) => void;
   translatingOverview: boolean;
   onTranslateOverview: () => void;
+  navigation?: {
+    position: number;
+    total: number;
+    previousDisabled: boolean;
+    nextDisabled: boolean;
+    onPrevious: () => void;
+    onNext: () => void;
+  };
 }) {
   const { t } = useTranslation(["metadata", "common"]);
   const [lightboxOpen, lightbox] = useDisclosure(false);
@@ -983,15 +1076,42 @@ function ActorHero({
 
       {/* basis 不能为 0: 换行按 flex-basis 判定, 取 0 时信息列永不换行, 窄屏只会被压成几十像素宽. */}
       <Stack gap="sm" style={{ flex: "1 1 20rem", minWidth: 0 }}>
-        <Group gap="sm" align="center">
-          <Title order={2}>{actor.name}</Title>
-          <Badge size="lg" variant="light">
-            {t("browse.count", { count: actor.count })}
-          </Badge>
-          <Badge size="lg" variant="outline" style={{ textTransform: "none" }}>
-            {t(`browse.person.gender_${actor.gender ?? "unknown"}`)}
-          </Badge>
-          <LockToggle {...lockProps("gender")} />
+        <Group justify="space-between" align="center" gap="sm" wrap="wrap">
+          <Group gap="sm" align="center" wrap="wrap">
+            <Title order={2}>{actor.name}</Title>
+            <Badge size="lg" variant="light">
+              {t("browse.count", { count: actor.count })}
+            </Badge>
+            <Badge size="lg" variant="outline" style={{ textTransform: "none" }}>
+              {t(`browse.person.gender_${actor.gender ?? "unknown"}`)}
+            </Badge>
+            <LockToggle {...lockProps("gender")} />
+          </Group>
+          {navigation && (
+            <Group gap="xs" align="center" wrap="nowrap">
+              <Button
+                size="xs"
+                variant="default"
+                leftSection={<IconChevronLeft size={14} />}
+                disabled={navigation.previousDisabled}
+                onClick={navigation.onPrevious}
+              >
+                上一位
+              </Button>
+              <Text size="xs" c="dimmed" ff="monospace" style={{ whiteSpace: "nowrap" }}>
+                {navigation.position} / {navigation.total}
+              </Text>
+              <Button
+                size="xs"
+                variant="default"
+                rightSection={<IconChevronRight size={14} />}
+                disabled={navigation.nextDisabled}
+                onClick={navigation.onNext}
+              >
+                下一位
+              </Button>
+            </Group>
+          )}
         </Group>
 
         {(actor.gender ?? "unknown") === "unknown" && (
