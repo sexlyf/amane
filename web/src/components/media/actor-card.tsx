@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { ActorResponse } from "@/client/types.gen";
 import { OverlayChip, OverlayChipLabel } from "@/components/media/overlay-chip";
 import { ProxyImage } from "@/components/media/proxy-image";
+import { actorsBrowseSearchSchema } from "@/lib/actors/browse";
 import { ageFromBirthday } from "@/lib/format-birthday";
 import { proxyImageUrl } from "@/lib/utils";
 
@@ -62,7 +63,7 @@ export const ActorCard = memo(function ActorCard({ item }: ActorCardProps) {
     <Link
       to="/actors/$actorId"
       params={{ actorId: String(item.id) }}
-      search={(prev) => ({ ...prev, view: prev.view === "list" ? "list" : "grid" })}
+      search={(prev) => actorsBrowseSearchSchema.parse(prev)}
       style={{ textDecoration: "none", color: "inherit", display: "block" }}
     >
       <Card padding={0} radius="md" withBorder style={{ overflow: "hidden" }}>
