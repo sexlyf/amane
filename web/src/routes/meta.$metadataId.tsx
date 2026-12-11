@@ -940,6 +940,60 @@ function TitleDetailPage() {
             <LockChip label={t("detail.fields.cover")} {...lockProps("cover_urls")} />
             <LockChip label={t("detail.fields.poster")} {...lockProps("poster_urls")} />
             <LockChip label={t("detail.fields.trailer")} {...lockProps("trailer_urls")} />
+            {metadataNavigation && currentMetadataIndex >= 0 ? (
+              <Group
+                gap="xs"
+                align="center"
+                wrap="nowrap"
+                style={{ marginLeft: "auto", flexShrink: 0 }}
+              >
+                <Button
+                  size="xs"
+                  variant="default"
+                  leftSection={<IconChevronLeft size={14} />}
+                  disabled={editOpen || currentMetadataIndex === 0}
+                  onClick={() => navigateToMetadataIndex(currentMetadataIndex - 1)}
+                >
+                  上一部
+                </Button>
+                <Text size="xs" c="dimmed" ff="monospace" style={{ whiteSpace: "nowrap" }}>
+                  {currentMetadataIndex + 1} / {metadataNavigation.total}
+                </Text>
+                <Button
+                  size="xs"
+                  variant="default"
+                  rightSection={<IconChevronRight size={14} />}
+                  disabled={editOpen || currentMetadataIndex >= metadataNavigation.ids.length - 1}
+                  onClick={() => navigateToMetadataIndex(currentMetadataIndex + 1)}
+                >
+                  下一部
+                </Button>
+              </Group>
+            ) : !metadataNavigation && !metadataNavigationError ? (
+              <Group gap="xs" align="center" style={{ marginLeft: "auto" }}>
+                <Loader size="xs" />
+                <Text size="xs" c="dimmed">
+                  正在加载片库导航列表…
+                </Text>
+              </Group>
+            ) : metadataNavigationError ? (
+              <Group gap="xs" align="center" style={{ marginLeft: "auto" }}>
+                <Text size="xs" c="red">
+                  片库导航列表加载失败
+                </Text>
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  onClick={() => void refetchMetadataNavigation()}
+                >
+                  重试
+                </Button>
+              </Group>
+            ) : metadataNavigation && currentMetadataIndex < 0 ? (
+              <Text size="xs" c="dimmed" style={{ marginLeft: "auto" }}>
+                当前影片不在此筛选结果中，无法切换。
+              </Text>
+            ) : null}
           </Group>
         </Stack>
 
@@ -1427,54 +1481,7 @@ function TitleDetailPage() {
             canSeek={canSeek}
             onSeek={requestSeek}
           />
-          {metadataNavigation && currentMetadataIndex >= 0 && (
-            <Group justify="space-between" align="center" gap="xs" wrap="nowrap">
-              <Button
-                size="xs"
-                variant="default"
-                leftSection={<IconChevronLeft size={14} />}
-                disabled={editOpen || currentMetadataIndex === 0}
-                onClick={() => navigateToMetadataIndex(currentMetadataIndex - 1)}
-              >
-                上一部
-              </Button>
-              <Text size="xs" c="dimmed" ff="monospace" style={{ whiteSpace: "nowrap" }}>
-                {currentMetadataIndex + 1} / {metadataNavigation.total}
-              </Text>
-              <Button
-                size="xs"
-                variant="default"
-                rightSection={<IconChevronRight size={14} />}
-                disabled={editOpen || currentMetadataIndex >= metadataNavigation.ids.length - 1}
-                onClick={() => navigateToMetadataIndex(currentMetadataIndex + 1)}
-              >
-                下一部
-              </Button>
-            </Group>
-          )}
-          {!metadataNavigation && !metadataNavigationError && (
-            <Group gap="xs" justify="center">
-              <Loader size="xs" />
-              <Text size="xs" c="dimmed">
-                正在加载片库导航列表…
-              </Text>
-            </Group>
-          )}
-          {metadataNavigationError && (
-            <Group gap="xs" justify="center">
-              <Text size="xs" c="red">
-                片库导航列表加载失败
-              </Text>
-              <Button size="xs" variant="subtle" onClick={() => void refetchMetadataNavigation()}>
-                重试
-              </Button>
-            </Group>
-          )}
-          {metadataNavigation && currentMetadataIndex < 0 && (
-            <Text size="xs" c="dimmed" ta="center">
-              当前影片不在此筛选结果中，无法切换。
-            </Text>
-          )}
+
         </Stack>
       </SimpleGrid>
 
