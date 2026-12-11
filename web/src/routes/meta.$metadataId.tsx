@@ -226,7 +226,11 @@ function TitleDetailPage() {
     () => metadataListQueryFromSearch(librarySearch),
     [librarySearch],
   );
-  const { data: metadataNavigation } = useQuery({
+  const {
+    data: metadataNavigation,
+    isError: metadataNavigationError,
+    refetch: refetchMetadataNavigation,
+  } = useQuery({
     queryKey: ["metadata-navigation", metadataBrowseQuery],
     queryFn: async () => {
       const ids: number[] = [];
@@ -247,6 +251,20 @@ function TitleDetailPage() {
     enabled: validId,
   });
   const currentMetadataIndex = metadataNavigation?.ids.indexOf(id) ?? -1;
+  // Prefetch neighboring detail records so switching does not flash a loading/list view.
+  useEffect(() => {
+    if (!metadataNavigation || currentMetadataIndex < 0) return;
+    const adjacentIds = [
+      metadataNavigation.ids[currentMetadataIndex - 1],
+      metadataNavigation.ids[currentMetadataIndex + 1],
+    ].filter((metadataId): metadataId is number => metadataId != null);
+    for (const metadataId of adjacentIds) {
+      void queryClient.prefetchQuery({
+        ...getMetadataOptions({ path: { metadata_id: metadataId } }),
+        staleTime: 30_000,
+      });
+    }
+  }, [metadataNavigation, currentMetadataIndex, queryClient]);
   const navigateToMetadataIndex = useCallback(
     (index: number) => {
       if (editOpen) return;
@@ -1440,6 +1458,19 @@ function TitleDetailPage() {
                 下一部
               </Button>
             </Group>
+          )}
+          {metadataNavigationError && (
+            <Group gap="xs" justify="center">
+              <Text size="xs" c="red">片库导航列表加载失败</Text>
+              <Button size="xs" variant="subtle" onClick={() => void refetchMetadataNavigation()}>
+                重试
+              </Button>
+            </Group>
+          )}
+          {metadataNavigation && currentMetadataIndex < 0 && (
+            <Text size="xs" c="dimmed" ta="center">
+              当前影片不在此筛选结果中，无法切换。
+            </Text>
           )}
         </Stack>
       </SimpleGrid>
