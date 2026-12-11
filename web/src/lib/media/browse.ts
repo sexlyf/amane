@@ -104,7 +104,7 @@ export function metadataListQueryFromSearch(
     publisher_id: search.publisher_id,
     series_id: search.series_id,
     user_tag_id: search.user_tag_id,
-    library_id: search.library_id,
+    library_id: search.library_id?.length ? search.library_id : undefined,
     has_files: search.has_files === undefined ? undefined : search.has_files === "true",
     has_subtitle:
       search.has_subtitle === undefined ? undefined : search.has_subtitle === "true",
