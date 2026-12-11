@@ -322,7 +322,7 @@ function ActorDetailPage() {
     ...deleteFacetMutation(),
     onSuccess: () => {
       notifications.show({ message: t("common:toast.facetDeleted"), color: "blue" });
-      void navigate({ to: "/actors" });
+      void navigate({ to: "/actors/", search: (prev) => prev });
     },
     onError: (err) =>
       notifications.show({
@@ -453,7 +453,7 @@ function ActorDetailPage() {
   return (
     <Stack gap="lg">
       <Breadcrumbs>
-        <Anchor component={Link} to="/actors" size="sm">
+        <Anchor component={Link} to="/actors/" search={(prev) => prev} size="sm">
           {t("actors.title")}
         </Anchor>
         {actor && (
