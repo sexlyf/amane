@@ -167,10 +167,10 @@ function ActorDetailPage() {
       void navigate({
         to: "/actors/$actorId",
         params: { actorId: String(targetId) },
-        search: (prev) => prev,
+        search: browseSearch,
       });
     },
-    [actorNavigation, editOpen, editDirty, navigate],
+    [actorNavigation, browseSearch, editOpen, editDirty, navigate],
   );
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -322,7 +322,7 @@ function ActorDetailPage() {
     ...deleteFacetMutation(),
     onSuccess: () => {
       notifications.show({ message: t("common:toast.facetDeleted"), color: "blue" });
-      void navigate({ to: "/actors/", search: (prev) => prev });
+      void navigate({ to: "/actors", search: browseSearch });
     },
     onError: (err) =>
       notifications.show({
@@ -453,9 +453,9 @@ function ActorDetailPage() {
   return (
     <Stack gap="lg">
       <Breadcrumbs>
-        <Anchor component={Link} to="/actors/" search={(prev) => prev} size="sm">
-          {t("actors.title")}
-        </Anchor>
+        <Link to="/actors" search={browseSearch}>
+          <Anchor size="sm">{t("actors.title")}</Anchor>
+        </Link>
         {actor && (
           <Text size="sm" c="dimmed">
             {actor.name}
