@@ -116,7 +116,10 @@ export function ActorEditDialog({
 }: ActorEditDialogProps) {
   const { t } = useTranslation(["metadata", "common"]);
   const formId = useId();
-  const formKey = opened ? actor.id : "closed";
+  // Reset the draft both when the actor changes and when the dialog opens/closes.
+  // A constant closed key leaves the previous actor's draft behind, which is then
+  // compared with the new actor and incorrectly reported as unsaved changes.
+  const formKey = `${actor.id}:${opened ? "open" : "closed"}`;
   const [draft, setDraft] = useResettingState(() => draftFromActor(actor), formKey);
   const [newImageUrl, setNewImageUrl] = useResettingState(() => "", formKey);
   const [lightboxOpen, { open: openLightbox, close: closeLightbox }] = useDisclosure(false);
