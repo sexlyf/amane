@@ -159,6 +159,21 @@ function ActorDetailPage() {
     enabled: validId,
   });
   const currentActorIndex = actorNavigation?.ids.indexOf(id) ?? -1;
+  // Warm adjacent detail queries while the current actor is visible. Navigating then
+  // reuses cached data instead of briefly rendering the detail loading state.
+  useEffect(() => {
+    if (!actorNavigation || currentActorIndex < 0) return;
+    const adjacentIds = [
+      actorNavigation.ids[currentActorIndex - 1],
+      actorNavigation.ids[currentActorIndex + 1],
+    ].filter((actorId): actorId is number => actorId != null);
+    for (const actorId of adjacentIds) {
+      void queryClient.prefetchQuery({
+        ...getActorOptions({ path: { actor_id: actorId } }),
+        staleTime: 30_000,
+      });
+    }
+  }, [actorNavigation, currentActorIndex, queryClient]);
   const navigateToActorIndex = useCallback(
     (index: number) => {
       if (editOpen || editDirty) return;
