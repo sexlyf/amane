@@ -31,6 +31,7 @@ import {
   IconLockOpen,
   IconLanguage,
   IconPencil,
+  IconPhoto,
   IconRefresh,
   IconStar,
   IconTrash,
@@ -133,8 +134,6 @@ function ActorDetailPage() {
   const validId = Number.isInteger(id) && id > 0;
 
   const [editOpen, setEditOpen] = useState(false);
-  const [editDirty, setEditDirty] = useState(false);
-  const handleEditDirtyChange = useCallback((dirty: boolean) => setEditDirty(dirty), []);
   const [cropOpen, setCropOpen] = useState(false);
   const [translatingOverview, setTranslatingOverview] = useState(false);
   const actorBrowseQuery = useMemo(() => actorListQueryFromSearch(browseSearch), [browseSearch]);
@@ -176,7 +175,7 @@ function ActorDetailPage() {
   }, [actorNavigation, currentActorIndex, queryClient]);
   const navigateToActorIndex = useCallback(
     (index: number) => {
-      if (editOpen || editDirty) return;
+      if (editOpen) return;
       const targetId = actorNavigation?.ids[index];
       if (targetId == null) return;
       void navigate({
@@ -185,7 +184,7 @@ function ActorDetailPage() {
         search: browseSearch,
       });
     },
-    [actorNavigation, browseSearch, editOpen, editDirty, navigate],
+    [actorNavigation, browseSearch, editOpen, navigate],
   );
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -199,7 +198,7 @@ function ActorDetailPage() {
       ) {
         return;
       }
-      if (editOpen || editDirty) return;
+      if (editOpen) return;
       const target = event.target;
       if (
         target instanceof HTMLElement &&
@@ -215,9 +214,11 @@ function ActorDetailPage() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [actorNavigation, currentActorIndex, editOpen, editDirty, navigateToActorIndex]);
+  }, [actorNavigation, currentActorIndex, editOpen, navigateToActorIndex]);
   const actorWorksSort = useUIStore((state) => state.actorWorksSort);
   const setActorWorksSort = useUIStore((state) => state.setActorWorksSort);
+  const actorWorksImageMode = useUIStore((state) => state.actorWorksImageMode);
+  const setActorWorksImageMode = useUIStore((state) => state.setActorWorksImageMode);
 
   const { data: actor, isLoading: actorLoading } = useQuery({
     ...getActorOptions({ path: { actor_id: id } }),
@@ -297,7 +298,7 @@ function ActorDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataUpdated"), color: "blue" });
       setEditOpen(false);
-      setEditDirty(false);
+      
       invalidate();
     },
     onError: (err) =>
@@ -514,9 +515,9 @@ function ActorDetailPage() {
               ? {
                   position: currentActorIndex + 1,
                   total: actorNavigation.total,
-                  previousDisabled: editOpen || editDirty || currentActorIndex === 0,
+                  previousDisabled: editOpen || currentActorIndex === 0,
                   nextDisabled:
-                    editOpen || editDirty || currentActorIndex >= actorNavigation.ids.length - 1,
+                    editOpen || currentActorIndex >= actorNavigation.ids.length - 1,
                   onPrevious: () => navigateToActorIndex(currentActorIndex - 1),
                   onNext: () => navigateToActorIndex(currentActorIndex + 1),
                 }
@@ -531,6 +532,16 @@ function ActorDetailPage() {
           labelPosition="left"
           style={{ flex: "1 1 12rem" }}
         />
+        <Button
+          variant="default"
+          size="sm"
+          leftSection={<IconPhoto size={16} />}
+          onClick={() =>
+            setActorWorksImageMode(actorWorksImageMode === "poster" ? "cover" : "poster")
+          }
+        >
+          {t(actorWorksImageMode === "poster" ? "detail.poster" : "detail.cover")}
+        </Button>
         <SortMenu
           options={METADATA_SORT_OPTIONS.map((option) => ({
             value: option.value,
@@ -549,6 +560,13 @@ function ActorDetailPage() {
         loading={isLoading && items.length === 0}
         emptyMessage={t("empty")}
         actorBirthday={actor?.birthday}
+        imageUrlOf={
+          actorWorksImageMode === "cover"
+            ? (item) => item.cover_url ?? item.cover_urls?.[0] ?? null
+            : undefined
+        }
+        imageRatioOf={actorWorksImageMode === "cover" ? () => 16 / 9 : undefined}
+        defaultImageRatio={actorWorksImageMode === "cover" ? 16 / 9 : 0.7}
       />
 
       {items.length > 0 && (
@@ -566,10 +584,9 @@ function ActorDetailPage() {
           opened={editOpen}
           onClose={() => {
             setEditOpen(false);
-            setEditDirty(false);
+            
           }}
           saving={updateMutation.isPending}
-          onDirtyChange={handleEditDirtyChange}
           onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })}
         />
       )}
