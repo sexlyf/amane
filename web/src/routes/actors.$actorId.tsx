@@ -565,8 +565,8 @@ function ActorDetailPage() {
             ? (item) => item.cover_url ?? item.cover_urls?.[0] ?? null
             : undefined
         }
-        imageRatioOf={actorWorksImageMode === "cover" ? () => 16 / 9 : undefined}
-        defaultImageRatio={actorWorksImageMode === "cover" ? 16 / 9 : 0.7}
+        imageRatioOf={actorWorksImageMode === "cover" ? () => 10 / 7 : undefined}
+        defaultImageRatio={actorWorksImageMode === "cover" ? 10 / 7 : 0.7}
       />
 
       {items.length > 0 && (
