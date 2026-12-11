@@ -1462,12 +1462,16 @@ function TitleDetailPage() {
           {!metadataNavigation && !metadataNavigationError && (
             <Group gap="xs" justify="center">
               <Loader size="xs" />
-              <Text size="xs" c="dimmed">正在加载片库导航列表…</Text>
+              <Text size="xs" c="dimmed">
+                正在加载片库导航列表…
+              </Text>
             </Group>
           )}
           {metadataNavigationError && (
             <Group gap="xs" justify="center">
-              <Text size="xs" c="red">片库导航列表加载失败</Text>
+              <Text size="xs" c="red">
+                片库导航列表加载失败
+              </Text>
               <Button size="xs" variant="subtle" onClick={() => void refetchMetadataNavigation()}>
                 重试
               </Button>
