@@ -16,11 +16,14 @@ import { OverlayChip, OverlayChipLabel } from "@/components/media/overlay-chip";
 import { ProxyImage } from "@/components/media/proxy-image";
 import { VrOverlayChip } from "@/components/media/vr-badge";
 import { ageAtRelease } from "@/lib/format-birthday";
+import type { MetaSearch } from "@/lib/media/browse";
 import { formatReleaseYearMonth } from "@/lib/format-release";
 import { proxyImageUrl } from "@/lib/utils";
 
 interface PosterCardProps {
   item: MetadataResponse;
+  /** 当前片库查询条件, 用于详情页导航与返回列表. */
+  detailSearch?: MetaSearch;
   /** 传入时按影片发行日标注演员当时年龄 (演员详情出演墙). */
   actorBirthday?: string | null;
   /** 覆盖卡片图片 (语义检索命中剧照); 未给则使用条目的海报. */
@@ -34,6 +37,7 @@ interface PosterCardProps {
 /** 加载失败退化为番号占位块. */
 export const PosterCard = memo(function PosterCard({
   item,
+  detailSearch,
   actorBirthday,
   imageUrl,
   imageRatio = 0.7,
@@ -55,6 +59,7 @@ export const PosterCard = memo(function PosterCard({
     <Link
       to="/meta/$metadataId"
       params={{ metadataId: String(item.id) }}
+      search={detailSearch}
       style={{ textDecoration: "none", color: "inherit", display: "block" }}
     >
       <Card padding={0} radius="md" withBorder style={{ overflow: "hidden" }}>
