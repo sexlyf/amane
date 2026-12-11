@@ -53,7 +53,11 @@ import { PosterGrid } from "@/components/media/poster-grid";
 import { activeFacetFilters, addFacetId, type FacetFilters, removeFacetId } from "@/lib/facets";
 import { useNarrowViewport } from "@/hooks/use-narrow-viewport";
 import { EMBEDDING_KINDS } from "@/lib/exhaustive-maps";
-import { metaSearchSchema, metadataListQueryFromSearch, METADATA_SORT_OPTIONS } from "@/lib/media/browse";
+import {
+  metaSearchSchema,
+  metadataListQueryFromSearch,
+  METADATA_SORT_OPTIONS,
+} from "@/lib/media/browse";
 import { metaListDefaults } from "@/lib/nav-defaults";
 import { useUIStore } from "@/stores/ui";
 import classes from "./meta.module.css";

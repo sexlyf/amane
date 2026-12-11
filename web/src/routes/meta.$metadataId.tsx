@@ -264,7 +264,13 @@ function TitleDetailPage() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
         return;
       }
       if (editOpen) return;
@@ -1428,9 +1434,7 @@ function TitleDetailPage() {
                 size="xs"
                 variant="default"
                 rightSection={<IconChevronRight size={14} />}
-                disabled={
-                  editOpen || currentMetadataIndex >= metadataNavigation.ids.length - 1
-                }
+                disabled={editOpen || currentMetadataIndex >= metadataNavigation.ids.length - 1}
                 onClick={() => navigateToMetadataIndex(currentMetadataIndex + 1)}
               >
                 下一部

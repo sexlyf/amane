@@ -81,7 +81,6 @@ export const metaSearchSchema = z.object({
 
 export type MetaSearch = z.infer<typeof metaSearchSchema>;
 
-
 /**
  * Build the exact API query used by the media-library browse page.
  * Detail navigation uses this same projection so it cannot silently drop active filters.
@@ -106,8 +105,7 @@ export function metadataListQueryFromSearch(
     user_tag_id: search.user_tag_id,
     library_id: search.library_id?.length ? search.library_id : undefined,
     has_files: search.has_files === undefined ? undefined : search.has_files === "true",
-    has_subtitle:
-      search.has_subtitle === undefined ? undefined : search.has_subtitle === "true",
+    has_subtitle: search.has_subtitle === undefined ? undefined : search.has_subtitle === "true",
     hentai: search.hentai === undefined ? undefined : search.hentai === "true",
     vr: search.vr === undefined ? undefined : search.vr === "true",
     uncensored: search.uncensored === undefined ? undefined : search.uncensored === "true",
