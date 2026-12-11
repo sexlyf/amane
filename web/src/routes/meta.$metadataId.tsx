@@ -257,10 +257,10 @@ function TitleDetailPage() {
     const adjacentIds = [
       metadataNavigation.ids[currentMetadataIndex - 1],
       metadataNavigation.ids[currentMetadataIndex + 1],
-    ].filter((metadataId): metadataId is number => metadataId != null);
-    for (const metadataId of adjacentIds) {
+    ].filter((candidateId): candidateId is number => candidateId != null);
+    for (const adjacentMetadataId of adjacentIds) {
       void queryClient.prefetchQuery({
-        ...getMetadataOptions({ path: { metadata_id: metadataId } }),
+        ...getMetadataOptions({ path: { metadata_id: adjacentMetadataId } }),
         staleTime: 30_000,
       });
     }
