@@ -1481,7 +1481,6 @@ function TitleDetailPage() {
             canSeek={canSeek}
             onSeek={requestSeek}
           />
-
         </Stack>
       </SimpleGrid>
 
