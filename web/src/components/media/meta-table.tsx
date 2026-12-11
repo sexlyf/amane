@@ -40,6 +40,7 @@ import { confirm } from "@/lib/confirm";
 import { USER_TAG_FACET_LIST } from "@/lib/facets";
 import { type MetaTableColumnKey, useUIStore } from "@/stores/ui";
 import { VrBadge } from "./vr-badge";
+import type { MetaSearch } from "@/lib/media/browse";
 import classes from "./meta-table.module.css";
 
 const SORTABLE_COLUMNS = [
@@ -116,6 +117,8 @@ const CELL_OVERFLOW = { overflow: "hidden", maxWidth: 0 } as const;
 
 export interface MetaTableProps {
   items: MetadataResponse[];
+  /** 当前片库查询条件, 用于详情页导航与返回列表. */
+  detailSearch?: MetaSearch;
   isLoading: boolean;
   total: number;
   page: number;
@@ -144,6 +147,7 @@ function cellValue(item: MetadataResponse, field: SortableColumn): string {
 
 export function MetaTable({
   items,
+  detailSearch,
   isLoading,
   total,
   page,
@@ -439,6 +443,7 @@ export function MetaTable({
                           <Link
                             to="/meta/$metadataId"
                             params={{ metadataId: String(item.id) }}
+                            search={detailSearch}
                             style={{
                               textDecoration: "none",
                               minWidth: 0,
