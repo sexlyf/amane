@@ -45,6 +45,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import {
   batchMetadataUserTagsMutation,
   createUserTagsMutation,
@@ -409,7 +410,7 @@ function TitleDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataDeleted"), color: "blue" });
       void queryClient.invalidateQueries({ queryKey: listMetadataQueryKey() });
-      void navigate({ to: "/meta/", search: { ...browseSearch, t: undefined } });
+      void navigate({ to: "/meta", search: { ...browseSearch, t: undefined } });
     },
     onError: (err) =>
       notifications.show({
