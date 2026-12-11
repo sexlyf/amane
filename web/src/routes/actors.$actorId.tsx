@@ -299,7 +299,7 @@ function ActorDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataUpdated"), color: "blue" });
       setEditOpen(false);
-      
+
       invalidate();
     },
     onError: (err) =>
@@ -517,8 +517,7 @@ function ActorDetailPage() {
                   position: currentActorIndex + 1,
                   total: actorNavigation.total,
                   previousDisabled: editOpen || currentActorIndex === 0,
-                  nextDisabled:
-                    editOpen || currentActorIndex >= actorNavigation.ids.length - 1,
+                  nextDisabled: editOpen || currentActorIndex >= actorNavigation.ids.length - 1,
                   onPrevious: () => navigateToActorIndex(currentActorIndex - 1),
                   onNext: () => navigateToActorIndex(currentActorIndex + 1),
                 }
@@ -541,7 +540,7 @@ function ActorDetailPage() {
             setActorWorksImageMode(actorWorksImageMode === "poster" ? "cover" : "poster")
           }
         >
-          {t(actorWorksImageMode === "poster" ? "detail.poster" : "detail.cover")}
+          {t(actorWorksImageMode === "poster" ? "detail.fields.poster" : "detail.fields.cover")}
         </Button>
         <SortMenu
           options={METADATA_SORT_OPTIONS.map((option) => ({
