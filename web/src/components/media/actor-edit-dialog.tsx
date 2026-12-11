@@ -14,7 +14,7 @@ import {
   TagsInput,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ActorGender, ActorResponse, ActorUpdateRequest } from "@/client/types.gen";
 import { UnsavedChangesBar } from "@/components/common/unsaved-changes-bar";
@@ -103,6 +103,7 @@ export interface ActorEditDialogProps {
   onClose: () => void;
   onSave: (patch: ActorUpdateRequest) => void;
   saving?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function ActorEditDialog({
@@ -111,6 +112,7 @@ export function ActorEditDialog({
   onClose,
   onSave,
   saving = false,
+  onDirtyChange,
 }: ActorEditDialogProps) {
   const { t } = useTranslation(["metadata", "common"]);
   const formId = useId();
@@ -129,6 +131,10 @@ export function ActorEditDialog({
   const rawSites = Object.entries(actor.raw ?? {});
   const patch = patchFromDraft(draft, actor);
   const dirty = Object.keys(patch).length > 0;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   function patchDraft(partial: Partial<ActorDraft>) {
     setDraft((prev) => ({ ...prev, ...partial }));
