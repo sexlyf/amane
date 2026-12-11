@@ -12,9 +12,7 @@ test("metadata navigation fetches every page without exceeding the API limit", a
   }));
   const result = await fetchAllPaginatedIds(async (offset, limit) => {
     calls.push({ offset, limit });
-    return offset === 0
-      ? { items: firstPage, total: 201 }
-      : { items: [{ id: 201 }], total: 201 };
+    return offset === 0 ? { items: firstPage, total: 201 } : { items: [{ id: 201 }], total: 201 };
   });
 
   assert.deepEqual(calls, [
