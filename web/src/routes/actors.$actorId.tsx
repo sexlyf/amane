@@ -173,6 +173,7 @@ function ActorDetailPage() {
       });
     }
   }, [actorNavigation, currentActorIndex, queryClient]);
+  // 未保存草稿只存在于编辑弹窗内; 弹窗关闭时表单按 formKey 重置, 不再用可能滞后的 dirty 状态锁导航.
   const navigateToActorIndex = useCallback(
     (index: number) => {
       if (editOpen) return;
@@ -582,10 +583,7 @@ function ActorDetailPage() {
         <ActorEditDialog
           actor={actor}
           opened={editOpen}
-          onClose={() => {
-            setEditOpen(false);
-            
-          }}
+          onClose={() => setEditOpen(false)}
           saving={updateMutation.isPending}
           onSave={(body) => updateMutation.mutate({ path: { actor_id: id }, body })}
         />
