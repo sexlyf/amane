@@ -166,10 +166,10 @@ function ActorDetailPage() {
     const adjacentIds = [
       actorNavigation.ids[currentActorIndex - 1],
       actorNavigation.ids[currentActorIndex + 1],
-    ].filter((actorId): actorId is number => actorId != null);
-    for (const actorId of adjacentIds) {
+    ].filter((candidateId): candidateId is number => candidateId != null);
+    for (const adjacentActorId of adjacentIds) {
       void queryClient.prefetchQuery({
-        ...getActorOptions({ path: { actor_id: actorId } }),
+        ...getActorOptions({ path: { actor_id: adjacentActorId } }),
         staleTime: 30_000,
       });
     }
