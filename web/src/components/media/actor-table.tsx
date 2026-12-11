@@ -57,7 +57,7 @@ import { extractErrorMessage } from "@/lib/api-error";
 import { confirm } from "@/lib/confirm";
 import { USER_TAG_FACET_LIST } from "@/lib/facets";
 import { exhaustiveRecord } from "@/lib/exhaustive";
-import { ACTOR_GENDERS } from "@/lib/actors/browse";
+import { ACTOR_GENDERS, actorsBrowseSearchSchema } from "@/lib/actors/browse";
 import { ageFromBirthday } from "@/lib/format-birthday";
 import { proxyImageUrl } from "@/lib/utils";
 import { ClearPersonNotice } from "@/components/media/clear-person-notice";
@@ -635,7 +635,7 @@ export function ActorTable({
                   <Link
                     to="/actors/$actorId"
                     params={{ actorId: String(actor.id) }}
-                    search={(prev) => ({ ...prev, view: prev.view === "list" ? "list" : "grid" })}
+                    search={(prev) => actorsBrowseSearchSchema.parse(prev)}
                     style={{ textDecoration: "none", color: "inherit", display: "block" }}
                   >
                     <Text span c="brand" size="sm" truncate title={actor.name}>
