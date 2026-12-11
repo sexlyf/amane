@@ -697,6 +697,7 @@ function MetaIndexPage() {
           order={search.order}
           onPageChange={(page) => void navigate({ search: (prev) => ({ ...prev, page }) })}
           onSort={handleSort}
+          detailSearch={search}
         />
       ) : (
         <Stack
@@ -715,6 +716,7 @@ function MetaIndexPage() {
           >
             <PosterGrid
               cardSize={cardSize}
+              detailSearch={search}
               items={gridItems}
               loading={gridQuery.isLoading && gridItems.length === 0}
               emptyMessage={t("empty")}
