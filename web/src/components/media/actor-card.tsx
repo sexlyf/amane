@@ -62,7 +62,7 @@ export const ActorCard = memo(function ActorCard({ item }: ActorCardProps) {
     <Link
       to="/actors/$actorId"
       params={{ actorId: String(item.id) }}
-      search={(prev) => prev}
+      search={(prev) => ({ ...prev, view: prev.view === "list" ? "list" : "grid" })}
       style={{ textDecoration: "none", color: "inherit", display: "block" }}
     >
       <Card padding={0} radius="md" withBorder style={{ overflow: "hidden" }}>
