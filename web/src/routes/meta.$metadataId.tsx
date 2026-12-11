@@ -410,7 +410,7 @@ function TitleDetailPage() {
     onSuccess: () => {
       notifications.show({ message: t("common:toast.metadataDeleted"), color: "blue" });
       void queryClient.invalidateQueries({ queryKey: listMetadataQueryKey() });
-      void navigate({ to: "/meta", search: { ...browseSearch, t: undefined } });
+      void navigate({ to: "/meta", search: librarySearch });
     },
     onError: (err) =>
       notifications.show({
