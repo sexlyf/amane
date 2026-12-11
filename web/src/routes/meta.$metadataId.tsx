@@ -981,11 +981,7 @@ function TitleDetailPage() {
                 <Text size="xs" c="red">
                   片库导航列表加载失败
                 </Text>
-                <Button
-                  size="xs"
-                  variant="subtle"
-                  onClick={() => void refetchMetadataNavigation()}
-                >
+                <Button size="xs" variant="subtle" onClick={() => void refetchMetadataNavigation()}>
                   重试
                 </Button>
               </Group>
