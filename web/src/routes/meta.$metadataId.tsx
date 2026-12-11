@@ -212,7 +212,7 @@ function TitleDetailPage() {
       void navigate({
         to: "/meta/$metadataId",
         params: { metadataId },
-        search: (prev) => ({ ...prev, t: seconds }),
+        search: (prev) => ({ ...metaSearchSchema.parse(prev), t: seconds }),
         replace: true,
         resetScroll: false,
       });
