@@ -260,7 +260,7 @@ class CaribbeancomCrawler(Crawler):
             plot=metadata["plot"] if isinstance(metadata["plot"], str) else None,
             actors=film_actors(metadata["actors"] if isinstance(metadata["actors"], list) else []),
             release=metadata["release"] if isinstance(metadata["release"], str) else None,
-            runtime=metadata["runtime"] if isinstance(metadata["runtime"], int) else None,
+            runtime=metadata["runtime"] if isinstance(metadata["runtime"], str) else None,
             series=metadata["series"] if isinstance(metadata["series"], str) else None,
             tags=metadata["tags"] if isinstance(metadata["tags"], list) else [],
             poster_urls=[poster],
