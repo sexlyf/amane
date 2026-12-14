@@ -103,10 +103,15 @@ export const Route = createFileRoute("/meta/$metadataId")({
 });
 
 function formatRuntime(minutes?: number | null): string | null {
-  if (!minutes) return null;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  if (minutes == null || minutes <= 0) return null;
+  const totalSeconds = Math.round(minutes * 60);
+  const hours = Math.floor(totalSeconds / 3600);
+  const remainingMinutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return hours > 0
+    ? `${pad(hours)}:${pad(remainingMinutes)}:${pad(seconds)}`
+    : `${pad(remainingMinutes)}:${pad(seconds)}`;
 }
 
 /**

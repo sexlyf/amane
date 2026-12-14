@@ -1,5 +1,6 @@
 import {
   Alert,
+  Box,
   Button,
   Card,
   Group,
@@ -207,39 +208,47 @@ function ScrapeOverrideForm({
             </Text>
           )}
           {sceneSearch.data?.items && sceneSearch.data.items.length > 0 && (
-            <SimpleGrid cols={2} spacing="sm">
-              {sceneSearch.data.items.map((scene) => (
-                <Card key={scene.id} withBorder padding="xs" radius="sm">
-                  <UnstyledButton
-                    onClick={() => setTheporndbUuid(scene.id)}
-                    aria-label={t("scrapeOverride.sceneSearch.select", {
-                      title: scene.title,
-                    })}
-                  >
-                    <Image src={scene.image ?? undefined} h={112} fit="cover" fallbackSrc="" />
-                  </UnstyledButton>
-                  <Text size="sm" fw={600} lineClamp={1} title={scene.title}>
-                    {scene.title || "—"}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {t("scrapeOverride.sceneSearch.dateLabel")}: {scene.date || "—"}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {t("scrapeOverride.sceneSearch.studio")}: {scene.studio || "—"}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {t("scrapeOverride.sceneSearch.duration")}:{" "}
-                    {formatSceneDuration(scene.duration)}
-                  </Text>
-                  <Text size="xs" c="dimmed" lineClamp={1} title={scene.id}>
-                    UUID:{" "}
-                    {scene.id.length > 12
-                      ? `${scene.id.slice(0, 8)}…${scene.id.slice(-4)}`
-                      : scene.id}
-                  </Text>
-                </Card>
-              ))}
-            </SimpleGrid>
+            <Box
+              style={{
+                maxHeight: sceneSearch.data.items.length > 4 ? 440 : undefined,
+                overflowY: sceneSearch.data.items.length > 4 ? "auto" : undefined,
+                overscrollBehavior: "contain",
+              }}
+            >
+              <SimpleGrid cols={2} spacing="sm">
+                {sceneSearch.data.items.map((scene) => (
+                  <Card key={scene.id} withBorder padding="xs" radius="sm">
+                    <UnstyledButton
+                      onClick={() => setTheporndbUuid(scene.id)}
+                      aria-label={t("scrapeOverride.sceneSearch.select", {
+                        title: scene.title,
+                      })}
+                    >
+                      <Image src={scene.image ?? undefined} h={112} fit="cover" fallbackSrc="" />
+                    </UnstyledButton>
+                    <Text size="sm" fw={600} lineClamp={1} title={scene.title}>
+                      {scene.title || "—"}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {t("scrapeOverride.sceneSearch.dateLabel")}: {scene.date || "—"}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {t("scrapeOverride.sceneSearch.studio")}: {scene.studio || "—"}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {t("scrapeOverride.sceneSearch.duration")}:{" "}
+                      {formatSceneDuration(scene.duration)}
+                    </Text>
+                    <Text size="xs" c="dimmed" lineClamp={1} title={scene.id}>
+                      UUID:{" "}
+                      {scene.id.length > 12
+                        ? `${scene.id.slice(0, 8)}…${scene.id.slice(-4)}`
+                        : scene.id}
+                    </Text>
+                  </Card>
+                ))}
+              </SimpleGrid>
+            </Box>
           )}
         </Stack>
       )}
@@ -294,6 +303,12 @@ function splitSceneSearch(value: string): { title: string; studio: string; date:
 
 function formatSceneDuration(value: number | null): string {
   if (typeof value !== "number" || value <= 0) return "—";
-  const minutes = Math.floor(value / 60);
-  return `${minutes} min`;
+  const totalSeconds = Math.floor(value);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return hours > 0
+    ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+    : `${pad(minutes)}:${pad(seconds)}`;
 }
