@@ -12,6 +12,7 @@ from ...enums import SiteName
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ...utils.runtime import seconds_to_runtime
 from .number_mapping import load_number_mapping
 
 logger = structlog.get_logger(__name__)
@@ -118,7 +119,7 @@ class D2PassCrawler(Crawler):
             plot=_field(block, "description"),
             actors=film_actors([actor] if actor else []),
             release=release,
-            runtime=round(duration / 60) if duration else None,
+            runtime=seconds_to_runtime(duration),
             studio=site,
             publisher=site,
             tags=tags,

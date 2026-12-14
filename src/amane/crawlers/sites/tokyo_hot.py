@@ -9,6 +9,7 @@ from parsel import Selector
 
 from ...enums import SiteName
 from ...utils.dates import normalize_calendar_date
+from ...utils.runtime import normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_long_text
@@ -61,14 +62,8 @@ def _label_text(html: Selector, label: str) -> str | None:
     return text or None
 
 
-def _parse_runtime(value: str | None) -> int | None:
-    if not value:
-        return None
-    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2}):(\d{2})\s*", value)
-    if match is None:
-        return None
-    hours, minutes, seconds = (int(part) for part in match.groups())
-    return round((hours * 3600 + minutes * 60 + seconds) / 60)
+def _parse_runtime(value: str | None) -> str | None:
+    return normalize_runtime(value)
 
 
 def _search_result_url(text: str, requested_number: str, page_url: str) -> str | None:

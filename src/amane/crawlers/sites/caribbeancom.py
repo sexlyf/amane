@@ -11,6 +11,7 @@ from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
+from ...utils.runtime import normalize_runtime
 from ..parsing import normalize_long_text
 from ..streaming import ActorIdentityStore, remember_actor_identities
 
@@ -183,7 +184,7 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
         "actors": parser.actors,
         "actor_identities": parser.actor_identities,
         "release": parser.release.replace("/", "-") or None,
-        "runtime": _runtime_minutes(parser.runtime),
+        "runtime": _parse_runtime(parser.runtime),
         "series": parser.series or None,
         "tags": parser.tags,
     }
@@ -191,12 +192,8 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
     return metadata, gallery
 
 
-def _runtime_minutes(value: str) -> int | None:
-    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2}):(\d{2})\s*", value)
-    if not match:
-        return None
-    hours, minutes, seconds = map(int, match.groups())
-    return hours * 60 + minutes + (1 if seconds >= 30 else 0)
+def _parse_runtime(value: str) -> str | None:
+    return normalize_runtime(value)
 
 
 class CaribbeancomCrawler(Crawler):

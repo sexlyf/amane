@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from parsel import Selector
 
 from ...enums import SiteName
+from ...utils.runtime import minutes_to_runtime
 from ...utils.text import normalize_long_text
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
@@ -330,8 +331,8 @@ class MGStageCrawler(Crawler):
         )
 
     @staticmethod
-    def _parse_runtime(text: str) -> int | None:
+    def _parse_runtime(text: str) -> str | None:
         if not text:
             return None
         match = re.search(r"(\d+)", text)
-        return int(match.group(1)) if match else None
+        return minutes_to_runtime(int(match.group(1))) if match else None

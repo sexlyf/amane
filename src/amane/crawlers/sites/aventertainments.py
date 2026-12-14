@@ -21,6 +21,7 @@ from ..base import Crawler, CrawlerProfile
 from ..http import HttpClient, RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_linked_texts, extract_long_text
+from ...utils.runtime import minutes_to_runtime
 
 if TYPE_CHECKING:
     from ...config import SiteConfig
@@ -86,9 +87,9 @@ def _parse_date(value: str) -> str | None:
     return None
 
 
-def _parse_runtime(value: str) -> int | None:
+def _parse_runtime(value: str) -> str | None:
     match = re.search(r"(\d+)\s*(?:min|分)", value, re.IGNORECASE)
-    return int(match.group(1)) if match else None
+    return minutes_to_runtime(int(match.group(1))) if match else None
 
 
 def _metadata_from_page(url: str, text: str) -> MediaMetadata | None:

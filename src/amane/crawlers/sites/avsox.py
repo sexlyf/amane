@@ -10,6 +10,7 @@ from parsel import Selector
 from pydantic import ConfigDict, Field, ValidationError, field_validator
 
 from ...enums import Language, SiteName
+from ...utils.runtime import minutes_to_runtime
 from ...net.errors import FailureReason, SourceError, parse_detail
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, ResponseModel, SearchQuery, film_actors
@@ -156,7 +157,7 @@ class AvsoxCrawler(Crawler):
             series=_named(movie.series, "series"),
             directors=[director] if director else [],
             release=movie.releaseDate or None,
-            runtime=movie.length or None,
+            runtime=minutes_to_runtime(movie.length),
             tags=[name for genre in movie.genre if (name := _named(genre, "genre"))],
             plot=_first(
                 movie.description,

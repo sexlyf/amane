@@ -18,6 +18,7 @@ from amane.enums import ActorGender, SiteName
 
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
+from ...utils.runtime import minutes_to_runtime, normalize_runtime
 from ..parsing import NumberMatch, next_data_props, number_match, number_variants
 from .dmm_cdn import PICS_CDN, image_candidates, poster_candidates
 
@@ -286,7 +287,7 @@ def _build_directors(products: list[dict[str, Any]]) -> list[str]:
     return []
 
 
-def first_runtime(products: list[dict[str, Any]]) -> int | None:
+def first_runtime(products: list[dict[str, Any]]) -> str | None:
     for product in products:
         runtime = parse_runtime(_iteminfo(product, "volume"))
         if runtime is not None:
@@ -309,16 +310,15 @@ def _iteminfo(product: dict[str, Any], key: str) -> str:
     return _text(iteminfo.get(key))
 
 
-def parse_runtime(value: str) -> int | None:
-    """``"143"`` 取分钟数; ``"1:49:00"`` 按时钟串换算; 其它形态不猜."""
+def parse_runtime(value: str) -> str | None:
+    """数字按分钟转换; 完整时钟串直接规范化, 保留秒数."""
     if not value:
         return None
     if value.isdigit():
-        return int(value)
-    match = _CLOCK_RE.fullmatch(value)
-    if not match:
+        return minutes_to_runtime(int(value))
+    if not _CLOCK_RE.fullmatch(value):
         return None
-    return int(match.group("h")) * 60 + int(match.group("min"))
+    return normalize_runtime(value)
 
 
 def parse_js_date(value: str) -> str | None:

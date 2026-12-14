@@ -4,6 +4,7 @@ from urllib.parse import quote, urljoin
 from parsel import Selector
 
 from ...enums import ActorGender, SiteName
+from ...utils.runtime import minutes_to_runtime
 from ...net.errors import FailureReason, SourceError
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
@@ -159,11 +160,11 @@ class JavDBCrawler(Crawler):
         )
 
     @staticmethod
-    def _parse_runtime(text: str) -> int | None:
+    def _parse_runtime(text: str) -> str | None:
         if not text:
             return None
         match = re.search(r"(\d+)", text)
-        return int(match.group(1)) if match else None
+        return minutes_to_runtime(int(match.group(1))) if match else None
 
     @staticmethod
     def _parse_score(text: str) -> float | None:

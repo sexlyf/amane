@@ -7,6 +7,7 @@
 from typing import Any, override
 
 from ...enums import SiteName
+from ...utils.runtime import minutes_to_runtime
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
@@ -94,7 +95,7 @@ class PrestigeCrawler(Crawler):
         if release and "T" in release:
             release = release.split("T")[0]
 
-        runtime = data.get("playTime")
+        runtime = minutes_to_runtime(data.get("playTime"))
 
         actors: list[str] = []
         for a in data.get("actress") or []:

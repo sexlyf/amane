@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 from pydantic import ConfigDict, Field, ValidationError, field_validator
 
 from ...net.errors import FailureReason, SourceError, parse_detail
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler
 from ..models import FetchOptions, MediaMetadata, ResponseModel, SearchQuery, film_actors
 
@@ -103,9 +104,9 @@ def strip_actor_suffix(title: str, actors: list[str]) -> str:
     return text
 
 
-def parse_minutes(value: str | None) -> int | None:
+def parse_minutes(value: str | None) -> str | None:
     match = re.search(r"\d+", value or "")
-    return int(match.group(0)) if match else None
+    return minutes_to_runtime(int(match.group(0))) if match else None
 
 
 class WordPressWorksCrawler(Crawler):
