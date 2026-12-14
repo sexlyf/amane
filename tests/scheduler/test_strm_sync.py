@@ -1,5 +1,6 @@
 import asyncio
 import os
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,65 @@ async def test_manual_run_copies_only_top_level_strm_files(tmp_path: Path) -> No
         assert not (target / "B.strm").exists()
         assert not (target / "ignore.txt").exists()
         assert service._tasks[task["id"]]["last_file_timestamp"] is not None
+    finally:
+        await service.stop()
+
+
+@pytest.mark.asyncio
+async def test_watermark_advances_one_minute_and_uses_strict_timestamp_comparison(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    first = source / "first.strm"
+    first.write_text("first", encoding="utf-8")
+    base = 1_800_000_000
+    os.utime(first, (base + 5, base + 5))
+
+    service = StrmSyncService(tmp_path / "data")
+    await service.start()
+    try:
+        task = await service.create_task(
+            name="timestamp watermark",
+            source_paths=[str(source)],
+            target_path=str(target),
+            quiet_time="30s",
+            mode="manual",
+        )
+        await service.run_now(task["id"])
+        for _ in range(100):
+            if service._tasks[task["id"]]["status"] == "idle" and (target / first.name).exists():
+                break
+            await asyncio.sleep(0.01)
+
+        state = service._tasks[task["id"]]
+        assert datetime.fromisoformat(state["last_file_timestamp"]).timestamp() == base + 60
+
+        boundary = source / "boundary.strm"
+        after_boundary = source / "after-boundary.strm"
+        next_minute = source / "next-minute.strm"
+        for path, timestamp in (
+            (boundary, base + 60),
+            (after_boundary, base + 61),
+            (next_minute, base + 120),
+        ):
+            path.write_text(path.name, encoding="utf-8")
+            os.utime(path, (timestamp, timestamp))
+
+        await service.run_now(task["id"])
+        for _ in range(100):
+            if (
+                service._tasks[task["id"]]["status"] == "idle"
+                and (target / after_boundary.name).exists()
+                and (target / next_minute.name).exists()
+            ):
+                break
+            await asyncio.sleep(0.01)
+
+        assert not (target / boundary.name).exists()
+        assert (target / after_boundary.name).exists()
+        assert (target / next_minute.name).exists()
+        assert datetime.fromisoformat(state["last_file_timestamp"]).timestamp() == base + 180
     finally:
         await service.stop()
 
