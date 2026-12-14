@@ -66,7 +66,11 @@ function RuntimeInputs({ value, onChange, label }: RuntimeInputsProps) {
       allowNegative={false}
       clampBehavior="strict"
       hideControls
-      rightSection={<Text size="xs" c="dimmed">{unit}</Text>}
+      rightSection={
+        <Text size="xs" c="dimmed">
+          {unit}
+        </Text>
+      }
       rightSectionWidth={22}
       rightSectionPointerEvents="none"
       onChange={(next) => updatePart(index, next)}
