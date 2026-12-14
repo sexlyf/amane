@@ -123,7 +123,7 @@ PartialMetadata = create_partial_model(
 class MetadataUpdate(PartialMetadata):
     """PATCH 请求模型: 对外写入的 runtime 必须是 HH:MM:SS."""
 
-    runtime: Annotated[str | None, StringConstraints(pattern=r"^\\d{2,}:[0-5]\\d:[0-5]\\d$")] = None
+    runtime: Annotated[str | None, StringConstraints(pattern=r"^\d{2,}:[0-5]\d:[0-5]\d$")] = None
 
 
 class SemanticHitInfo(BaseModel):
