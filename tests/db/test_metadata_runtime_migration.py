@@ -9,6 +9,21 @@ from sqlalchemy import create_engine, inspect, text
 from tests.helpers import alembic_config
 
 
+def _assert_metadata_indexes(conn) -> None:
+    rows = conn.execute(
+        text("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'metadata'")
+    ).all()
+    indexes = {name: sql or "" for name, sql in rows}
+    assert "ix_metadata_number_lookup" in indexes
+    assert "COLLATE NOCASE" in indexes["ix_metadata_number_lookup"]
+    assert "ix_metadata_number_non_western" in indexes
+    assert "content_type != 'WESTERN'" in indexes["ix_metadata_number_non_western"]
+    assert "ix_metadata_western_theporndb_uuid" in indexes
+    assert "lower(theporndb_uuid)" in indexes["ix_metadata_western_theporndb_uuid"]
+    assert "ix_metadata_updated_at_id" in indexes
+    assert "updated_at DESC" in indexes["ix_metadata_updated_at_id"]
+
+
 def test_metadata_runtime_and_raw_snapshots_migrate_to_clock_format(tmp_path: Path) -> None:
     cfg = alembic_config(tmp_path / "runtime.db")
     command.upgrade(cfg, "f4c8a2d9e671")
@@ -41,6 +56,7 @@ def test_metadata_runtime_and_raw_snapshots_migrate_to_clock_format(tmp_path: Pa
         columns = {column["name"]: column for column in inspect(conn).get_columns("metadata")}
         assert "VARCHAR" in str(columns["runtime"]["type"]).upper()
         runtime, raw = conn.execute(text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-95'")).one()
+        _assert_metadata_indexes(conn)
     assert runtime == "01:35:00"
     raw_data = json.loads(raw) if isinstance(raw, str) else raw
     assert raw_data["javdb"]["runtime"] == "01:35:00"
@@ -73,6 +89,7 @@ def test_metadata_runtime_downgrade_uses_half_up_rounding(tmp_path: Path) -> Non
 
     with engine.connect() as conn:
         runtime, raw = conn.execute(text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-DOWNGRADE'")).one()
+        _assert_metadata_indexes(conn)
     assert runtime == 96
     raw_data = json.loads(raw) if isinstance(raw, str) else raw
     assert raw_data["javdb"]["runtime"] == 96

@@ -8,6 +8,7 @@ import re
 from typing import TYPE_CHECKING
 
 from ...enums import ActorGender, Language
+from ...utils.runtime import minutes_to_runtime
 from ..models import FilmActor, MediaMetadata
 from ..sites.dmm_cdn import PICS_CDN, image_candidates
 
@@ -87,7 +88,7 @@ def to_metadata(detail: R18VideoDetail, number: str, language: Language | None =
         studio=studio,
         publisher=publisher,
         release=release,
-        runtime=v.runtime_mins,
+        runtime=minutes_to_runtime(v.runtime_mins),
         tags=tags,
         series=series,
         plot=plot or None,

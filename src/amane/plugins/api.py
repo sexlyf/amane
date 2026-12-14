@@ -82,7 +82,7 @@ class PlaybackQuery(BaseModel):
     studio: str | None = None
     publisher: str | None = None
     release: str | None = None
-    runtime: int | None = None
+    runtime: str | None = None
     tags: list[str] = Field(default_factory=list)
     series: str | None = None
     series_names: list[str] = Field(default_factory=list)

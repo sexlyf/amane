@@ -82,6 +82,27 @@ def _convert_raw_runtimes(connection: sa.Connection, converter: Callable[[object
             )
 
 
+
+
+def _restore_metadata_indexes() -> None:
+    """SQLite batch table recreation drops expression and partial indexes; restore them."""
+    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_metadata_number_lookup ON metadata (number COLLATE NOCASE)"))
+    op.execute(
+        sa.text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_metadata_number_non_western "
+            "ON metadata (number COLLATE NOCASE) WHERE content_type != 'WESTERN'"
+        )
+    )
+    op.execute(
+        sa.text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_metadata_western_theporndb_uuid "
+            "ON metadata (lower(theporndb_uuid)) "
+            "WHERE content_type = 'WESTERN' AND theporndb_uuid IS NOT NULL"
+        )
+    )
+    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_metadata_updated_at_id ON metadata (updated_at DESC, id)"))
+
+
 def upgrade() -> None:
     connection = op.get_bind()
     # Convert the primary field and every per-source snapshot before changing the
@@ -105,6 +126,7 @@ def upgrade() -> None:
             type_=sa.String(),
             existing_nullable=True,
         )
+    _restore_metadata_indexes()
 
 
 def downgrade() -> None:
@@ -132,3 +154,4 @@ def downgrade() -> None:
             type_=sa.Integer(),
             existing_nullable=True,
         )
+    _restore_metadata_indexes()
