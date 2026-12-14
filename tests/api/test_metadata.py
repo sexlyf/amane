@@ -266,8 +266,20 @@ class TestMetadataHttp:
         extra = await client.patch(f"metadata/{meta.id}", json={"title": "New", "unknown_field": "ignored"})
         assert extra.status_code == 200
         assert extra.json()["title"] == "New"
-        for bad_payload in ({"runtime": "not-a-clock"}, {"actors": "not_a_list"}):
+        valid_runtime = await client.patch(f"metadata/{meta.id}", json={"runtime": "04:00:00"})
+        assert valid_runtime.status_code == 200
+        assert valid_runtime.json()["runtime"] == "04:00:00"
+
+        for bad_payload in (
+            {"runtime": "not-a-clock"},
+            {"runtime": "01:60:00"},
+            {"actors": "not_a_list"},
+        ):
             assert (await client.patch(f"metadata/{meta.id}", json=bad_payload)).status_code == 422
+
+        unchanged = await repo.get_metadata(meta.id)
+        assert unchanged is not None
+        assert unchanged.runtime == "04:00:00"
 
         deleted = await client.delete(f"metadata/{meta.id}")
         assert deleted.status_code == 204
