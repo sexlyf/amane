@@ -2747,108 +2747,6 @@ export type MetadataLocksRequest = {
 };
 
 /**
- * MetadataPartial
- */
-export type MetadataPartial = {
-    /**
-     * Title
-     */
-    title?: string | null;
-    /**
-     * Original Title
-     */
-    original_title?: string | null;
-    /**
-     * Actors
-     */
-    actors?: Array<string> | null;
-    /**
-     * Studio
-     */
-    studio?: string | null;
-    /**
-     * Publisher
-     */
-    publisher?: string | null;
-    /**
-     * Release
-     */
-    release?: string | null;
-    /**
-     * Runtime
-     */
-    runtime?: string | null;
-    /**
-     * Tags
-     */
-    tags?: Array<string> | null;
-    /**
-     * Series
-     */
-    series?: string | null;
-    /**
-     * Series Names
-     */
-    series_names?: Array<string> | null;
-    /**
-     * Plot
-     */
-    plot?: string | null;
-    /**
-     * Original Plot
-     */
-    original_plot?: string | null;
-    /**
-     * Directors
-     */
-    directors?: Array<string> | null;
-    /**
-     * Poster Urls
-     */
-    poster_urls?: Array<string> | null;
-    /**
-     * Original Poster Urls
-     */
-    original_poster_urls?: Array<string> | null;
-    /**
-     * Cover Urls
-     */
-    cover_urls?: Array<string> | null;
-    /**
-     * Original Cover Urls
-     */
-    original_cover_urls?: Array<string> | null;
-    /**
-     * Trailer Urls
-     */
-    trailer_urls?: Array<string> | null;
-    /**
-     * Extrafanart Urls
-     */
-    extrafanart_urls?: {
-        [key: string]: Array<string>;
-    } | null;
-    /**
-     * Scores
-     */
-    scores?: {
-        [key: string]: number;
-    } | null;
-    /**
-     * External Ids
-     */
-    external_ids?: {
-        [key: string]: string;
-    } | null;
-    /**
-     * Source Urls
-     */
-    source_urls?: {
-        [key: string]: string;
-    } | null;
-};
-
-/**
  * MetadataResponse
  */
 export type MetadataResponse = {
@@ -3043,6 +2941,110 @@ export type MetadataTranslateRequest = {
      * Field
      */
     field: 'title' | 'plot';
+};
+
+/**
+ * MetadataUpdate
+ *
+ * PATCH 请求模型: 对外写入的 runtime 必须是 HH:MM:SS.
+ */
+export type MetadataUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Original Title
+     */
+    original_title?: string | null;
+    /**
+     * Actors
+     */
+    actors?: Array<string> | null;
+    /**
+     * Studio
+     */
+    studio?: string | null;
+    /**
+     * Publisher
+     */
+    publisher?: string | null;
+    /**
+     * Release
+     */
+    release?: string | null;
+    /**
+     * Runtime
+     */
+    runtime?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string> | null;
+    /**
+     * Series
+     */
+    series?: string | null;
+    /**
+     * Series Names
+     */
+    series_names?: Array<string> | null;
+    /**
+     * Plot
+     */
+    plot?: string | null;
+    /**
+     * Original Plot
+     */
+    original_plot?: string | null;
+    /**
+     * Directors
+     */
+    directors?: Array<string> | null;
+    /**
+     * Poster Urls
+     */
+    poster_urls?: Array<string> | null;
+    /**
+     * Original Poster Urls
+     */
+    original_poster_urls?: Array<string> | null;
+    /**
+     * Cover Urls
+     */
+    cover_urls?: Array<string> | null;
+    /**
+     * Original Cover Urls
+     */
+    original_cover_urls?: Array<string> | null;
+    /**
+     * Trailer Urls
+     */
+    trailer_urls?: Array<string> | null;
+    /**
+     * Extrafanart Urls
+     */
+    extrafanart_urls?: {
+        [key: string]: Array<string>;
+    } | null;
+    /**
+     * Scores
+     */
+    scores?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * External Ids
+     */
+    external_ids?: {
+        [key: string]: string;
+    } | null;
+    /**
+     * Source Urls
+     */
+    source_urls?: {
+        [key: string]: string;
+    } | null;
 };
 
 /**
@@ -6820,7 +6822,7 @@ export type GetMetadataResponses = {
 export type GetMetadataResponse = GetMetadataResponses[keyof GetMetadataResponses];
 
 export type UpdateMetadataData = {
-    body: MetadataPartial;
+    body: MetadataUpdate;
     path: {
         /**
          * Metadata Id

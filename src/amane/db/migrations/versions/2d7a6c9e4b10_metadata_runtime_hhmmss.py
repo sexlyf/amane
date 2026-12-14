@@ -64,7 +64,7 @@ def _convert_raw_runtimes(connection: sa.Connection, converter: Callable[[object
         raw_value = row.raw
         try:
             raw = json.loads(raw_value) if isinstance(raw_value, str) else raw_value
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         if not isinstance(raw, dict):
             continue

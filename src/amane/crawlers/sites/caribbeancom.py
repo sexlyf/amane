@@ -9,9 +9,9 @@ from urllib.parse import urljoin
 
 from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
+from ...utils.runtime import normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ...utils.runtime import normalize_runtime
 from ..parsing import normalize_long_text
 from ..streaming import ActorIdentityStore, remember_actor_identities
 

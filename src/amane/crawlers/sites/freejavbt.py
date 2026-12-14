@@ -4,10 +4,10 @@ from urllib.parse import unquote, urljoin
 from parsel import Selector
 
 from ...enums import SiteName
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_all_texts, extract_text, is_same_number, number_variants
-from ...utils.runtime import minutes_to_runtime
 
 #: 详情页 ``h1`` 的尾注, 各语言不同, 不属于标题.
 _TITLE_TAIL = re.compile(r"\s*(?:免費AV在線看|免费AV在线看|Watch for free|Смотреть онлайн)\s*$", re.IGNORECASE)

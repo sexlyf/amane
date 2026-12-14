@@ -17,11 +17,11 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 from parsel import Selector
 
 from ...enums import SiteName
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..http import HttpClient, RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_linked_texts, extract_long_text
-from ...utils.runtime import minutes_to_runtime
 
 if TYPE_CHECKING:
     from ...config import SiteConfig

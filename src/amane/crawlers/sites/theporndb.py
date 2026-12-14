@@ -6,9 +6,9 @@ from ...net.connectivity import ConnectivityOutcome, SkipReason, assess_response
 from ...net.errors import FailureReason, RequestError
 from ...parsing.file_info import ContentType
 from ...plugins.models import SourceTrait
+from ...utils.runtime import seconds_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
-from ...utils.runtime import seconds_to_runtime
 from ..parsing import fold_number, fold_studio, fold_western_studio, is_same_number, parse_western_number
 from .kin8 import movie_id as kin8_movie_id
 
@@ -368,7 +368,7 @@ class ThePornDBCrawler(Crawler):
             actors=actors,
             studio=studio,
             release=scene.get("date") or None,
-            runtime=_runtime_from_seconds(scene.get("duration")), 
+            runtime=_runtime_from_seconds(scene.get("duration")),
             tags=tags,
             directors=[scene["director"]] if scene.get("director") else [],
             plot=scene.get("details") or None,

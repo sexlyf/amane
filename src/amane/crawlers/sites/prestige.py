@@ -7,8 +7,8 @@
 from typing import Any, override
 
 from ...enums import SiteName
-from ...utils.runtime import minutes_to_runtime
 from ...net.connectivity import ConnectivityOutcome, probe_get
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors

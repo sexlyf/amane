@@ -9,10 +9,10 @@ from pathlib import Path
 import structlog
 
 from ...enums import SiteName
+from ...utils.runtime import seconds_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ...utils.runtime import seconds_to_runtime
 from .number_mapping import load_number_mapping
 
 logger = structlog.get_logger(__name__)

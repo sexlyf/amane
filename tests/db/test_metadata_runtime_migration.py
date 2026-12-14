@@ -40,9 +40,7 @@ def test_metadata_runtime_and_raw_snapshots_migrate_to_clock_format(tmp_path: Pa
     with engine.connect() as conn:
         columns = {column["name"]: column for column in inspect(conn).get_columns("metadata")}
         assert "VARCHAR" in str(columns["runtime"]["type"]).upper()
-        runtime, raw = conn.execute(
-            text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-95'")
-        ).one()
+        runtime, raw = conn.execute(text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-95'")).one()
     assert runtime == "01:35:00"
     raw_data = json.loads(raw) if isinstance(raw, str) else raw
     assert raw_data["javdb"]["runtime"] == "01:35:00"
@@ -74,9 +72,7 @@ def test_metadata_runtime_downgrade_uses_half_up_rounding(tmp_path: Path) -> Non
     command.downgrade(cfg, "f4c8a2d9e671")
 
     with engine.connect() as conn:
-        runtime, raw = conn.execute(
-            text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-DOWNGRADE'")
-        ).one()
+        runtime, raw = conn.execute(text("SELECT runtime, raw FROM metadata WHERE number = 'RUNTIME-DOWNGRADE'")).one()
     assert runtime == 96
     raw_data = json.loads(raw) if isinstance(raw, str) else raw
     assert raw_data["javdb"]["runtime"] == 96

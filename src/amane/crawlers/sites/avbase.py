@@ -16,9 +16,9 @@ from urllib.parse import quote
 
 from amane.enums import ActorGender, SiteName
 
+from ...utils.runtime import minutes_to_runtime, normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
-from ...utils.runtime import minutes_to_runtime, normalize_runtime
 from ..parsing import NumberMatch, next_data_props, number_match, number_variants
 from .dmm_cdn import PICS_CDN, image_candidates, poster_candidates
 
