@@ -88,8 +88,8 @@ class MediaMetadata(BaseModel):
     studio: str | None = None
     publisher: str | None = None
     release: str | None = None
-    # 分钟. 外部 API 多以秒计时, 爬虫负责换算.
-    runtime: int | None = None
+    # 统一为 HH:MM:SS; 各来源在爬虫入口按原始单位转换.
+    runtime: str | None = None
     tags: list[str] = Field(default_factory=list)
     series: str | None = None
     series_names: list[str] = Field(default_factory=list)
