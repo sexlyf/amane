@@ -5,7 +5,10 @@ Revises: f4c8a2d9e671
 Create Date: 2026-12-14
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+import json
+import math
+import re
 
 import sqlalchemy as sa
 from alembic import op
@@ -15,10 +18,74 @@ down_revision: str | None = "f4c8a2d9e671"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+_CLOCK_RE = re.compile(r"^(?P<hours>\\d+):(?P<minutes>\\d{1,2}):(?P<seconds>\\d{1,2})$")
+
+
+def _minutes_to_clock(value: object) -> object:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        stripped = value.strip()
+        if _CLOCK_RE.fullmatch(stripped):
+            return stripped
+        try:
+            value = float(stripped)
+        except ValueError:
+            return value
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
+        return value
+    total_seconds = math.floor(value * 60 + 0.5)
+    if total_seconds <= 0:
+        return None
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+def _clock_to_minutes(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    match = _CLOCK_RE.fullmatch(value.strip())
+    if match is None:
+        return value
+    hours = int(match.group("hours"))
+    minutes = int(match.group("minutes"))
+    seconds = int(match.group("seconds"))
+    if minutes > 59 or seconds > 59:
+        return value
+    total_seconds = hours * 3600 + minutes * 60 + seconds
+    return (total_seconds + 30) // 60 if total_seconds > 0 else None
+
+
+def _convert_raw_runtimes(connection: sa.Connection, converter: Callable[[object], object]) -> None:
+    """Keep per-source raw snapshots in the same runtime unit as Metadata."""
+    rows = connection.execute(sa.text("SELECT id, raw FROM metadata WHERE raw IS NOT NULL")).all()
+    for row in rows:
+        raw_value = row.raw
+        try:
+            raw = json.loads(raw_value) if isinstance(raw_value, str) else raw_value
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(raw, dict):
+            continue
+        changed = False
+        for source_data in raw.values():
+            if isinstance(source_data, dict) and "runtime" in source_data:
+                converted = converter(source_data["runtime"])
+                if converted != source_data["runtime"]:
+                    source_data["runtime"] = converted
+                    changed = True
+        if changed:
+            connection.execute(
+                sa.text("UPDATE metadata SET raw = :raw WHERE id = :id"),
+                {"raw": json.dumps(raw, ensure_ascii=False), "id": row.id},
+            )
+
 
 def upgrade() -> None:
-    # SQLite's INTEGER affinity still accepts text; convert values before rebuilding
-    # the column so every existing minute value survives as an exact clock duration.
+    connection = op.get_bind()
+    # Convert the primary field and every per-source snapshot before changing the
+    # column type. Raw snapshots are JSON and must follow the same unit contract.
     op.execute(
         """
         UPDATE metadata
@@ -30,6 +97,7 @@ def upgrade() -> None:
         WHERE runtime IS NOT NULL
         """
     )
+    _convert_raw_runtimes(connection, _minutes_to_clock)
     with op.batch_alter_table("metadata", recreate="always") as batch_op:
         batch_op.alter_column(
             "runtime",
@@ -40,6 +108,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    connection = op.get_bind()
+    _convert_raw_runtimes(connection, _clock_to_minutes)
     # Keep the same half-up minute rule used by the NFO exporter.
     op.execute(
         """
