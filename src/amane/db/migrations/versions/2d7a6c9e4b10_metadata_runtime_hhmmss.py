@@ -18,7 +18,7 @@ down_revision: str | None = "f4c8a2d9e671"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_CLOCK_RE = re.compile(r"^(?P<hours>\\d+):(?P<minutes>\\d{1,2}):(?P<seconds>\\d{1,2})$")
+_CLOCK_RE = re.compile(r"^(?P<hours>\d+):(?P<minutes>\d{1,2}):(?P<seconds>\d{1,2})$")
 
 
 def _minutes_to_clock(value: object) -> object:
