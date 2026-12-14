@@ -210,7 +210,7 @@ function ScrapeOverrideForm({
           {sceneSearch.data?.items && sceneSearch.data.items.length > 0 && (
             <Box
               style={{
-                maxHeight: sceneSearch.data.items.length > 4 ? 440 : undefined,
+                maxHeight: sceneSearch.data.items.length > 4 ? 460 : undefined,
                 overflowY: sceneSearch.data.items.length > 4 ? "auto" : undefined,
                 overscrollBehavior: "contain",
               }}
