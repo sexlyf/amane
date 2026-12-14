@@ -10,6 +10,7 @@ import structlog
 from parsel import Selector, SelectorList
 
 from ...enums import SiteName
+from ...utils.runtime import normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
@@ -24,14 +25,8 @@ _MAPPED_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 _DETAIL_RE = re.compile(r"/moviepages/([A-Za-z0-9_-]+)/index\.html(?:[?#].*)?$", re.IGNORECASE)
 
 
-def _runtime_minutes(value: str | None) -> int | None:
-    if not value:
-        return None
-    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2}):(\d{2})\s*", value)
-    if not match:
-        return None
-    hours, minutes, seconds = map(int, match.groups())
-    return hours * 60 + minutes + (1 if seconds >= 30 else 0)
+def _parse_runtime(value: str | None) -> str | None:
+    return normalize_runtime(value)
 
 
 def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str], str | None]:
@@ -93,7 +88,7 @@ def _detail(html_text: str, page_url: str) -> tuple[dict[str, object], list[str]
         "title": title or None,
         "plot": plot or None,
         "actors": list(dict.fromkeys(actors)),
-        "runtime": _runtime_minutes(runtime_text),
+        "runtime": _parse_runtime(runtime_text),
         "tags": list(dict.fromkeys(tags)),
     }
     return metadata, gallery[:3], poster
@@ -155,7 +150,7 @@ class CaribbeancomIndexCrawler(Crawler):
             title=data["title"] if isinstance(data["title"], str) else None,
             plot=data["plot"] if isinstance(data["plot"], str) else None,
             actors=film_actors(data["actors"] if isinstance(data["actors"], list) else []),
-            runtime=data["runtime"] if isinstance(data["runtime"], int) else None,
+            runtime=data["runtime"] if isinstance(data["runtime"], str) else None,
             tags=data["tags"] if isinstance(data["tags"], list) else [],
             release=None,
             studio=None,
