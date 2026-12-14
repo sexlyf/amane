@@ -98,6 +98,10 @@ const metaDetailSearchSchema = metaSearchSchema.extend({
   t: z.coerce.number().int().min(0).optional().catch(undefined),
 });
 
+const metadataFieldRenderers: NonNullable<Parameters<typeof SchemaForm>[0]["fieldRenderers"]> = {
+  runtime: ({ name, form }) => <RuntimeField name={name} form={form} />,
+};
+
 export const Route = createFileRoute("/meta/$metadataId")({
   validateSearch: metaDetailSearchSchema,
   component: TitleDetailPage,
@@ -1508,11 +1512,7 @@ function TitleDetailPage() {
               }
               return out;
             })()}
-            fieldRenderers={{
-              runtime: ({ name, form }) => (
-                <RuntimeField name={name} form={form} label={t("detail.fields.runtime")} />
-              ),
-            }}
+            fieldRenderers={metadataFieldRenderers}
             onSave={(patch) => updateMutation.mutate({ path: { metadata_id: id }, body: patch })}
             saving={updateMutation.isPending}
           />
