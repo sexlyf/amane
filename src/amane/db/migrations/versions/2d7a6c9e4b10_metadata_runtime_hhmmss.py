@@ -5,10 +5,10 @@ Revises: f4c8a2d9e671
 Create Date: 2026-12-14
 """
 
-from collections.abc import Callable, Sequence
 import json
 import math
 import re
+from collections.abc import Callable, Sequence
 
 import sqlalchemy as sa
 from alembic import op
