@@ -23,6 +23,10 @@ import { CONTENT_TYPES } from "@/lib/exhaustive-maps";
 
 const CONTENT_TYPE_OPTIONS = ["", ...CONTENT_TYPES] as const;
 
+function padTimePart(part: number): string {
+  return String(part).padStart(2, "0");
+}
+
 type ContentTypeChoice = (typeof CONTENT_TYPE_OPTIONS)[number];
 
 interface ScrapeOverrideDialogProps {
@@ -307,8 +311,7 @@ function formatSceneDuration(value: number | null): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const pad = (part: number) => String(part).padStart(2, "0");
   return hours > 0
-    ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
-    : `${pad(minutes)}:${pad(seconds)}`;
+    ? `${padTimePart(hours)}:${padTimePart(minutes)}:${padTimePart(seconds)}`
+    : `${padTimePart(minutes)}:${padTimePart(seconds)}`;
 }
