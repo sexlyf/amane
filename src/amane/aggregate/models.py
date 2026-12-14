@@ -19,7 +19,7 @@ class AggregatedMetadata:
     studio: str | None = None
     publisher: str | None = None
     release: str | None = None
-    runtime: int | None = None
+    runtime: str | None = None
     series: str | None = None
     series_names: list[str] = field(default_factory=list)
     plot: str | None = None

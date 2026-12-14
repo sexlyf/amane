@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 from ...enums import SiteName
+from ...utils.runtime import seconds_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..streaming import ActorIdentityStore, actor_identities_from_json, remember_actor_identities
@@ -84,11 +85,7 @@ class PacopacomamaCrawler(Crawler):
         plot = data.get("Desc")
         release = data.get("Release")
         duration = data.get("Duration")
-        runtime = (
-            round(duration / 60)
-            if isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0
-            else None
-        )
+        runtime = seconds_to_runtime(duration)
         poster: str | None = None
         for key in ("ThumbUltra", "ThumbHigh", "ThumbMed", "ThumbLow"):
             candidate = data.get(key)

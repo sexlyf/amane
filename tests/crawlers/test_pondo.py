@@ -56,7 +56,7 @@ async def test_scrape_maps_public_metadata_only(tmp_path) -> None:
     crawler = PondoCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/110526_001.json")
     assert result is not None
-    assert result.runtime == 61
+    assert result.runtime == "01:01:12"
     assert result.poster_urls == ["main.jpg"]
     assert result.cover_urls == ["main.jpg"]
     assert result.extrafanart == ["https://www.1pondo.tv/gallery/open.jpg"]

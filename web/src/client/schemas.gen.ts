@@ -5620,304 +5620,6 @@ export const MetadataLocksRequestSchema = {
     description: '整体替换锁定字段集合.'
 } as const;
 
-export const MetadataPartialSchema = {
-    properties: {
-        title: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Title'
-        },
-        original_title: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Original Title'
-        },
-        actors: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Actors'
-        },
-        studio: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Studio'
-        },
-        publisher: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Publisher'
-        },
-        release: {
-            anyOf: [
-                {
-                    type: 'string',
-                    description: '发行日 (YYYY-MM-DD); 也可输入带时刻的 ISO 串, 服务端只保留日期',
-                    examples: [
-                        '2020-01-01'
-                    ]
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Release'
-        },
-        runtime: {
-            anyOf: [
-                {
-                    type: 'integer'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Runtime'
-        },
-        tags: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Tags'
-        },
-        series: {
-            anyOf: [
-                {
-                    type: 'string'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Series'
-        },
-        series_names: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Series Names'
-        },
-        plot: {
-            anyOf: [
-                {
-                    type: 'string',
-                    'x-long': true
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Plot'
-        },
-        original_plot: {
-            anyOf: [
-                {
-                    type: 'string',
-                    'x-long': true
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Original Plot'
-        },
-        directors: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Directors'
-        },
-        poster_urls: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Poster Urls'
-        },
-        original_poster_urls: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Original Poster Urls'
-        },
-        cover_urls: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Cover Urls'
-        },
-        original_cover_urls: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Original Cover Urls'
-        },
-        trailer_urls: {
-            anyOf: [
-                {
-                    items: {
-                        type: 'string'
-                    },
-                    type: 'array'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Trailer Urls'
-        },
-        extrafanart_urls: {
-            anyOf: [
-                {
-                    additionalProperties: {
-                        items: {
-                            type: 'string'
-                        },
-                        type: 'array',
-                        'x-long': true
-                    },
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Extrafanart Urls'
-        },
-        scores: {
-            anyOf: [
-                {
-                    additionalProperties: {
-                        type: 'number'
-                    },
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Scores'
-        },
-        external_ids: {
-            anyOf: [
-                {
-                    additionalProperties: {
-                        type: 'string'
-                    },
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'External Ids'
-        },
-        source_urls: {
-            anyOf: [
-                {
-                    additionalProperties: {
-                        type: 'string'
-                    },
-                    type: 'object'
-                },
-                {
-                    type: 'null'
-                }
-            ],
-            title: 'Source Urls'
-        }
-    },
-    type: 'object',
-    title: 'MetadataPartial'
-} as const;
-
 export const MetadataResponseSchema = {
     properties: {
         id: {
@@ -6004,7 +5706,8 @@ export const MetadataResponseSchema = {
         runtime: {
             anyOf: [
                 {
-                    type: 'integer'
+                    type: 'string',
+                    pattern: '^\\d{2,}:[0-5]\\d:[0-5]\\d$'
                 },
                 {
                     type: 'null'
@@ -6305,6 +6008,306 @@ export const MetadataTranslateRequestSchema = {
     ],
     title: 'MetadataTranslateRequest',
     description: '详情页手动翻译仅允许标题与剧情字段.'
+} as const;
+
+export const MetadataUpdateSchema = {
+    properties: {
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        original_title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Title'
+        },
+        actors: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Actors'
+        },
+        studio: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Studio'
+        },
+        publisher: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Publisher'
+        },
+        release: {
+            anyOf: [
+                {
+                    type: 'string',
+                    description: '发行日 (YYYY-MM-DD); 也可输入带时刻的 ISO 串, 服务端只保留日期',
+                    examples: [
+                        '2020-01-01'
+                    ]
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Release'
+        },
+        runtime: {
+            anyOf: [
+                {
+                    type: 'string',
+                    pattern: '^\\d{2,}:[0-5]\\d:[0-5]\\d$'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Runtime'
+        },
+        tags: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tags'
+        },
+        series: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series'
+        },
+        series_names: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series Names'
+        },
+        plot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    'x-long': true
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Plot'
+        },
+        original_plot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    'x-long': true
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Plot'
+        },
+        directors: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Directors'
+        },
+        poster_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Poster Urls'
+        },
+        original_poster_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Poster Urls'
+        },
+        cover_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cover Urls'
+        },
+        original_cover_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Cover Urls'
+        },
+        trailer_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Trailer Urls'
+        },
+        extrafanart_urls: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        items: {
+                            type: 'string'
+                        },
+                        type: 'array',
+                        'x-long': true
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Extrafanart Urls'
+        },
+        scores: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'number'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scores'
+        },
+        external_ids: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'string'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'External Ids'
+        },
+        source_urls: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'string'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Source Urls'
+        }
+    },
+    type: 'object',
+    title: 'MetadataUpdate',
+    description: 'PATCH 请求模型: 对外写入的 runtime 必须是 HH:MM:SS.'
 } as const;
 
 export const MetadataUserTagsRequestSchema = {

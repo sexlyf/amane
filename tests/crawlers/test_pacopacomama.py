@@ -100,7 +100,7 @@ async def test_scrape_maps_only_requested_japanese_metadata(tmp_path) -> None:
     assert result.studio == "パコパコママ"
     assert result.publisher == "Pacopacomama"
     assert result.release == "2026-11-05"
-    assert result.runtime == 180
+    assert result.runtime == "03:00:00"
     assert result.series == "ベスト"
     assert result.tags == ["熟女/人妻", "美乳"]
     poster = "https://www.pacopacomama.com/moviepages/110526_100/images/l_hd.jpg"

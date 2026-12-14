@@ -4,6 +4,7 @@ from urllib.parse import unquote, urljoin
 from parsel import Selector
 
 from ...enums import SiteName
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_all_texts, extract_text, is_same_number, number_variants
@@ -84,17 +85,17 @@ def _title(html: Selector, number: str) -> str:
     return text
 
 
-def _release_and_runtime(html: Selector) -> tuple[str | None, int | None]:
+def _release_and_runtime(html: Selector) -> tuple[str | None, str | None]:
     """无链接的信息行里, 日期形的值是发布日期, 其余的前导整数视为片长 (分钟)."""
     release: str | None = None
-    runtime: int | None = None
+    runtime: str | None = None
     rows = html.xpath('//div[contains(@class,"single-video-meta")][not(.//a)]')
     for row in rows:
         value = _row_value(row)
         if _DATE.fullmatch(value):
             release = release or value
         elif (match := _LEADING_DIGITS.match(value)) is not None:
-            runtime = runtime or int(match.group())
+            runtime = runtime or minutes_to_runtime(int(match.group()))
     return release, runtime
 
 

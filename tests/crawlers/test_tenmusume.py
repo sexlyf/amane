@@ -50,7 +50,7 @@ async def test_scrape_maps_metadata_and_filters_protected_images(tmp_path) -> No
     crawler = TenmusumeCrawler(_FakeClient(), actor_identity_mappings=store)  # type: ignore[arg-type]
     result = await crawler._scrape("https://www.10musume.com/dyn/phpauto/movie_details/movie_id/110426_01.json")
     assert result is not None
-    assert result.runtime == 38
+    assert result.runtime == "00:37:54"
     assert result.poster_urls == ["main.jpg"]
     assert result.cover_urls == ["main.jpg"]
     assert result.extrafanart == []

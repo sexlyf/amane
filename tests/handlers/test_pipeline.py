@@ -49,7 +49,7 @@ def fake_metadata():
             "actors": ["Actor A"],
             "studio": "Studio X",
             "release": "2026-01-15",
-            "runtime": 120,
+            "runtime": "02:00:00",
             "cover_urls": ["https://img.example.com/thumb.jpg"],
             "poster_urls": ["https://img.example.com/p1.jpg", "https://img.example.com/p2.jpg"],
             "extrafanart": ["https://img.example.com/extra1.jpg"],

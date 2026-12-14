@@ -300,7 +300,7 @@ class MetadataFields(TypedDict, total=False):
     studio: str | None
     publisher: str | None
     release: str | None
-    runtime: int | None
+    runtime: str | None
     tags: list[str]
     series: str | None
     series_names: list[str]

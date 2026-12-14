@@ -71,6 +71,7 @@ import { OverlayChip, OverlayChipLabel } from "@/components/media/overlay-chip";
 import { VrOverlayChip } from "@/components/media/vr-badge";
 import { PosterCropDialog } from "@/components/media/poster-crop-dialog";
 import { MergeDialog } from "@/components/metadata/merge-dialog";
+import { RuntimeField } from "@/components/metadata/runtime-field";
 import { type JSONSchemaObject, resolveSchema } from "@/components/schema-form/schema";
 import { SchemaForm } from "@/components/schema-form/schema-form";
 import { extractErrorMessage } from "@/lib/api-error";
@@ -97,18 +98,18 @@ const metaDetailSearchSchema = metaSearchSchema.extend({
   t: z.coerce.number().int().min(0).optional().catch(undefined),
 });
 
+const metadataFieldRenderers: NonNullable<Parameters<typeof SchemaForm>[0]["fieldRenderers"]> = {
+  runtime: ({ name, form }) => <RuntimeField name={name} form={form} />,
+};
+
 export const Route = createFileRoute("/meta/$metadataId")({
   validateSearch: metaDetailSearchSchema,
   component: TitleDetailPage,
 });
 
-function formatRuntime(minutes?: number | null): string | null {
-  if (!minutes) return null;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+function formatRuntime(value?: string | null): string | null {
+  return value && /^\d{2,}:[0-5]\d:[0-5]\d$/.test(value) ? value : null;
 }
-
 /**
  * 预告片地址的媒体类型.
  * 来源给出的地址大多是直链 MP4, 少数是 HLS 播放列表. 判据只取路径后缀, 并且偏向直链: 误判为 HLS 会把可以
@@ -1511,6 +1512,7 @@ function TitleDetailPage() {
               }
               return out;
             })()}
+            fieldRenderers={metadataFieldRenderers}
             onSave={(patch) => updateMutation.mutate({ path: { metadata_id: id }, body: patch })}
             saving={updateMutation.isPending}
           />

@@ -43,6 +43,7 @@ from amane.db.repository import Repository
 from amane.enums import ActorGender, LibraryAutomation
 from amane.media.resource_store import RESOURCE_URL_PREFIX, ResourceStore
 from amane.parsing.file_info import ContentType
+from amane.utils.runtime import minutes_to_runtime, runtime_to_minutes
 
 logger = logging.getLogger("docs_screenshots.seed")
 
@@ -89,7 +90,7 @@ class MovieSeed:
     number: str
     title: str
     release: str
-    runtime: int
+    runtime: str
     studio: str
     publisher: str
     series: str | None
@@ -148,7 +149,7 @@ def _build_movies() -> tuple[MovieSeed, ...]:
                     number=f"{prefix}-{n:03d}",
                     title=f"标题 {i + 1}",
                     release=(date(2016, 3, 1) + timedelta(days=i * 120)).isoformat(),
-                    runtime=90 + (i * 7) % 31,
+                    runtime=minutes_to_runtime(90 + (i * 7) % 31) or "",
                     studio=f"制作商 {i % 4 + 1}",
                     publisher=f"发行商 {i % 3 + 1}",
                     series=f"系列 {i // 2 % 3 + 1}" if i % 2 == 0 else None,
@@ -202,7 +203,7 @@ def _alt_sources(movie: MovieSeed) -> dict[str, dict[str, object]]:
     return {
         SITE_ALT: {
             "title": f"{movie.title} (来源 B)",
-            "runtime": movie.runtime + 12,
+            "runtime": minutes_to_runtime((runtime_to_minutes(movie.runtime) or 0) + 12),
             "release": (date.fromisoformat(movie.release) + timedelta(days=7)).isoformat(),
             "tags": [*movie.tags[:2], "标签 8"],
             "publisher": "发行商 4",

@@ -38,9 +38,9 @@ from ..models import (
     MetadataLocksRequest,
     MetadataResponse,
     MetadataTranslateRequest,
+    MetadataUpdate,
     MetadataUserTagsRequest,
     MetadataUserTagsResponse,
-    PartialMetadata,
     SemanticHitInfo,
     UserTagResponse,
     to_media_file_response,
@@ -110,7 +110,7 @@ def _file_phase_resp(summary: ParsedFilePhase) -> FilePhaseSummary:
 
 @router.get("/schema")
 async def get_metadata_schema() -> dict:
-    return TypeAdapter(PartialMetadata).json_schema()
+    return TypeAdapter(MetadataUpdate).json_schema()
 
 
 async def _mapped_tag_id_groups(
@@ -470,7 +470,7 @@ async def get_metadata(metadata_id: int, repo: RepoDep, runtime: RuntimeDep) -> 
 
 @router.patch("/{metadata_id}")
 async def update_metadata(
-    metadata_id: int, req: PartialMetadata, repo: RepoDep, runtime: RuntimeDep
+    metadata_id: int, req: MetadataUpdate, repo: RepoDep, runtime: RuntimeDep
 ) -> MetadataResponse:
     updates = cast("MetadataFields", req.model_dump(exclude_unset=True))
     if not updates:

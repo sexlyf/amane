@@ -94,11 +94,11 @@ def test_strip_actor_suffix(title: str, actors: list[str], expected: str) -> Non
 
 
 @pytest.mark.parametrize(
-    ("value", "minutes"),
-    [("120分", 120), ("97分", 97), ("", None), (None, None), ("分", None)],
+    ("value", "runtime"),
+    [("120分", "02:00:00"), ("97分", "01:37:00"), ("", None), (None, None), ("分", None)],
 )
-def test_parse_minutes(value: str | None, minutes: int | None) -> None:
-    assert parse_minutes(value) == minutes
+def test_parse_minutes(value: str | None, runtime: str | None) -> None:
+    assert parse_minutes(value) == runtime
 
 
 @pytest.mark.parametrize(

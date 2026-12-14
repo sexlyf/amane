@@ -234,12 +234,12 @@ class StrmSyncService:
             raise KeyError(task_id)
         files: list[Path] = []
         last = task.get("last_file_timestamp")
-        last_minute: int | None = None
+        last_timestamp: float | None = None
         if last:
             try:
-                last_minute = int(datetime.fromisoformat(last).timestamp() // 60)
+                last_timestamp = datetime.fromisoformat(last).timestamp()
             except ValueError:
-                last_minute = None
+                last_timestamp = None
         for root in task["source_paths"]:
             directory = Path(root)
             try:
@@ -248,7 +248,7 @@ class StrmSyncService:
                     for path in directory.iterdir()
                     if path.is_file()
                     and path.suffix.casefold() == ".strm"
-                    and (last_minute is None or _minute_key(path) >= last_minute)
+                    and (last_timestamp is None or path.stat().st_mtime > last_timestamp)
                 )
             except OSError as exc:
                 raise StrmSyncError("source_read_failed", path=root) from exc
@@ -281,14 +281,14 @@ class StrmSyncService:
             paths = self._pending.pop(task_id, set())
             last = task.get("last_file_timestamp")
             try:
-                last_minute = int(datetime.fromisoformat(last).timestamp() // 60) if last else None
+                last_timestamp = datetime.fromisoformat(last).timestamp() if last else None
             except ValueError:
-                last_minute = None
+                last_timestamp = None
             files: list[Path] = []
             for raw_path in paths:
                 path = Path(raw_path)
                 try:
-                    if path.is_file() and (last_minute is None or _minute_key(path) >= last_minute):
+                    if path.is_file() and (last_timestamp is None or path.stat().st_mtime > last_timestamp):
                         files.append(path)
                 except OSError:
                     continue
@@ -369,7 +369,7 @@ class StrmSyncService:
                 queued["task_id"] == job["task_id"] and queued["run_id"] == job["run_id"] for queued in self._queue
             )
             if not remaining:
-                task["last_file_timestamp"] = _minute_iso(job["minute"])
+                task["last_file_timestamp"] = _minute_iso(job["minute"] + 1)
                 task["error"] = None
                 task["error_code"] = None
                 task["error_params"] = {}

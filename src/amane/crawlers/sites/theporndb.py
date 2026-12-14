@@ -6,6 +6,7 @@ from ...net.connectivity import ConnectivityOutcome, SkipReason, assess_response
 from ...net.errors import FailureReason, RequestError
 from ...parsing.file_info import ContentType
 from ...plugins.models import SourceTrait
+from ...utils.runtime import seconds_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
 from ..parsing import fold_number, fold_studio, fold_western_studio, is_same_number, parse_western_number
@@ -367,7 +368,7 @@ class ThePornDBCrawler(Crawler):
             actors=actors,
             studio=studio,
             release=scene.get("date") or None,
-            runtime=_runtime_minutes(scene.get("duration")),
+            runtime=_runtime_from_seconds(scene.get("duration")),
             tags=tags,
             directors=[scene["director"]] if scene.get("director") else [],
             plot=scene.get("details") or None,
@@ -461,11 +462,11 @@ def _scene_date(scene: dict[str, Any]) -> str:
     return date if isinstance(date, str) else ""
 
 
-def _runtime_minutes(duration: object) -> int | None:
-    """秒 → 分钟; 缺省与 0 视为没有时长."""
-    if isinstance(duration, bool) or not isinstance(duration, int) or duration <= 0:
+def _runtime_from_seconds(duration: object) -> str | None:
+    """ThePornDB API duration is seconds."""
+    if isinstance(duration, bool) or not isinstance(duration, int):
         return None
-    return duration // 60
+    return seconds_to_runtime(duration)
 
 
 def _scene_url(scene: dict[str, Any] | None) -> str | None:

@@ -7,6 +7,7 @@ from parsel import Selector
 
 from ...enums import SiteName
 from ...net.errors import FailureReason, SourceError
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_all_texts, extract_text
@@ -168,8 +169,8 @@ class GigaCrawler(Crawler):
         return {"Referer": f"{self.base_url}/"}
 
     @staticmethod
-    def _parse_runtime(text: str) -> int | None:
+    def _parse_runtime(text: str) -> str | None:
         if not text:
             return None
         match = re.search(r"(\d+)", text)
-        return int(match.group(1)) if match else None
+        return minutes_to_runtime(int(match.group(1))) if match else None

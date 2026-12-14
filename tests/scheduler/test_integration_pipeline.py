@@ -132,7 +132,7 @@ def fake_metadata():
             "actors": ["Actor A", "Actor B"],
             "studio": "Test Studio",
             "release": "2026-01-15",
-            "runtime": 120,
+            "runtime": "02:00:00",
             "tags": ["tag1", "tag2"],
             "poster_urls": ["https://img.example.com/poster.jpg"],
             "cover_urls": ["https://img.example.com/thumb.jpg"],

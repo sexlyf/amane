@@ -7,6 +7,7 @@ from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome
 from ...net.errors import FailureReason, SourceError
 from ...plugins.models import SourceTrait
+from ...utils.runtime import seconds_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_all_texts, extract_text, is_same_number
@@ -144,14 +145,14 @@ class IqqtvCrawler(Crawler):
         return " ".join(parts).strip()
 
     @staticmethod
-    def _parse_runtime(html: Selector) -> int | None:
-        """分钟. 首选播放器配置里的总秒数, 取不到时退到分段列表的最后一个 ``end``."""
+    def _parse_runtime(html: Selector) -> str | None:
+        """播放器与分段列表提供的都是秒数, 保留完整秒数."""
         script = extract_text(html, '//script[contains(., "all_vtt")]/text()')
         match = _RUNTIME_VTT.search(script)
         if match is not None:
-            return max(1, round(int(match.group(1)) / 60))
+            return seconds_to_runtime(int(match.group(1)))
         ends = [int(end) for end in html.xpath('//li[contains(@class,"vdplay01")]/@end').getall() if end.isdigit()]
-        return max(1, round(max(ends) / 60)) if ends else None
+        return seconds_to_runtime(max(ends)) if ends else None
 
     @staticmethod
     def _trailer_urls(html: Selector, url: str) -> list[str]:

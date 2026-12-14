@@ -15,6 +15,7 @@ from ...mappings.dmm_text_store import DmmTextMappingStore
 from ...mappings.dmm_uncollected_store import DmmUncollectedMappingStore
 from ...net.errors import FailureReason, SourceError, parse_detail
 from ...utils.dates import normalize_calendar_date
+from ...utils.runtime import minutes_to_runtime, seconds_to_runtime
 from ...utils.text import normalize_long_text
 from ..base import Crawler, CrawlerProfile
 from ..http import RequestError
@@ -301,7 +302,7 @@ class DmmCrawler(Crawler):
                     conflict_count=len(conflicts),
                 )
 
-        runtime = int(data.duration / 60) if data.duration else None
+        runtime = seconds_to_runtime(data.duration)
 
         extrafanart = _digital_extrafanart(data.sampleImages)
 
@@ -593,7 +594,7 @@ class DmmCrawler(Crawler):
         trailer_url = self._derive_fanza_trailer(sample_movie.url) if sample_movie else None
 
         play_info = data.playInfo
-        runtime = int(play_info.duration / 60) if play_info and play_info.duration else None
+        runtime = seconds_to_runtime(play_info.duration) if play_info else None
 
         extrafanart = [sp.imageLarge for sp in data.samplePictures if sp.imageLarge]
 
@@ -695,11 +696,11 @@ class DmmCrawler(Crawler):
         return f"{prefix.upper()}-{normalized_digits}"
 
     @staticmethod
-    def _parse_runtime(text: str) -> int | None:
+    def _parse_runtime(text: str) -> str | None:
         if not text:
             return None
         match = re.search(r"(\d+)", text)
-        return int(match.group(1)) if match else None
+        return minutes_to_runtime(int(match.group(1))) if match else None
 
     @staticmethod
     def _parse_release(text: str) -> str | None:

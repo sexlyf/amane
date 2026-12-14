@@ -24,7 +24,7 @@ def metadata() -> Metadata:
         actors=["Actor A", "Actor B"],
         studio="Studio X",
         release="2026-01-15",
-        runtime=120,
+        runtime="02:00:00",
         tags=["Drama", "Romance"],
         series="Series Y",
         scores={"javdb": 85.0},
@@ -40,6 +40,7 @@ async def test_write_nfo_has_required_fields(tmp_path: Path, metadata: Metadata)
     assert nfo_path.exists()
     content = nfo_path.read_text(encoding="utf-8")
     assert "<title>Test Title</title>" in content
+    assert "<runtime>120</runtime>" in content
     assert "<originaltitle>MIDV-123 Original Test Title</originaltitle>" in content
     assert "<sorttitle>MIDV-123 Original Test Title</sorttitle>" in content
     assert "<originalplot>Original plot</originalplot>" in content
@@ -530,3 +531,14 @@ async def test_write_nfo_global_switch_disables_all_mapping_categories(tmp_path:
     assert [node.text for node in root.findall("genre")] == expected
     assert [node.text for node in root.findall("tag")] == expected
     assert root.findtext("series") == "Same"
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_write_nfo_runtime_rounds_seconds_half_up(tmp_path: Path):
+    nfo_path = tmp_path / "RUNTIME-ROUND.nfo"
+    metadata = Metadata(number="RUNTIME-ROUND", runtime="01:35:30")
+
+    assert await write_nfo(metadata, nfo_path) is True
+
+    root = ET.parse(nfo_path).getroot()
+    assert root.findtext("runtime") == "96"

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from ..config.manager import NfoCategorySourcesConfig, NfoOutputConfig
     from ..db.models import Metadata
+from ..utils.runtime import runtime_to_minutes
 
 logger = structlog.get_logger()
 
@@ -181,7 +182,9 @@ async def write_nfo(
             code.write(f"  <rating>{metadata.score:.2f}</rating>\n")
 
         if (nfo_output is None or nfo_output.plot_release.runtime) and metadata.runtime is not None:
-            code.write(f"  <runtime>{metadata.runtime}</runtime>\n")
+            runtime_minutes = runtime_to_minutes(metadata.runtime)
+            if runtime_minutes is not None:
+                code.write(f"  <runtime>{runtime_minutes}</runtime>\n")
 
         if (nfo_output is None or nfo_output.categories.series) and series_names:
             # Kodi Movie NFO 的 <set> 是单值字段; 保留首项, 多系列完整数据仍保存在 Amane 数据库中.

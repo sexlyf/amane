@@ -46,6 +46,11 @@ class TestJacketUrls:
         assert meta.cover_urls == []
         assert meta.poster_urls == []
 
+    def test_runtime_minutes_are_normalized_to_clock(self):
+        video = R18Video(content_id="ssis00497", runtime_mins=120)
+        meta = to_metadata(R18VideoDetail(video=video), "SSIS-497")
+        assert meta.runtime == "02:00:00"
+
 
 # --- _generate_gallery ---
 

@@ -13,6 +13,7 @@ from parsel import Selector
 from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
 from ...plugins.models import SourceTrait
+from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import extract_all_texts, extract_text
@@ -517,8 +518,8 @@ class OfficialCrawler(Crawler):
         return None
 
     @staticmethod
-    def _parse_minutes(text: str) -> int | None:
+    def _parse_minutes(text: str) -> str | None:
         if not text:
             return None
         match = re.search(r"(\d+)", text)
-        return int(match.group(1)) if match else None
+        return minutes_to_runtime(int(match.group(1))) if match else None

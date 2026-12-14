@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 
 from ...enums import SiteName
 from ...net.connectivity import ConnectivityOutcome, probe_get
+from ...utils.runtime import normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
 from ..parsing import normalize_long_text
@@ -183,7 +184,7 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
         "actors": parser.actors,
         "actor_identities": parser.actor_identities,
         "release": parser.release.replace("/", "-") or None,
-        "runtime": _runtime_minutes(parser.runtime),
+        "runtime": _parse_runtime(parser.runtime),
         "series": parser.series or None,
         "tags": parser.tags,
     }
@@ -191,12 +192,8 @@ def _detail(html: str, page_url: str) -> tuple[dict[str, object], list[str]]:
     return metadata, gallery
 
 
-def _runtime_minutes(value: str) -> int | None:
-    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2}):(\d{2})\s*", value)
-    if not match:
-        return None
-    hours, minutes, seconds = map(int, match.groups())
-    return hours * 60 + minutes + (1 if seconds >= 30 else 0)
+def _parse_runtime(value: str) -> str | None:
+    return normalize_runtime(value)
 
 
 class CaribbeancomCrawler(Crawler):
@@ -263,7 +260,7 @@ class CaribbeancomCrawler(Crawler):
             plot=metadata["plot"] if isinstance(metadata["plot"], str) else None,
             actors=film_actors(metadata["actors"] if isinstance(metadata["actors"], list) else []),
             release=metadata["release"] if isinstance(metadata["release"], str) else None,
-            runtime=metadata["runtime"] if isinstance(metadata["runtime"], int) else None,
+            runtime=metadata["runtime"] if isinstance(metadata["runtime"], str) else None,
             series=metadata["series"] if isinstance(metadata["series"], str) else None,
             tags=metadata["tags"] if isinstance(metadata["tags"], list) else [],
             poster_urls=[poster],
