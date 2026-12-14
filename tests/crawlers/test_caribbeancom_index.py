@@ -63,3 +63,14 @@ async def test_scrape_keeps_original_number_as_metadata_identity(tmp_path) -> No
     assert result.title == "Index title"
     assert result.source_url == url
     assert result.external_id == "RED-163"
+
+def test_detail_preserves_runtime_seconds() -> None:
+    html = """
+    <ul><li class="movie-spec">
+      <span class="spec-title">再生時間</span>
+      <span class="spec-content">00:40:28</span>
+    </li></ul>
+    """
+    data, _, _ = _detail(html, "https://www.caribbeancompr.com/moviepages/RED-163/index.html")
+    assert data["runtime"] == "00:40:28"
+

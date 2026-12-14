@@ -531,3 +531,14 @@ async def test_write_nfo_global_switch_disables_all_mapping_categories(tmp_path:
     assert [node.text for node in root.findall("genre")] == expected
     assert [node.text for node in root.findall("tag")] == expected
     assert root.findtext("series") == "Same"
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_write_nfo_runtime_rounds_seconds_half_up(tmp_path: Path):
+    nfo_path = tmp_path / "RUNTIME-ROUND.nfo"
+    metadata = Metadata(number="RUNTIME-ROUND", runtime="01:35:30")
+
+    assert await write_nfo(metadata, nfo_path) is True
+
+    root = ET.parse(nfo_path).getroot()
+    assert root.findtext("runtime") == "96"
+
