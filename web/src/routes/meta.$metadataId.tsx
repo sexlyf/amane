@@ -74,7 +74,11 @@ import { PosterCropDialog } from "@/components/media/poster-crop-dialog";
 import { MergeDialog } from "@/components/metadata/merge-dialog";
 import { RuntimeField } from "@/components/metadata/runtime-field";
 import { FieldChrome } from "@/components/schema-form/fields/field-chrome";
-import { type JSONSchemaObject, type SchemaFormInstance, resolveSchema } from "@/components/schema-form/schema";
+import {
+  type JSONSchemaObject,
+  type SchemaFormInstance,
+  resolveSchema,
+} from "@/components/schema-form/schema";
 import { SchemaForm } from "@/components/schema-form/schema-form";
 import { extractErrorMessage } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api-token";
