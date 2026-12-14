@@ -41,7 +41,6 @@ from ..models import (
     MetadataTranslateRequest,
     MetadataUserTagsRequest,
     MetadataUserTagsResponse,
-    PartialMetadata,
     SemanticHitInfo,
     UserTagResponse,
     to_media_file_response,
