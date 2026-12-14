@@ -5698,7 +5698,5667 @@ export const MetadataPartialSchema = {
         runtime: {
             anyOf: [
                 {
+                    type: 'string',
+                    pattern: '^\\d{2,}:[0-5]\\d:[0-5]\\d
+        tags: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Tags'
+        },
+        series: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series'
+        },
+        series_names: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series Names'
+        },
+        plot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    'x-long': true
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Plot'
+        },
+        original_plot: {
+            anyOf: [
+                {
+                    type: 'string',
+                    'x-long': true
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Plot'
+        },
+        directors: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Directors'
+        },
+        poster_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Poster Urls'
+        },
+        original_poster_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Poster Urls'
+        },
+        cover_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cover Urls'
+        },
+        original_cover_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Cover Urls'
+        },
+        trailer_urls: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Trailer Urls'
+        },
+        extrafanart_urls: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        items: {
+                            type: 'string'
+                        },
+                        type: 'array',
+                        'x-long': true
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Extrafanart Urls'
+        },
+        scores: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'number'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scores'
+        },
+        external_ids: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'string'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'External Ids'
+        },
+        source_urls: {
+            anyOf: [
+                {
+                    additionalProperties: {
+                        type: 'string'
+                    },
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Source Urls'
+        }
+    },
+    type: 'object',
+    title: 'MetadataPartial'
+} as const;
+
+export const MetadataResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        number: {
+            type: 'string',
+            title: 'Number'
+        },
+        content_type: {
+            $ref: '#/components/schemas/ContentType'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        original_title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Title'
+        },
+        actors: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Actors',
+            default: []
+        },
+        actor_genders: {
+            additionalProperties: {
+                $ref: '#/components/schemas/ActorGender'
+            },
+            type: 'object',
+            title: 'Actor Genders'
+        },
+        studio: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Studio'
+        },
+        publisher: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Publisher'
+        },
+        release: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Release'
+        },
+        runtime: {
+            anyOf: [
+                {
                     type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Runtime'
+        },
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        series: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series'
+        },
+        series_names: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Series Names',
+            default: []
+        },
+        plot: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Plot'
+        },
+        original_plot: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Plot'
+        },
+        directors: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Directors',
+            default: []
+        },
+        poster_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Poster Url'
+        },
+        cover_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cover Url'
+        },
+        trailer_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Trailer Url'
+        },
+        extrafanart: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Extrafanart',
+            default: []
+        },
+        score: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Score'
+        },
+        vr: {
+            type: 'boolean',
+            title: 'Vr',
+            default: false
+        },
+        original_poster_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Original Poster Urls',
+            default: []
+        },
+        poster_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Poster Urls',
+            default: []
+        },
+        cover_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Cover Urls',
+            default: []
+        },
+        original_cover_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Original Cover Urls',
+            default: []
+        },
+        trailer_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Trailer Urls',
+            default: []
+        },
+        extrafanart_urls: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Extrafanart Urls',
+            default: {}
+        },
+        scores: {
+            additionalProperties: {
+                type: 'number'
+            },
+            type: 'object',
+            title: 'Scores',
+            default: {}
+        },
+        external_ids: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'External Ids',
+            default: {}
+        },
+        theporndb_uuid: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Theporndb Uuid'
+        },
+        source_urls: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Source Urls',
+            default: {}
+        },
+        field_sources: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Field Sources',
+            default: {}
+        },
+        image_sources: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Image Sources',
+            default: {}
+        },
+        raw: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Raw',
+            default: {}
+        },
+        locked_fields: {
+            items: {
+                $ref: '#/components/schemas/MetadataField'
+            },
+            type: 'array',
+            title: 'Locked Fields',
+            default: []
+        },
+        file_count: {
+            type: 'integer',
+            title: 'File Count',
+            default: 0
+        },
+        file_phase: {
+            $ref: '#/components/schemas/FilePhaseSummary'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        updated_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'number',
+        'content_type'
+    ],
+    title: 'MetadataResponse'
+} as const;
+
+export const MetadataSortFieldSchema = {
+    type: 'string',
+    enum: [
+        'number',
+        'title',
+        'studio',
+        'release',
+        'created_at',
+        'updated_at',
+        'file_count',
+        'score'
+    ],
+    title: 'MetadataSortField'
+} as const;
+
+export const MetadataTranslateRequestSchema = {
+    properties: {
+        field: {
+            type: 'string',
+            enum: [
+                'title',
+                'plot'
+            ],
+            title: 'Field'
+        }
+    },
+    type: 'object',
+    required: [
+        'field'
+    ],
+    title: 'MetadataTranslateRequest',
+    description: '详情页手动翻译仅允许标题与剧情字段.'
+} as const;
+
+export const MetadataUserTagsRequestSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Ids',
+            description: 'Metadata ID 列表'
+        },
+        user_tag_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'User Tag Ids',
+            description: '用户标签 ID 列表'
+        },
+        action: {
+            type: 'string',
+            enum: [
+                'attach',
+                'detach'
+            ],
+            title: 'Action',
+            description: 'attach 为并入, detach 为移除; 两者均幂等'
+        }
+    },
+    type: 'object',
+    required: [
+        'ids',
+        'user_tag_ids',
+        'action'
+    ],
+    title: 'MetadataUserTagsRequest'
+} as const;
+
+export const MetadataUserTagsResponseSchema = {
+    properties: {
+        changed: {
+            type: 'integer',
+            title: 'Changed',
+            description: '至少一处挂载关系发生变更的条目数'
+        },
+        unchanged: {
+            type: 'integer',
+            title: 'Unchanged',
+            description: '已处于目标态、未修改的条目数'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的条目 id 数'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped',
+            description: '请求内重复的条目 id 数量; 已去重',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'changed',
+        'unchanged',
+        'missing'
+    ],
+    title: 'MetadataUserTagsResponse'
+} as const;
+
+export const MosaicSchema = {
+    type: 'string',
+    enum: [
+        'uncensored',
+        'cracked',
+        'leaked',
+        'ltx',
+        'western'
+    ],
+    title: 'Mosaic',
+    description: '无码分支标记; 有码由 number_content_type 表示.'
+} as const;
+
+export const MosaicRulesConfigSchema = {
+    properties: {
+        cracked: {
+            type: 'string',
+            title: '破解',
+            description: '英文逗号分隔; 留空表示关闭此类关键词',
+            default: '破解,克破,CRACKED,-U,-UC'
+        },
+        leaked: {
+            type: 'string',
+            title: '流出',
+            description: '英文逗号分隔; 留空表示关闭此类关键词',
+            default: '流出,LEAKED'
+        }
+    },
+    type: 'object',
+    title: 'MosaicRulesConfig',
+    description: '视频文件名中的破解/流出识别词; 保存内容完全替代默认值.'
+} as const;
+
+export const MoveModeSchema = {
+    type: 'string',
+    enum: [
+        'move',
+        'copy',
+        'hardlink',
+        'symlink'
+    ],
+    title: 'MoveMode',
+    description: '整理时将源文件写入模板路径的方式.'
+} as const;
+
+export const NetworkConfigSchema = {
+    properties: {
+        proxy: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Proxy'
+        },
+        timeout: {
+            type: 'number',
+            maximum: 300,
+            minimum: 5,
+            title: 'Timeout',
+            default: 10
+        },
+        max_retries: {
+            type: 'integer',
+            maximum: 10,
+            minimum: 0,
+            title: 'Max Retries',
+            default: 2
+        },
+        max_clients: {
+            type: 'integer',
+            maximum: 500,
+            minimum: 5,
+            title: 'Max Clients',
+            default: 50,
+            'x-hidden': true
+        },
+        browser: {
+            $ref: '#/components/schemas/BrowserConfig'
+        },
+        chunked_threshold: {
+            type: 'integer',
+            maximum: 104857600,
+            minimum: 524288,
+            title: 'Chunked Threshold',
+            default: 2097152
+        },
+        chunk_size: {
+            type: 'integer',
+            maximum: 52428800,
+            minimum: 262144,
+            title: 'Chunk Size',
+            default: 1048576
+        },
+        concurrency: {
+            type: 'integer',
+            maximum: 50,
+            minimum: 1,
+            title: 'Concurrency',
+            default: 10
+        },
+        rate_limits: {
+            additionalProperties: {
+                type: 'number'
+            },
+            type: 'object',
+            title: 'Rate Limits'
+        },
+        default_rate_limit: {
+            type: 'number',
+            maximum: 100,
+            minimum: 0.1,
+            title: 'Default Rate Limit',
+            default: 5
+        }
+    },
+    type: 'object',
+    title: 'NetworkConfig'
+} as const;
+
+export const NfoBasicInfoConfigSchema = {
+    properties: {
+        number: {
+            type: 'boolean',
+            title: 'Number',
+            description: '番号',
+            default: true
+        },
+        title: {
+            type: 'boolean',
+            title: 'Title',
+            description: '标题',
+            default: true
+        },
+        original_title: {
+            type: 'boolean',
+            title: 'Original Title',
+            description: '原标题',
+            default: true
+        },
+        source_links: {
+            type: 'boolean',
+            title: 'Source Links',
+            description: '来源链接',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoBasicInfoConfig',
+    description: 'NFO 基础信息输出选项.'
+} as const;
+
+export const NfoCategoriesConfigSchema = {
+    properties: {
+        genre: {
+            $ref: '#/components/schemas/NfoCategorySourcesConfig',
+            title: '分类与类型'
+        },
+        tag: {
+            $ref: '#/components/schemas/NfoCategorySourcesConfig',
+            title: '类型'
+        },
+        series: {
+            type: 'boolean',
+            title: 'Series',
+            description: '系列',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoCategoriesConfig',
+    description: 'NFO 分类与类型共用来源, 系列单独控制.'
+} as const;
+
+export const NfoCategorySourcesConfigSchema = {
+    properties: {
+        cover_attributes: {
+            type: 'boolean',
+            title: '封面属性',
+            default: false
+        },
+        tags: {
+            type: 'boolean',
+            title: '原有标签',
+            default: true
+        },
+        studio: {
+            type: 'boolean',
+            title: '制作商',
+            default: false
+        },
+        publisher: {
+            type: 'boolean',
+            title: '发行商',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'NfoCategorySourcesConfig',
+    description: 'Genre 与 Tag 共用的数据来源开关.'
+} as const;
+
+export const NfoImagesConfigSchema = {
+    properties: {
+        poster: {
+            type: 'boolean',
+            title: 'Poster',
+            description: '海报',
+            default: true
+        },
+        cover: {
+            type: 'boolean',
+            title: 'Cover',
+            description: '封面',
+            default: true
+        },
+        trailer: {
+            type: 'boolean',
+            title: 'Trailer',
+            description: '预告片',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoImagesConfig',
+    description: 'NFO 图片与视频输出选项.'
+} as const;
+
+export const NfoOutputConfigSchema = {
+    properties: {
+        basic_info: {
+            $ref: '#/components/schemas/NfoBasicInfoConfig',
+            title: '基础信息'
+        },
+        plot_release: {
+            $ref: '#/components/schemas/NfoPlotReleaseConfig',
+            title: '剧情与发行信息'
+        },
+        people: {
+            $ref: '#/components/schemas/NfoPeopleConfig',
+            title: '人员与制作信息'
+        },
+        categories: {
+            $ref: '#/components/schemas/NfoCategoriesConfig',
+            title: '分类与系列'
+        },
+        images: {
+            $ref: '#/components/schemas/NfoImagesConfig',
+            title: '图片与视频'
+        },
+        ratings: {
+            $ref: '#/components/schemas/NfoRatingsConfig',
+            title: '评分'
+        }
+    },
+    type: 'object',
+    title: 'NfoOutputConfig',
+    description: 'NFO 输出字段配置.'
+} as const;
+
+export const NfoPeopleConfigSchema = {
+    properties: {
+        actors: {
+            type: 'boolean',
+            title: 'Actors',
+            description: '演员',
+            default: true
+        },
+        female: {
+            type: 'boolean',
+            title: 'Female',
+            description: '女性',
+            default: false
+        },
+        transgender_female: {
+            type: 'boolean',
+            title: 'Transgender Female',
+            description: '跨性别女性',
+            default: false
+        },
+        male: {
+            type: 'boolean',
+            title: 'Male',
+            description: '男性',
+            default: false
+        },
+        director: {
+            type: 'boolean',
+            title: 'Director',
+            description: '导演',
+            default: true
+        },
+        studio: {
+            type: 'boolean',
+            title: 'Studio',
+            description: '制作商',
+            default: true
+        },
+        publisher: {
+            type: 'boolean',
+            title: 'Publisher',
+            description: '发行商',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoPeopleConfig',
+    description: 'NFO 人员与制作信息输出选项.'
+} as const;
+
+export const NfoPlotReleaseConfigSchema = {
+    properties: {
+        plot: {
+            type: 'boolean',
+            title: 'Plot',
+            description: '剧情',
+            default: true
+        },
+        original_plot: {
+            type: 'boolean',
+            title: 'Original Plot',
+            description: '原剧情',
+            default: true
+        },
+        release: {
+            type: 'boolean',
+            title: 'Release',
+            description: '发行日期',
+            default: true
+        },
+        runtime: {
+            type: 'boolean',
+            title: 'Runtime',
+            description: '时长',
+            default: true
+        },
+        mpaa: {
+            type: 'boolean',
+            title: 'Mpaa',
+            description: '分级',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoPlotReleaseConfig',
+    description: 'NFO 剧情与发行信息输出选项.'
+} as const;
+
+export const NfoRatingsConfigSchema = {
+    properties: {
+        rating: {
+            type: 'boolean',
+            title: 'Rating',
+            description: '评分',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoRatingsConfig',
+    description: 'NFO 评分输出选项.'
+} as const;
+
+export const OptionalPathTemplateDefaultsSchema = {
+    properties: {
+        thumb_template: {
+            type: 'string',
+            title: 'Thumb Template'
+        },
+        poster_template: {
+            type: 'string',
+            title: 'Poster Template'
+        },
+        fanart_template: {
+            type: 'string',
+            title: 'Fanart Template'
+        },
+        extrafanart_template: {
+            type: 'string',
+            title: 'Extrafanart Template'
+        },
+        nfo_template: {
+            type: 'string',
+            title: 'Nfo Template'
+        },
+        trailer_template: {
+            type: 'string',
+            title: 'Trailer Template'
+        },
+        subtitle_template: {
+            type: 'string',
+            title: 'Subtitle Template'
+        }
+    },
+    type: 'object',
+    required: [
+        'thumb_template',
+        'poster_template',
+        'fanart_template',
+        'extrafanart_template',
+        'nfo_template',
+        'trailer_template',
+        'subtitle_template'
+    ],
+    title: 'OptionalPathTemplateDefaults',
+    description: '附属模板缺省 (Library 对应列为 None 时 ORGANIZE 使用).'
+} as const;
+
+export const OrganizeConflictSchema = {
+    properties: {
+        path: {
+            type: 'string',
+            title: 'Path'
+        },
+        target: {
+            type: 'string',
+            title: 'Target'
+        },
+        reason: {
+            $ref: '#/components/schemas/OrganizeConflictReason'
+        }
+    },
+    type: 'object',
+    required: [
+        'path',
+        'target',
+        'reason'
+    ],
+    title: 'OrganizeConflict',
+    description: '一条未落盘的整理项: 源路径 + 被占用的目标路径.'
+} as const;
+
+export const OrganizeConflictReasonSchema = {
+    type: 'string',
+    enum: [
+        'target_exists',
+        'subtitle_target_exists'
+    ],
+    title: 'OrganizeConflictReason',
+    description: '整理未处理的原因.'
+} as const;
+
+export const OrganizeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'organize',
+            title: 'Type',
+            default: 'organize'
+        },
+        organized: {
+            type: 'integer',
+            title: 'Organized'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        conflicted: {
+            type: 'integer',
+            title: 'Conflicted'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        },
+        pruned_dirs: {
+            type: 'integer',
+            title: 'Pruned Dirs'
+        },
+        conflicts: {
+            items: {
+                $ref: '#/components/schemas/OrganizeConflict'
+            },
+            type: 'array',
+            title: 'Conflicts'
+        }
+    },
+    type: 'object',
+    required: [
+        'organized',
+        'skipped',
+        'conflicted',
+        'failed',
+        'pruned_dirs',
+        'conflicts'
+    ],
+    title: 'OrganizeResult'
+} as const;
+
+export const OrganizeSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        write_nfo: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Write Nfo',
+            description: '覆盖 Library.write_nfo; None 沿用库设置'
+        },
+        copy_resources: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/DownloadableResource'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Copy Resources',
+            description: '覆盖 Library.copy_resources; None 沿用库设置'
+        },
+        media_file_ids: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'integer'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Media File Ids',
+            description: '勾选快照; 与 path 不能同时指定. None 表示 path 范围内的全部索引'
+        },
+        prune_empty_dirs: {
+            type: 'boolean',
+            title: 'Prune Empty Dirs',
+            description: '移动后删除本次腾空的目录 (库根与 .amane_trash 除外); 复制 / 硬链接 / 符号链接方式不移走源文件, 该开关无效',
+            default: true
+        },
+        type: {
+            type: 'string',
+            const: 'organize',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'OrganizeSubmission'
+} as const;
+
+export const PathTemplatePlaceholderSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        map_keys: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Map Keys',
+            description: '有闭合取值时列出规范 key, 供 `{name|k=v}` 映射校验与 UI 提示. 空则不校验映射 key.'
+        }
+    },
+    type: 'object',
+    required: [
+        'name'
+    ],
+    title: 'PathTemplatePlaceholder'
+} as const;
+
+export const PathTemplateSchemaResponseSchema = {
+    properties: {
+        video_default: {
+            type: 'string',
+            title: 'Video Default'
+        },
+        optional_defaults: {
+            $ref: '#/components/schemas/OptionalPathTemplateDefaults'
+        },
+        placeholders: {
+            items: {
+                $ref: '#/components/schemas/PathTemplatePlaceholder'
+            },
+            type: 'array',
+            title: 'Placeholders'
+        },
+        subtitle_extensions_default: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Subtitle Extensions Default'
+        }
+    },
+    type: 'object',
+    required: [
+        'video_default',
+        'optional_defaults',
+        'placeholders',
+        'subtitle_extensions_default'
+    ],
+    title: 'PathTemplateSchemaResponse',
+    description: '与 resolve_paths 同源.'
+} as const;
+
+export const PlaybackSourceListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PlaybackSourceOption'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PlaybackSourceListResponse'
+} as const;
+
+export const PlaybackSourceOptionSchema = {
+    properties: {
+        source_id: {
+            type: 'string',
+            title: 'Source Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'source_id',
+        'name'
+    ],
+    title: 'PlaybackSourceOption',
+    description: '一个可选的播放源. 只有名字, 不含探测结果: 切到它时才去问它有哪些流.'
+} as const;
+
+export const PlaybackStreamItemSchema = {
+    properties: {
+        source_id: {
+            type: 'string',
+            title: 'Source Id'
+        },
+        key: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Key'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        content_type: {
+            type: 'string',
+            title: 'Content Type'
+        },
+        seekable: {
+            type: 'boolean',
+            title: 'Seekable'
+        },
+        available: {
+            type: 'boolean',
+            title: 'Available'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        },
+        href: {
+            type: 'string',
+            title: 'Href'
+        },
+        subtitles: {
+            items: {
+                $ref: '#/components/schemas/PlaybackSubtitleItem'
+            },
+            type: 'array',
+            title: 'Subtitles'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'source_id',
+        'name',
+        'content_type',
+        'seekable',
+        'available',
+        'href'
+    ],
+    title: 'PlaybackStreamItem',
+    description: '某个来源的一条流. ``name`` 是主机拼好的展示名 (来源名 · 流的展示名).\n\n``key`` 是这条流的标识, 同时出现在 ``href`` 里; 来源整个不可用时为 ``None``.'
+} as const;
+
+export const PlaybackStreamListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PlaybackStreamItem'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PlaybackStreamListResponse'
+} as const;
+
+export const PlaybackSubtitleItemSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        label: {
+            type: 'string',
+            title: 'Label'
+        },
+        language: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Language'
+        },
+        href: {
+            type: 'string',
+            title: 'Href'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'id',
+        'label',
+        'href'
+    ],
+    title: 'PlaybackSubtitleItem'
+} as const;
+
+export const PluginConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PluginConfig',
+    description: 'Persisted configuration envelope for one external plugin.'
+} as const;
+
+export const PluginConfigUpdateSchema = {
+    properties: {
+        enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enabled'
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        }
+    },
+    type: 'object',
+    title: 'PluginConfigUpdate'
+} as const;
+
+export const PluginListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PluginResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        failures: {
+            items: {
+                $ref: '#/components/schemas/PluginLoadFailure'
+            },
+            type: 'array',
+            title: 'Failures'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'PluginListResponse'
+} as const;
+
+export const PluginLoadFailureSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        value: {
+            type: 'string',
+            title: 'Value'
+        },
+        error: {
+            type: 'string',
+            title: 'Error'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'value',
+        'error'
+    ],
+    title: 'PluginLoadFailure',
+    description: 'A plugin drop-in that could not be loaded.'
+} as const;
+
+export const PluginResponseSchema = {
+    properties: {
+        descriptor: {
+            $ref: '#/components/schemas/SourceDescriptor'
+        },
+        config: {
+            $ref: '#/components/schemas/PluginConfig'
+        },
+        config_schema: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config Schema'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        }
+    },
+    type: 'object',
+    required: [
+        'descriptor',
+        'config',
+        'config_schema'
+    ],
+    title: 'PluginResponse'
+} as const;
+
+export const PosterFaceCropConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        sources: {
+            items: {
+                type: 'string',
+                enum: [
+                    '10mususume',
+                    '1pondo',
+                    'caribbeancom',
+                    'pacopacomama',
+                    'caribbeancompr',
+                    'd2pass',
+                    'heyzo'
+                ]
+            },
+            type: 'array',
+            title: 'Sources'
+        }
+    },
+    type: 'object',
+    title: 'PosterFaceCropConfig',
+    description: '按实际封面来源启用人脸定位裁剪; 未勾选来源沿用旧裁剪规则.'
+} as const;
+
+export const R18ConfigSchema = {
+    properties: {
+        dsn: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Dsn'
+        },
+        db_name: {
+            type: 'string',
+            title: 'Db Name',
+            default: 'r18dev'
+        },
+        read_user: {
+            type: 'string',
+            title: 'Read User',
+            default: 'r18dev_readonly'
+        },
+        read_password: {
+            type: 'string',
+            title: 'Read Password',
+            default: 'r18dev_readonly'
+        },
+        read_timeout: {
+            type: 'integer',
+            maximum: 600,
+            minimum: 1,
+            title: 'Read Timeout',
+            default: 30
+        },
+        download_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Download Url'
+        },
+        psql_path: {
+            type: 'string',
+            title: 'Psql Path',
+            default: 'psql'
+        }
+    },
+    type: 'object',
+    title: 'R18Config',
+    description: '放 Hot: 修改 dsn 经 AppRuntime.apply_rebuild() 重建只读引擎. 未配置 dsn 时整个数据源禁用.\n定时导入不在此节, 须经 Schedule API 创建 r18_import.'
+} as const;
+
+export const R18ImportResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'r18_import',
+            title: 'Type',
+            default: 'r18_import'
+        },
+        imported: {
+            type: 'boolean',
+            title: 'Imported'
+        },
+        etag: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Etag'
+        }
+    },
+    type: 'object',
+    required: [
+        'imported'
+    ],
+    title: 'R18ImportResult'
+} as const;
+
+export const R18ImportSubmissionSchema = {
+    properties: {
+        force: {
+            type: 'boolean',
+            title: 'Force',
+            default: false
+        },
+        type: {
+            type: 'string',
+            const: 'r18_import',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'R18ImportSubmission'
+} as const;
+
+export const RefreshResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'refresh',
+            title: 'Type',
+            default: 'refresh'
+        },
+        added: {
+            type: 'integer',
+            title: 'Added'
+        },
+        removed: {
+            type: 'integer',
+            title: 'Removed'
+        },
+        scrape: {
+            type: 'integer',
+            title: 'Scrape'
+        },
+        associated: {
+            type: 'integer',
+            title: 'Associated',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'added',
+        'removed',
+        'scrape'
+    ],
+    title: 'RefreshResult'
+} as const;
+
+export const RefreshSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        recursive: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Recursive',
+            description: '覆盖 Library 的 recursive; None 沿用库设置'
+        },
+        patterns: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Patterns',
+            description: '覆盖 Library 的 patterns; None 沿用库设置'
+        },
+        paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Paths'
+        },
+        scan: {
+            items: {
+                $ref: '#/components/schemas/ScanMode'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Scan',
+            default: [
+                'add'
+            ]
+        },
+        scrape: {
+            items: {
+                $ref: '#/components/schemas/MediaFileStatus'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Scrape',
+            default: [
+                'pending'
+            ]
+        },
+        use_cache: {
+            items: {
+                $ref: '#/components/schemas/CacheKind'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Use Cache',
+            default: [
+                'metadata',
+                'trans'
+            ]
+        },
+        associate: {
+            type: 'boolean',
+            title: 'Associate',
+            default: false
+        },
+        type: {
+            type: 'string',
+            const: 'refresh',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'RefreshSubmission'
+} as const;
+
+export const ReleaseResponseSchema = {
+    properties: {
+        current: {
+            type: 'string',
+            title: 'Current'
+        },
+        latest: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Latest'
+        },
+        html_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Html Url'
+        },
+        newer: {
+            type: 'boolean',
+            title: 'Newer'
+        }
+    },
+    type: 'object',
+    required: [
+        'current',
+        'latest',
+        'html_url',
+        'newer'
+    ],
+    title: 'ReleaseResponse'
+} as const;
+
+export const RescrapeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'rescrape',
+            title: 'Type',
+            default: 'rescrape'
+        },
+        submitted: {
+            type: 'integer',
+            title: 'Submitted'
+        },
+        metadata: {
+            type: 'integer',
+            title: 'Metadata',
+            default: 0
+        },
+        actors: {
+            type: 'integer',
+            title: 'Actors',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'submitted'
+    ],
+    title: 'RescrapeResult'
+} as const;
+
+export const RescrapeSubmissionSchema = {
+    properties: {
+        limit: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Limit',
+            description: '每个已选目标单次最多补刮的条数 (避免长占 worker 队列)',
+            default: 100
+        },
+        min_age_days: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Age Days',
+            description: '仅补刮 updated_at 距今超过该天数的条目; None 不设门槛'
+        },
+        targets: {
+            items: {
+                $ref: '#/components/schemas/RescrapeTarget'
+            },
+            type: 'array',
+            minItems: 1,
+            uniqueItems: true,
+            title: 'Targets',
+            description: '补刮对象; 每个已选项各自选取 limit 条. 缺省仅影片, 兼容既有 Schedule.payload',
+            default: [
+                'metadata'
+            ]
+        },
+        type: {
+            type: 'string',
+            const: 'rescrape',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'RescrapeSubmission'
+} as const;
+
+export const RescrapeTargetSchema = {
+    type: 'string',
+    enum: [
+        'metadata',
+        'actor'
+    ],
+    title: 'RescrapeTarget',
+    description: '滚动补刮选取的实体种类. 每个已选项各自选取 limit 条.'
+} as const;
+
+export const RoutineTypeSchema = {
+    type: 'string',
+    enum: [
+        'cleanup',
+        'upscale',
+        'r18_import',
+        'rescrape',
+        'semantic_index'
+    ],
+    title: 'RoutineType'
+} as const;
+
+export const SavedQueryBatchActionSchema = {
+    type: 'string',
+    enum: [
+        'delete'
+    ],
+    title: 'SavedQueryBatchAction'
+} as const;
+
+export const SavedQueryBatchRequestSchema = {
+    properties: {
+        action: {
+            $ref: '#/components/schemas/SavedQueryBatchAction'
+        },
+        ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Ids',
+            description: '查询预设 ID 列表'
+        }
+    },
+    type: 'object',
+    required: [
+        'action',
+        'ids'
+    ],
+    title: 'SavedQueryBatchRequest'
+} as const;
+
+export const SavedQueryBatchResponseSchema = {
+    properties: {
+        affected: {
+            type: 'integer',
+            title: 'Affected',
+            description: '实际删除的查询预设数量'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的 id 数量'
+        }
+    },
+    type: 'object',
+    required: [
+        'affected',
+        'missing'
+    ],
+    title: 'SavedQueryBatchResponse'
+} as const;
+
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            maximum: 60000,
+            minimum: 50,
+            title: 'Sql Timeout Ms',
+            default: 1000,
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 60,
+            title: 'Result Cache Ttl S',
+            default: 3600,
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Result Cache Max Entries',
+            default: 64,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
+} as const;
+
+export const SavedQueryCreateRequestSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        description: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Description',
+            default: ''
+        },
+        sql: {
+            type: 'string',
+            minLength: 1,
+            title: 'Sql'
+        },
+        entity: {
+            $ref: '#/components/schemas/SavedQueryEntity'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'sql',
+        'entity'
+    ],
+    title: 'SavedQueryCreateRequest',
+    description: '创建独立查询预设: 名称 / 描述 / SQL 与实体类型.'
+} as const;
+
+export const SavedQueryEntitySchema = {
+    type: 'string',
+    enum: [
+        'metadata',
+        'actor',
+        'data'
+    ],
+    title: 'SavedQueryEntity',
+    description: '交付目标, 决定 Browse 深链与主键语义.'
+} as const;
+
+export const SavedQueryListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/SavedQueryResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'SavedQueryListResponse'
+} as const;
+
+export const SavedQueryResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        description: {
+            type: 'string',
+            title: 'Description'
+        },
+        sql: {
+            type: 'string',
+            title: 'Sql'
+        },
+        entity: {
+            $ref: '#/components/schemas/SavedQueryEntity'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'description',
+        'sql',
+        'entity',
+        'created_at',
+        'updated_at'
+    ],
+    title: 'SavedQueryResponse'
+} as const;
+
+export const SavedQueryResultResponseSchema = {
+    properties: {
+        saved_query_id: {
+            type: 'integer',
+            title: 'Saved Query Id'
+        },
+        columns: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Columns'
+        },
+        rows: {
+            items: {
+                items: {},
+                type: 'array'
+            },
+            type: 'array',
+            title: 'Rows'
+        },
+        offset: {
+            type: 'integer',
+            title: 'Offset'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'saved_query_id',
+        'columns',
+        'rows',
+        'offset',
+        'limit',
+        'total'
+    ],
+    title: 'SavedQueryResultResponse'
+} as const;
+
+export const SavedQueryUpdateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200,
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        description: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Description'
+        },
+        sql: {
+            anyOf: [
+                {
+                    type: 'string',
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sql'
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryUpdateRequest',
+    description: '仅名称 / 描述 / SQL 三项, 未知键被忽略; 显式 null 一律 422, 省略键才是「不更新」.\n\n字段不从 DB 模型派生: ``create_partial_model`` 会丢弃 ``StringConstraints``;\n约束别名与创建请求共用.'
+} as const;
+
+export const ScanInvalidResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'scan_invalid',
+            title: 'Type',
+            default: 'scan_invalid'
+        },
+        inventory_id: {
+            type: 'string',
+            title: 'Inventory Id'
+        },
+        entries: {
+            type: 'integer',
+            title: 'Entries'
+        },
+        dirs: {
+            type: 'integer',
+            title: 'Dirs'
+        },
+        scope_path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scope Path'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        skipped_dirs: {
+            type: 'integer',
+            title: 'Skipped Dirs',
+            default: 0
+        },
+        skipped_files: {
+            type: 'integer',
+            title: 'Skipped Files',
+            default: 0
+        },
+        blocked_dirs: {
+            type: 'integer',
+            title: 'Blocked Dirs',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'inventory_id',
+        'entries',
+        'dirs'
+    ],
+    title: 'ScanInvalidResult'
+} as const;
+
+export const ScanInvalidSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        recursive: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Recursive',
+            description: '覆盖 Library 的 recursive; None 沿用库设置'
+        },
+        patterns: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Patterns',
+            description: '覆盖 Library 的 patterns; None 沿用库设置'
+        },
+        type: {
+            type: 'string',
+            const: 'scan_invalid',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'ScanInvalidSubmission'
+} as const;
+
+export const ScanModeSchema = {
+    type: 'string',
+    enum: [
+        'add',
+        'remove'
+    ],
+    title: 'ScanMode'
+} as const;
+
+export const SceneSearchRequestSchema = {
+    properties: {
+        query: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Query',
+            default: ''
+        },
+        studio: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Studio',
+            default: ''
+        },
+        date: {
+            type: 'string',
+            maxLength: 40,
+            title: 'Date',
+            default: ''
+        }
+    },
+    type: 'object',
+    title: 'SceneSearchRequest'
+} as const;
+
+export const ScheduleCreateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            type: 'string',
+            title: 'Cron'
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        submission: {
+            oneOf: [
+                {
+                    $ref: '#/components/schemas/CleanupSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/UpscaleSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/R18ImportSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/RescrapeSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/SemanticIndexSubmission'
+                }
+            ],
+            title: 'Submission',
+            discriminator: {
+                propertyName: 'type',
+                mapping: {
+                    cleanup: '#/components/schemas/CleanupSubmission',
+                    r18_import: '#/components/schemas/R18ImportSubmission',
+                    rescrape: '#/components/schemas/RescrapeSubmission',
+                    semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                    upscale: '#/components/schemas/UpscaleSubmission'
+                }
+            }
+        }
+    },
+    type: 'object',
+    required: [
+        'cron',
+        'submission'
+    ],
+    title: 'ScheduleCreateRequest'
+} as const;
+
+export const ScheduleListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/ScheduleResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'ScheduleListResponse'
+} as const;
+
+export const ScheduleResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            type: 'string',
+            title: 'Cron'
+        },
+        task_type: {
+            $ref: '#/components/schemas/RoutineType'
+        },
+        payload: {
+            oneOf: [
+                {
+                    $ref: '#/components/schemas/CleanupSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/UpscaleSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/R18ImportSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/RescrapeSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/SemanticIndexSubmission'
+                }
+            ],
+            title: 'Payload',
+            discriminator: {
+                propertyName: 'type',
+                mapping: {
+                    cleanup: '#/components/schemas/CleanupSubmission',
+                    r18_import: '#/components/schemas/R18ImportSubmission',
+                    rescrape: '#/components/schemas/RescrapeSubmission',
+                    semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                    upscale: '#/components/schemas/UpscaleSubmission'
+                }
+            }
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        last_run: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last Run'
+        },
+        next_run: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Next Run'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'cron',
+        'task_type',
+        'payload',
+        'enabled'
+    ],
+    title: 'ScheduleResponse'
+} as const;
+
+export const ScheduleUpdateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cron'
+        },
+        enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    title: 'ScheduleUpdateRequest'
+} as const;
+
+export const ScrapeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'scrape',
+            title: 'Type',
+            default: 'scrape'
+        },
+        metadata_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id'
+        },
+        field_sources: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Field Sources'
+        },
+        failed_sites: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Failed Sites'
+        },
+        outcomes: {
+            items: {
+                $ref: '#/components/schemas/SiteOutcomeRecord'
+            },
+            type: 'array',
+            title: 'Outcomes'
+        }
+    },
+    type: 'object',
+    required: [
+        'field_sources',
+        'failed_sites'
+    ],
+    title: 'ScrapeResult'
+} as const;
+
+export const ScrapeSubmissionSchema = {
+    properties: {
+        number: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Number'
+        },
+        library_number: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Library Number',
+            description: '手动指定刮削的最终片库番号；未提供时沿用 number'
+        },
+        media_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Media Id',
+            description: 'MediaFile ID. 通常仅用于内部提交任务，手动提交无需指定'
+        },
+        metadata_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id',
+            description: '重新刮削时锁定原 Metadata，避免按网站返回番号另建作品'
+        },
+        theporndb_uuid: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Theporndb Uuid',
+            description: 'WESTERN 手动指定的 ThePornDB UUID'
+        },
+        content_type: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/ContentType'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            description: '内容类型; 未给出时: 仅 media_id 按文件路径推断, 有 number 时按番号推断'
+        },
+        use_cache: {
+            items: {
+                $ref: '#/components/schemas/CacheKind'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Use Cache',
+            description: '启用的缓存种类 (metadata: 复用 DB per-site 快照; trans: 复用译文). 空集 = 全部强制刷新'
+        },
+        type: {
+            type: 'string',
+            const: 'scrape',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'ScrapeSubmission'
+} as const;
+
+export const ScrapingConfigSchema = {
+    properties: {
+        download_resources: {
+            items: {
+                $ref: '#/components/schemas/DownloadableResource'
+            },
+            type: 'array',
+            title: 'Download Resources',
+            description: '刮削时自动下载到 Resource 目录的资源类型'
+        },
+        crop_poster: {
+            type: 'boolean',
+            title: 'Crop Poster',
+            default: true
+        },
+        poster_face_crop: {
+            $ref: '#/components/schemas/PosterFaceCropConfig',
+            title: '人脸定位裁剪'
+        },
+        poster_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.3,
+            title: 'Poster Ratio',
+            default: 0.7
+        },
+        uncensored_poster_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.3,
+            title: 'Uncensored Poster Ratio',
+            default: 0.87
+        },
+        poster_crop_skip_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.5,
+            title: 'Poster Crop Skip Ratio',
+            default: 0.9
+        },
+        jpeg_quality: {
+            type: 'integer',
+            maximum: 100,
+            minimum: 50,
+            title: 'Jpeg Quality',
+            default: 95,
+            'x-hidden': true
+        },
+        content_routes: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                'x-ordered': true
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'censored',
+                    'uncensored_dvd',
+                    'uncensored_streaming',
+                    'chinese',
+                    'western',
+                    'fc2',
+                    'amateur',
+                    'hentai'
+                ]
+            },
+            type: 'object',
+            title: 'Content Routes',
+            'x-frozen-keys': true
+        },
+        number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Number Mapping Rules',
+            'x-hidden': true
+        },
+        uncollected_number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Uncollected Number Mapping Rules',
+            'x-hidden': true
+        },
+        mosaic_rules: {
+            $ref: '#/components/schemas/MosaicRulesConfig',
+            title: '无码识别规则词'
+        },
+        litepan_strm_path_template: {
+            type: 'string',
+            maxLength: 512,
+            minLength: 1,
+            title: 'Litepan Strm Path Template',
+            description: 'LitePan STRM URL 的路径模板；必须且只能包含一个 {file_id}，其它合法命名占位符各匹配一个路径段。',
+            default: '/api/strm/play/{account_id}/{file_id}'
+        },
+        field_priority: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                default: [],
+                'x-ordered': true
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'title',
+                    'original_title',
+                    'plot',
+                    'original_plot',
+                    'actors',
+                    'directors',
+                    'tags',
+                    'series',
+                    'release',
+                    'runtime',
+                    'publisher',
+                    'studio',
+                    'poster_urls',
+                    'cover_urls',
+                    'trailer_urls',
+                    'extrafanart',
+                    'score'
+                ]
+            },
+            type: 'object',
+            title: 'Field Priority'
+        },
+        field_blacklist: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                default: []
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'title',
+                    'original_title',
+                    'plot',
+                    'original_plot',
+                    'actors',
+                    'directors',
+                    'tags',
+                    'series',
+                    'release',
+                    'runtime',
+                    'publisher',
+                    'studio',
+                    'poster_urls',
+                    'cover_urls',
+                    'trailer_urls',
+                    'extrafanart',
+                    'score'
+                ]
+            },
+            type: 'object',
+            title: 'Field Blacklist'
+        },
+        field_language: {
+            additionalProperties: {
+                $ref: '#/components/schemas/Language'
+            },
+            propertyNames: {
+                $ref: '#/components/schemas/MetadataField'
+            },
+            type: 'object',
+            title: 'Field Language',
+            'x-frozen-keys': true
+        },
+        site_config: {
+            additionalProperties: {
+                $ref: '#/components/schemas/SiteConfig'
+            },
+            type: 'object',
+            title: 'Site Config',
+            'x-frozen-keys': true
+        }
+    },
+    type: 'object',
+    title: 'ScrapingConfig'
+} as const;
+
+export const SelectionNoticeResponseSchema = {
+    properties: {
+        kind: {
+            $ref: '#/components/schemas/FootprintNoticeKind'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        },
+        count: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Count'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        }
+    },
+    type: 'object',
+    required: [
+        'kind'
+    ],
+    title: 'SelectionNoticeResponse',
+    description: '展开时未能纳入清单的项. 面板按 ``kind`` 用界面语言给出文案, 因此服务端不带文案.'
+} as const;
+
+export const SelectionRequestSchema = {
+    properties: {
+        media_file_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Media File Ids',
+            description: '选中的媒体文件 ID; 必须属于该库'
+        },
+        include_work_dir: {
+            type: 'boolean',
+            title: 'Include Work Dir',
+            description: '连同作品文件夹一起删除; 仅在该目录只含这一条媒体索引且不是库根时提供',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'media_file_ids'
+    ],
+    title: 'SelectionRequest',
+    description: '由选中的媒体文件展开显式来源清单.'
+} as const;
+
+export const SelectionSummaryResponseSchema = {
+    properties: {
+        exists: {
+            type: 'boolean',
+            title: 'Exists'
+        },
+        inventory_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Inventory Id'
+        },
+        notices: {
+            items: {
+                $ref: '#/components/schemas/SelectionNoticeResponse'
+            },
+            type: 'array',
+            title: 'Notices',
+            default: []
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        dropped: {
+            type: 'integer',
+            title: 'Dropped',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'exists'
+    ],
+    title: 'SelectionSummaryResponse',
+    description: '展开结果. 条目自库根展开 (库外产物挂在根下), 面板按分页接口读取.'
+} as const;
+
+export const SemanticBenchmarkResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_benchmark',
+            title: 'Type',
+            default: 'semantic_benchmark'
+        },
+        backend: {
+            type: 'string',
+            title: 'Backend'
+        },
+        model: {
+            type: 'string',
+            title: 'Model'
+        },
+        images_per_second: {
+            type: 'number',
+            title: 'Images Per Second'
+        },
+        query_ms: {
+            type: 'number',
+            title: 'Query Ms'
+        },
+        load_ms: {
+            type: 'number',
+            title: 'Load Ms'
+        },
+        samples: {
+            type: 'integer',
+            title: 'Samples'
+        },
+        measured_at: {
+            type: 'string',
+            title: 'Measured At'
+        }
+    },
+    type: 'object',
+    required: [
+        'backend',
+        'model',
+        'images_per_second',
+        'query_ms',
+        'load_ms',
+        'samples',
+        'measured_at'
+    ],
+    title: 'SemanticBenchmarkResult'
+} as const;
+
+export const SemanticBenchmarkSubmissionSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_benchmark',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'SemanticBenchmarkSubmission'
+} as const;
+
+export const SemanticConfigSchema = {
+    properties: {
+        auto_maintain: {
+            type: 'boolean',
+            title: 'Auto Maintain',
+            description: '条目图片变化后立即增量索引; 打开时视觉模型常驻',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'SemanticConfig',
+    description: '封面与剧照语义检索. 模型身份由 ``semantic/models.py`` 的清单决定, 不随配置变化.'
+} as const;
+
+export const SemanticDiagnosticsResponseSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        backend: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Backend'
+        },
+        current_model: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Current Model'
+        },
+        current_model_label: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Current Model Label'
+        },
+        backend_label: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Backend Label'
+        },
+        text_loaded: {
+            type: 'boolean',
+            title: 'Text Loaded',
+            default: false
+        },
+        vision_loaded: {
+            type: 'boolean',
+            title: 'Vision Loaded',
+            default: false
+        },
+        search_ready: {
+            type: 'boolean',
+            title: 'Search Ready',
+            default: false
+        },
+        index_ready: {
+            type: 'boolean',
+            title: 'Index Ready',
+            default: false
+        },
+        download_size: {
+            type: 'integer',
+            title: 'Download Size',
+            default: 0
+        },
+        vision_size: {
+            type: 'integer',
+            title: 'Vision Size',
+            default: 0
+        },
+        text_size: {
+            type: 'integer',
+            title: 'Text Size',
+            default: 0
+        },
+        model_path: {
+            type: 'string',
+            title: 'Model Path',
+            default: ''
+        },
+        model_bytes: {
+            type: 'integer',
+            title: 'Model Bytes',
+            default: 0
+        },
+        embeddings_path: {
+            type: 'string',
+            title: 'Embeddings Path',
+            default: ''
+        },
+        embeddings_bytes: {
+            type: 'integer',
+            title: 'Embeddings Bytes',
+            default: 0
+        },
+        indexed_metadata: {
+            type: 'integer',
+            title: 'Indexed Metadata',
+            default: 0
+        },
+        indexed_at: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Indexed At'
+        },
+        models: {
+            additionalProperties: {
+                $ref: '#/components/schemas/SemanticModelCounts'
+            },
+            type: 'object',
+            title: 'Models',
+            default: {}
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'SemanticDiagnosticsResponse',
+    description: '用户手册的诊断数据: 运行时状态、路径、占用与索引统计; 不触发下载或加载.'
+} as const;
+
+export const SemanticHitInfoSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        kind: {
+            $ref: '#/components/schemas/EmbeddingKind'
+        },
+        resource_url: {
+            type: 'string',
+            title: 'Resource Url'
+        },
+        similarity: {
+            type: 'number',
+            title: 'Similarity'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'kind',
+        'resource_url',
+        'similarity'
+    ],
+    title: 'SemanticHitInfo',
+    description: '语义检索的命中图片: 与列表项按 id 对应, 不扩展 ``MetadataResponse`` 本身.'
+} as const;
+
+export const SemanticIndexResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_index',
+            title: 'Type',
+            default: 'semantic_index'
+        },
+        scanned: {
+            type: 'integer',
+            title: 'Scanned'
+        },
+        indexed: {
+            type: 'integer',
+            title: 'Indexed'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        }
+    },
+    type: 'object',
+    required: [
+        'scanned',
+        'indexed',
+        'skipped',
+        'missing',
+        'failed'
+    ],
+    title: 'SemanticIndexResult'
+} as const;
+
+export const SemanticIndexSubmissionSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_index',
+            title: 'Type'
+        },
+        limit: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Limit',
+            description: '单次最多处理的条目数; 空表示全库'
+        },
+        force: {
+            type: 'boolean',
+            title: 'Force',
+            description: '忽略未变化的跳过判据, 全部重算',
+            default: false
+        },
+        kinds: {
+            items: {
+                $ref: '#/components/schemas/EmbeddingKind'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Kinds'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'SemanticIndexSubmission'
+} as const;
+
+export const SemanticModelCountsSchema = {
+    properties: {
+        count: {
+            type: 'integer',
+            title: 'Count'
+        },
+        covers: {
+            type: 'integer',
+            title: 'Covers'
+        },
+        stills: {
+            type: 'integer',
+            title: 'Stills'
+        }
+    },
+    type: 'object',
+    required: [
+        'count',
+        'covers',
+        'stills'
+    ],
+    title: 'SemanticModelCounts',
+    description: '单个模型的向量条数, 按来源拆分.'
+} as const;
+
+export const SemanticStatusResponseSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        available: {
+            type: 'boolean',
+            title: 'Available',
+            default: false
+        },
+        search_ready: {
+            type: 'boolean',
+            title: 'Search Ready',
+            default: false
+        },
+        has_embeddings: {
+            type: 'boolean',
+            title: 'Has Embeddings',
+            default: false
+        },
+        download_size: {
+            type: 'integer',
+            title: 'Download Size',
+            default: 0
+        }
+    },
+    type: 'object',
+    title: 'SemanticStatusResponse',
+    description: '语义检索的轻量状态: 页面据此决定入口与提示, 不读取存储统计.'
+} as const;
+
+export const SiteConfigSchema = {
+    properties: {
+        base_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Base Url'
+        },
+        use_proxy: {
+            type: 'boolean',
+            title: 'Use Proxy',
+            default: true
+        },
+        proxy: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Proxy'
+        },
+        use_browser: {
+            $ref: '#/components/schemas/BrowserMode',
+            default: 'auto'
+        },
+        browser_backend: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/BrowserBackendName'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            'x-hidden': true
+        },
+        cookie: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Cookie',
+            default: {}
+        },
+        api_token: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Api Token',
+            'x-visible-keys': [
+                'theporndb'
+            ]
+        },
+        official_routes: {
+            additionalProperties: {
+                $ref: '#/components/schemas/Manufacturer'
+            },
+            type: 'object',
+            title: 'Official Routes',
+            'x-visible-keys': [
+                'official'
+            ]
+        },
+        rate_limit: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0.1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Rate Limit',
+            default: 2
+        },
+        languages: {
+            items: {
+                type: 'string',
+                enum: [
+                    'zh',
+                    'ja',
+                    'en'
+                ]
+            },
+            type: 'array',
+            title: 'Languages',
+            description: '词条语言优先级, 依序取第一个有正文的词条',
+            'x-ordered': true,
+            'x-visible-keys': [
+                'wikipedia'
+            ]
+        }
+    },
+    type: 'object',
+    title: 'SiteConfig'
+} as const;
+
+export const SiteNameSchema = {
+    type: 'string',
+    enum: [
+        'airav',
+        'avbase',
+        'aventertainments',
+        'avsox',
+        'dahlia',
+        'dmm',
+        'faleno',
+        'fc2',
+        'fc2club',
+        'fc2ppvdb',
+        'freejavbt',
+        'getchu',
+        'gfriends',
+        'giga',
+        'hanime1',
+        'heyzo',
+        'iqqtv',
+        'jav321',
+        'javbus',
+        'javdb',
+        'javlibrary',
+        'kin8',
+        'mgstage',
+        'minnano',
+        'official',
+        '1pondo',
+        'pacopacomama',
+        'caribbeancom',
+        'caribbeancompr',
+        'caribbeancom_index',
+        'd2pass',
+        'prestige',
+        'r18dev',
+        '10musume',
+        'tokyo_hot',
+        'theporndb',
+        'tushy',
+        'tushy_raw',
+        'wikipedia',
+        'xcity'
+    ],
+    title: 'SiteName',
+    description: '爬虫站点名称 (影片与演员源共用).'
+} as const;
+
+export const SiteOutcomeKindSchema = {
+    type: 'string',
+    enum: [
+        'ok',
+        'failed',
+        'cache_hit'
+    ],
+    title: 'SiteOutcomeKind'
+} as const;
+
+export const SiteOutcomeRecordSchema = {
+    properties: {
+        site: {
+            type: 'string',
+            title: 'Site'
+        },
+        outcome: {
+            $ref: '#/components/schemas/SiteOutcomeKind'
+        },
+        reason: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/FailureReason'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        http_status: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Http Status'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        },
+        detail_truncated: {
+            type: 'boolean',
+            title: 'Detail Truncated',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'site',
+        'outcome'
+    ],
+    title: 'SiteOutcomeRecord',
+    description: '由 Recorder.record_site_outcome 唯一写入.'
+} as const;
+
+export const SkipReasonSchema = {
+    type: 'string',
+    enum: [
+        'unknown_source',
+        'no_http_upstream',
+        'missing_credential',
+        'undeclared',
+        'no_url'
+    ],
+    title: 'SkipReason',
+    description: '``SKIPPED`` 的原因.\n\n与 ``FailureReason`` 分开: 这一档不是失败, 文案也不进站点明细. 界面按它本地化, 因此每种原因\n都要能独立读懂, 不依赖 ``detail``.'
+} as const;
+
+export const SortOrderSchema = {
+    type: 'string',
+    enum: [
+        'asc',
+        'desc'
+    ],
+    title: 'SortOrder'
+} as const;
+
+export const SourceDescriptorSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id',
+            description: 'Stable source identifier'
+        },
+        name: {
+            type: 'string',
+            title: 'Name',
+            description: 'Human-readable source name'
+        },
+        version: {
+            type: 'string',
+            title: 'Version',
+            default: 'builtin'
+        },
+        api_version: {
+            type: 'string',
+            title: 'Api Version',
+            default: '1'
+        },
+        capabilities: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Capabilities',
+            default: [
+                'film_metadata'
+            ]
+        },
+        content_types: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Content Types',
+            default: []
+        },
+        metadata_fields: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Metadata Fields',
+            default: []
+        },
+        languages: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Languages',
+            default: []
+        },
+        urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Urls',
+            default: []
+        },
+        traits: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Traits',
+            default: []
+        },
+        rate_limit: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0.1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Rate Limit'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'SourceDescriptor',
+    description: 'Stable, serializable description of a metadata source.'
+} as const;
+
+export const SourceKindSchema = {
+    type: 'string',
+    enum: [
+        'film',
+        'actor',
+        'plugin'
+    ],
+    title: 'SourceKind',
+    description: '来源类别, 供展示分组用. 插件来源的 ID 由插件命名空间决定, 不能从名字反推.'
+} as const;
+
+export const SrConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        max_dim_threshold: {
+            type: 'integer',
+            maximum: 8192,
+            minimum: 64,
+            title: 'Max Dim Threshold',
+            default: 1200
+        },
+        max_bytes_threshold: {
+            type: 'integer',
+            maximum: 67108864,
+            minimum: 65536,
+            title: 'Max Bytes Threshold',
+            default: 2097152
+        },
+        preset: {
+            $ref: '#/components/schemas/SrPreset',
+            default: 'waifu-photo-2x'
+        },
+        output_format: {
+            type: 'string',
+            enum: [
+                'jpg',
+                'png',
+                'webp'
+            ],
+            title: 'Output Format',
+            default: 'jpg'
+        },
+        tta: {
+            type: 'boolean',
+            title: 'Tta',
+            default: false,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SrConfig'
+} as const;
+
+export const SrPresetSchema = {
+    type: 'string',
+    enum: [
+        'realesr-photo-4x',
+        'waifu-photo-2x'
+    ],
+    title: 'SrPreset'
+} as const;
+
+export const StrmSyncAutoRequestSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'StrmSyncAutoRequest'
+} as const;
+
+export const StrmSyncTaskInputSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            minLength: 1,
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode'
+    ],
+    title: 'StrmSyncTaskInput'
+} as const;
+
+export const StrmSyncTaskListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/StrmSyncTaskResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'StrmSyncTaskListResponse'
+} as const;
+
+export const StrmSyncTaskResponseSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        },
+        auto_enabled: {
+            type: 'boolean',
+            title: 'Auto Enabled'
+        },
+        last_file_timestamp: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last File Timestamp'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        error_code: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error Code'
+        },
+        error_params: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Error Params'
+        },
+        status: {
+            type: 'string',
+            enum: [
+                'idle',
+                'queued',
+                'running',
+                'failed'
+            ],
+            title: 'Status',
+            default: 'idle'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode',
+        'auto_enabled'
+    ],
+    title: 'StrmSyncTaskResponse'
+} as const;
+
+export const SuggestRequestSchema = {
+    properties: {
+        originals: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            maxItems: 30,
+            minItems: 1,
+            title: 'Originals'
+        },
+        type: {
+            type: 'string',
+            enum: [
+                'tag',
+                'maker',
+                'publisher',
+                'series'
+            ],
+            title: 'Type',
+            default: 'tag'
+        }
+    },
+    type: 'object',
+    required: [
+        'originals'
+    ],
+    title: 'SuggestRequest'
+} as const;
+
+export const TaskBatchActionSchema = {
+    type: 'string',
+    enum: [
+        'cancel',
+        'delete',
+        'retry'
+    ],
+    title: 'TaskBatchAction'
+} as const;
+
+export const TaskBatchRequestSchema = {
+    properties: {
+        action: {
+            $ref: '#/components/schemas/TaskBatchAction'
+        },
+        task_ids: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'integer'
+                    },
+                    type: 'array',
+                    maxItems: 1000,
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Task Ids'
+        },
+        status: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/TaskStatus'
+                    },
+                    type: 'array',
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Status'
+        },
+        type: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/TaskType'
+                    },
+                    type: 'array',
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'action'
+    ],
+    title: 'TaskBatchRequest'
+} as const;
+
+export const TaskBatchResponseSchema = {
+    properties: {
+        affected: {
+            type: 'integer',
+            title: 'Affected',
+            default: 0
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped',
+            default: 0
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            default: 0
+        },
+        submitted: {
+            type: 'integer',
+            title: 'Submitted',
+            default: 0
+        },
+        task_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            title: 'Task Ids'
+        }
+    },
+    type: 'object',
+    title: 'TaskBatchResponse'
+} as const;
+
+export const TaskBatchSubmitRequestSchema = {
+    properties: {
+        submissions: {
+            items: {
+                oneOf: [
+                    {
+                        $ref: '#/components/schemas/RefreshSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/OrganizeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ScanInvalidSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/DeleteSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ScrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/CleanupSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/UpscaleSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/R18ImportSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ActorScrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ActorPushSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/RescrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/SemanticIndexSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/SemanticBenchmarkSubmission'
+                    }
+                ],
+                discriminator: {
+                    propertyName: 'type',
+                    mapping: {
+                        actor_push: '#/components/schemas/ActorPushSubmission',
+                        actor_scrape: '#/components/schemas/ActorScrapeSubmission',
+                        cleanup: '#/components/schemas/CleanupSubmission',
+                        delete: '#/components/schemas/DeleteSubmission',
+                        organize: '#/components/schemas/OrganizeSubmission',
+                        r18_import: '#/components/schemas/R18ImportSubmission',
+                        refresh: '#/components/schemas/RefreshSubmission',
+                        rescrape: '#/components/schemas/RescrapeSubmission',
+                        scan_invalid: '#/components/schemas/ScanInvalidSubmission',
+                        scrape: '#/components/schemas/ScrapeSubmission',
+                        semantic_benchmark: '#/components/schemas/SemanticBenchmarkSubmission',
+                        semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                        upscale: '#/components/schemas/UpscaleSubmission'
+                    }
+                }
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Submissions'
+        }
+    },
+    type: 'object',
+    required: [
+        'submissions'
+    ],
+    title: 'TaskBatchSubmitRequest',
+    description: '逐项与 ``POST /tasks`` 的 body 同形, 只是包成数组.'
+} as const;
+
+export const TaskBatchSubmitResponseSchema = {
+    properties: {
+        submitted: {
+            type: 'integer',
+            title: 'Submitted'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        task_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            title: 'Task Ids'
+        }
+    },
+    type: 'object',
+    required: [
+        'submitted',
+        'missing',
+        'skipped',
+        'task_ids'
+    ],
+    title: 'TaskBatchSubmitResponse'
+} as const;
+
+export const TaskChildItemSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        },
+        link_key: {
+            type: 'string',
+            title: 'Link Key'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status',
+        'link_key'
+    ],
+    title: 'TaskChildItem'
+} as const;
+
+export const TaskChildListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/TaskChildItem'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'TaskChildListResponse'
+} as const;
+
+export const TaskChildStatusCountsSchema = {
+    properties: {
+        queued: {
+            type: 'integer',
+            title: 'Queued',
+            default: 0
+        },
+        running: {
+            type: 'integer',
+            title: 'Running',
+            default: 0
+        },
+        done: {
+            type: 'integer',
+            title: 'Done',
+            default: 0
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed',
+            default: 0
+        }
+    },
+    type: 'object',
+    title: 'TaskChildStatusCounts',
+    description: '直接后继按状态计数. 四字段之和等于 child_count.'
+} as const;
+
+export const TaskListItemSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status'
+    ],
+    title: 'TaskListItem',
+    description: '列表与树: 不含 payload 与 result 等重字段, 展开时再取详情.'
+} as const;
+
+export const TaskListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/TaskListItem'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'TaskListResponse'
+} as const;
+
+export const TaskLogEntrySchema = {
+    properties: {
+        timestamp: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timestamp'
+        },
+        level: {
+            type: 'string',
+            title: 'Level'
+        },
+        source: {
+            type: 'string',
+            title: 'Source'
+        },
+        message: {
+            type: 'string',
+            title: 'Message'
+        },
+        context: {
+            additionalProperties: {
+                $ref: '#/components/schemas/JsonValue'
+            },
+            type: 'object',
+            title: 'Context'
+        }
+    },
+    type: 'object',
+    required: [
+        'level',
+        'source',
+        'message'
+    ],
+    title: 'TaskLogEntry',
+    description: '与 WebSocket LOG 事件同形; context 是原日志里未映射到固定字段的键.'
+} as const;
+
+export const TaskLogPageSchema = {
+    properties: {
+        entries: {
+            items: {
+                $ref: '#/components/schemas/TaskLogEntry'
+            },
+            type: 'array',
+            title: 'Entries'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'TaskLogPage'
+} as const;
+
+export const TaskResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        },
+        payload: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Payload'
+        },
+        result: {
+            anyOf: [
+                {
+                    oneOf: [
+                        {
+                            $ref: '#/components/schemas/RefreshResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/OrganizeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ScanInvalidResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/DeleteResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ScrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/CleanupResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/UpscaleResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/R18ImportResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ActorScrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ActorPushResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/RescrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/SemanticIndexResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/SemanticBenchmarkResult'
+                        }
+                    ],
+                    discriminator: {
+                        propertyName: 'type',
+                        mapping: {
+                            actor_push: '#/components/schemas/ActorPushResult',
+                            actor_scrape: '#/components/schemas/ActorScrapeResult',
+                            cleanup: '#/components/schemas/CleanupResult',
+                            delete: '#/components/schemas/DeleteResult',
+                            organize: '#/components/schemas/OrganizeResult',
+                            r18_import: '#/components/schemas/R18ImportResult',
+                            refresh: '#/components/schemas/RefreshResult',
+                            rescrape: '#/components/schemas/RescrapeResult',
+                            scan_invalid: '#/components/schemas/ScanInvalidResult',
+                            scrape: '#/components/schemas/ScrapeResult',
+                            semantic_benchmark: '#/components/schemas/SemanticBenchmarkResult',
+                            semantic_index: '#/components/schemas/SemanticIndexResult',
+                            upscale: '#/components/schemas/UpscaleResult'
+                        }
+                    }
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Result'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status'
+    ],
+    title: 'TaskResponse',
+    description: '详情: 额外带 payload 与按类型的 result.'
+} as const;
+
+export const TaskSortFieldSchema = {
+    type: 'string',
+    enum: [
+        'type',
+        'status',
+        'priority',
+        'created_at',
+        'started_at',
+        'finished_at'
+    ],
+    title: 'TaskSortField'
+} as const;
+
+export const TaskStatusSchema = {
+    type: 'string',
+    enum: [
+        'queued',
+        'running',
+        'done',
+        'failed'
+    ],
+    title: 'TaskStatus'
+} as const;
+
+export const TaskTypeSchema = {
+    type: 'string',
+    enum: [
+        'scrape',
+        'organize',
+        'refresh',
+        'cleanup',
+        'upscale',
+        'r18_import',
+        'actor_scrape',
+        'actor_push',
+        'rescrape',
+        'scan_invalid',
+        'delete',
+        'semantic_index',
+        'semantic_benchmark'
+    ],
+    title: 'TaskType'
+} as const;
+
+export const TaskWorkerResponseSchema = {
+    properties: {
+        paused: {
+            type: 'boolean',
+            title: 'Paused'
+        }
+    },
+    type: 'object',
+    required: [
+        'paused'
+    ],
+    title: 'TaskWorkerResponse'
+} as const;
+
+export const TranslationFieldSchema = {
+    type: 'string',
+    enum: [
+        'plot',
+        'original_plot',
+        'actors',
+        'directors',
+        'tags',
+        'series',
+        'release',
+        'runtime',
+        'publisher',
+        'studio',
+        'poster_urls',
+        'cover_urls',
+        'trailer_urls',
+        'extrafanart',
+        'score',
+        'actor_birthplace',
+        'actor_overview'
+    ],
+    title: 'TranslationField',
+    description: 'LLM 通用翻译字段; 标题按作品类型由独立开关控制.'
+} as const;
+
+export const TrashSummaryResponseSchema = {
+    properties: {
+        exists: {
+            type: 'boolean',
+            title: 'Exists'
+        },
+        inventory_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Inventory Id'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        dropped: {
+            type: 'integer',
+            title: 'Dropped',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'exists'
+    ],
+    title: 'TrashSummaryResponse',
+    description: '回收目录历史内容: 展开即产出清单, 面板套用同一套审查与删除.'
+} as const;
+
+export const UpscaleResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'upscale',
+            title: 'Type',
+            default: 'upscale'
+        },
+        scanned: {
+            type: 'integer',
+            title: 'Scanned'
+        },
+        upscaled: {
+            type: 'integer',
+            title: 'Upscaled'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        }
+    },
+    type: 'object',
+    required: [
+        'scanned',
+        'upscaled',
+        'skipped',
+        'failed'
+    ],
+    title: 'UpscaleResult'
+} as const;
+
+export const UpscaleSubmissionSchema = {
+    properties: {
+        max_dim_threshold: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Dim Threshold'
+        },
+        max_bytes_threshold: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Bytes Threshold'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit',
+            default: 200
+        },
+        type: {
+            type: 'string',
+            const: 'upscale',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'UpscaleSubmission'
+} as const;
+
+export const UserTagLinksResponseSchema = {
+    properties: {
+        changed: {
+            type: 'integer',
+            title: 'Changed',
+            description: '至少一处挂载关系发生变更的条目数'
+        },
+        unchanged: {
+            type: 'integer',
+            title: 'Unchanged',
+            description: '已处于目标态、未修改的条目数'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的条目 id 数'
+        }
+    },
+    type: 'object',
+    required: [
+        'changed',
+        'unchanged',
+        'missing'
+    ],
+    title: 'UserTagLinksResponse',
+    description: '用户标签挂载/卸载的结果计数; 三个字段均以条目 id 为单位, 之和等于去重后的条目数.'
+} as const;
+
+export const UserTagResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        updated_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'UserTagResponse'
+} as const;
+
+export const UserTagsCreateRequestSchema = {
+    properties: {
+        names: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Names',
+            description: '用户标签名称列表'
+        }
+    },
+    type: 'object',
+    required: [
+        'names'
+    ],
+    title: 'UserTagsCreateRequest',
+    description: '批量取回或新建用户标签; 名称去重, 已存在的名称直接复用.'
+} as const;
+
+export const UserTagsCreateResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/UserTagResponse'
+            },
+            type: 'array',
+            title: 'Items',
+            description: '与入参同序的标签'
+        },
+        created: {
+            type: 'integer',
+            title: 'Created',
+            description: '本次新建的数量; 其余为已存在的名称'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'created'
+    ],
+    title: 'UserTagsCreateResponse'
+} as const;
+
+export const ValidationErrorSchema = {
+    properties: {
+        loc: {
+            items: {
+                anyOf: [
+                    {
+                        type: 'string'
+                    },
+                    {
+                        type: 'integer'
+                    }
+                ]
+            },
+            type: 'array',
+            title: 'Location'
+        },
+        msg: {
+            type: 'string',
+            title: 'Message'
+        },
+        type: {
+            type: 'string',
+            title: 'Error Type'
+        },
+        input: {
+            title: 'Input'
+        },
+        ctx: {
+            type: 'object',
+            title: 'Context'
+        }
+    },
+    type: 'object',
+    required: [
+        'loc',
+        'msg',
+        'type'
+    ],
+    title: 'ValidationError'
+} as const;
+
+export const WatcherConfigSchema = {
+    properties: {
+        use_polling: {
+            type: 'boolean',
+            title: 'Use Polling',
+            default: false
+        },
+        debounce_seconds: {
+            type: 'number',
+            maximum: 30,
+            minimum: 0.5,
+            title: 'Debounce Seconds',
+            default: 3
+        },
+        media_extensions: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Media Extensions'
+        }
+    },
+    type: 'object',
+    title: 'WatcherConfig'
+} as const;
+
+export const WatermarkConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        scale: {
+            type: 'number',
+            maximum: 0.25,
+            minimum: 0.03,
+            title: 'Scale',
+            default: 0.08
+        },
+        corners: {
+            additionalProperties: {
+                $ref: '#/components/schemas/WatermarkCorner'
+            },
+            propertyNames: {
+                $ref: '#/components/schemas/WatermarkKind'
+            },
+            type: 'object',
+            title: 'Corners',
+            'x-frozen-keys': true
+        }
+    },
+    type: 'object',
+    title: 'WatermarkConfig'
+} as const;
+
+export const WatermarkCornerSchema = {
+    type: 'string',
+    enum: [
+        'top_left',
+        'top_right',
+        'bottom_left',
+        'bottom_right'
+    ],
+    title: 'WatermarkCorner',
+    description: '角标锚点. 同角多枚按相位顺序向内叠 (上往下 / 下往上), 右角右对齐.'
+} as const;
+
+export const WatermarkKindSchema = {
+    type: 'string',
+    enum: [
+        'subtitle',
+        'uncensored',
+        'cracked',
+        'leaked',
+        'definition'
+    ],
+    title: 'WatermarkKind',
+    description: '整理落盘封面角标类别. 分辨率共用 definition, 不论 4K/1080p.'
+} as const;
+
+export const WorkerConfigSchema = {
+    properties: {
+        concurrency: {
+            type: 'integer',
+            maximum: 64,
+            minimum: 1,
+            title: 'Concurrency',
+            default: 10
+        },
+        poll_interval: {
+            type: 'number',
+            maximum: 10,
+            minimum: 0.1,
+            title: 'Poll Interval',
+            default: 2,
+            'x-hidden': true
+        },
+        shutdown_timeout: {
+            type: 'number',
+            maximum: 120,
+            minimum: 0,
+            title: 'Shutdown Timeout',
+            default: 0,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'WorkerConfig'
+} as const;
+
+export const amane__api__routes__actor_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Ids'
+        }
+    },
+    type: 'object',
+    required: [
+        'ids'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__actor_mappings__EntryUpdateSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            maxLength: 12,
+            minLength: 1,
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        aliases: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Aliases'
+        },
+        original_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Id'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
+export const amane__api__routes__dmm_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        sources: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Sources'
+        }
+    },
+    type: 'object',
+    required: [
+        'sources'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__dmm_mappings__EntryUpdateSchema = {
+    properties: {
+        source: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Source'
+        },
+        target: {
+            type: 'string',
+            maxLength: 500,
+            minLength: 1,
+            title: 'Target'
+        },
+        original_source: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Source'
+        }
+    },
+    type: 'object',
+    required: [
+        'source',
+        'target'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
+export const amane__api__routes__number_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        keys: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Keys'
+        }
+    },
+    type: 'object',
+    required: [
+        'keys'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__number_mappings__EntryUpdateSchema = {
+    properties: {
+        key: {
+            type: 'string',
+            maxLength: 300,
+            minLength: 1,
+            title: 'Key'
+        },
+        original_key: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 300
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Key'
+        },
+        id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'integer'
+                }
+            ],
+            title: 'Id'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        actor: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Actor'
+        },
+        override_title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Override Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'key',
+        'id'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
                 },
                 {
                     type: 'null'
@@ -6004,7 +11664,5361 @@ export const MetadataResponseSchema = {
         runtime: {
             anyOf: [
                 {
+                    type: 'string',
+                    pattern: '^\\d{2,}:[0-5]\\d:[0-5]\\d
+        tags: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Tags',
+            default: []
+        },
+        series: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Series'
+        },
+        series_names: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Series Names',
+            default: []
+        },
+        plot: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Plot'
+        },
+        original_plot: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Plot'
+        },
+        directors: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Directors',
+            default: []
+        },
+        poster_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Poster Url'
+        },
+        cover_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cover Url'
+        },
+        trailer_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Trailer Url'
+        },
+        extrafanart: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Extrafanart',
+            default: []
+        },
+        score: {
+            anyOf: [
+                {
+                    type: 'number'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Score'
+        },
+        vr: {
+            type: 'boolean',
+            title: 'Vr',
+            default: false
+        },
+        original_poster_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Original Poster Urls',
+            default: []
+        },
+        poster_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Poster Urls',
+            default: []
+        },
+        cover_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Cover Urls',
+            default: []
+        },
+        original_cover_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Original Cover Urls',
+            default: []
+        },
+        trailer_urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Trailer Urls',
+            default: []
+        },
+        extrafanart_urls: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Extrafanart Urls',
+            default: {}
+        },
+        scores: {
+            additionalProperties: {
+                type: 'number'
+            },
+            type: 'object',
+            title: 'Scores',
+            default: {}
+        },
+        external_ids: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'External Ids',
+            default: {}
+        },
+        theporndb_uuid: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Theporndb Uuid'
+        },
+        source_urls: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Source Urls',
+            default: {}
+        },
+        field_sources: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Field Sources',
+            default: {}
+        },
+        image_sources: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Image Sources',
+            default: {}
+        },
+        raw: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Raw',
+            default: {}
+        },
+        locked_fields: {
+            items: {
+                $ref: '#/components/schemas/MetadataField'
+            },
+            type: 'array',
+            title: 'Locked Fields',
+            default: []
+        },
+        file_count: {
+            type: 'integer',
+            title: 'File Count',
+            default: 0
+        },
+        file_phase: {
+            $ref: '#/components/schemas/FilePhaseSummary'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        updated_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'number',
+        'content_type'
+    ],
+    title: 'MetadataResponse'
+} as const;
+
+export const MetadataSortFieldSchema = {
+    type: 'string',
+    enum: [
+        'number',
+        'title',
+        'studio',
+        'release',
+        'created_at',
+        'updated_at',
+        'file_count',
+        'score'
+    ],
+    title: 'MetadataSortField'
+} as const;
+
+export const MetadataTranslateRequestSchema = {
+    properties: {
+        field: {
+            type: 'string',
+            enum: [
+                'title',
+                'plot'
+            ],
+            title: 'Field'
+        }
+    },
+    type: 'object',
+    required: [
+        'field'
+    ],
+    title: 'MetadataTranslateRequest',
+    description: '详情页手动翻译仅允许标题与剧情字段.'
+} as const;
+
+export const MetadataUserTagsRequestSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Ids',
+            description: 'Metadata ID 列表'
+        },
+        user_tag_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'User Tag Ids',
+            description: '用户标签 ID 列表'
+        },
+        action: {
+            type: 'string',
+            enum: [
+                'attach',
+                'detach'
+            ],
+            title: 'Action',
+            description: 'attach 为并入, detach 为移除; 两者均幂等'
+        }
+    },
+    type: 'object',
+    required: [
+        'ids',
+        'user_tag_ids',
+        'action'
+    ],
+    title: 'MetadataUserTagsRequest'
+} as const;
+
+export const MetadataUserTagsResponseSchema = {
+    properties: {
+        changed: {
+            type: 'integer',
+            title: 'Changed',
+            description: '至少一处挂载关系发生变更的条目数'
+        },
+        unchanged: {
+            type: 'integer',
+            title: 'Unchanged',
+            description: '已处于目标态、未修改的条目数'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的条目 id 数'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped',
+            description: '请求内重复的条目 id 数量; 已去重',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'changed',
+        'unchanged',
+        'missing'
+    ],
+    title: 'MetadataUserTagsResponse'
+} as const;
+
+export const MosaicSchema = {
+    type: 'string',
+    enum: [
+        'uncensored',
+        'cracked',
+        'leaked',
+        'ltx',
+        'western'
+    ],
+    title: 'Mosaic',
+    description: '无码分支标记; 有码由 number_content_type 表示.'
+} as const;
+
+export const MosaicRulesConfigSchema = {
+    properties: {
+        cracked: {
+            type: 'string',
+            title: '破解',
+            description: '英文逗号分隔; 留空表示关闭此类关键词',
+            default: '破解,克破,CRACKED,-U,-UC'
+        },
+        leaked: {
+            type: 'string',
+            title: '流出',
+            description: '英文逗号分隔; 留空表示关闭此类关键词',
+            default: '流出,LEAKED'
+        }
+    },
+    type: 'object',
+    title: 'MosaicRulesConfig',
+    description: '视频文件名中的破解/流出识别词; 保存内容完全替代默认值.'
+} as const;
+
+export const MoveModeSchema = {
+    type: 'string',
+    enum: [
+        'move',
+        'copy',
+        'hardlink',
+        'symlink'
+    ],
+    title: 'MoveMode',
+    description: '整理时将源文件写入模板路径的方式.'
+} as const;
+
+export const NetworkConfigSchema = {
+    properties: {
+        proxy: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Proxy'
+        },
+        timeout: {
+            type: 'number',
+            maximum: 300,
+            minimum: 5,
+            title: 'Timeout',
+            default: 10
+        },
+        max_retries: {
+            type: 'integer',
+            maximum: 10,
+            minimum: 0,
+            title: 'Max Retries',
+            default: 2
+        },
+        max_clients: {
+            type: 'integer',
+            maximum: 500,
+            minimum: 5,
+            title: 'Max Clients',
+            default: 50,
+            'x-hidden': true
+        },
+        browser: {
+            $ref: '#/components/schemas/BrowserConfig'
+        },
+        chunked_threshold: {
+            type: 'integer',
+            maximum: 104857600,
+            minimum: 524288,
+            title: 'Chunked Threshold',
+            default: 2097152
+        },
+        chunk_size: {
+            type: 'integer',
+            maximum: 52428800,
+            minimum: 262144,
+            title: 'Chunk Size',
+            default: 1048576
+        },
+        concurrency: {
+            type: 'integer',
+            maximum: 50,
+            minimum: 1,
+            title: 'Concurrency',
+            default: 10
+        },
+        rate_limits: {
+            additionalProperties: {
+                type: 'number'
+            },
+            type: 'object',
+            title: 'Rate Limits'
+        },
+        default_rate_limit: {
+            type: 'number',
+            maximum: 100,
+            minimum: 0.1,
+            title: 'Default Rate Limit',
+            default: 5
+        }
+    },
+    type: 'object',
+    title: 'NetworkConfig'
+} as const;
+
+export const NfoBasicInfoConfigSchema = {
+    properties: {
+        number: {
+            type: 'boolean',
+            title: 'Number',
+            description: '番号',
+            default: true
+        },
+        title: {
+            type: 'boolean',
+            title: 'Title',
+            description: '标题',
+            default: true
+        },
+        original_title: {
+            type: 'boolean',
+            title: 'Original Title',
+            description: '原标题',
+            default: true
+        },
+        source_links: {
+            type: 'boolean',
+            title: 'Source Links',
+            description: '来源链接',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoBasicInfoConfig',
+    description: 'NFO 基础信息输出选项.'
+} as const;
+
+export const NfoCategoriesConfigSchema = {
+    properties: {
+        genre: {
+            $ref: '#/components/schemas/NfoCategorySourcesConfig',
+            title: '分类与类型'
+        },
+        tag: {
+            $ref: '#/components/schemas/NfoCategorySourcesConfig',
+            title: '类型'
+        },
+        series: {
+            type: 'boolean',
+            title: 'Series',
+            description: '系列',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoCategoriesConfig',
+    description: 'NFO 分类与类型共用来源, 系列单独控制.'
+} as const;
+
+export const NfoCategorySourcesConfigSchema = {
+    properties: {
+        cover_attributes: {
+            type: 'boolean',
+            title: '封面属性',
+            default: false
+        },
+        tags: {
+            type: 'boolean',
+            title: '原有标签',
+            default: true
+        },
+        studio: {
+            type: 'boolean',
+            title: '制作商',
+            default: false
+        },
+        publisher: {
+            type: 'boolean',
+            title: '发行商',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'NfoCategorySourcesConfig',
+    description: 'Genre 与 Tag 共用的数据来源开关.'
+} as const;
+
+export const NfoImagesConfigSchema = {
+    properties: {
+        poster: {
+            type: 'boolean',
+            title: 'Poster',
+            description: '海报',
+            default: true
+        },
+        cover: {
+            type: 'boolean',
+            title: 'Cover',
+            description: '封面',
+            default: true
+        },
+        trailer: {
+            type: 'boolean',
+            title: 'Trailer',
+            description: '预告片',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoImagesConfig',
+    description: 'NFO 图片与视频输出选项.'
+} as const;
+
+export const NfoOutputConfigSchema = {
+    properties: {
+        basic_info: {
+            $ref: '#/components/schemas/NfoBasicInfoConfig',
+            title: '基础信息'
+        },
+        plot_release: {
+            $ref: '#/components/schemas/NfoPlotReleaseConfig',
+            title: '剧情与发行信息'
+        },
+        people: {
+            $ref: '#/components/schemas/NfoPeopleConfig',
+            title: '人员与制作信息'
+        },
+        categories: {
+            $ref: '#/components/schemas/NfoCategoriesConfig',
+            title: '分类与系列'
+        },
+        images: {
+            $ref: '#/components/schemas/NfoImagesConfig',
+            title: '图片与视频'
+        },
+        ratings: {
+            $ref: '#/components/schemas/NfoRatingsConfig',
+            title: '评分'
+        }
+    },
+    type: 'object',
+    title: 'NfoOutputConfig',
+    description: 'NFO 输出字段配置.'
+} as const;
+
+export const NfoPeopleConfigSchema = {
+    properties: {
+        actors: {
+            type: 'boolean',
+            title: 'Actors',
+            description: '演员',
+            default: true
+        },
+        female: {
+            type: 'boolean',
+            title: 'Female',
+            description: '女性',
+            default: false
+        },
+        transgender_female: {
+            type: 'boolean',
+            title: 'Transgender Female',
+            description: '跨性别女性',
+            default: false
+        },
+        male: {
+            type: 'boolean',
+            title: 'Male',
+            description: '男性',
+            default: false
+        },
+        director: {
+            type: 'boolean',
+            title: 'Director',
+            description: '导演',
+            default: true
+        },
+        studio: {
+            type: 'boolean',
+            title: 'Studio',
+            description: '制作商',
+            default: true
+        },
+        publisher: {
+            type: 'boolean',
+            title: 'Publisher',
+            description: '发行商',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoPeopleConfig',
+    description: 'NFO 人员与制作信息输出选项.'
+} as const;
+
+export const NfoPlotReleaseConfigSchema = {
+    properties: {
+        plot: {
+            type: 'boolean',
+            title: 'Plot',
+            description: '剧情',
+            default: true
+        },
+        original_plot: {
+            type: 'boolean',
+            title: 'Original Plot',
+            description: '原剧情',
+            default: true
+        },
+        release: {
+            type: 'boolean',
+            title: 'Release',
+            description: '发行日期',
+            default: true
+        },
+        runtime: {
+            type: 'boolean',
+            title: 'Runtime',
+            description: '时长',
+            default: true
+        },
+        mpaa: {
+            type: 'boolean',
+            title: 'Mpaa',
+            description: '分级',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoPlotReleaseConfig',
+    description: 'NFO 剧情与发行信息输出选项.'
+} as const;
+
+export const NfoRatingsConfigSchema = {
+    properties: {
+        rating: {
+            type: 'boolean',
+            title: 'Rating',
+            description: '评分',
+            default: true
+        }
+    },
+    type: 'object',
+    title: 'NfoRatingsConfig',
+    description: 'NFO 评分输出选项.'
+} as const;
+
+export const OptionalPathTemplateDefaultsSchema = {
+    properties: {
+        thumb_template: {
+            type: 'string',
+            title: 'Thumb Template'
+        },
+        poster_template: {
+            type: 'string',
+            title: 'Poster Template'
+        },
+        fanart_template: {
+            type: 'string',
+            title: 'Fanart Template'
+        },
+        extrafanart_template: {
+            type: 'string',
+            title: 'Extrafanart Template'
+        },
+        nfo_template: {
+            type: 'string',
+            title: 'Nfo Template'
+        },
+        trailer_template: {
+            type: 'string',
+            title: 'Trailer Template'
+        },
+        subtitle_template: {
+            type: 'string',
+            title: 'Subtitle Template'
+        }
+    },
+    type: 'object',
+    required: [
+        'thumb_template',
+        'poster_template',
+        'fanart_template',
+        'extrafanart_template',
+        'nfo_template',
+        'trailer_template',
+        'subtitle_template'
+    ],
+    title: 'OptionalPathTemplateDefaults',
+    description: '附属模板缺省 (Library 对应列为 None 时 ORGANIZE 使用).'
+} as const;
+
+export const OrganizeConflictSchema = {
+    properties: {
+        path: {
+            type: 'string',
+            title: 'Path'
+        },
+        target: {
+            type: 'string',
+            title: 'Target'
+        },
+        reason: {
+            $ref: '#/components/schemas/OrganizeConflictReason'
+        }
+    },
+    type: 'object',
+    required: [
+        'path',
+        'target',
+        'reason'
+    ],
+    title: 'OrganizeConflict',
+    description: '一条未落盘的整理项: 源路径 + 被占用的目标路径.'
+} as const;
+
+export const OrganizeConflictReasonSchema = {
+    type: 'string',
+    enum: [
+        'target_exists',
+        'subtitle_target_exists'
+    ],
+    title: 'OrganizeConflictReason',
+    description: '整理未处理的原因.'
+} as const;
+
+export const OrganizeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'organize',
+            title: 'Type',
+            default: 'organize'
+        },
+        organized: {
+            type: 'integer',
+            title: 'Organized'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        conflicted: {
+            type: 'integer',
+            title: 'Conflicted'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        },
+        pruned_dirs: {
+            type: 'integer',
+            title: 'Pruned Dirs'
+        },
+        conflicts: {
+            items: {
+                $ref: '#/components/schemas/OrganizeConflict'
+            },
+            type: 'array',
+            title: 'Conflicts'
+        }
+    },
+    type: 'object',
+    required: [
+        'organized',
+        'skipped',
+        'conflicted',
+        'failed',
+        'pruned_dirs',
+        'conflicts'
+    ],
+    title: 'OrganizeResult'
+} as const;
+
+export const OrganizeSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        write_nfo: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Write Nfo',
+            description: '覆盖 Library.write_nfo; None 沿用库设置'
+        },
+        copy_resources: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/DownloadableResource'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Copy Resources',
+            description: '覆盖 Library.copy_resources; None 沿用库设置'
+        },
+        media_file_ids: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'integer'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Media File Ids',
+            description: '勾选快照; 与 path 不能同时指定. None 表示 path 范围内的全部索引'
+        },
+        prune_empty_dirs: {
+            type: 'boolean',
+            title: 'Prune Empty Dirs',
+            description: '移动后删除本次腾空的目录 (库根与 .amane_trash 除外); 复制 / 硬链接 / 符号链接方式不移走源文件, 该开关无效',
+            default: true
+        },
+        type: {
+            type: 'string',
+            const: 'organize',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'OrganizeSubmission'
+} as const;
+
+export const PathTemplatePlaceholderSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        map_keys: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Map Keys',
+            description: '有闭合取值时列出规范 key, 供 `{name|k=v}` 映射校验与 UI 提示. 空则不校验映射 key.'
+        }
+    },
+    type: 'object',
+    required: [
+        'name'
+    ],
+    title: 'PathTemplatePlaceholder'
+} as const;
+
+export const PathTemplateSchemaResponseSchema = {
+    properties: {
+        video_default: {
+            type: 'string',
+            title: 'Video Default'
+        },
+        optional_defaults: {
+            $ref: '#/components/schemas/OptionalPathTemplateDefaults'
+        },
+        placeholders: {
+            items: {
+                $ref: '#/components/schemas/PathTemplatePlaceholder'
+            },
+            type: 'array',
+            title: 'Placeholders'
+        },
+        subtitle_extensions_default: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Subtitle Extensions Default'
+        }
+    },
+    type: 'object',
+    required: [
+        'video_default',
+        'optional_defaults',
+        'placeholders',
+        'subtitle_extensions_default'
+    ],
+    title: 'PathTemplateSchemaResponse',
+    description: '与 resolve_paths 同源.'
+} as const;
+
+export const PlaybackSourceListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PlaybackSourceOption'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PlaybackSourceListResponse'
+} as const;
+
+export const PlaybackSourceOptionSchema = {
+    properties: {
+        source_id: {
+            type: 'string',
+            title: 'Source Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'source_id',
+        'name'
+    ],
+    title: 'PlaybackSourceOption',
+    description: '一个可选的播放源. 只有名字, 不含探测结果: 切到它时才去问它有哪些流.'
+} as const;
+
+export const PlaybackStreamItemSchema = {
+    properties: {
+        source_id: {
+            type: 'string',
+            title: 'Source Id'
+        },
+        key: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Key'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        content_type: {
+            type: 'string',
+            title: 'Content Type'
+        },
+        seekable: {
+            type: 'boolean',
+            title: 'Seekable'
+        },
+        available: {
+            type: 'boolean',
+            title: 'Available'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        },
+        href: {
+            type: 'string',
+            title: 'Href'
+        },
+        subtitles: {
+            items: {
+                $ref: '#/components/schemas/PlaybackSubtitleItem'
+            },
+            type: 'array',
+            title: 'Subtitles'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'source_id',
+        'name',
+        'content_type',
+        'seekable',
+        'available',
+        'href'
+    ],
+    title: 'PlaybackStreamItem',
+    description: '某个来源的一条流. ``name`` 是主机拼好的展示名 (来源名 · 流的展示名).\n\n``key`` 是这条流的标识, 同时出现在 ``href`` 里; 来源整个不可用时为 ``None``.'
+} as const;
+
+export const PlaybackStreamListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PlaybackStreamItem'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PlaybackStreamListResponse'
+} as const;
+
+export const PlaybackSubtitleItemSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        label: {
+            type: 'string',
+            title: 'Label'
+        },
+        language: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Language'
+        },
+        href: {
+            type: 'string',
+            title: 'Href'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'id',
+        'label',
+        'href'
+    ],
+    title: 'PlaybackSubtitleItem'
+} as const;
+
+export const PluginConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    title: 'PluginConfig',
+    description: 'Persisted configuration envelope for one external plugin.'
+} as const;
+
+export const PluginConfigUpdateSchema = {
+    properties: {
+        enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enabled'
+        },
+        config: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config'
+        }
+    },
+    type: 'object',
+    title: 'PluginConfigUpdate'
+} as const;
+
+export const PluginListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/PluginResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        failures: {
+            items: {
+                $ref: '#/components/schemas/PluginLoadFailure'
+            },
+            type: 'array',
+            title: 'Failures'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'PluginListResponse'
+} as const;
+
+export const PluginLoadFailureSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        value: {
+            type: 'string',
+            title: 'Value'
+        },
+        error: {
+            type: 'string',
+            title: 'Error'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'value',
+        'error'
+    ],
+    title: 'PluginLoadFailure',
+    description: 'A plugin drop-in that could not be loaded.'
+} as const;
+
+export const PluginResponseSchema = {
+    properties: {
+        descriptor: {
+            $ref: '#/components/schemas/SourceDescriptor'
+        },
+        config: {
+            $ref: '#/components/schemas/PluginConfig'
+        },
+        config_schema: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Config Schema'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        }
+    },
+    type: 'object',
+    required: [
+        'descriptor',
+        'config',
+        'config_schema'
+    ],
+    title: 'PluginResponse'
+} as const;
+
+export const PosterFaceCropConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        sources: {
+            items: {
+                type: 'string',
+                enum: [
+                    '10mususume',
+                    '1pondo',
+                    'caribbeancom',
+                    'pacopacomama',
+                    'caribbeancompr',
+                    'd2pass',
+                    'heyzo'
+                ]
+            },
+            type: 'array',
+            title: 'Sources'
+        }
+    },
+    type: 'object',
+    title: 'PosterFaceCropConfig',
+    description: '按实际封面来源启用人脸定位裁剪; 未勾选来源沿用旧裁剪规则.'
+} as const;
+
+export const R18ConfigSchema = {
+    properties: {
+        dsn: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Dsn'
+        },
+        db_name: {
+            type: 'string',
+            title: 'Db Name',
+            default: 'r18dev'
+        },
+        read_user: {
+            type: 'string',
+            title: 'Read User',
+            default: 'r18dev_readonly'
+        },
+        read_password: {
+            type: 'string',
+            title: 'Read Password',
+            default: 'r18dev_readonly'
+        },
+        read_timeout: {
+            type: 'integer',
+            maximum: 600,
+            minimum: 1,
+            title: 'Read Timeout',
+            default: 30
+        },
+        download_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Download Url'
+        },
+        psql_path: {
+            type: 'string',
+            title: 'Psql Path',
+            default: 'psql'
+        }
+    },
+    type: 'object',
+    title: 'R18Config',
+    description: '放 Hot: 修改 dsn 经 AppRuntime.apply_rebuild() 重建只读引擎. 未配置 dsn 时整个数据源禁用.\n定时导入不在此节, 须经 Schedule API 创建 r18_import.'
+} as const;
+
+export const R18ImportResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'r18_import',
+            title: 'Type',
+            default: 'r18_import'
+        },
+        imported: {
+            type: 'boolean',
+            title: 'Imported'
+        },
+        etag: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Etag'
+        }
+    },
+    type: 'object',
+    required: [
+        'imported'
+    ],
+    title: 'R18ImportResult'
+} as const;
+
+export const R18ImportSubmissionSchema = {
+    properties: {
+        force: {
+            type: 'boolean',
+            title: 'Force',
+            default: false
+        },
+        type: {
+            type: 'string',
+            const: 'r18_import',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'R18ImportSubmission'
+} as const;
+
+export const RefreshResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'refresh',
+            title: 'Type',
+            default: 'refresh'
+        },
+        added: {
+            type: 'integer',
+            title: 'Added'
+        },
+        removed: {
+            type: 'integer',
+            title: 'Removed'
+        },
+        scrape: {
+            type: 'integer',
+            title: 'Scrape'
+        },
+        associated: {
+            type: 'integer',
+            title: 'Associated',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'added',
+        'removed',
+        'scrape'
+    ],
+    title: 'RefreshResult'
+} as const;
+
+export const RefreshSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        recursive: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Recursive',
+            description: '覆盖 Library 的 recursive; None 沿用库设置'
+        },
+        patterns: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Patterns',
+            description: '覆盖 Library 的 patterns; None 沿用库设置'
+        },
+        paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Paths'
+        },
+        scan: {
+            items: {
+                $ref: '#/components/schemas/ScanMode'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Scan',
+            default: [
+                'add'
+            ]
+        },
+        scrape: {
+            items: {
+                $ref: '#/components/schemas/MediaFileStatus'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Scrape',
+            default: [
+                'pending'
+            ]
+        },
+        use_cache: {
+            items: {
+                $ref: '#/components/schemas/CacheKind'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Use Cache',
+            default: [
+                'metadata',
+                'trans'
+            ]
+        },
+        associate: {
+            type: 'boolean',
+            title: 'Associate',
+            default: false
+        },
+        type: {
+            type: 'string',
+            const: 'refresh',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'RefreshSubmission'
+} as const;
+
+export const ReleaseResponseSchema = {
+    properties: {
+        current: {
+            type: 'string',
+            title: 'Current'
+        },
+        latest: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Latest'
+        },
+        html_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Html Url'
+        },
+        newer: {
+            type: 'boolean',
+            title: 'Newer'
+        }
+    },
+    type: 'object',
+    required: [
+        'current',
+        'latest',
+        'html_url',
+        'newer'
+    ],
+    title: 'ReleaseResponse'
+} as const;
+
+export const RescrapeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'rescrape',
+            title: 'Type',
+            default: 'rescrape'
+        },
+        submitted: {
+            type: 'integer',
+            title: 'Submitted'
+        },
+        metadata: {
+            type: 'integer',
+            title: 'Metadata',
+            default: 0
+        },
+        actors: {
+            type: 'integer',
+            title: 'Actors',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'submitted'
+    ],
+    title: 'RescrapeResult'
+} as const;
+
+export const RescrapeSubmissionSchema = {
+    properties: {
+        limit: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Limit',
+            description: '每个已选目标单次最多补刮的条数 (避免长占 worker 队列)',
+            default: 100
+        },
+        min_age_days: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Min Age Days',
+            description: '仅补刮 updated_at 距今超过该天数的条目; None 不设门槛'
+        },
+        targets: {
+            items: {
+                $ref: '#/components/schemas/RescrapeTarget'
+            },
+            type: 'array',
+            minItems: 1,
+            uniqueItems: true,
+            title: 'Targets',
+            description: '补刮对象; 每个已选项各自选取 limit 条. 缺省仅影片, 兼容既有 Schedule.payload',
+            default: [
+                'metadata'
+            ]
+        },
+        type: {
+            type: 'string',
+            const: 'rescrape',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'RescrapeSubmission'
+} as const;
+
+export const RescrapeTargetSchema = {
+    type: 'string',
+    enum: [
+        'metadata',
+        'actor'
+    ],
+    title: 'RescrapeTarget',
+    description: '滚动补刮选取的实体种类. 每个已选项各自选取 limit 条.'
+} as const;
+
+export const RoutineTypeSchema = {
+    type: 'string',
+    enum: [
+        'cleanup',
+        'upscale',
+        'r18_import',
+        'rescrape',
+        'semantic_index'
+    ],
+    title: 'RoutineType'
+} as const;
+
+export const SavedQueryBatchActionSchema = {
+    type: 'string',
+    enum: [
+        'delete'
+    ],
+    title: 'SavedQueryBatchAction'
+} as const;
+
+export const SavedQueryBatchRequestSchema = {
+    properties: {
+        action: {
+            $ref: '#/components/schemas/SavedQueryBatchAction'
+        },
+        ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Ids',
+            description: '查询预设 ID 列表'
+        }
+    },
+    type: 'object',
+    required: [
+        'action',
+        'ids'
+    ],
+    title: 'SavedQueryBatchRequest'
+} as const;
+
+export const SavedQueryBatchResponseSchema = {
+    properties: {
+        affected: {
+            type: 'integer',
+            title: 'Affected',
+            description: '实际删除的查询预设数量'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的 id 数量'
+        }
+    },
+    type: 'object',
+    required: [
+        'affected',
+        'missing'
+    ],
+    title: 'SavedQueryBatchResponse'
+} as const;
+
+export const SavedQueryConfigSchema = {
+    properties: {
+        sql_timeout_ms: {
+            type: 'integer',
+            maximum: 60000,
+            minimum: 50,
+            title: 'Sql Timeout Ms',
+            default: 1000,
+            'x-hidden': true
+        },
+        result_cache_ttl_s: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 60,
+            title: 'Result Cache Ttl S',
+            default: 3600,
+            'x-hidden': true
+        },
+        result_cache_max_entries: {
+            type: 'integer',
+            maximum: 1000,
+            minimum: 1,
+            title: 'Result Cache Max Entries',
+            default: 64,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryConfig',
+    description: '查询预设 SQL 执行与结果缓存策略.'
+} as const;
+
+export const SavedQueryCreateRequestSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        description: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Description',
+            default: ''
+        },
+        sql: {
+            type: 'string',
+            minLength: 1,
+            title: 'Sql'
+        },
+        entity: {
+            $ref: '#/components/schemas/SavedQueryEntity'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'sql',
+        'entity'
+    ],
+    title: 'SavedQueryCreateRequest',
+    description: '创建独立查询预设: 名称 / 描述 / SQL 与实体类型.'
+} as const;
+
+export const SavedQueryEntitySchema = {
+    type: 'string',
+    enum: [
+        'metadata',
+        'actor',
+        'data'
+    ],
+    title: 'SavedQueryEntity',
+    description: '交付目标, 决定 Browse 深链与主键语义.'
+} as const;
+
+export const SavedQueryListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/SavedQueryResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'SavedQueryListResponse'
+} as const;
+
+export const SavedQueryResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        description: {
+            type: 'string',
+            title: 'Description'
+        },
+        sql: {
+            type: 'string',
+            title: 'Sql'
+        },
+        entity: {
+            $ref: '#/components/schemas/SavedQueryEntity'
+        },
+        created_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Created At'
+        },
+        updated_at: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'description',
+        'sql',
+        'entity',
+        'created_at',
+        'updated_at'
+    ],
+    title: 'SavedQueryResponse'
+} as const;
+
+export const SavedQueryResultResponseSchema = {
+    properties: {
+        saved_query_id: {
+            type: 'integer',
+            title: 'Saved Query Id'
+        },
+        columns: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Columns'
+        },
+        rows: {
+            items: {
+                items: {},
+                type: 'array'
+            },
+            type: 'array',
+            title: 'Rows'
+        },
+        offset: {
+            type: 'integer',
+            title: 'Offset'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'saved_query_id',
+        'columns',
+        'rows',
+        'offset',
+        'limit',
+        'total'
+    ],
+    title: 'SavedQueryResultResponse'
+} as const;
+
+export const SavedQueryUpdateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200,
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        description: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Description'
+        },
+        sql: {
+            anyOf: [
+                {
+                    type: 'string',
+                    minLength: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Sql'
+        }
+    },
+    type: 'object',
+    title: 'SavedQueryUpdateRequest',
+    description: '仅名称 / 描述 / SQL 三项, 未知键被忽略; 显式 null 一律 422, 省略键才是「不更新」.\n\n字段不从 DB 模型派生: ``create_partial_model`` 会丢弃 ``StringConstraints``;\n约束别名与创建请求共用.'
+} as const;
+
+export const ScanInvalidResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'scan_invalid',
+            title: 'Type',
+            default: 'scan_invalid'
+        },
+        inventory_id: {
+            type: 'string',
+            title: 'Inventory Id'
+        },
+        entries: {
+            type: 'integer',
+            title: 'Entries'
+        },
+        dirs: {
+            type: 'integer',
+            title: 'Dirs'
+        },
+        scope_path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scope Path'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        skipped_dirs: {
+            type: 'integer',
+            title: 'Skipped Dirs',
+            default: 0
+        },
+        skipped_files: {
+            type: 'integer',
+            title: 'Skipped Files',
+            default: 0
+        },
+        blocked_dirs: {
+            type: 'integer',
+            title: 'Blocked Dirs',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'inventory_id',
+        'entries',
+        'dirs'
+    ],
+    title: 'ScanInvalidResult'
+} as const;
+
+export const ScanInvalidSubmissionSchema = {
+    properties: {
+        library_id: {
+            type: 'integer',
+            title: 'Library Id',
+            description: '所属 Library ID; 扫描/整理在该媒体库下进行',
+            'x-widget': 'LibraryPicker'
+        },
+        path: {
+            type: 'string',
+            title: 'Path',
+            description: '要扫描的目录路径 (覆盖 Library 路径, 必须为 Library 子目录).',
+            default: '',
+            'x-path-type': 'directory',
+            'x-widget': 'PathPicker'
+        },
+        recursive: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Recursive',
+            description: '覆盖 Library 的 recursive; None 沿用库设置'
+        },
+        patterns: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'string'
+                    },
+                    type: 'array'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Patterns',
+            description: '覆盖 Library 的 patterns; None 沿用库设置'
+        },
+        type: {
+            type: 'string',
+            const: 'scan_invalid',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'library_id',
+        'type'
+    ],
+    title: 'ScanInvalidSubmission'
+} as const;
+
+export const ScanModeSchema = {
+    type: 'string',
+    enum: [
+        'add',
+        'remove'
+    ],
+    title: 'ScanMode'
+} as const;
+
+export const SceneSearchRequestSchema = {
+    properties: {
+        query: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Query',
+            default: ''
+        },
+        studio: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Studio',
+            default: ''
+        },
+        date: {
+            type: 'string',
+            maxLength: 40,
+            title: 'Date',
+            default: ''
+        }
+    },
+    type: 'object',
+    title: 'SceneSearchRequest'
+} as const;
+
+export const ScheduleCreateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            type: 'string',
+            title: 'Cron'
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: true
+        },
+        submission: {
+            oneOf: [
+                {
+                    $ref: '#/components/schemas/CleanupSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/UpscaleSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/R18ImportSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/RescrapeSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/SemanticIndexSubmission'
+                }
+            ],
+            title: 'Submission',
+            discriminator: {
+                propertyName: 'type',
+                mapping: {
+                    cleanup: '#/components/schemas/CleanupSubmission',
+                    r18_import: '#/components/schemas/R18ImportSubmission',
+                    rescrape: '#/components/schemas/RescrapeSubmission',
+                    semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                    upscale: '#/components/schemas/UpscaleSubmission'
+                }
+            }
+        }
+    },
+    type: 'object',
+    required: [
+        'cron',
+        'submission'
+    ],
+    title: 'ScheduleCreateRequest'
+} as const;
+
+export const ScheduleListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/ScheduleResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'ScheduleListResponse'
+} as const;
+
+export const ScheduleResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            type: 'string',
+            title: 'Cron'
+        },
+        task_type: {
+            $ref: '#/components/schemas/RoutineType'
+        },
+        payload: {
+            oneOf: [
+                {
+                    $ref: '#/components/schemas/CleanupSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/UpscaleSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/R18ImportSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/RescrapeSubmission'
+                },
+                {
+                    $ref: '#/components/schemas/SemanticIndexSubmission'
+                }
+            ],
+            title: 'Payload',
+            discriminator: {
+                propertyName: 'type',
+                mapping: {
+                    cleanup: '#/components/schemas/CleanupSubmission',
+                    r18_import: '#/components/schemas/R18ImportSubmission',
+                    rescrape: '#/components/schemas/RescrapeSubmission',
+                    semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                    upscale: '#/components/schemas/UpscaleSubmission'
+                }
+            }
+        },
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        last_run: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last Run'
+        },
+        next_run: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Next Run'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'cron',
+        'task_type',
+        'payload',
+        'enabled'
+    ],
+    title: 'ScheduleResponse'
+} as const;
+
+export const ScheduleUpdateRequestSchema = {
+    properties: {
+        name: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Name'
+        },
+        cron: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Cron'
+        },
+        enabled: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    title: 'ScheduleUpdateRequest'
+} as const;
+
+export const ScrapeResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'scrape',
+            title: 'Type',
+            default: 'scrape'
+        },
+        metadata_id: {
+            anyOf: [
+                {
                     type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id'
+        },
+        field_sources: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Field Sources'
+        },
+        failed_sites: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Failed Sites'
+        },
+        outcomes: {
+            items: {
+                $ref: '#/components/schemas/SiteOutcomeRecord'
+            },
+            type: 'array',
+            title: 'Outcomes'
+        }
+    },
+    type: 'object',
+    required: [
+        'field_sources',
+        'failed_sites'
+    ],
+    title: 'ScrapeResult'
+} as const;
+
+export const ScrapeSubmissionSchema = {
+    properties: {
+        number: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Number'
+        },
+        library_number: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Library Number',
+            description: '手动指定刮削的最终片库番号；未提供时沿用 number'
+        },
+        media_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Media Id',
+            description: 'MediaFile ID. 通常仅用于内部提交任务，手动提交无需指定'
+        },
+        metadata_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Metadata Id',
+            description: '重新刮削时锁定原 Metadata，避免按网站返回番号另建作品'
+        },
+        theporndb_uuid: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Theporndb Uuid',
+            description: 'WESTERN 手动指定的 ThePornDB UUID'
+        },
+        content_type: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/ContentType'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            description: '内容类型; 未给出时: 仅 media_id 按文件路径推断, 有 number 时按番号推断'
+        },
+        use_cache: {
+            items: {
+                $ref: '#/components/schemas/CacheKind'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Use Cache',
+            description: '启用的缓存种类 (metadata: 复用 DB per-site 快照; trans: 复用译文). 空集 = 全部强制刷新'
+        },
+        type: {
+            type: 'string',
+            const: 'scrape',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'ScrapeSubmission'
+} as const;
+
+export const ScrapingConfigSchema = {
+    properties: {
+        download_resources: {
+            items: {
+                $ref: '#/components/schemas/DownloadableResource'
+            },
+            type: 'array',
+            title: 'Download Resources',
+            description: '刮削时自动下载到 Resource 目录的资源类型'
+        },
+        crop_poster: {
+            type: 'boolean',
+            title: 'Crop Poster',
+            default: true
+        },
+        poster_face_crop: {
+            $ref: '#/components/schemas/PosterFaceCropConfig',
+            title: '人脸定位裁剪'
+        },
+        poster_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.3,
+            title: 'Poster Ratio',
+            default: 0.7
+        },
+        uncensored_poster_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.3,
+            title: 'Uncensored Poster Ratio',
+            default: 0.87
+        },
+        poster_crop_skip_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.5,
+            title: 'Poster Crop Skip Ratio',
+            default: 0.9
+        },
+        jpeg_quality: {
+            type: 'integer',
+            maximum: 100,
+            minimum: 50,
+            title: 'Jpeg Quality',
+            default: 95,
+            'x-hidden': true
+        },
+        content_routes: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                'x-ordered': true
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'censored',
+                    'uncensored_dvd',
+                    'uncensored_streaming',
+                    'chinese',
+                    'western',
+                    'fc2',
+                    'amateur',
+                    'hentai'
+                ]
+            },
+            type: 'object',
+            title: 'Content Routes',
+            'x-frozen-keys': true
+        },
+        number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Number Mapping Rules',
+            'x-hidden': true
+        },
+        uncollected_number_mapping_rules: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Uncollected Number Mapping Rules',
+            'x-hidden': true
+        },
+        mosaic_rules: {
+            $ref: '#/components/schemas/MosaicRulesConfig',
+            title: '无码识别规则词'
+        },
+        litepan_strm_path_template: {
+            type: 'string',
+            maxLength: 512,
+            minLength: 1,
+            title: 'Litepan Strm Path Template',
+            description: 'LitePan STRM URL 的路径模板；必须且只能包含一个 {file_id}，其它合法命名占位符各匹配一个路径段。',
+            default: '/api/strm/play/{account_id}/{file_id}'
+        },
+        field_priority: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                default: [],
+                'x-ordered': true
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'title',
+                    'original_title',
+                    'plot',
+                    'original_plot',
+                    'actors',
+                    'directors',
+                    'tags',
+                    'series',
+                    'release',
+                    'runtime',
+                    'publisher',
+                    'studio',
+                    'poster_urls',
+                    'cover_urls',
+                    'trailer_urls',
+                    'extrafanart',
+                    'score'
+                ]
+            },
+            type: 'object',
+            title: 'Field Priority'
+        },
+        field_blacklist: {
+            additionalProperties: {
+                items: {
+                    type: 'string',
+                    enum: [
+                        'airav',
+                        'avbase',
+                        'aventertainments',
+                        'avsox',
+                        'dahlia',
+                        'dmm',
+                        'faleno',
+                        'fc2',
+                        'fc2club',
+                        'fc2ppvdb',
+                        'freejavbt',
+                        'getchu',
+                        'giga',
+                        'hanime1',
+                        'heyzo',
+                        'iqqtv',
+                        'jav321',
+                        'javbus',
+                        'javdb',
+                        'javlibrary',
+                        'kin8',
+                        'mgstage',
+                        'official',
+                        '1pondo',
+                        'pacopacomama',
+                        'caribbeancom',
+                        'caribbeancompr',
+                        'caribbeancom_index',
+                        'd2pass',
+                        'prestige',
+                        'r18dev',
+                        '10musume',
+                        'tokyo_hot',
+                        'theporndb',
+                        'xcity'
+                    ]
+                },
+                type: 'array',
+                default: []
+            },
+            propertyNames: {
+                type: 'string',
+                enum: [
+                    'title',
+                    'original_title',
+                    'plot',
+                    'original_plot',
+                    'actors',
+                    'directors',
+                    'tags',
+                    'series',
+                    'release',
+                    'runtime',
+                    'publisher',
+                    'studio',
+                    'poster_urls',
+                    'cover_urls',
+                    'trailer_urls',
+                    'extrafanart',
+                    'score'
+                ]
+            },
+            type: 'object',
+            title: 'Field Blacklist'
+        },
+        field_language: {
+            additionalProperties: {
+                $ref: '#/components/schemas/Language'
+            },
+            propertyNames: {
+                $ref: '#/components/schemas/MetadataField'
+            },
+            type: 'object',
+            title: 'Field Language',
+            'x-frozen-keys': true
+        },
+        site_config: {
+            additionalProperties: {
+                $ref: '#/components/schemas/SiteConfig'
+            },
+            type: 'object',
+            title: 'Site Config',
+            'x-frozen-keys': true
+        }
+    },
+    type: 'object',
+    title: 'ScrapingConfig'
+} as const;
+
+export const SelectionNoticeResponseSchema = {
+    properties: {
+        kind: {
+            $ref: '#/components/schemas/FootprintNoticeKind'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        },
+        count: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Count'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        }
+    },
+    type: 'object',
+    required: [
+        'kind'
+    ],
+    title: 'SelectionNoticeResponse',
+    description: '展开时未能纳入清单的项. 面板按 ``kind`` 用界面语言给出文案, 因此服务端不带文案.'
+} as const;
+
+export const SelectionRequestSchema = {
+    properties: {
+        media_file_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Media File Ids',
+            description: '选中的媒体文件 ID; 必须属于该库'
+        },
+        include_work_dir: {
+            type: 'boolean',
+            title: 'Include Work Dir',
+            description: '连同作品文件夹一起删除; 仅在该目录只含这一条媒体索引且不是库根时提供',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'media_file_ids'
+    ],
+    title: 'SelectionRequest',
+    description: '由选中的媒体文件展开显式来源清单.'
+} as const;
+
+export const SelectionSummaryResponseSchema = {
+    properties: {
+        exists: {
+            type: 'boolean',
+            title: 'Exists'
+        },
+        inventory_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Inventory Id'
+        },
+        notices: {
+            items: {
+                $ref: '#/components/schemas/SelectionNoticeResponse'
+            },
+            type: 'array',
+            title: 'Notices',
+            default: []
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        dropped: {
+            type: 'integer',
+            title: 'Dropped',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'exists'
+    ],
+    title: 'SelectionSummaryResponse',
+    description: '展开结果. 条目自库根展开 (库外产物挂在根下), 面板按分页接口读取.'
+} as const;
+
+export const SemanticBenchmarkResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_benchmark',
+            title: 'Type',
+            default: 'semantic_benchmark'
+        },
+        backend: {
+            type: 'string',
+            title: 'Backend'
+        },
+        model: {
+            type: 'string',
+            title: 'Model'
+        },
+        images_per_second: {
+            type: 'number',
+            title: 'Images Per Second'
+        },
+        query_ms: {
+            type: 'number',
+            title: 'Query Ms'
+        },
+        load_ms: {
+            type: 'number',
+            title: 'Load Ms'
+        },
+        samples: {
+            type: 'integer',
+            title: 'Samples'
+        },
+        measured_at: {
+            type: 'string',
+            title: 'Measured At'
+        }
+    },
+    type: 'object',
+    required: [
+        'backend',
+        'model',
+        'images_per_second',
+        'query_ms',
+        'load_ms',
+        'samples',
+        'measured_at'
+    ],
+    title: 'SemanticBenchmarkResult'
+} as const;
+
+export const SemanticBenchmarkSubmissionSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_benchmark',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'SemanticBenchmarkSubmission'
+} as const;
+
+export const SemanticConfigSchema = {
+    properties: {
+        auto_maintain: {
+            type: 'boolean',
+            title: 'Auto Maintain',
+            description: '条目图片变化后立即增量索引; 打开时视觉模型常驻',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'SemanticConfig',
+    description: '封面与剧照语义检索. 模型身份由 ``semantic/models.py`` 的清单决定, 不随配置变化.'
+} as const;
+
+export const SemanticDiagnosticsResponseSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        backend: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Backend'
+        },
+        current_model: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Current Model'
+        },
+        current_model_label: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Current Model Label'
+        },
+        backend_label: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Backend Label'
+        },
+        text_loaded: {
+            type: 'boolean',
+            title: 'Text Loaded',
+            default: false
+        },
+        vision_loaded: {
+            type: 'boolean',
+            title: 'Vision Loaded',
+            default: false
+        },
+        search_ready: {
+            type: 'boolean',
+            title: 'Search Ready',
+            default: false
+        },
+        index_ready: {
+            type: 'boolean',
+            title: 'Index Ready',
+            default: false
+        },
+        download_size: {
+            type: 'integer',
+            title: 'Download Size',
+            default: 0
+        },
+        vision_size: {
+            type: 'integer',
+            title: 'Vision Size',
+            default: 0
+        },
+        text_size: {
+            type: 'integer',
+            title: 'Text Size',
+            default: 0
+        },
+        model_path: {
+            type: 'string',
+            title: 'Model Path',
+            default: ''
+        },
+        model_bytes: {
+            type: 'integer',
+            title: 'Model Bytes',
+            default: 0
+        },
+        embeddings_path: {
+            type: 'string',
+            title: 'Embeddings Path',
+            default: ''
+        },
+        embeddings_bytes: {
+            type: 'integer',
+            title: 'Embeddings Bytes',
+            default: 0
+        },
+        indexed_metadata: {
+            type: 'integer',
+            title: 'Indexed Metadata',
+            default: 0
+        },
+        indexed_at: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Indexed At'
+        },
+        models: {
+            additionalProperties: {
+                $ref: '#/components/schemas/SemanticModelCounts'
+            },
+            type: 'object',
+            title: 'Models',
+            default: {}
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'SemanticDiagnosticsResponse',
+    description: '用户手册的诊断数据: 运行时状态、路径、占用与索引统计; 不触发下载或加载.'
+} as const;
+
+export const SemanticHitInfoSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        kind: {
+            $ref: '#/components/schemas/EmbeddingKind'
+        },
+        resource_url: {
+            type: 'string',
+            title: 'Resource Url'
+        },
+        similarity: {
+            type: 'number',
+            title: 'Similarity'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'kind',
+        'resource_url',
+        'similarity'
+    ],
+    title: 'SemanticHitInfo',
+    description: '语义检索的命中图片: 与列表项按 id 对应, 不扩展 ``MetadataResponse`` 本身.'
+} as const;
+
+export const SemanticIndexResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_index',
+            title: 'Type',
+            default: 'semantic_index'
+        },
+        scanned: {
+            type: 'integer',
+            title: 'Scanned'
+        },
+        indexed: {
+            type: 'integer',
+            title: 'Indexed'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        }
+    },
+    type: 'object',
+    required: [
+        'scanned',
+        'indexed',
+        'skipped',
+        'missing',
+        'failed'
+    ],
+    title: 'SemanticIndexResult'
+} as const;
+
+export const SemanticIndexSubmissionSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'semantic_index',
+            title: 'Type'
+        },
+        limit: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Limit',
+            description: '单次最多处理的条目数; 空表示全库'
+        },
+        force: {
+            type: 'boolean',
+            title: 'Force',
+            description: '忽略未变化的跳过判据, 全部重算',
+            default: false
+        },
+        kinds: {
+            items: {
+                $ref: '#/components/schemas/EmbeddingKind'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Kinds'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'SemanticIndexSubmission'
+} as const;
+
+export const SemanticModelCountsSchema = {
+    properties: {
+        count: {
+            type: 'integer',
+            title: 'Count'
+        },
+        covers: {
+            type: 'integer',
+            title: 'Covers'
+        },
+        stills: {
+            type: 'integer',
+            title: 'Stills'
+        }
+    },
+    type: 'object',
+    required: [
+        'count',
+        'covers',
+        'stills'
+    ],
+    title: 'SemanticModelCounts',
+    description: '单个模型的向量条数, 按来源拆分.'
+} as const;
+
+export const SemanticStatusResponseSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        available: {
+            type: 'boolean',
+            title: 'Available',
+            default: false
+        },
+        search_ready: {
+            type: 'boolean',
+            title: 'Search Ready',
+            default: false
+        },
+        has_embeddings: {
+            type: 'boolean',
+            title: 'Has Embeddings',
+            default: false
+        },
+        download_size: {
+            type: 'integer',
+            title: 'Download Size',
+            default: 0
+        }
+    },
+    type: 'object',
+    title: 'SemanticStatusResponse',
+    description: '语义检索的轻量状态: 页面据此决定入口与提示, 不读取存储统计.'
+} as const;
+
+export const SiteConfigSchema = {
+    properties: {
+        base_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Base Url'
+        },
+        use_proxy: {
+            type: 'boolean',
+            title: 'Use Proxy',
+            default: true
+        },
+        proxy: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Proxy'
+        },
+        use_browser: {
+            $ref: '#/components/schemas/BrowserMode',
+            default: 'auto'
+        },
+        browser_backend: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/BrowserBackendName'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            'x-hidden': true
+        },
+        cookie: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Cookie',
+            default: {}
+        },
+        api_token: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Api Token',
+            'x-visible-keys': [
+                'theporndb'
+            ]
+        },
+        official_routes: {
+            additionalProperties: {
+                $ref: '#/components/schemas/Manufacturer'
+            },
+            type: 'object',
+            title: 'Official Routes',
+            'x-visible-keys': [
+                'official'
+            ]
+        },
+        rate_limit: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0.1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Rate Limit',
+            default: 2
+        },
+        languages: {
+            items: {
+                type: 'string',
+                enum: [
+                    'zh',
+                    'ja',
+                    'en'
+                ]
+            },
+            type: 'array',
+            title: 'Languages',
+            description: '词条语言优先级, 依序取第一个有正文的词条',
+            'x-ordered': true,
+            'x-visible-keys': [
+                'wikipedia'
+            ]
+        }
+    },
+    type: 'object',
+    title: 'SiteConfig'
+} as const;
+
+export const SiteNameSchema = {
+    type: 'string',
+    enum: [
+        'airav',
+        'avbase',
+        'aventertainments',
+        'avsox',
+        'dahlia',
+        'dmm',
+        'faleno',
+        'fc2',
+        'fc2club',
+        'fc2ppvdb',
+        'freejavbt',
+        'getchu',
+        'gfriends',
+        'giga',
+        'hanime1',
+        'heyzo',
+        'iqqtv',
+        'jav321',
+        'javbus',
+        'javdb',
+        'javlibrary',
+        'kin8',
+        'mgstage',
+        'minnano',
+        'official',
+        '1pondo',
+        'pacopacomama',
+        'caribbeancom',
+        'caribbeancompr',
+        'caribbeancom_index',
+        'd2pass',
+        'prestige',
+        'r18dev',
+        '10musume',
+        'tokyo_hot',
+        'theporndb',
+        'tushy',
+        'tushy_raw',
+        'wikipedia',
+        'xcity'
+    ],
+    title: 'SiteName',
+    description: '爬虫站点名称 (影片与演员源共用).'
+} as const;
+
+export const SiteOutcomeKindSchema = {
+    type: 'string',
+    enum: [
+        'ok',
+        'failed',
+        'cache_hit'
+    ],
+    title: 'SiteOutcomeKind'
+} as const;
+
+export const SiteOutcomeRecordSchema = {
+    properties: {
+        site: {
+            type: 'string',
+            title: 'Site'
+        },
+        outcome: {
+            $ref: '#/components/schemas/SiteOutcomeKind'
+        },
+        reason: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/FailureReason'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        http_status: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Http Status'
+        },
+        detail: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Detail'
+        },
+        detail_truncated: {
+            type: 'boolean',
+            title: 'Detail Truncated',
+            default: false
+        }
+    },
+    type: 'object',
+    required: [
+        'site',
+        'outcome'
+    ],
+    title: 'SiteOutcomeRecord',
+    description: '由 Recorder.record_site_outcome 唯一写入.'
+} as const;
+
+export const SkipReasonSchema = {
+    type: 'string',
+    enum: [
+        'unknown_source',
+        'no_http_upstream',
+        'missing_credential',
+        'undeclared',
+        'no_url'
+    ],
+    title: 'SkipReason',
+    description: '``SKIPPED`` 的原因.\n\n与 ``FailureReason`` 分开: 这一档不是失败, 文案也不进站点明细. 界面按它本地化, 因此每种原因\n都要能独立读懂, 不依赖 ``detail``.'
+} as const;
+
+export const SortOrderSchema = {
+    type: 'string',
+    enum: [
+        'asc',
+        'desc'
+    ],
+    title: 'SortOrder'
+} as const;
+
+export const SourceDescriptorSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id',
+            description: 'Stable source identifier'
+        },
+        name: {
+            type: 'string',
+            title: 'Name',
+            description: 'Human-readable source name'
+        },
+        version: {
+            type: 'string',
+            title: 'Version',
+            default: 'builtin'
+        },
+        api_version: {
+            type: 'string',
+            title: 'Api Version',
+            default: '1'
+        },
+        capabilities: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Capabilities',
+            default: [
+                'film_metadata'
+            ]
+        },
+        content_types: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Content Types',
+            default: []
+        },
+        metadata_fields: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Metadata Fields',
+            default: []
+        },
+        languages: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Languages',
+            default: []
+        },
+        urls: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Urls',
+            default: []
+        },
+        traits: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            uniqueItems: true,
+            title: 'Traits',
+            default: []
+        },
+        rate_limit: {
+            anyOf: [
+                {
+                    type: 'number',
+                    maximum: 100,
+                    minimum: 0.1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Rate Limit'
+        }
+    },
+    additionalProperties: false,
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'SourceDescriptor',
+    description: 'Stable, serializable description of a metadata source.'
+} as const;
+
+export const SourceKindSchema = {
+    type: 'string',
+    enum: [
+        'film',
+        'actor',
+        'plugin'
+    ],
+    title: 'SourceKind',
+    description: '来源类别, 供展示分组用. 插件来源的 ID 由插件命名空间决定, 不能从名字反推.'
+} as const;
+
+export const SrConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        max_dim_threshold: {
+            type: 'integer',
+            maximum: 8192,
+            minimum: 64,
+            title: 'Max Dim Threshold',
+            default: 1200
+        },
+        max_bytes_threshold: {
+            type: 'integer',
+            maximum: 67108864,
+            minimum: 65536,
+            title: 'Max Bytes Threshold',
+            default: 2097152
+        },
+        preset: {
+            $ref: '#/components/schemas/SrPreset',
+            default: 'waifu-photo-2x'
+        },
+        output_format: {
+            type: 'string',
+            enum: [
+                'jpg',
+                'png',
+                'webp'
+            ],
+            title: 'Output Format',
+            default: 'jpg'
+        },
+        tta: {
+            type: 'boolean',
+            title: 'Tta',
+            default: false,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'SrConfig'
+} as const;
+
+export const SrPresetSchema = {
+    type: 'string',
+    enum: [
+        'realesr-photo-4x',
+        'waifu-photo-2x'
+    ],
+    title: 'SrPreset'
+} as const;
+
+export const StrmSyncAutoRequestSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled'
+    ],
+    title: 'StrmSyncAutoRequest'
+} as const;
+
+export const StrmSyncTaskInputSchema = {
+    properties: {
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            minLength: 1,
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        }
+    },
+    type: 'object',
+    required: [
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode'
+    ],
+    title: 'StrmSyncTaskInput'
+} as const;
+
+export const StrmSyncTaskListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/StrmSyncTaskResponse'
+            },
+            type: 'array',
+            title: 'Items'
+        }
+    },
+    type: 'object',
+    required: [
+        'items'
+    ],
+    title: 'StrmSyncTaskListResponse'
+} as const;
+
+export const StrmSyncTaskResponseSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        source_paths: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Source Paths'
+        },
+        target_path: {
+            type: 'string',
+            title: 'Target Path'
+        },
+        quiet_time: {
+            type: 'string',
+            title: 'Quiet Time'
+        },
+        mode: {
+            type: 'string',
+            enum: [
+                'manual',
+                'auto'
+            ],
+            title: 'Mode'
+        },
+        auto_enabled: {
+            type: 'boolean',
+            title: 'Auto Enabled'
+        },
+        last_file_timestamp: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Last File Timestamp'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        error_code: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error Code'
+        },
+        error_params: {
+            additionalProperties: {
+                type: 'string'
+            },
+            type: 'object',
+            title: 'Error Params'
+        },
+        status: {
+            type: 'string',
+            enum: [
+                'idle',
+                'queued',
+                'running',
+                'failed'
+            ],
+            title: 'Status',
+            default: 'idle'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name',
+        'source_paths',
+        'target_path',
+        'quiet_time',
+        'mode',
+        'auto_enabled'
+    ],
+    title: 'StrmSyncTaskResponse'
+} as const;
+
+export const SuggestRequestSchema = {
+    properties: {
+        originals: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            maxItems: 30,
+            minItems: 1,
+            title: 'Originals'
+        },
+        type: {
+            type: 'string',
+            enum: [
+                'tag',
+                'maker',
+                'publisher',
+                'series'
+            ],
+            title: 'Type',
+            default: 'tag'
+        }
+    },
+    type: 'object',
+    required: [
+        'originals'
+    ],
+    title: 'SuggestRequest'
+} as const;
+
+export const TaskBatchActionSchema = {
+    type: 'string',
+    enum: [
+        'cancel',
+        'delete',
+        'retry'
+    ],
+    title: 'TaskBatchAction'
+} as const;
+
+export const TaskBatchRequestSchema = {
+    properties: {
+        action: {
+            $ref: '#/components/schemas/TaskBatchAction'
+        },
+        task_ids: {
+            anyOf: [
+                {
+                    items: {
+                        type: 'integer'
+                    },
+                    type: 'array',
+                    maxItems: 1000,
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Task Ids'
+        },
+        status: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/TaskStatus'
+                    },
+                    type: 'array',
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Status'
+        },
+        type: {
+            anyOf: [
+                {
+                    items: {
+                        $ref: '#/components/schemas/TaskType'
+                    },
+                    type: 'array',
+                    minItems: 1
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'action'
+    ],
+    title: 'TaskBatchRequest'
+} as const;
+
+export const TaskBatchResponseSchema = {
+    properties: {
+        affected: {
+            type: 'integer',
+            title: 'Affected',
+            default: 0
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped',
+            default: 0
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            default: 0
+        },
+        submitted: {
+            type: 'integer',
+            title: 'Submitted',
+            default: 0
+        },
+        task_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            title: 'Task Ids'
+        }
+    },
+    type: 'object',
+    title: 'TaskBatchResponse'
+} as const;
+
+export const TaskBatchSubmitRequestSchema = {
+    properties: {
+        submissions: {
+            items: {
+                oneOf: [
+                    {
+                        $ref: '#/components/schemas/RefreshSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/OrganizeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ScanInvalidSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/DeleteSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ScrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/CleanupSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/UpscaleSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/R18ImportSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ActorScrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/ActorPushSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/RescrapeSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/SemanticIndexSubmission'
+                    },
+                    {
+                        $ref: '#/components/schemas/SemanticBenchmarkSubmission'
+                    }
+                ],
+                discriminator: {
+                    propertyName: 'type',
+                    mapping: {
+                        actor_push: '#/components/schemas/ActorPushSubmission',
+                        actor_scrape: '#/components/schemas/ActorScrapeSubmission',
+                        cleanup: '#/components/schemas/CleanupSubmission',
+                        delete: '#/components/schemas/DeleteSubmission',
+                        organize: '#/components/schemas/OrganizeSubmission',
+                        r18_import: '#/components/schemas/R18ImportSubmission',
+                        refresh: '#/components/schemas/RefreshSubmission',
+                        rescrape: '#/components/schemas/RescrapeSubmission',
+                        scan_invalid: '#/components/schemas/ScanInvalidSubmission',
+                        scrape: '#/components/schemas/ScrapeSubmission',
+                        semantic_benchmark: '#/components/schemas/SemanticBenchmarkSubmission',
+                        semantic_index: '#/components/schemas/SemanticIndexSubmission',
+                        upscale: '#/components/schemas/UpscaleSubmission'
+                    }
+                }
+            },
+            type: 'array',
+            maxItems: 1000,
+            minItems: 1,
+            title: 'Submissions'
+        }
+    },
+    type: 'object',
+    required: [
+        'submissions'
+    ],
+    title: 'TaskBatchSubmitRequest',
+    description: '逐项与 ``POST /tasks`` 的 body 同形, 只是包成数组.'
+} as const;
+
+export const TaskBatchSubmitResponseSchema = {
+    properties: {
+        submitted: {
+            type: 'integer',
+            title: 'Submitted'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        task_ids: {
+            items: {
+                type: 'integer'
+            },
+            type: 'array',
+            title: 'Task Ids'
+        }
+    },
+    type: 'object',
+    required: [
+        'submitted',
+        'missing',
+        'skipped',
+        'task_ids'
+    ],
+    title: 'TaskBatchSubmitResponse'
+} as const;
+
+export const TaskChildItemSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        },
+        link_key: {
+            type: 'string',
+            title: 'Link Key'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status',
+        'link_key'
+    ],
+    title: 'TaskChildItem'
+} as const;
+
+export const TaskChildListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/TaskChildItem'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'TaskChildListResponse'
+} as const;
+
+export const TaskChildStatusCountsSchema = {
+    properties: {
+        queued: {
+            type: 'integer',
+            title: 'Queued',
+            default: 0
+        },
+        running: {
+            type: 'integer',
+            title: 'Running',
+            default: 0
+        },
+        done: {
+            type: 'integer',
+            title: 'Done',
+            default: 0
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed',
+            default: 0
+        }
+    },
+    type: 'object',
+    title: 'TaskChildStatusCounts',
+    description: '直接后继按状态计数. 四字段之和等于 child_count.'
+} as const;
+
+export const TaskListItemSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status'
+    ],
+    title: 'TaskListItem',
+    description: '列表与树: 不含 payload 与 result 等重字段, 展开时再取详情.'
+} as const;
+
+export const TaskListResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/TaskListItem'
+            },
+            type: 'array',
+            title: 'Items'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'total'
+    ],
+    title: 'TaskListResponse'
+} as const;
+
+export const TaskLogEntrySchema = {
+    properties: {
+        timestamp: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Timestamp'
+        },
+        level: {
+            type: 'string',
+            title: 'Level'
+        },
+        source: {
+            type: 'string',
+            title: 'Source'
+        },
+        message: {
+            type: 'string',
+            title: 'Message'
+        },
+        context: {
+            additionalProperties: {
+                $ref: '#/components/schemas/JsonValue'
+            },
+            type: 'object',
+            title: 'Context'
+        }
+    },
+    type: 'object',
+    required: [
+        'level',
+        'source',
+        'message'
+    ],
+    title: 'TaskLogEntry',
+    description: '与 WebSocket LOG 事件同形; context 是原日志里未映射到固定字段的键.'
+} as const;
+
+export const TaskLogPageSchema = {
+    properties: {
+        entries: {
+            items: {
+                $ref: '#/components/schemas/TaskLogEntry'
+            },
+            type: 'array',
+            title: 'Entries'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        }
+    },
+    type: 'object',
+    title: 'TaskLogPage'
+} as const;
+
+export const TaskResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        type: {
+            $ref: '#/components/schemas/TaskType'
+        },
+        status: {
+            $ref: '#/components/schemas/TaskStatus'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        error: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Error'
+        },
+        retries: {
+            type: 'integer',
+            title: 'Retries',
+            default: 0
+        },
+        priority: {
+            type: 'integer',
+            title: 'Priority',
+            default: 0
+        },
+        root_task_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Root Task Id'
+        },
+        child_count: {
+            type: 'integer',
+            title: 'Child Count',
+            default: 0
+        },
+        child_status: {
+            $ref: '#/components/schemas/TaskChildStatusCounts'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        started_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Started At'
+        },
+        finished_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Finished At'
+        },
+        payload: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Payload'
+        },
+        result: {
+            anyOf: [
+                {
+                    oneOf: [
+                        {
+                            $ref: '#/components/schemas/RefreshResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/OrganizeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ScanInvalidResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/DeleteResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ScrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/CleanupResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/UpscaleResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/R18ImportResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ActorScrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/ActorPushResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/RescrapeResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/SemanticIndexResult'
+                        },
+                        {
+                            $ref: '#/components/schemas/SemanticBenchmarkResult'
+                        }
+                    ],
+                    discriminator: {
+                        propertyName: 'type',
+                        mapping: {
+                            actor_push: '#/components/schemas/ActorPushResult',
+                            actor_scrape: '#/components/schemas/ActorScrapeResult',
+                            cleanup: '#/components/schemas/CleanupResult',
+                            delete: '#/components/schemas/DeleteResult',
+                            organize: '#/components/schemas/OrganizeResult',
+                            r18_import: '#/components/schemas/R18ImportResult',
+                            refresh: '#/components/schemas/RefreshResult',
+                            rescrape: '#/components/schemas/RescrapeResult',
+                            scan_invalid: '#/components/schemas/ScanInvalidResult',
+                            scrape: '#/components/schemas/ScrapeResult',
+                            semantic_benchmark: '#/components/schemas/SemanticBenchmarkResult',
+                            semantic_index: '#/components/schemas/SemanticIndexResult',
+                            upscale: '#/components/schemas/UpscaleResult'
+                        }
+                    }
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Result'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'type',
+        'status'
+    ],
+    title: 'TaskResponse',
+    description: '详情: 额外带 payload 与按类型的 result.'
+} as const;
+
+export const TaskSortFieldSchema = {
+    type: 'string',
+    enum: [
+        'type',
+        'status',
+        'priority',
+        'created_at',
+        'started_at',
+        'finished_at'
+    ],
+    title: 'TaskSortField'
+} as const;
+
+export const TaskStatusSchema = {
+    type: 'string',
+    enum: [
+        'queued',
+        'running',
+        'done',
+        'failed'
+    ],
+    title: 'TaskStatus'
+} as const;
+
+export const TaskTypeSchema = {
+    type: 'string',
+    enum: [
+        'scrape',
+        'organize',
+        'refresh',
+        'cleanup',
+        'upscale',
+        'r18_import',
+        'actor_scrape',
+        'actor_push',
+        'rescrape',
+        'scan_invalid',
+        'delete',
+        'semantic_index',
+        'semantic_benchmark'
+    ],
+    title: 'TaskType'
+} as const;
+
+export const TaskWorkerResponseSchema = {
+    properties: {
+        paused: {
+            type: 'boolean',
+            title: 'Paused'
+        }
+    },
+    type: 'object',
+    required: [
+        'paused'
+    ],
+    title: 'TaskWorkerResponse'
+} as const;
+
+export const TranslationFieldSchema = {
+    type: 'string',
+    enum: [
+        'plot',
+        'original_plot',
+        'actors',
+        'directors',
+        'tags',
+        'series',
+        'release',
+        'runtime',
+        'publisher',
+        'studio',
+        'poster_urls',
+        'cover_urls',
+        'trailer_urls',
+        'extrafanart',
+        'score',
+        'actor_birthplace',
+        'actor_overview'
+    ],
+    title: 'TranslationField',
+    description: 'LLM 通用翻译字段; 标题按作品类型由独立开关控制.'
+} as const;
+
+export const TrashSummaryResponseSchema = {
+    properties: {
+        exists: {
+            type: 'boolean',
+            title: 'Exists'
+        },
+        inventory_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Inventory Id'
+        },
+        path: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Path'
+        },
+        truncated: {
+            type: 'boolean',
+            title: 'Truncated',
+            default: false
+        },
+        dropped: {
+            type: 'integer',
+            title: 'Dropped',
+            default: 0
+        }
+    },
+    type: 'object',
+    required: [
+        'exists'
+    ],
+    title: 'TrashSummaryResponse',
+    description: '回收目录历史内容: 展开即产出清单, 面板套用同一套审查与删除.'
+} as const;
+
+export const UpscaleResultSchema = {
+    properties: {
+        type: {
+            type: 'string',
+            const: 'upscale',
+            title: 'Type',
+            default: 'upscale'
+        },
+        scanned: {
+            type: 'integer',
+            title: 'Scanned'
+        },
+        upscaled: {
+            type: 'integer',
+            title: 'Upscaled'
+        },
+        skipped: {
+            type: 'integer',
+            title: 'Skipped'
+        },
+        failed: {
+            type: 'integer',
+            title: 'Failed'
+        }
+    },
+    type: 'object',
+    required: [
+        'scanned',
+        'upscaled',
+        'skipped',
+        'failed'
+    ],
+    title: 'UpscaleResult'
+} as const;
+
+export const UpscaleSubmissionSchema = {
+    properties: {
+        max_dim_threshold: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Dim Threshold'
+        },
+        max_bytes_threshold: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Max Bytes Threshold'
+        },
+        limit: {
+            type: 'integer',
+            title: 'Limit',
+            default: 200
+        },
+        type: {
+            type: 'string',
+            const: 'upscale',
+            title: 'Type'
+        }
+    },
+    type: 'object',
+    required: [
+        'type'
+    ],
+    title: 'UpscaleSubmission'
+} as const;
+
+export const UserTagLinksResponseSchema = {
+    properties: {
+        changed: {
+            type: 'integer',
+            title: 'Changed',
+            description: '至少一处挂载关系发生变更的条目数'
+        },
+        unchanged: {
+            type: 'integer',
+            title: 'Unchanged',
+            description: '已处于目标态、未修改的条目数'
+        },
+        missing: {
+            type: 'integer',
+            title: 'Missing',
+            description: '不存在的条目 id 数'
+        }
+    },
+    type: 'object',
+    required: [
+        'changed',
+        'unchanged',
+        'missing'
+    ],
+    title: 'UserTagLinksResponse',
+    description: '用户标签挂载/卸载的结果计数; 三个字段均以条目 id 为单位, 之和等于去重后的条目数.'
+} as const;
+
+export const UserTagResponseSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            title: 'Name'
+        },
+        created_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Created At'
+        },
+        updated_at: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'date-time'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Updated At'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'UserTagResponse'
+} as const;
+
+export const UserTagsCreateRequestSchema = {
+    properties: {
+        names: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            minItems: 1,
+            title: 'Names',
+            description: '用户标签名称列表'
+        }
+    },
+    type: 'object',
+    required: [
+        'names'
+    ],
+    title: 'UserTagsCreateRequest',
+    description: '批量取回或新建用户标签; 名称去重, 已存在的名称直接复用.'
+} as const;
+
+export const UserTagsCreateResponseSchema = {
+    properties: {
+        items: {
+            items: {
+                $ref: '#/components/schemas/UserTagResponse'
+            },
+            type: 'array',
+            title: 'Items',
+            description: '与入参同序的标签'
+        },
+        created: {
+            type: 'integer',
+            title: 'Created',
+            description: '本次新建的数量; 其余为已存在的名称'
+        }
+    },
+    type: 'object',
+    required: [
+        'items',
+        'created'
+    ],
+    title: 'UserTagsCreateResponse'
+} as const;
+
+export const ValidationErrorSchema = {
+    properties: {
+        loc: {
+            items: {
+                anyOf: [
+                    {
+                        type: 'string'
+                    },
+                    {
+                        type: 'integer'
+                    }
+                ]
+            },
+            type: 'array',
+            title: 'Location'
+        },
+        msg: {
+            type: 'string',
+            title: 'Message'
+        },
+        type: {
+            type: 'string',
+            title: 'Error Type'
+        },
+        input: {
+            title: 'Input'
+        },
+        ctx: {
+            type: 'object',
+            title: 'Context'
+        }
+    },
+    type: 'object',
+    required: [
+        'loc',
+        'msg',
+        'type'
+    ],
+    title: 'ValidationError'
+} as const;
+
+export const WatcherConfigSchema = {
+    properties: {
+        use_polling: {
+            type: 'boolean',
+            title: 'Use Polling',
+            default: false
+        },
+        debounce_seconds: {
+            type: 'number',
+            maximum: 30,
+            minimum: 0.5,
+            title: 'Debounce Seconds',
+            default: 3
+        },
+        media_extensions: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Media Extensions'
+        }
+    },
+    type: 'object',
+    title: 'WatcherConfig'
+} as const;
+
+export const WatermarkConfigSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled',
+            default: false
+        },
+        scale: {
+            type: 'number',
+            maximum: 0.25,
+            minimum: 0.03,
+            title: 'Scale',
+            default: 0.08
+        },
+        corners: {
+            additionalProperties: {
+                $ref: '#/components/schemas/WatermarkCorner'
+            },
+            propertyNames: {
+                $ref: '#/components/schemas/WatermarkKind'
+            },
+            type: 'object',
+            title: 'Corners',
+            'x-frozen-keys': true
+        }
+    },
+    type: 'object',
+    title: 'WatermarkConfig'
+} as const;
+
+export const WatermarkCornerSchema = {
+    type: 'string',
+    enum: [
+        'top_left',
+        'top_right',
+        'bottom_left',
+        'bottom_right'
+    ],
+    title: 'WatermarkCorner',
+    description: '角标锚点. 同角多枚按相位顺序向内叠 (上往下 / 下往上), 右角右对齐.'
+} as const;
+
+export const WatermarkKindSchema = {
+    type: 'string',
+    enum: [
+        'subtitle',
+        'uncensored',
+        'cracked',
+        'leaked',
+        'definition'
+    ],
+    title: 'WatermarkKind',
+    description: '整理落盘封面角标类别. 分辨率共用 definition, 不论 4K/1080p.'
+} as const;
+
+export const WorkerConfigSchema = {
+    properties: {
+        concurrency: {
+            type: 'integer',
+            maximum: 64,
+            minimum: 1,
+            title: 'Concurrency',
+            default: 10
+        },
+        poll_interval: {
+            type: 'number',
+            maximum: 10,
+            minimum: 0.1,
+            title: 'Poll Interval',
+            default: 2,
+            'x-hidden': true
+        },
+        shutdown_timeout: {
+            type: 'number',
+            maximum: 120,
+            minimum: 0,
+            title: 'Shutdown Timeout',
+            default: 0,
+            'x-hidden': true
+        }
+    },
+    type: 'object',
+    title: 'WorkerConfig'
+} as const;
+
+export const amane__api__routes__actor_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        ids: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Ids'
+        }
+    },
+    type: 'object',
+    required: [
+        'ids'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__actor_mappings__EntryUpdateSchema = {
+    properties: {
+        id: {
+            type: 'string',
+            maxLength: 12,
+            minLength: 1,
+            title: 'Id'
+        },
+        name: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Name'
+        },
+        aliases: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Aliases'
+        },
+        original_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Id'
+        }
+    },
+    type: 'object',
+    required: [
+        'id',
+        'name'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
+export const amane__api__routes__dmm_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        sources: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Sources'
+        }
+    },
+    type: 'object',
+    required: [
+        'sources'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__dmm_mappings__EntryUpdateSchema = {
+    properties: {
+        source: {
+            type: 'string',
+            maxLength: 200,
+            minLength: 1,
+            title: 'Source'
+        },
+        target: {
+            type: 'string',
+            maxLength: 500,
+            minLength: 1,
+            title: 'Target'
+        },
+        original_source: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 200
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Source'
+        }
+    },
+    type: 'object',
+    required: [
+        'source',
+        'target'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
+export const amane__api__routes__number_mappings__BatchDeleteRequestSchema = {
+    properties: {
+        keys: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Keys'
+        }
+    },
+    type: 'object',
+    required: [
+        'keys'
+    ],
+    title: 'BatchDeleteRequest'
+} as const;
+
+export const amane__api__routes__number_mappings__EntryUpdateSchema = {
+    properties: {
+        key: {
+            type: 'string',
+            maxLength: 300,
+            minLength: 1,
+            title: 'Key'
+        },
+        original_key: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 300
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Original Key'
+        },
+        id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'integer'
+                }
+            ],
+            title: 'Id'
+        },
+        title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Title'
+        },
+        actor: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Actor'
+        },
+        override_title: {
+            anyOf: [
+                {
+                    type: 'string',
+                    maxLength: 2000
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Override Title'
+        }
+    },
+    type: 'object',
+    required: [
+        'key',
+        'id'
+    ],
+    title: 'EntryUpdate'
+} as const;
+
                 },
                 {
                     type: 'null'

@@ -71,6 +71,7 @@ import { OverlayChip, OverlayChipLabel } from "@/components/media/overlay-chip";
 import { VrOverlayChip } from "@/components/media/vr-badge";
 import { PosterCropDialog } from "@/components/media/poster-crop-dialog";
 import { MergeDialog } from "@/components/metadata/merge-dialog";
+import { RuntimeField } from "@/components/metadata/runtime-field";
 import { type JSONSchemaObject, resolveSchema } from "@/components/schema-form/schema";
 import { SchemaForm } from "@/components/schema-form/schema-form";
 import { extractErrorMessage } from "@/lib/api-error";
@@ -102,21 +103,9 @@ export const Route = createFileRoute("/meta/$metadataId")({
   component: TitleDetailPage,
 });
 
-function padRuntimePart(part: number): string {
-  return String(part).padStart(2, "0");
+function formatRuntime(value?: string | null): string | null {
+  return value && /^\d{2,}:[0-5]\d:[0-5]\d$/.test(value) ? value : null;
 }
-
-function formatRuntime(minutes?: number | null): string | null {
-  if (minutes == null || minutes <= 0) return null;
-  const totalSeconds = Math.round(minutes * 60);
-  const hours = Math.floor(totalSeconds / 3600);
-  const remainingMinutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${padRuntimePart(hours)}:${padRuntimePart(remainingMinutes)}:${padRuntimePart(seconds)}`
-    : `${padRuntimePart(remainingMinutes)}:${padRuntimePart(seconds)}`;
-}
-
 /**
  * 预告片地址的媒体类型.
  * 来源给出的地址大多是直链 MP4, 少数是 HLS 播放列表. 判据只取路径后缀, 并且偏向直链: 误判为 HLS 会把可以
@@ -1519,6 +1508,11 @@ function TitleDetailPage() {
               }
               return out;
             })()}
+            fieldRenderers={{
+              runtime: ({ name, form }) => (
+                <RuntimeField name={name} form={form} label={t("detail.fields.runtime")} />
+              ),
+            }}
             onSave={(patch) => updateMutation.mutate({ path: { metadata_id: id }, body: patch })}
             saving={updateMutation.isPending}
           />

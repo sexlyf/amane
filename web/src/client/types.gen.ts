@@ -2777,7 +2777,7 @@ export type MetadataPartial = {
     /**
      * Runtime
      */
-    runtime?: number | null;
+    runtime?: string | null;
     /**
      * Tags
      */
@@ -2894,7 +2894,7 @@ export type MetadataResponse = {
     /**
      * Runtime
      */
-    runtime?: number | null;
+    runtime?: string | null;
     /**
      * Tags
      */
