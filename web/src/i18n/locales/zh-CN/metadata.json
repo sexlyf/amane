@@ -349,8 +349,7 @@
       "label": "发行商"
     },
     "release": {
-      "label": "发行日期",
-      "description": "格式: 2000-01-01"
+      "label": "发行日期"
     },
     "runtime": {
       "label": "时长 (分钟)"
