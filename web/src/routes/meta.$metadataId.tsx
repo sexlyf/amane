@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Group,
+  Input,
   Loader,
   Menu,
   Modal,
@@ -43,7 +44,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
@@ -72,7 +73,8 @@ import { VrOverlayChip } from "@/components/media/vr-badge";
 import { PosterCropDialog } from "@/components/media/poster-crop-dialog";
 import { MergeDialog } from "@/components/metadata/merge-dialog";
 import { RuntimeField } from "@/components/metadata/runtime-field";
-import { type JSONSchemaObject, resolveSchema } from "@/components/schema-form/schema";
+import { FieldChrome } from "@/components/schema-form/fields/field-chrome";
+import { type JSONSchemaObject, type SchemaFormInstance, resolveSchema } from "@/components/schema-form/schema";
 import { SchemaForm } from "@/components/schema-form/schema-form";
 import { extractErrorMessage } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api-token";
@@ -98,7 +100,28 @@ const metaDetailSearchSchema = metaSearchSchema.extend({
   t: z.coerce.number().int().min(0).optional().catch(undefined),
 });
 
+function ReleaseField({ name, form }: { name: string; form: SchemaFormInstance }) {
+  const { t } = useTranslation("metadata");
+  const id = useId();
+
+  return (
+    <form.Field name={name}>
+      {(field) => (
+        <FieldChrome label={t("editor.release.label")} htmlFor={id}>
+          <Input
+            id={id}
+            value={(field.state.value as string | null) ?? ""}
+            placeholder="2000-01-01"
+            onChange={(event) => field.handleChange(event.currentTarget.value || null)}
+          />
+        </FieldChrome>
+      )}
+    </form.Field>
+  );
+}
+
 const metadataFieldRenderers: NonNullable<Parameters<typeof SchemaForm>[0]["fieldRenderers"]> = {
+  release: ({ name, form }) => <ReleaseField name={name} form={form} />,
   runtime: ({ name, form }) => <RuntimeField name={name} form={form} />,
 };
 
