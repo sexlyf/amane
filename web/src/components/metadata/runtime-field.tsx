@@ -1,5 +1,6 @@
 import { Group, NumberInput, Text } from "@mantine/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { SchemaFormInstance } from "@/components/schema-form/schema";
 import { FieldChrome } from "@/components/schema-form/fields/field-chrome";
 
@@ -35,9 +36,9 @@ function RuntimeInputs({ value, onChange, label }: RuntimeInputsProps) {
     }
   }, [value]);
 
-  const updatePart = (index: number, value: string | number) => {
+  const updatePart = (index: number, inputValue: string | number) => {
     const next = [...parts] as RuntimeParts;
-    next[index] = value === "" ? "" : String(value);
+    next[index] = inputValue === "" ? "" : String(inputValue);
     setParts(next);
 
     if (next.every((part) => part === "")) {
@@ -97,17 +98,17 @@ function RuntimeInputs({ value, onChange, label }: RuntimeInputsProps) {
 interface RuntimeFieldProps {
   name: string;
   form: SchemaFormInstance;
-  label: string;
 }
 
-export function RuntimeField({ name, form, label }: RuntimeFieldProps) {
+export function RuntimeField({ name, form }: RuntimeFieldProps) {
+  const { t } = useTranslation("metadata");
   return (
     <form.Field name={name}>
       {(field) => (
         <RuntimeInputs
           value={field.state.value}
           onChange={(value) => field.handleChange(value)}
-          label={label}
+          label={t("detail.fields.runtime")}
         />
       )}
     </form.Field>
