@@ -74,7 +74,7 @@ def test_number_normalization_and_runtime() -> None:
     assert _normalize_number("N1020") == "N1020"
     assert _normalize_number("N-1020") is None
     assert _normalize_number("5770") is None
-    assert _parse_runtime("01:49:13") == 109
+    assert _parse_runtime("01:49:13") == "01:49:13"
     assert _parse_runtime("unknown") is None
 
 
@@ -102,7 +102,7 @@ async def test_scrape_maps_multi_series_and_full_size_assets() -> None:
     assert result.studio == "東京熱"
     assert result.publisher == "Tokyo-Hot"
     assert result.release == "2014-06-06"
-    assert result.runtime == 109
+    assert result.runtime == "01:49:13"
     assert result.tags == ["中出し", "フェラ", "緊縛"]
     assert result.series_names == ["東熱"]
     assert result.series == "東熱"

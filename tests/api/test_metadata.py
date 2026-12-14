@@ -266,7 +266,7 @@ class TestMetadataHttp:
         extra = await client.patch(f"metadata/{meta.id}", json={"title": "New", "unknown_field": "ignored"})
         assert extra.status_code == 200
         assert extra.json()["title"] == "New"
-        for bad_payload in ({"runtime": "not_an_int"}, {"actors": "not_a_list"}):
+        for bad_payload in ({"runtime": "not-a-clock"}, {"actors": "not_a_list"}):
             assert (await client.patch(f"metadata/{meta.id}", json=bad_payload)).status_code == 422
 
         deleted = await client.delete(f"metadata/{meta.id}")

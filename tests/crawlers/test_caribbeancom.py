@@ -3,7 +3,7 @@ from typing import ClassVar
 import pytest
 
 from amane.crawlers import registry
-from amane.crawlers.sites.caribbeancom import CaribbeancomCrawler, _detail, _number, _runtime_minutes
+from amane.crawlers.sites.caribbeancom import CaribbeancomCrawler, _detail, _number, _parse_runtime
 from amane.enums import SiteName
 
 
@@ -37,7 +37,7 @@ def test_detail_parses_metadata_and_all_public_gallery_links() -> None:
     assert data["plot"] == "Sample plot"
     assert data["actors"] == ["Actress A"]
     assert data["release"] == "2026-07-29"
-    assert data["runtime"] == 40
+    assert data["runtime"] == "00:40:28"
     assert data["series"] == "Series A"
     assert data["tags"] == ["Tag A"]
     assert len(gallery) == 5
@@ -72,10 +72,10 @@ def test_detail_keeps_multiple_actor_links_separate_with_whitespace_between_them
     assert data["actors"] == ["朝桐光", "真白愛梨"]
 
 
-def test_runtime_rounding() -> None:
-    assert _runtime_minutes("00:40:28") == 40
-    assert _runtime_minutes("01:01:40") == 62
-    assert _runtime_minutes("bad") is None
+def test_runtime_preserves_clock_seconds() -> None:
+    assert _parse_runtime("00:40:28") == "00:40:28"
+    assert _parse_runtime("01:01:40") == "01:01:40"
+    assert _parse_runtime("bad") is None
 
 
 class _FakeClient:
@@ -102,7 +102,7 @@ async def test_scrape_uses_dedicated_player_poster_and_metadata() -> None:
     assert result.studio == "カリビアンコム"
     assert result.publisher == "Caribbeancom"
     assert result.actors[0].name == "Actor A"
-    assert result.runtime == 30
+    assert result.runtime == "00:30:00"
     assert result.extrafanart == ["https://www.caribbeancom.com/moviepages/103126-001/images/l/001.jpg"]
 
 

@@ -443,7 +443,7 @@ class Metadata(SQLModel, table=True):
     studio: str | None = Field(default=None, index=True)
     publisher: str | None = Field(default=None, index=True)
     release: str | None = None
-    runtime: str | None = None
+    runtime: str | None = Field(default=None, pattern=r"^\d{2,}:[0-5]\d:[0-5]\d$")
     tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     series: str | None = Field(default=None, index=True)
     # 多系列规范化关联的有序名称投影；series 保留首个系列供旧调用方兼容。

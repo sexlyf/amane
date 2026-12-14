@@ -24,7 +24,7 @@ def metadata() -> Metadata:
         actors=["Actor A", "Actor B"],
         studio="Studio X",
         release="2026-01-15",
-        runtime=120,
+        runtime="02:00:00",
         tags=["Drama", "Romance"],
         series="Series Y",
         scores={"javdb": 85.0},
@@ -40,6 +40,7 @@ async def test_write_nfo_has_required_fields(tmp_path: Path, metadata: Metadata)
     assert nfo_path.exists()
     content = nfo_path.read_text(encoding="utf-8")
     assert "<title>Test Title</title>" in content
+    assert "<runtime>120</runtime>" in content
     assert "<originaltitle>MIDV-123 Original Test Title</originaltitle>" in content
     assert "<sorttitle>MIDV-123 Original Test Title</sorttitle>" in content
     assert "<originalplot>Original plot</originalplot>" in content

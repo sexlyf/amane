@@ -82,7 +82,7 @@ def test_parser_maps_jacket_to_poster_and_bigcover_to_thumb() -> None:
     assert metadata.double_page_poster_urls == metadata.poster_urls
     assert metadata.double_page_cover_urls == metadata.cover_urls
     assert metadata.release == "2015-04-24"
-    assert metadata.runtime == 130
+    assert metadata.runtime == "02:10:00"
     assert metadata.actors[0].name == "Example Actress"
 
 

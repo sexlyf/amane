@@ -35,7 +35,7 @@ def test_detail_only_reads_public_gallery_and_required_metadata() -> None:
     assert data["title"] == "激烈ハードに3穴責め！！Vol.2"
     assert data["plot"] == "Plot text"
     assert data["actors"] == ["Actor A"]
-    assert data["runtime"] == 61
+    assert data["runtime"] == "01:01:12"
     assert data["tags"] == ["Tag A", "Tag B"]
     assert len(gallery) == 3
     assert all("/member/" not in url for url in gallery)
@@ -100,7 +100,7 @@ async def test_scrape_uses_mapping_and_does_not_invent_release() -> None:
     assert result.release is None
     assert result.studio == "HEYZO"
     assert result.publisher == "HEYZO"
-    assert result.runtime == 61
+    assert result.runtime == "01:01:12"
     assert result.original_poster_urls is None
     assert len(result.extrafanart) == 3
     assert all("/member/" not in url for url in result.extrafanart)

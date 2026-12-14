@@ -174,7 +174,7 @@ def _full_metadata(**overrides) -> MediaMetadata:
         "actors": ["A"],
         "studio": "S",
         "release": "2025-01-01",
-        "runtime": 90,
+        "runtime": "01:30:00",
         "tags": ["T"],
         "cover_urls": ["http://t.jpg"],
         "poster_urls": ["http://p.jpg"],

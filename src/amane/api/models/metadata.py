@@ -39,7 +39,7 @@ class MetadataResponse(BaseModel):
     studio: str | None = None
     publisher: str | None = None
     release: str | None = None
-    runtime: str | None = None
+    runtime: str | None = Field(default=None, pattern=r"^\d{2,}:[0-5]\d:[0-5]\d$")
     tags: list[str] = []
     series: str | None = None
     series_names: list[str] = []

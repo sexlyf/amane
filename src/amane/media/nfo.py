@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from ..config.manager import NfoCategorySourcesConfig, NfoOutputConfig
     from ..db.models import Metadata
+from ..utils.runtime import runtime_to_minutes
 
 logger = structlog.get_logger()
 
@@ -181,8 +182,6 @@ async def write_nfo(
             code.write(f"  <rating>{metadata.score:.2f}</rating>\n")
 
         if (nfo_output is None or nfo_output.plot_release.runtime) and metadata.runtime is not None:
-            from ..utils.runtime import runtime_to_minutes
-
             runtime_minutes = runtime_to_minutes(metadata.runtime)
             if runtime_minutes is not None:
                 code.write(f"  <runtime>{runtime_minutes}</runtime>\n")
