@@ -82,25 +82,30 @@ def _convert_raw_runtimes(connection: sa.Connection, converter: Callable[[object
             )
 
 
-
-
 def _restore_metadata_indexes() -> None:
-    """SQLite batch table recreation drops expression and partial indexes; restore them."""
-    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_metadata_number_lookup ON metadata (number COLLATE NOCASE)"))
+    """SQLite batch table recreation can alter or drop expression and partial indexes."""
+    for name in (
+        "ix_metadata_number_lookup",
+        "ix_metadata_number_non_western",
+        "ix_metadata_western_theporndb_uuid",
+        "ix_metadata_updated_at_id",
+    ):
+        op.execute(sa.text(f"DROP INDEX IF EXISTS {name}"))
+    op.execute(sa.text("CREATE INDEX ix_metadata_number_lookup ON metadata (number COLLATE NOCASE)"))
     op.execute(
         sa.text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS ix_metadata_number_non_western "
+            "CREATE UNIQUE INDEX ix_metadata_number_non_western "
             "ON metadata (number COLLATE NOCASE) WHERE content_type != 'WESTERN'"
         )
     )
     op.execute(
         sa.text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS ix_metadata_western_theporndb_uuid "
+            "CREATE UNIQUE INDEX ix_metadata_western_theporndb_uuid "
             "ON metadata (lower(theporndb_uuid)) "
             "WHERE content_type = 'WESTERN' AND theporndb_uuid IS NOT NULL"
         )
     )
-    op.execute(sa.text("CREATE INDEX IF NOT EXISTS ix_metadata_updated_at_id ON metadata (updated_at DESC, id)"))
+    op.execute(sa.text("CREATE INDEX ix_metadata_updated_at_id ON metadata (updated_at DESC, id)"))
 
 
 def upgrade() -> None:
