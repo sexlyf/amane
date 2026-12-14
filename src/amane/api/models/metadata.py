@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from ...db import Metadata
 from ...db.embeddings import EmbeddingKind
@@ -118,6 +118,12 @@ PartialMetadata = create_partial_model(
         ),
     },
 )
+
+
+class MetadataUpdate(PartialMetadata):
+    """PATCH 请求模型: 对外写入的 runtime 必须是 HH:MM:SS."""
+
+    runtime: Annotated[str | None, StringConstraints(pattern=r"^\\d{2,}:[0-5]\\d:[0-5]\\d$")] = None
 
 
 class SemanticHitInfo(BaseModel):
