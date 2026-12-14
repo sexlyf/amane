@@ -368,8 +368,7 @@
       "label": "Publisher"
     },
     "release": {
-      "label": "Release Date",
-      "description": "Format: 2000-01-01"
+      "label": "Release Date"
     },
     "runtime": {
       "label": "Runtime (min)"
