@@ -731,6 +731,9 @@ def _caribbeancom_total_count(html: str) -> int | None:
     if not match:
         match = re.search(r"([\d,]+)\s*件.{0,80}?検索結果", text, re.DOTALL)
     if not match:
+        # Category pages use a heading such as "アナル (361件)" rather than "検索結果 361件".
+        match = re.search(r"[（(]\s*([\d,]+)\s*件\s*[）)]", text)
+    if not match:
         return None
     return int(match.group(1).replace(",", ""))
 
