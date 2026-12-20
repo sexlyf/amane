@@ -316,6 +316,7 @@ _STREAMING_PAGE_SIZE = 24
 _CARIBBEANCOM_PAGE_SIZE = 30
 _WS_URL_CACHE: dict[str, str] = {
     "10musume": "wss://ws.10musume.com/msjs/957/2sesflyt/websocket",
+    "1pondo": "wss://ws.1pondo.tv/msjs/824/h5n0xpxu/websocket",
 }
 
 
