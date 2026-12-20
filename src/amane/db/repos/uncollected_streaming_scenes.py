@@ -153,9 +153,33 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                         )
                     )
                 ).first()
+                legacy_heyzo_number = (
+                    f"HEYZO-{int(number.removeprefix('HEYZO-'))}"
+                    if source == "heyzo" and number.startswith("HEYZO-")
+                    else None
+                )
+                if current is None and legacy_heyzo_number and legacy_heyzo_number != number:
+                    current = (
+                        await session.exec(
+                            select(UncollectedStreamingScene).where(
+                                col(UncollectedStreamingScene.source) == source,
+                                col(UncollectedStreamingScene.number) == legacy_heyzo_number,
+                            )
+                        )
+                    ).first()
                 incoming_path = scene.get("poster_path")
                 source = str(scene["source"])
                 if current is not None:
+                    legacy_number = current.number != number
+                    if legacy_number:
+                        current.number = number
+                        current.source = source
+                        if current.poster_path and incoming_path and current.poster_path != incoming_path:
+                            replaced_paths.append(current.poster_path)
+                        if incoming_path:
+                            current.poster_path = incoming_path
+                        current.updated_at = datetime.now(UTC)
+                        session.add(current)
                     already_listed += 1
                     if full_update:
                         current.source = source
