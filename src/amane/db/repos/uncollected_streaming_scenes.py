@@ -146,6 +146,7 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                 if number.upper() in collected:
                     already_collected += 1
                     continue
+                source = str(scene["source"])
                 current = (
                     await session.exec(
                         select(UncollectedStreamingScene).where(
@@ -168,7 +169,6 @@ class UncollectedStreamingScenesRepoMixin(RepositoryMixinBase):
                         )
                     ).first()
                 incoming_path = scene.get("poster_path")
-                source = str(scene["source"])
                 if current is not None:
                     legacy_number = current.number != number
                     if legacy_number:
