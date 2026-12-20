@@ -576,3 +576,16 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     )
     assert total == 0
     assert items == []
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        ("<h1>アナル (361件)</h1><p>Page 1 / 13</p>", 361),
+        ("<h1>カテゴリー（1,234件）</h1>", 1234),
+    ],
+)
+def test_caribbeancom_total_count_parses_category_heading_count(html: str, expected: int) -> None:
+    from amane.api.routes.uncollected_streaming import _caribbeancom_total_count
+
+    assert _caribbeancom_total_count(html) == expected
