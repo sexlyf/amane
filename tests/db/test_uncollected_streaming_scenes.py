@@ -123,3 +123,40 @@ async def test_streaming_uncollected_filters_match_any_selected_value(repo: Repo
 
     assert total == 2
     assert {item.source for item in items} == {"10musume", "caribbeancom"}
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_heyzo_uncollected_legacy_number_is_upgraded_to_four_digits(repo: Repository) -> None:
+    await repo.add_uncollected_streaming_scenes(
+        [
+            {
+                "source": "heyzo",
+                "number": "HEYZO-39",
+                "delivery_date": "2026-12-07",
+                "performers": ["演员 A"],
+                "poster_path": None,
+            }
+        ]
+    )
+
+    result = await repo.add_uncollected_streaming_scenes(
+        [
+            {
+                "source": "heyzo",
+                "number": "HEYZO-0039",
+                "delivery_date": "2026-12-08",
+                "performers": ["演员 B"],
+                "poster_path": "uncollected-scenes/streaming/heyzo/posters/updated.webp",
+            }
+        ]
+    )
+
+    assert result[:4] == (0, 0, 1, 0)
+    items, total = await repo.list_uncollected_streaming_scenes(
+        offset=0,
+        limit=30,
+        source="heyzo",
+    )
+    assert total == 1
+    assert items[0].number == "HEYZO-0039"
+    assert items[0].poster_path == "uncollected-scenes/streaming/heyzo/posters/updated.webp"
