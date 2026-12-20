@@ -900,7 +900,7 @@ def _normalize_heyzo_movie(movie: dict[str, Any]) -> dict[str, Any] | None:
     raw_id = movie.get("movie_id")
     if raw_id is None or not str(raw_id).strip().isdecimal():
         return None
-    digits = str(int(str(raw_id).strip()))
+    digits = f"{int(str(raw_id).strip()):04d}"
     actors = movie.get("actors")
     performers = (
         list(
