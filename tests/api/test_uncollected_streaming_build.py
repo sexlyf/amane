@@ -576,3 +576,11 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     )
     assert total == 0
     assert items == []
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_1pondo_tag_websocket_url_uses_known_endpoint() -> None:
+    from amane.api.routes.uncollected_streaming import _discover_websocket_url
+
+    assert await _discover_websocket_url(cast(Any, None), "1pondo", "57") == (
+        "wss://ws.1pondo.tv/msjs/824/h5n0xpxu/websocket"
+    )
