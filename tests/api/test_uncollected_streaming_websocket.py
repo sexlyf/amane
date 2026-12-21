@@ -4,11 +4,10 @@ import json
 from types import SimpleNamespace
 from typing import Any, cast
 
-from amane.app.runtime import AppRuntime
-
 import pytest
 
 from amane.api.routes.uncollected_streaming import _fetch_tag_rows
+from amane.app.runtime import AppRuntime
 
 
 class _FakeWebSocket:
