@@ -624,3 +624,29 @@ def test_caribbeancom_total_count_parses_category_heading_count(html: str, expec
     from amane.api.routes.uncollected_streaming import _caribbeancom_total_count
 
     assert _caribbeancom_total_count(html) == expected
+
+
+def test_caribbeancom_tag_cards_do_not_require_channel_marker() -> None:
+    from amane.api.routes.uncollected_streaming import _parse_caribbeancom_cards
+
+    html = """
+    <div class="entry" itemscope itemtype="http://schema.org/VideoObject">
+      <div class="media-thum"><a href="/moviepages/031226-001/index.html"></a></div>
+      <div class="entry-meta">
+        <div class="meta-data">2026-03-12</div>
+        <div class="meta-data">
+          <a itemprop="actor"><span itemprop="name">演员甲</span></a>
+        </div>
+      </div>
+    </div><!-- /.entry -->
+    """
+    parsed = _parse_caribbeancom_cards(html, require_caribbean_channel=False)
+    assert parsed == [
+        {
+            "MovieID": "031226-001",
+            "Release": "2026-03-12",
+            "ActressesJa": ["演员甲"],
+            "Poster": "https://www.caribbeancom.com/moviepages/031226-001/images/l_l.jpg",
+        }
+    ]
+    assert _parse_caribbeancom_cards(html) == []
