@@ -38,7 +38,7 @@ def test_streaming_scene_parser_keeps_site_and_distribution_date():
     assert scenes[0]["delivery_date"] == "2025-05-06"
     assert scenes[0]["performers"] == ["Actor A"]
     assert scenes[0]["actor_identities"] == [{"id": "8130", "name": "Actor A"}]
-    assert scenes[0]["poster_url"] == "https://cdn.example.test/cover.jpg"
+    assert scenes[0]["poster_url"] == "https://www.10musume.com/moviepages/123456_01/images/str.jpg"
 
 
 def test_streaming_scene_parser_does_not_merge_site_namespaces():
@@ -57,14 +57,14 @@ def test_streaming_scene_parser_does_not_merge_site_namespaces():
     assert pondo[0]["source"] == "1pondo"
     assert paco[0]["source"] == "pacopacomama"
     assert pondo[0]["number"] == paco[0]["number"] == "123456_001"
-    assert pondo[0]["poster_url"] == "https://images.example.test/cover.webp"
-    assert paco[0]["poster_url"] == "https://images.example.test/cover.webp"
+    assert pondo[0]["poster_url"] == "https://www.1pondo.tv/moviepages/123456_001/images/str.jpg"
+    assert paco[0]["poster_url"] == "https://www.pacopacomama.com/moviepages/123456_001/images/l_hd.jpg"
 
 
 def test_relative_poster_url_is_resolved_against_its_own_site():
     assert (
-        _row_poster({"ThumbHigh": "/images/cover.jpg"}, "pacopacomama")
-        == "https://www.pacopacomama.com/images/cover.jpg"
+        _row_poster({"MovieID": "123456_001", "ThumbHigh": "/images/cover.jpg"}, "pacopacomama")
+        == "https://www.pacopacomama.com/moviepages/123456_001/images/l_hd.jpg"
     )
 
 
@@ -219,7 +219,7 @@ def test_heyzo_flight_parser_extracts_movie_fields_and_real_pagination():
     }
 
 
-def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
+def test_heyzo_movie_normalizer_preserves_four_digit_number_and_strips_react_date_prefix():
     scene = _normalize_heyzo_movie(
         {
             "movie_id": "000119",
@@ -229,9 +229,9 @@ def test_heyzo_movie_normalizer_strips_react_date_prefix_and_leading_zeroes():
     )
 
     assert scene is not None
-    assert scene["number"] == "HEYZO-119"
+    assert scene["number"] == "HEYZO-0119"
     assert scene["delivery_date"] == "2026-11-19"
-    assert scene["poster_url"] == "https://www.heyzo.com/contents/3000/119/images/player_thumbnail.jpg"
+    assert scene["poster_url"] == "https://www.heyzo.com/contents/3000/0119/images/player_thumbnail.jpg"
 
 
 def test_heyzo_fetch_uses_total_count_and_per_page_for_pagination():
