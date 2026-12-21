@@ -19,7 +19,7 @@ def test_caribbeancom_actor_search_path_uses_euc_jp_encoding() -> None:
 async def test_caribbeancom_actor_search_uses_name_without_actor_mapping(monkeypatch) -> None:
     requested_paths: list[str] = []
 
-    async def fake_fetch(_runtime, path_for_page):
+    async def fake_fetch(_runtime, path_for_page, **_kwargs):
         requested_paths.append(path_for_page(1))
         return []
 
