@@ -33,7 +33,18 @@ class _FakeClient:
                 <div class="row"></div>
                 <div class="row">
                   <div class="col-md-12">
+                    <script>
+                      (adsbyjuicy = window.adsbyjuicy || []).push({'adzone':542694});
+                      var vjsSamplePlayer = videojs('vjs_sample_player');
+                      vjsSamplePlayer.on("pause", function () {
+                        $('#video_overlay_sample').show();
+                      });
+                      vjsSamplePlayer.on("play", function () {
+                        $('#video_overlay_sample').hide();
+                      });
+                    </script>
                     <p>First line<br>Second line</p>
+                    <script>window.playerReady = true;</script>
                     <p>Second paragraph</p>
                   </div>
                 </div>
