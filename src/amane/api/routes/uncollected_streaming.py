@@ -455,17 +455,19 @@ def _row_performers(row: dict[str, Any]) -> list[str]:
 
 
 def _row_poster(row: dict[str, Any], source: str) -> str | None:
-    for key in ("ThumbUltra", "ThumbHigh", "ThumbMed", "ThumbLow", "MovieThumb"):
-        raw = row.get(key)
-        values = _strings(raw)
-        if values:
-            candidate = values[0]
-            if candidate.startswith("//"):
-                return "https:" + candidate
-            if candidate.startswith(("https://", "http://")):
-                return candidate
-            return urljoin(_SITE_BASES[source] + "/", candidate)
-    return None
+    number = row.get("MovieID")
+    if not isinstance(number, str):
+        return None
+    number = number.strip()
+    if source == "10musume" and re.fullmatch(r"[0-9]{6}_[0-9]{2}", number):
+        filename = "str.jpg"
+    elif source == "1pondo" and re.fullmatch(r"[0-9]{6}_[0-9]{3}", number):
+        filename = "str.jpg"
+    elif source == "pacopacomama" and re.fullmatch(r"[0-9]{6}_[0-9]{3}", number):
+        filename = "l_hd.jpg"
+    else:
+        return None
+    return f"{_SITE_BASES[source]}/moviepages/{number}/images/{filename}"
 
 
 def _rows_from_payload(payload: Any) -> tuple[list[dict[str, Any]], int | None]:
