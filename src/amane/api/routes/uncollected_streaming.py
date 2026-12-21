@@ -381,8 +381,7 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
             raise HTTPException(
                 502,
                 detail=(
-                    f"{source} SockJS 握手失败（host={ws_host}，"
-                    f"尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
+                    f"{source} SockJS 握手失败（host={ws_host}，尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
                 ),
             ) from exc
 
@@ -439,6 +438,7 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
     if parsed.scheme != "wss" or parsed.hostname != ws_host or not parsed.path.startswith("/ws/"):
         raise HTTPException(502, detail=f"{source} 返回了无效的动态 WebSocket 地址")
     return dynamic_url
+
 
 async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str) -> str:
     if source in {"10musume", "1pondo", "pacopacomama"}:
@@ -945,9 +945,7 @@ def _parse_caribbeancom_cards(html: str, *, require_caribbean_channel: bool = Tr
     )
     for block in blocks:
         if require_caribbean_channel:
-            channel = re.search(
-                r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE
-            )
+            channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
             if not channel or "is-carib" not in channel.group(1).split():
                 continue
         match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.IGNORECASE)
@@ -1016,7 +1014,11 @@ async def _fetch_caribbeancom_pages(
         except Exception as exc:
             raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
         html = response.text
-        return html, _parse_caribbeancom_cards(html, require_caribbean_channel=require_caribbean_channel), _caribbeancom_entry_count(html)
+        return (
+            html,
+            _parse_caribbeancom_cards(html, require_caribbean_channel=require_caribbean_channel),
+            _caribbeancom_entry_count(html),
+        )
 
     first_html, first_rows, first_entry_count = await fetch_page(1)
     total = _caribbeancom_total_count(first_html)
