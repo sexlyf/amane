@@ -8,6 +8,40 @@ from httpx2 import AsyncClient
 
 from amane.db.repository import Repository
 
+@pytest.mark.parametrize(
+    ("source", "number", "expected"),
+    [
+        ("10musume", "050620_01", "https://www.10musume.com/moviepages/050620_01/images/str.jpg"),
+        ("1pondo", "112326_001", "https://www.1pondo.tv/moviepages/112326_001/images/str.jpg"),
+        ("pacopacomama", "110726_100", "https://www.pacopacomama.com/moviepages/110726_100/images/l_hd.jpg"),
+    ],
+)
+def test_streaming_tag_rows_build_poster_url_from_source_and_movie_id(
+    source: str,
+    number: str,
+    expected: str,
+) -> None:
+    from amane.api.routes.uncollected_streaming import _normalize_streaming_rows
+
+    rows = _normalize_streaming_rows(
+        source,
+        [
+            {
+                "MovieID": number,
+                "ThumbUltra": "https://wrong.example/ultra.jpg",
+                "ThumbHigh": "https://wrong.example/high.jpg",
+                "ThumbMed": "https://wrong.example/med.jpg",
+                "ThumbLow": "https://wrong.example/low.jpg",
+            }
+        ],
+    )
+
+    assert len(rows) == 1
+    assert rows[0]["source"] == source
+    assert rows[0]["number"] == number
+    assert rows[0]["poster_url"] == expected
+
+
 _SHARED_SCENES = [
     {
         "source": "10musume",
@@ -577,3 +611,16 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     assert total == 0
     assert items == []
 
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        ("<h1>アナル (361件)</h1><p>Page 1 / 13</p>", 361),
+        ("<h1>カテゴリー（1,234件）</h1>", 1234),
+    ],
+)
+def test_caribbeancom_total_count_parses_category_heading_count(html: str, expected: int) -> None:
+    from amane.api.routes.uncollected_streaming import _caribbeancom_total_count
+
+    assert _caribbeancom_total_count(html) == expected
