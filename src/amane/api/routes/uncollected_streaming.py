@@ -978,7 +978,9 @@ def _caribbeancom_entry_count(html: str) -> int:
     )
 
 
-async def _fetch_caribbeancom_pages(\n    runtime: RuntimeDep, path_for_page: Any, *, require_caribbean_channel: bool = True\n) -> list[dict[str, Any]]:
+async def _fetch_caribbeancom_pages(
+    runtime: RuntimeDep, path_for_page: Any, *, require_caribbean_channel: bool = True
+) -> list[dict[str, Any]]:
     base = _SITE_BASES["caribbeancom"]
 
     async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]], int]:
