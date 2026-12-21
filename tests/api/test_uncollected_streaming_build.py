@@ -610,3 +610,36 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     )
     assert total == 0
     assert items == []
+
+
+def test_decode_tenmusume_sockjs_array_frame() -> None:
+    import json
+
+    from amane.api.routes.uncollected_streaming import _decode_tag_ws_frame
+
+    messages = [
+        {"MsgID": 2255, "Data": {"URL": "https://login.example/check/id"}},
+        {"MsgID": 467, "Data": {"WS": "wss://ws.10musume.com/ws/id"}},
+    ]
+    frame = "a" + json.dumps([json.dumps(item) for item in messages])
+    assert _decode_tag_ws_frame(frame) == messages
+
+
+def test_decode_tenmusume_direct_websocket_message() -> None:
+    import json
+
+    from amane.api.routes.uncollected_streaming import _decode_tag_ws_frame
+
+    message = {"MsgID": 266, "Data": {"Con": "WS"}}
+    assert _decode_tag_ws_frame(json.dumps(message)) == [message]
+
+
+@pytest.mark.asyncio(loop_scope="function")
+async def test_tag_fetch_rejects_unverified_site_protocol() -> None:
+    from fastapi import HTTPException
+
+    from amane.api.routes.uncollected_streaming import _fetch_tag_rows
+
+    with pytest.raises(HTTPException) as exc_info:
+        await _fetch_tag_rows(cast(Any, None), "1pondo", "57")
+    assert exc_info.value.status_code == 501
