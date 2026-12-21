@@ -916,16 +916,19 @@ async def _search_streaming_source(
     return _normalize_streaming_rows(source, rows)
 
 
-def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
-    """Parse Caribbeancom entries only; discard cards from other channels."""
+def _parse_caribbeancom_cards(html: str, *, require_caribbean_channel: bool = True) -> list[dict[str, Any]]:
+    """Parse Caribbeancom entries, optionally requiring the channel marker used by actor search."""
     rows: dict[str, dict[str, Any]] = {}
     blocks = re.findall(
         r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.IGNORECASE | re.DOTALL
     )
     for block in blocks:
-        channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
-        if not channel or "is-carib" not in channel.group(1).split():
-            continue
+        if require_caribbean_channel:
+            channel = re.search(
+                r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE
+            )
+            if not channel or "is-carib" not in channel.group(1).split():
+                continue
         match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.IGNORECASE)
         if not match:
             continue
@@ -975,7 +978,7 @@ def _caribbeancom_entry_count(html: str) -> int:
     )
 
 
-async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> list[dict[str, Any]]:
+async def _fetch_caribbeancom_pages(\n    runtime: RuntimeDep, path_for_page: Any, *, require_caribbean_channel: bool = True\n) -> list[dict[str, Any]]:
     base = _SITE_BASES["caribbeancom"]
 
     async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]], int]:
@@ -990,7 +993,7 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
         except Exception as exc:
             raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
         html = response.text
-        return html, _parse_caribbeancom_cards(html), _caribbeancom_entry_count(html)
+        return html, _parse_caribbeancom_cards(html, require_caribbean_channel=require_caribbean_channel), _caribbeancom_entry_count(html)
 
     first_html, first_rows, first_entry_count = await fetch_page(1)
     total = _caribbeancom_total_count(first_html)
@@ -1065,7 +1068,11 @@ async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: 
         )
     else:
         term = quote(tag.strip(), safe="")
-        rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/listpages/{term}{page}.htm")
+        rows = await _fetch_caribbeancom_pages(
+            runtime,
+            lambda page: f"/listpages/{term}{page}.htm",
+            require_caribbean_channel=False,
+        )
     return _normalize_caribbeancom_rows(rows)
 
 
