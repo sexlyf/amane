@@ -758,16 +758,37 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
 
     await runtime.web_client.acquire("https://" + host)
     try:
-        async with await session.ws_connect(
-            ws_url,
-            proxies={"all": proxy} if proxy else None,
-            impersonate=runtime.web_client._fingerprints.select(host),
-            timeout=30,
-            headers={
-                "Origin": _SITE_BASES[source],
-                "Referer": _SITE_BASES[source] + "/",
-            },
-        ) as ws:
+        websocket = None
+        fingerprints = runtime.web_client._fingerprints
+        for attempt in range(1, _SOCKJS_MAX_CONNECT_ATTEMPTS + 1):
+            impersonate = fingerprints.select(host)
+            try:
+                websocket = await session.ws_connect(
+                    ws_url,
+                    proxies={"all": proxy} if proxy else None,
+                    impersonate=impersonate,
+                    timeout=30,
+                    headers={
+                        "Origin": _SITE_BASES[source],
+                        "Referer": _SITE_BASES[source] + "/",
+                    },
+                )
+                break
+            except Exception as exc:
+                rotated = fingerprints.rotate(host)
+                if rotated is None or attempt == _SOCKJS_MAX_CONNECT_ATTEMPTS:
+                    raise HTTPException(
+                        502,
+                        detail=(
+                            f"{source} TAG WebSocket 连接失败（host={host}，"
+                            f"尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
+                        ),
+                    ) from exc
+
+        if websocket is None:
+            raise HTTPException(502, detail=f"{source} TAG WebSocket 连接失败：未能建立连接")
+
+        async with websocket as ws:
 
             async def request_page(offset: int) -> dict[str, Any]:
                 nonlocal request_id
