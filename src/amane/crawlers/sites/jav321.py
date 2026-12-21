@@ -5,9 +5,9 @@ from parsel import Selector
 
 from ...enums import SiteName
 from ...utils.runtime import minutes_to_runtime
+from ...utils.text import normalize_long_text
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ...utils.text import normalize_long_text
 from ..parsing import extract_all_texts, extract_text, is_same_number
 
 
