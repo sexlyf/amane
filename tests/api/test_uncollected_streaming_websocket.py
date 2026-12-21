@@ -73,7 +73,6 @@ class _FakeWebClient:
 
     def _proxy_for(self, _host: str, *, source: str | None = None):
         del source
-        return None
 
     async def acquire(self, _url: str) -> None:
         return None
