@@ -656,6 +656,7 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
     offset = 0
     page_id = 1
     request_id = 1
+    pending: list[dict[str, Any]] = []
     try:
         while True:
             request_data = {
@@ -674,7 +675,6 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
             }
             await ws.send_str(json.dumps(request_data, separators=(",", ":")))
             response: dict[str, Any] | None = None
-            pending: list[dict[str, Any]] = []
             for _ in range(30):
                 message = await _recv_tag_ws_message(ws, pending)
                 if message.get("MsgID") == 101:
