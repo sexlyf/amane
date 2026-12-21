@@ -51,7 +51,13 @@ class Jav321Crawler(Crawler):
         samples = [_clean_url(url) for url in extract_all_texts(html, '//a[starts-with(@href,"/snapshot/")]/img/@src')]
         # 没有快照区的条目退回面板图, 与本层补齐前的取值一致.
         cover = samples[0] if samples else panel_image
-        plot = extract_long_text(html, '//div[@class="panel-body"]/div[@class="row"]/div[@class="col-md-12"]')
+        plot = extract_long_text(
+            html,
+            '//div[contains(concat(" ", normalize-space(@class), " "), " panel-info ")]'
+            '/div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")]'
+            '/div[contains(concat(" ", normalize-space(@class), " "), " row ")]'
+            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]',
+        )
 
         return MediaMetadata(
             number=number,
