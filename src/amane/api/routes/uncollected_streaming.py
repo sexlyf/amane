@@ -247,8 +247,7 @@ async def clear_heyzo_mapping_conflicts(kind: MappingKind, runtime: RuntimeDep) 
 @router.get("/heyzo-mapping-admin/{kind}/export", include_in_schema=False)
 async def export_heyzo_identity_mappings(kind: MappingKind, runtime: RuntimeDep) -> JSONResponse:
     return JSONResponse(
-        _heyzo_mapping_store(runtime).export_data(kind),
-        headers={"Content-Disposition": f'attachment; filename="heyzo_{kind}.json"'},
+        _heyzo_mapping_store(runtime).export_data(kind),        headers={"Content-Disposition": f'attachment; filename="heyzo_{kind}.json"'},
     )
 
 
@@ -497,8 +496,7 @@ def _strings(value: Any) -> list[str]:
         result: list[str] = []
         for item in value:
             if isinstance(item, str) and item.strip():
-                result.append(item.strip())
-            elif isinstance(item, dict):
+                result.append(item.strip())            elif isinstance(item, dict):
                 candidate = next(
                     (
                         item.get(key)
@@ -742,13 +740,13 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
                 "Referer": _SITE_BASES[source] + "/",
             },
         ) as ws:
+
             async def request_page(offset: int) -> dict[str, Any]:
                 nonlocal request_id
                 request_id += 1
                 current_id = request_id
                 request_data = {
-                    "AppID": 1,
-                    "MsgID": 101,
+                    "AppID": 1,                    "MsgID": 101,
                     "Data": {
                         "ListType": "newest",
                         "Offset": offset,
@@ -997,8 +995,7 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
                 detail=(
                     f"Caribbeancom 第 {page} 页作品数量异常：预期 {expected_count} 条，实际解析到 {entry_count} 条"
                 ),
-            )
-        collected.extend(rows)
+            )        collected.extend(rows)
     return collected
 
 
@@ -1247,8 +1244,7 @@ def _remove_streaming_poster_paths(runtime: RuntimeDep, paths: list[str]) -> Non
     for raw in paths:
         path = (runtime.config.cold.data_dir / raw).resolve()
         try:
-            path.relative_to(root)
-        except ValueError:
+            path.relative_to(root)        except ValueError:
             continue
         path.unlink(missing_ok=True)
 
