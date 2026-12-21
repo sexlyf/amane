@@ -340,6 +340,9 @@ def _decode_tag_ws_frame(raw: str) -> list[dict[str, Any]]:
 
 
 async def _post_tag_ws_challenge(runtime: RuntimeDep, source: str, url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != "login.d2pass.com":
+        raise HTTPException(502, detail=f"{source} 返回了无效的 TAG WebSocket 验证地址")
     await runtime.web_client.acquire(url)
     try:
         response = await runtime.web_client.request(
@@ -403,7 +406,11 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
                 elif message.get("MsgID") == 467 and isinstance(data.get("WS"), str):
                     dynamic_url = data["WS"]
                     break
-        if not dynamic_url or urlparse(dynamic_url).scheme != "wss":
+        if (
+            not dynamic_url
+            or urlparse(dynamic_url).scheme != "wss"
+            or urlparse(dynamic_url).hostname != urlparse(_TENMUSUME_WS_HOST).hostname
+        ):
             raise HTTPException(502, detail=f"{source} 未返回有效的动态 TAG WebSocket 地址")
 
         dynamic_proxy = runtime.web_client._proxy_for(urlparse(dynamic_url).hostname, source=source)
