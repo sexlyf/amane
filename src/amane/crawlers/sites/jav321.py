@@ -53,10 +53,14 @@ class Jav321Crawler(Crawler):
         cover = samples[0] if samples else panel_image
         plot = extract_long_text(
             html,
-            '//div[contains(concat(" ", normalize-space(@class), " "), " panel-info ")]'
+            '//div[contains(concat(" ", normalize-space(@class), " "), " col-md-7 ")'
+            ' and contains(concat(" ", normalize-space(@class), " "), " col-md-offset-1 ")'
+            ' and contains(concat(" ", normalize-space(@class), " "), " col-xs-12 ")]'
+            '/div[contains(concat(" ", normalize-space(@class), " "), " panel-info ")]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")]'
-            '/div[contains(concat(" ", normalize-space(@class), " "), " row ")]'
-            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]',
+            '/div[contains(concat(" ", normalize-space(@class), " "), " row ")'
+            ' and .//div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]]'
+            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")],
         )
 
         return MediaMetadata(
