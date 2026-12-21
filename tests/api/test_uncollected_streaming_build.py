@@ -613,7 +613,6 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     assert items == []
 
 
-
 @pytest.mark.parametrize(
     ("html", "expected"),
     [
