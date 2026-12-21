@@ -8,6 +8,7 @@ from httpx2 import AsyncClient
 
 from amane.db.repository import Repository
 
+
 @pytest.mark.parametrize(
     ("source", "number", "expected"),
     [
