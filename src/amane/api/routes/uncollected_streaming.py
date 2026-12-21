@@ -11,7 +11,7 @@ from datetime import datetime
 from html import unescape
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
-from urllib.parse import quote, quote_from_bytes, urlencode, urljoin, urlparse
+from urllib.parse import quote, quote_from_bytes, urlparse
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -374,12 +374,17 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
     """Complete the site's SockJS bootstrap and return its dynamic business socket."""
     if source != "10musume":
         raise HTTPException(501, detail=f"{source} 尚未验证新的 TAG WebSocket 协议")
-    initial_url = f"{_TENMUSUME_WS_HOST}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
+    initial_url = (
+        f"{_TENMUSUME_WS_HOST}/msjs/{secrets.randbelow(1000)}/"
+        f"{secrets.token_hex(4)}/websocket"
+    )
     origin = _SITE_BASES[source]
     proxy = runtime.web_client._proxy_for(urlparse(initial_url).hostname, source=source)
     session = runtime.web_client._session
     await runtime.web_client.acquire(initial_url)
     dynamic_url: str | None = None
+    dynamic_context: Any = None
+    dynamic_entered = False
     try:
         async with await session.ws_connect(
             initial_url,
@@ -410,6 +415,7 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
             headers={"Origin": origin, "Referer": origin + "/"},
         )
         dynamic_ws = await dynamic_context.__aenter__()
+        dynamic_entered = True
         dynamic_pending: list[dict[str, Any]] = []
         challenge_completed = False
         connected = False
@@ -425,11 +431,14 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
                 connected = True
             if connected and challenge_completed:
                 return dynamic_context, dynamic_ws
-        await dynamic_context.__aexit__(None, None, None)
         raise HTTPException(502, detail=f"{source} 动态 TAG WebSocket 未完成初始化")
     except HTTPException:
+        if dynamic_entered:
+            await dynamic_context.__aexit__(None, None, None)
         raise
     except Exception as exc:
+        if dynamic_entered:
+            await dynamic_context.__aexit__(type(exc), exc, exc.__traceback__)
         raise HTTPException(502, detail=f"{source} TAG WebSocket 初始化失败：{exc}") from exc
 
 def _strings(value: Any) -> list[str]:
@@ -671,7 +680,11 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
                 break
             collected.extend(rows)
             offset += len(rows)
-            if (total is not None and offset >= total) or len(rows) < _STREAMING_PAGE_SIZE or offset > 200_000:
+            if (
+                (total is not None and offset >= total)
+                or len(rows) < _STREAMING_PAGE_SIZE
+                or offset > 200_000
+            ):
                 break
             page_id += 1
             request_id += 1
