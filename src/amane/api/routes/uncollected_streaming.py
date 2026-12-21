@@ -317,6 +317,7 @@ _STREAMING_PAGE_SIZE = 24
 _TAG_PAGE_SIZES = {"10musume": 25, "1pondo": 24, "pacopacomama": 24}
 _CARIBBEANCOM_PAGE_SIZE = 30
 _WS_URL_CACHE: dict[str, str] = {}
+_SOCKJS_MAX_CONNECT_ATTEMPTS = 4
 
 
 def _decode_websocket_messages(raw: str) -> list[dict[str, Any]]:
@@ -353,43 +354,68 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
     base = _SITE_BASES[source]
     base_host = urlparse(base).hostname or ""
     ws_host = "ws." + base_host.removeprefix("www.")
-    sockjs_url = f"wss://{ws_host}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
     proxy = runtime.web_client._proxy_for(ws_host, source=source)
     session = runtime.web_client._session
+    fingerprints = runtime.web_client._fingerprints
     check_url: str | None = None
     dynamic_url: str | None = None
     connection_type: str | None = None
 
-    await runtime.web_client.acquire("https://" + ws_host)
-    try:
-        async with await session.ws_connect(
-            sockjs_url,
-            proxies={"all": proxy} if proxy else None,
-            timeout=30,
-            headers={"Origin": base, "Referer": base + "/"},
-        ) as ws:
-            async with asyncio.timeout(30):
-                while not (check_url and dynamic_url and connection_type):
-                    raw = await ws.recv_str(timeout=30)
-                    for message in _decode_websocket_messages(raw):
-                        message_id = message.get("MsgID")
-                        data = message.get("Data")
-                        if not isinstance(data, dict):
-                            continue
-                        if message_id == 2255:
-                            value = data.get("URL")
-                            if isinstance(value, str) and value.startswith("https://login.d2pass.com/mercury/check/"):
-                                check_url = value
-                        elif message_id == 266:
-                            value = data.get("Con")
-                            if isinstance(value, str):
-                                connection_type = value
-                        elif message_id == 467:
-                            value = data.get("WS")
-                            if isinstance(value, str):
-                                dynamic_url = value
-    except Exception as exc:
-        raise HTTPException(502, detail=f"{source} SockJS 握手失败：{exc}") from exc
+    for attempt in range(1, _SOCKJS_MAX_CONNECT_ATTEMPTS + 1):
+        # Each attempt gets a fresh SockJS server/session ID.
+        sockjs_url = f"wss://{ws_host}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
+        impersonate = fingerprints.select(ws_host)
+        await runtime.web_client.acquire("https://" + ws_host)
+        try:
+            websocket = await session.ws_connect(
+                sockjs_url,
+                proxies={"all": proxy} if proxy else None,
+                impersonate=impersonate,
+                timeout=30,
+                headers={"Origin": base, "Referer": base + "/"},
+            )
+        except Exception as exc:
+            rotated = fingerprints.rotate(ws_host)
+            if rotated is not None and attempt < _SOCKJS_MAX_CONNECT_ATTEMPTS:
+                continue
+            raise HTTPException(
+                502,
+                detail=(
+                    f"{source} SockJS 握手失败（host={ws_host}，"
+                    f"尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
+                ),
+            ) from exc
+
+        try:
+            async with websocket as ws:
+                async with asyncio.timeout(30):
+                    while not (check_url and dynamic_url and connection_type):
+                        raw = await ws.recv_str(timeout=30)
+                        for message in _decode_websocket_messages(raw):
+                            message_id = message.get("MsgID")
+                            data = message.get("Data")
+                            if not isinstance(data, dict):
+                                continue
+                            if message_id == 2255:
+                                value = data.get("URL")
+                                if isinstance(value, str) and value.startswith(
+                                    "https://login.d2pass.com/mercury/check/"
+                                ):
+                                    check_url = value
+                            elif message_id == 266:
+                                value = data.get("Con")
+                                if isinstance(value, str):
+                                    connection_type = value
+                            elif message_id == 467:
+                                value = data.get("WS")
+                                if isinstance(value, str):
+                                    dynamic_url = value
+        except Exception as exc:
+            raise HTTPException(
+                502,
+                detail=f"{source} SockJS 握手失败（host={ws_host}）：{exc}",
+            ) from exc
+        break
 
     if connection_type != "SWS" or not check_url or not dynamic_url:
         raise HTTPException(502, detail=f"{source} SockJS 握手信息不完整")
@@ -413,7 +439,6 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
     if parsed.scheme != "wss" or parsed.hostname != ws_host or not parsed.path.startswith("/ws/"):
         raise HTTPException(502, detail=f"{source} 返回了无效的动态 WebSocket 地址")
     return dynamic_url
-
 
 async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str) -> str:
     if source in {"10musume", "1pondo", "pacopacomama"}:
