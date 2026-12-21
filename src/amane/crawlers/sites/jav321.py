@@ -64,7 +64,7 @@ class Jav321Crawler(Crawler):
         )
         plot = _extract_plot(html, plot_selector)
 
-        return MediaMetadata(        return MediaMetadata(
+        return MediaMetadata(
             number=number,
             title=title,
             actors=film_actors(_field_links(html, "出演者")),
