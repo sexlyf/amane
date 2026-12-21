@@ -81,11 +81,12 @@ class _FakeSession:
 
 class _FakeFingerprints:
     def __init__(self):
-        self.current = "chrome123"
+        self.current: str | None = "chrome123"
         self.options = ["chrome123", "chrome124", "chrome131"]
         self.rejected: set[str] = set()
 
     def select(self, _host: str) -> str:
+        assert self.current is not None
         return self.current
 
     def rotate(self, _host: str) -> str | None:
