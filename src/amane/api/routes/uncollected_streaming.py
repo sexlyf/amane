@@ -761,6 +761,7 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
         async with await session.ws_connect(
             ws_url,
             proxies={"all": proxy} if proxy else None,
+            impersonate=runtime.web_client._fingerprints.select(host),
             timeout=30,
             headers={
                 "Origin": _SITE_BASES[source],
