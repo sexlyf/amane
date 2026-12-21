@@ -51,8 +51,9 @@ async def test_scrape_maps_metadata_and_filters_protected_images(tmp_path) -> No
     result = await crawler._scrape("https://www.10musume.com/dyn/phpauto/movie_details/movie_id/110426_01.json")
     assert result is not None
     assert result.runtime == "00:37:54"
-    assert result.poster_urls == ["main.jpg"]
-    assert result.cover_urls == ["main.jpg"]
+    poster = "https://www.10musume.com/moviepages/110426_01/images/str.jpg"
+    assert result.poster_urls == [poster]
+    assert result.cover_urls == [poster]
     assert result.extrafanart == []
     assert result.trailer_urls == ["trailer.mp4"]
     assert result.tags == ["素人", "美脚", "Amateur"]
