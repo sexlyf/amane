@@ -433,7 +433,7 @@ async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str)
             headers={"Referer": base + "/", "Accept": "text/html"},
             source=source,
         )
-        html = response.text.replace(r"\\/", "/")
+        html = response.text.replace(r"\/", "/")
     except Exception as exc:
         raise HTTPException(502, detail=f"{source} 搜索页请求失败：{exc}") from exc
 
@@ -453,7 +453,7 @@ async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str)
                 headers={"Referer": page_url},
                 source=source,
             )
-            candidates.append(script.text.replace(r"\\/", "/"))
+            candidates.append(script.text.replace(r"\/", "/"))
         except Exception:
             continue
 
