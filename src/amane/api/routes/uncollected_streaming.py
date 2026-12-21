@@ -359,11 +359,14 @@ async def _post_tag_ws_challenge(runtime: RuntimeDep, source: str, url: str) -> 
         raise HTTPException(502, detail=f"{source} TAG WebSocket 验证失败：HTTP {response.status_code}")
 
 
-async def _recv_tag_ws_message(ws: Any) -> dict[str, Any]:
+async def _recv_tag_ws_message(ws: Any, pending: list[dict[str, Any]]) -> dict[str, Any]:
     while True:
+        if pending:
+            return pending.pop(0)
         raw = await ws.recv_str(timeout=30)
         messages = _decode_tag_ws_frame(raw)
         if messages:
+            pending.extend(messages[1:])
             return messages[0]
 
 
@@ -384,8 +387,9 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
             timeout=30,
             headers={"Origin": origin, "Referer": origin + "/"},
         ) as initial_ws:
+            initial_pending: list[dict[str, Any]] = []
             for _ in range(30):
-                message = await _recv_tag_ws_message(initial_ws)
+                message = await _recv_tag_ws_message(initial_ws, initial_pending)
                 data = message.get("Data")
                 if not isinstance(data, dict):
                     continue
@@ -406,10 +410,11 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any,
             headers={"Origin": origin, "Referer": origin + "/"},
         )
         dynamic_ws = await dynamic_context.__aenter__()
+        dynamic_pending: list[dict[str, Any]] = []
         challenge_completed = False
         connected = False
         for _ in range(30):
-            message = await _recv_tag_ws_message(dynamic_ws)
+            message = await _recv_tag_ws_message(dynamic_ws, dynamic_pending)
             data = message.get("Data")
             if not isinstance(data, dict):
                 continue
@@ -653,8 +658,9 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
             }
             await ws.send_str(json.dumps(request_data, separators=(",", ":")))
             response: dict[str, Any] | None = None
+            pending: list[dict[str, Any]] = []
             for _ in range(30):
-                message = await _recv_tag_ws_message(ws)
+                message = await _recv_tag_ws_message(ws, pending)
                 if message.get("MsgID") == 101:
                     response = message
                     break
