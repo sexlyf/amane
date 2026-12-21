@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import re
+import secrets
 import uuid
 from datetime import datetime
 from html import unescape
@@ -314,60 +315,117 @@ _SITE_BASES = {
 }
 _STREAMING_PAGE_SIZE = 24
 _CARIBBEANCOM_PAGE_SIZE = 30
-_WS_URL_CACHE: dict[str, str] = {
-    "10musume": "wss://ws.10musume.com/msjs/957/2sesflyt/websocket",
-}
+_TENMUSUME_WS_HOST = "wss://ws.10musume.com"
 
 
-async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str) -> str:
-    cached = _WS_URL_CACHE.get(source)
-    if cached:
-        return cached
-    base = _SITE_BASES[source]
-    page_url = f"{base}/search/?{urlencode({'c': tag_id})}"
+def _decode_tag_ws_frame(raw: str) -> list[dict[str, Any]]:
+    """Decode either a SockJS array frame or a direct JSON WebSocket message."""
+    if raw in {"o", "h"} or raw.startswith("c"):
+        return []
+    try:
+        payload: Any = json.loads(raw[1:]) if raw.startswith("a") else json.loads(raw)
+    except json.JSONDecodeError:
+        return []
+    values = payload if isinstance(payload, list) else [payload]
+    messages: list[dict[str, Any]] = []
+    for value in values:
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except json.JSONDecodeError:
+                continue
+        if isinstance(value, dict):
+            messages.append(value)
+    return messages
+
+
+async def _post_tag_ws_challenge(runtime: RuntimeDep, source: str, url: str) -> None:
+    await runtime.web_client.acquire(url)
     try:
         response = await runtime.web_client.request(
-            "GET",
-            page_url,
-            headers={"Referer": base + "/", "Accept": "text/html"},
+            "POST",
+            url,
+            data=b"",
+            headers={
+                "Origin": _SITE_BASES[source],
+                "Referer": _SITE_BASES[source] + "/",
+                "Content-Length": "0",
+            },
             source=source,
         )
-        html = response.text.replace(r"\/", "/")
     except Exception as exc:
-        raise HTTPException(502, detail=f"{source} 搜索页请求失败：{exc}") from exc
+        raise HTTPException(502, detail=f"{source} TAG WebSocket 验证请求失败：{exc}") from exc
+    if response.status_code != 200:
+        raise HTTPException(502, detail=f"{source} TAG WebSocket 验证失败：HTTP {response.status_code}")
 
-    candidates = [html]
-    script_urls = re.findall(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", html, re.IGNORECASE)
-    base_host = urlparse(base).hostname or ""
-    allowed_suffix = "." + base_host.removeprefix("www.")
-    for raw_url in script_urls[:40]:
-        script_url = urljoin(base + "/", raw_url)
-        host = urlparse(script_url).hostname or ""
-        if host != base_host and not host.endswith(allowed_suffix):
-            continue
-        try:
-            script = await runtime.web_client.request(
-                "GET",
-                script_url,
-                headers={"Referer": page_url},
-                source=source,
-            )
-            candidates.append(script.text.replace(r"\/", "/"))
-        except Exception:
-            continue
 
-    pattern = re.compile(
-        r"(wss?://[A-Za-z0-9._:-]+/[^\s\"'<>]*websocket[^\s\"'<>]*)",
-        re.IGNORECASE,
-    )
-    for content in candidates:
-        match = pattern.search(content)
-        if match:
-            websocket_url = match.group(1).rstrip("),;")
-            _WS_URL_CACHE[source] = websocket_url
-            return websocket_url
-    raise HTTPException(502, detail=f"{source} 页面未能解析出 TAG WebSocket 地址")
+async def _recv_tag_ws_message(ws: Any) -> dict[str, Any]:
+    while True:
+        raw = await ws.recv_str(timeout=30)
+        messages = _decode_tag_ws_frame(raw)
+        if messages:
+            return messages[0]
 
+
+async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> Any:
+    """Complete the site's SockJS bootstrap and return its dynamic business socket."""
+    if source != "10musume":
+        raise HTTPException(501, detail=f"{source} 尚未验证新的 TAG WebSocket 协议")
+    initial_url = f"{_TENMUSUME_WS_HOST}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
+    origin = _SITE_BASES[source]
+    proxy = runtime.web_client._proxy_for(urlparse(initial_url).hostname, source=source)
+    session = runtime.web_client._session
+    await runtime.web_client.acquire(initial_url)
+    dynamic_url: str | None = None
+    try:
+        async with await session.ws_connect(
+            initial_url,
+            proxies={"all": proxy} if proxy else None,
+            timeout=30,
+            headers={"Origin": origin, "Referer": origin + "/"},
+        ) as initial_ws:
+            for _ in range(30):
+                message = await _recv_tag_ws_message(initial_ws)
+                data = message.get("Data")
+                if not isinstance(data, dict):
+                    continue
+                if message.get("MsgID") == 2255 and isinstance(data.get("URL"), str):
+                    await _post_tag_ws_challenge(runtime, source, data["URL"])
+                elif message.get("MsgID") == 467 and isinstance(data.get("WS"), str):
+                    dynamic_url = data["WS"]
+                    break
+        if not dynamic_url or urlparse(dynamic_url).scheme != "wss":
+            raise HTTPException(502, detail=f"{source} 未返回有效的动态 TAG WebSocket 地址")
+
+        dynamic_proxy = runtime.web_client._proxy_for(urlparse(dynamic_url).hostname, source=source)
+        await runtime.web_client.acquire(dynamic_url)
+        dynamic_context = await session.ws_connect(
+            dynamic_url,
+            proxies={"all": dynamic_proxy} if dynamic_proxy else None,
+            timeout=30,
+            headers={"Origin": origin, "Referer": origin + "/"},
+        )
+        dynamic_ws = await dynamic_context.__aenter__()
+        challenge_completed = False
+        connected = False
+        for _ in range(30):
+            message = await _recv_tag_ws_message(dynamic_ws)
+            data = message.get("Data")
+            if not isinstance(data, dict):
+                continue
+            if message.get("MsgID") == 2255 and isinstance(data.get("URL"), str):
+                await _post_tag_ws_challenge(runtime, source, data["URL"])
+                challenge_completed = True
+            elif message.get("MsgID") == 266 and data.get("Con") == "WS":
+                connected = True
+            if connected and challenge_completed:
+                return dynamic_context
+        await dynamic_context.__aexit__(None, None, None)
+        raise HTTPException(502, detail=f"{source} 动态 TAG WebSocket 未完成初始化")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, detail=f"{source} TAG WebSocket 初始化失败：{exc}") from exc
 
 def _strings(value: Any) -> list[str]:
     if isinstance(value, str):
@@ -567,52 +625,58 @@ async def _fetch_actor_rows(
 
 
 async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list[dict[str, Any]]:
-    ws_url = await _discover_websocket_url(runtime, source, tag_id)
-    host = ws_url.split("/", 3)[2]
-    proxy = runtime.web_client._proxy_for(host, source=source)
-    session = runtime.web_client._session
+    if source != "10musume":
+        raise HTTPException(501, detail=f"{source} 尚未验证新的 TAG WebSocket 协议")
+    if not tag_id.isdecimal():
+        raise HTTPException(400, detail=f"{source} TAG ID 无效")
+
+    ws_context = await _open_tenmusume_tag_ws(runtime, source)
     collected: list[dict[str, Any]] = []
     offset = 0
-    while True:
-        await runtime.web_client.acquire("https://" + host)
-        request_data = {
-            "AppID": 1,
-            "MsgID": 101,
-            "Data": {
-                "ListType": "newest",
-                "Offset": offset,
-                "Limit": _STREAMING_PAGE_SIZE,
-                "UC": [int(tag_id)],
-                "GetPPV": False,
-            },
-        }
-        try:
-            async with await session.ws_connect(
-                ws_url,
-                proxies={"all": proxy} if proxy else None,
-                timeout=30,
-                headers={
-                    "Origin": _SITE_BASES[source],
-                    "Referer": _SITE_BASES[source] + "/",
+    page_id = 1
+    request_id = 1
+    try:
+        ws = await ws_context.__aenter__()
+        while True:
+            request_data = {
+                "AppID": 1,
+                "MsgID": 101,
+                "Reply": False,
+                "RequestID": request_id,
+                "Data": {
+                    "ListType": "newest",
+                    "Offset": offset,
+                    "Limit": _STREAMING_PAGE_SIZE,
+                    "PageID": page_id,
+                    "UC": [int(tag_id)],
+                    "GetPPV": False,
                 },
-            ) as ws:
-                await ws.send_str(json.dumps(request_data, separators=(",", ":")))
-                raw = await ws.recv_str(timeout=30)
-            payload = json.loads(raw)
-            if isinstance(payload, dict) and payload.get("Reply") is False:
-                raise HTTPException(502, detail=f"{source} TAG 查询被站点拒绝")
-        except Exception as exc:
-            raise HTTPException(502, detail=f"{source} TAG WebSocket 请求失败：{exc}") from exc
-        data = payload.get("Data") if isinstance(payload, dict) else None
-        rows, total = _rows_from_payload(data)
-        if not rows:
-            break
-        collected.extend(rows)
-        offset += len(rows)
-        if (total is not None and offset >= total) or len(rows) < _STREAMING_PAGE_SIZE or offset > 200_000:
-            break
+            }
+            await ws.send_str(json.dumps(request_data, separators=(",", ":")))
+            response: dict[str, Any] | None = None
+            for _ in range(30):
+                message = await _recv_tag_ws_message(ws)
+                if message.get("MsgID") == 101:
+                    response = message
+                    break
+            if response is None or response.get("Reply") is False:
+                raise HTTPException(502, detail=f"{source} TAG 第 {page_id} 页查询失败")
+            rows, total = _rows_from_payload(response.get("Data"))
+            if not rows:
+                break
+            collected.extend(rows)
+            offset += len(rows)
+            if (total is not None and offset >= total) or len(rows) < _STREAMING_PAGE_SIZE or offset > 200_000:
+                break
+            page_id += 1
+            request_id += 1
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, detail=f"{source} TAG WebSocket 查询失败：{exc}") from exc
+    finally:
+        await ws_context.__aexit__(None, None, None)
     return collected
-
 
 def _normalize_delivery_date(value: Any) -> str:
     if not isinstance(value, str):
