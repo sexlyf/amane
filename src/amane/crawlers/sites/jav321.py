@@ -60,7 +60,7 @@ class Jav321Crawler(Crawler):
             '/div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " row ")'
             ' and .//div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]]'
-            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")],
+            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")],'
         )
 
         return MediaMetadata(
