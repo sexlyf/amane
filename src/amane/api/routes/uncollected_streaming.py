@@ -748,7 +748,8 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
                 request_id += 1
                 current_id = request_id
                 request_data = {
-                    "AppID": 1,                    "MsgID": 101,
+                    "AppID": 1,
+                    "MsgID": 101,
                     "Data": {
                         "ListType": "newest",
                         "Offset": offset,
@@ -998,7 +999,7 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
                     f"Caribbeancom 第 {page} 页作品数量异常：预期 {expected_count} 条，实际解析到 {entry_count} 条"
                 ),
             )
-            collected.extend(rows)
+        collected.extend(rows)
     return collected
 
 
