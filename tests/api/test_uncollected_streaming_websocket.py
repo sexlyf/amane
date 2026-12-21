@@ -90,6 +90,7 @@ class _FakeFingerprints:
         return self.current
 
     def rotate(self, _host: str) -> str | None:
+        assert self.current is not None
         self.rejected.add(self.current)
         self.current = next((item for item in self.options if item not in self.rejected), None)
         return self.current
@@ -167,6 +168,7 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(
         for kwargs in session.kwargs[:expected_attempts]
     )
     assert session.kwargs[-1]["impersonate"] == ("chrome124" if fail_initial_attempts else "chrome123")
+    assert session.kwargs[-1]["proxies"] == {"all": "http://proxy.test:7897"}
     requests = dynamic.sent
     assert [item["Data"]["Offset"] for item in requests] == list(range(0, total, page_size))
     assert all(item["Data"]["Limit"] == page_size for item in requests)
