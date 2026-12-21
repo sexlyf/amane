@@ -353,9 +353,7 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
     base = _SITE_BASES[source]
     base_host = urlparse(base).hostname or ""
     ws_host = "ws." + base_host.removeprefix("www.")
-    sockjs_url = (
-        f"wss://{ws_host}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
-    )
+    sockjs_url = f"wss://{ws_host}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
     proxy = runtime.web_client._proxy_for(ws_host, source=source)
     session = runtime.web_client._session
     check_url: str | None = None
@@ -561,7 +559,8 @@ def _row_poster(row: dict[str, Any], source: str) -> str | None:
         return None
     number = number.strip()
     if source in {"10musume", "1pondo"} and (
-        re.fullmatch(r"[0-9]{6}_[0-9]{2}", number) if source == "10musume"
+        re.fullmatch(r"[0-9]{6}_[0-9]{2}", number)
+        if source == "10musume"
         else re.fullmatch(r"[0-9]{6}_[0-9]{3}", number)
     ):
         filename = "str.jpg"
@@ -799,10 +798,7 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
                 if len(rows) != expected:
                     raise HTTPException(
                         502,
-                        detail=(
-                            f"{source} TAG 第 {page_number} 页数量异常："
-                            f"预期 {expected} 条，实际 {len(rows)} 条"
-                        ),
+                        detail=(f"{source} TAG 第 {page_number} 页数量异常：预期 {expected} 条，实际 {len(rows)} 条"),
                     )
                 collected.extend(rows)
     except HTTPException:
