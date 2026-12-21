@@ -86,12 +86,7 @@ class PacopacomamaCrawler(Crawler):
         release = data.get("Release")
         duration = data.get("Duration")
         runtime = seconds_to_runtime(duration)
-        poster: str | None = None
-        for key in ("ThumbUltra", "ThumbHigh", "ThumbMed", "ThumbLow"):
-            candidate = data.get(key)
-            if isinstance(candidate, str) and candidate.strip():
-                poster = candidate
-                break
+        poster = f"{_BASE_URL}/moviepages/{requested_number}/images/l_hd.jpg"
         page_url = f"{self.base_url}/movies/{requested_number}/"
         html = await self.client.get_html(page_url)
         extrafanart = _public_gallery(html, page_url)
