@@ -493,7 +493,7 @@ def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> No
 
     result = _normalize_heyzo_movie(
         {
-            "movie_id": "001206",
+            "movie_id": "0039",
             "monthly_start_date": "2026-12-08",
             "actors": [
                 {"actor_name": "演员甲"},
@@ -506,10 +506,10 @@ def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> No
 
     assert result == {
         "source": "heyzo",
-        "number": "HEYZO-1206",
+        "number": "HEYZO-0039",
         "delivery_date": "2026-12-08",
         "performers": ["演员甲", "演员乙"],
-        "poster_url": "https://www.heyzo.com/contents/3000/1206/images/player_thumbnail.jpg",
+        "poster_url": "https://www.heyzo.com/contents/3000/0039/images/player_thumbnail.jpg",
     }
 
 
