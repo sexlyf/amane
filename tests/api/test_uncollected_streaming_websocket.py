@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
+
+from amane.app.runtime import AppRuntime
 
 import pytest
 
@@ -105,7 +107,7 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, pag
     dynamic = _FakeWebSocket(page_size=page_size, total=total)
     session = _FakeSession(initial, dynamic)
     web_client = _FakeWebClient(session)
-    runtime = SimpleNamespace(web_client=web_client)
+    runtime = cast(AppRuntime, SimpleNamespace(web_client=web_client))
 
     rows = await _fetch_tag_rows(runtime, source, "57")
 
