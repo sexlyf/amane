@@ -29,6 +29,7 @@ import { UncollectedFilterChip } from "@/components/media/uncollected-filter-chi
 type BuildResult = {
   matched: number;
   added: number;
+  updated: number;
   already_in_list: number;
   already_collected: number;
   unavailable: number;
@@ -240,6 +241,11 @@ export function StreamingUncollectedModule({ isActive }: { isActive: boolean }) 
         unavailable: result.unavailable,
         added: result.added,
         completedAt: new Date().toISOString(),
+      });
+      notifications.show({
+        color: "green",
+        title: "建档完成",
+        message: `${buildMode === "full" ? "完整建档" : "增量建档"}：匹配 ${result.matched} 条，新增 ${result.added} 条，更新 ${result.updated} 条，已在列表 ${result.already_in_list} 条，已收录 ${result.already_collected} 条，未获取封面/未写入 ${result.unavailable} 条`,
       });
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["uncollected-scene-status"] });

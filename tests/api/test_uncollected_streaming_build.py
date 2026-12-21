@@ -8,6 +8,41 @@ from httpx2 import AsyncClient
 
 from amane.db.repository import Repository
 
+
+@pytest.mark.parametrize(
+    ("source", "number", "expected"),
+    [
+        ("10musume", "050620_01", "https://www.10musume.com/moviepages/050620_01/images/str.jpg"),
+        ("1pondo", "112326_001", "https://www.1pondo.tv/moviepages/112326_001/images/str.jpg"),
+        ("pacopacomama", "110726_100", "https://www.pacopacomama.com/moviepages/110726_100/images/l_hd.jpg"),
+    ],
+)
+def test_streaming_tag_rows_build_poster_url_from_source_and_movie_id(
+    source: str,
+    number: str,
+    expected: str,
+) -> None:
+    from amane.api.routes.uncollected_streaming import _normalize_streaming_rows
+
+    rows = _normalize_streaming_rows(
+        source,
+        [
+            {
+                "MovieID": number,
+                "ThumbUltra": "https://wrong.example/ultra.jpg",
+                "ThumbHigh": "https://wrong.example/high.jpg",
+                "ThumbMed": "https://wrong.example/med.jpg",
+                "ThumbLow": "https://wrong.example/low.jpg",
+            }
+        ],
+    )
+
+    assert len(rows) == 1
+    assert rows[0]["source"] == source
+    assert rows[0]["number"] == number
+    assert rows[0]["poster_url"] == expected
+
+
 _SHARED_SCENES = [
     {
         "source": "10musume",
@@ -493,7 +528,7 @@ def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> No
 
     result = _normalize_heyzo_movie(
         {
-            "movie_id": "001206",
+            "movie_id": "0039",
             "monthly_start_date": "2026-12-08",
             "actors": [
                 {"actor_name": "演员甲"},
@@ -506,10 +541,10 @@ def test_heyzo_movie_normalization_uses_heyzo_number_and_metadata_fields() -> No
 
     assert result == {
         "source": "heyzo",
-        "number": "HEYZO-1206",
+        "number": "HEYZO-0039",
         "delivery_date": "2026-12-08",
         "performers": ["演员甲", "演员乙"],
-        "poster_url": "https://www.heyzo.com/contents/3000/1206/images/player_thumbnail.jpg",
+        "poster_url": "https://www.heyzo.com/contents/3000/0039/images/player_thumbnail.jpg",
     }
 
 
@@ -576,3 +611,42 @@ async def test_heyzo_build_skips_number_already_in_formal_library(
     )
     assert total == 0
     assert items == []
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        ("<h1>アナル (361件)</h1><p>Page 1 / 13</p>", 361),
+        ("<h1>カテゴリー（1,234件）</h1>", 1234),
+    ],
+)
+def test_caribbeancom_total_count_parses_category_heading_count(html: str, expected: int) -> None:
+    from amane.api.routes.uncollected_streaming import _caribbeancom_total_count
+
+    assert _caribbeancom_total_count(html) == expected
+
+
+def test_caribbeancom_tag_cards_do_not_require_channel_marker() -> None:
+    from amane.api.routes.uncollected_streaming import _parse_caribbeancom_cards
+
+    html = """
+    <div class="entry" itemscope itemtype="http://schema.org/VideoObject">
+      <div class="media-thum"><a href="/moviepages/031226-001/index.html"></a></div>
+      <div class="entry-meta">
+        <div class="meta-data">2026-03-12</div>
+        <div class="meta-data">
+          <a itemprop="actor"><span itemprop="name">演员甲</span></a>
+        </div>
+      </div>
+    </div><!-- /.entry -->
+    """
+    parsed = _parse_caribbeancom_cards(html, require_caribbean_channel=False)
+    assert parsed == [
+        {
+            "MovieID": "031226-001",
+            "Release": "2026-03-12",
+            "ActressesJa": ["演员甲"],
+            "Poster": "https://www.caribbeancom.com/moviepages/031226-001/images/l_l.jpg",
+        }
+    ]
+    assert _parse_caribbeancom_cards(html) == []

@@ -106,12 +106,7 @@ class TenmusumeCrawler(Crawler):
             release = f"{year}-01-01" if isinstance(year, (int, str)) and str(year).isdigit() else None
         duration = data.get("Duration")
         runtime = seconds_to_runtime(duration)
-        poster: str | None = None
-        for key in ("ThumbUltra", "ThumbHigh", "ThumbMed", "ThumbLow"):
-            candidate = data.get(key)
-            if isinstance(candidate, str) and candidate.strip():
-                poster = candidate
-                break
+        poster = f"{_BASE_URL}/moviepages/{number}/images/str.jpg"
         extra: list[str] = []
         trailers = _sample_trailers(data.get("SampleFiles"))
         # MemberFiles is intentionally never read: it contains restricted content.

@@ -6,6 +6,7 @@
 
 ``casts[].actor.note`` 是唯一性别线索, 只有 ``男優`` 判为男优, 其余保持 ``unknown`` —— 自由文本无法
 推出女优. 封面 / 海报 / 剧照取自 ``work.products``; ``iteminfo.description`` 是截断文本, 不取.
+作品简介从详情页「紹介文」区块的 DOM 提取, 不使用商品简介.
 """
 
 from __future__ import annotations
@@ -14,12 +15,14 @@ import re
 from typing import Any
 from urllib.parse import quote
 
+from parsel import Selector
+
 from amane.enums import ActorGender, SiteName
 
 from ...utils.runtime import minutes_to_runtime, normalize_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, FilmActor, MediaMetadata, SearchQuery
-from ..parsing import NumberMatch, next_data_props, number_match, number_variants
+from ..parsing import NumberMatch, extract_long_text, next_data_props, number_match, number_variants
 from .dmm_cdn import PICS_CDN, image_candidates, poster_candidates
 
 # JS Date.toString(): "Thu Feb 18 2021 09:00:00 GMT+0900 (Japan Standard Time)"; 星期前缀可选.
@@ -84,7 +87,11 @@ class AvbaseCrawler(Crawler):
         work = props.get("work") if props else None
         if not isinstance(work, dict):
             return None
-        return build_metadata(work, url=url)
+        metadata = build_metadata(work, url=url)
+        if metadata is not None:
+            html = Selector(text=text)
+            metadata.plot = extract_long_text(html, '//section[h2[normalize-space(.)="紹介文"]]/p')
+        return metadata
 
 
 def work_url(base_url: str, prefix: str, work_id: str) -> str:

@@ -89,6 +89,7 @@ export function DmmIdentityMappings({
   const [draftName, setDraftName] = useState("");
   const [draftIds, setDraftIds] = useState("");
   const [editingName, setEditingName] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
   const [editingIds, setEditingIds] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [conflictSearch, setConflictSearch] = useState("");
@@ -161,12 +162,13 @@ export function DmmIdentityMappings({
       request<Entry>(`${apiBase}/${kind}`, {
         method: "PUT",
         body: JSON.stringify({
-          ...entryPayload(kind, editingName ?? "", editingIds),
+          ...entryPayload(kind, editName, editingIds),
           original_name: editingName,
         }),
       }),
     onSuccess: () => {
       setEditingName(null);
+      setEditName("");
       setEditingIds("");
       setSelected((current) => current.filter((name) => name !== editingName));
       selectionAnchor.current = null;
@@ -530,8 +532,8 @@ export function DmmIdentityMappings({
                                 <Table.Td>
                                   <TextInput
                                     size="xs"
-                                    value={draftName}
-                                    onChange={(event) => setDraftName(event.currentTarget.value)}
+                                    value={editName}
+                                    onChange={(event) => setEditName(event.currentTarget.value)}
                                   />
                                 </Table.Td>
                                 <Table.Td>
@@ -553,7 +555,11 @@ export function DmmIdentityMappings({
                                     <Button
                                       size="xs"
                                       variant="default"
-                                      onClick={() => setEditingName(null)}
+                                      onClick={() => {
+                                        setEditingName(null);
+                                        setEditName("");
+                                        setEditingIds("");
+                                      }}
                                     >
                                       取消
                                     </Button>
@@ -571,7 +577,7 @@ export function DmmIdentityMappings({
                                       variant="light"
                                       onClick={() => {
                                         setEditingName(entry.name);
-                                        setDraftName(entry.name);
+                                        setEditName(entry.name);
                                         setEditingIds(entryValue(entry));
                                       }}
                                     >

@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import re
+import secrets
 import uuid
 from datetime import datetime
 from html import unescape
@@ -313,13 +314,136 @@ _SITE_BASES = {
     "heyzo": "https://www.heyzo.com",
 }
 _STREAMING_PAGE_SIZE = 24
+_TAG_PAGE_SIZES = {"10musume": 25, "1pondo": 24, "pacopacomama": 24}
 _CARIBBEANCOM_PAGE_SIZE = 30
-_WS_URL_CACHE: dict[str, str] = {
-    "10musume": "wss://ws.10musume.com/msjs/957/2sesflyt/websocket",
-}
+_WS_URL_CACHE: dict[str, str] = {}
+_SOCKJS_MAX_CONNECT_ATTEMPTS = 4
+
+
+def _decode_websocket_messages(raw: str) -> list[dict[str, Any]]:
+    """Decode direct JSON messages and SockJS array envelopes."""
+    if raw in {"o", "h", ""}:
+        return []
+    values: Any
+    if raw.startswith("a"):
+        try:
+            values = json.loads(raw[1:])
+        except json.JSONDecodeError:
+            return []
+    else:
+        try:
+            values = json.loads(raw)
+        except json.JSONDecodeError:
+            return []
+    if not isinstance(values, list):
+        values = [values]
+    messages: list[dict[str, Any]] = []
+    for value in values:
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except json.JSONDecodeError:
+                continue
+        if isinstance(value, dict):
+            messages.append(value)
+    return messages
+
+
+async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> str:
+    """Complete the site's SockJS, mercury check, and dynamic WebSocket handshake."""
+    base = _SITE_BASES[source]
+    base_host = urlparse(base).hostname or ""
+    ws_host = "ws." + base_host.removeprefix("www.")
+    proxy = runtime.web_client._proxy_for(ws_host, source=source)
+    session = runtime.web_client._session
+    fingerprints = runtime.web_client._fingerprints
+    check_url: str | None = None
+    dynamic_url: str | None = None
+    connection_type: str | None = None
+
+    for attempt in range(1, _SOCKJS_MAX_CONNECT_ATTEMPTS + 1):
+        # Each attempt gets a fresh SockJS server/session ID.
+        sockjs_url = f"wss://{ws_host}/msjs/{secrets.randbelow(1000)}/{secrets.token_hex(4)}/websocket"
+        impersonate = fingerprints.select(ws_host)
+        await runtime.web_client.acquire("https://" + ws_host)
+        try:
+            websocket = await session.ws_connect(
+                sockjs_url,
+                proxies={"all": proxy} if proxy else None,
+                impersonate=impersonate,
+                timeout=30,
+                headers={"Origin": base, "Referer": base + "/"},
+            )
+        except Exception as exc:
+            rotated = fingerprints.rotate(ws_host)
+            if rotated is not None and attempt < _SOCKJS_MAX_CONNECT_ATTEMPTS:
+                continue
+            raise HTTPException(
+                502,
+                detail=(
+                    f"{source} SockJS 握手失败（host={ws_host}，尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
+                ),
+            ) from exc
+
+        try:
+            async with websocket as ws:
+                async with asyncio.timeout(30):
+                    while not (check_url and dynamic_url and connection_type):
+                        raw = await ws.recv_str(timeout=30)
+                        for message in _decode_websocket_messages(raw):
+                            message_id = message.get("MsgID")
+                            data = message.get("Data")
+                            if not isinstance(data, dict):
+                                continue
+                            if message_id == 2255:
+                                value = data.get("URL")
+                                if isinstance(value, str) and value.startswith(
+                                    "https://login.d2pass.com/mercury/check/"
+                                ):
+                                    check_url = value
+                            elif message_id == 266:
+                                value = data.get("Con")
+                                if isinstance(value, str):
+                                    connection_type = value
+                            elif message_id == 467:
+                                value = data.get("WS")
+                                if isinstance(value, str):
+                                    dynamic_url = value
+        except Exception as exc:
+            raise HTTPException(
+                502,
+                detail=f"{source} SockJS 握手失败（host={ws_host}）：{exc}",
+            ) from exc
+        break
+
+    if connection_type != "SWS" or not check_url or not dynamic_url:
+        raise HTTPException(502, detail=f"{source} SockJS 握手信息不完整")
+
+    try:
+        response = await runtime.web_client.request(
+            "POST",
+            check_url,
+            headers={"Origin": base, "Referer": base + "/"},
+            source=source,
+            timeout=30,
+        )
+    except Exception as exc:
+        raise HTTPException(502, detail=f"{source} mercury 校验请求失败：{exc}") from exc
+
+    status = getattr(response, "status_code", None)
+    if isinstance(status, int) and status != 200:
+        raise HTTPException(502, detail=f"{source} mercury 校验失败：HTTP {status}")
+
+    parsed = urlparse(dynamic_url)
+    if parsed.scheme != "wss" or parsed.hostname != ws_host or not parsed.path.startswith("/ws/"):
+        raise HTTPException(502, detail=f"{source} 返回了无效的动态 WebSocket 地址")
+    return dynamic_url
 
 
 async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str) -> str:
+    if source in {"10musume", "1pondo", "pacopacomama"}:
+        return await _discover_sockjs_websocket_url(runtime, source)
+
     cached = _WS_URL_CACHE.get(source)
     if cached:
         return cached
@@ -455,17 +579,21 @@ def _row_performers(row: dict[str, Any]) -> list[str]:
 
 
 def _row_poster(row: dict[str, Any], source: str) -> str | None:
-    for key in ("ThumbUltra", "ThumbHigh", "ThumbMed", "ThumbLow", "MovieThumb"):
-        raw = row.get(key)
-        values = _strings(raw)
-        if values:
-            candidate = values[0]
-            if candidate.startswith("//"):
-                return "https:" + candidate
-            if candidate.startswith(("https://", "http://")):
-                return candidate
-            return urljoin(_SITE_BASES[source] + "/", candidate)
-    return None
+    number = row.get("MovieID")
+    if not isinstance(number, str):
+        return None
+    number = number.strip()
+    if source in {"10musume", "1pondo"} and (
+        re.fullmatch(r"[0-9]{6}_[0-9]{2}", number)
+        if source == "10musume"
+        else re.fullmatch(r"[0-9]{6}_[0-9]{3}", number)
+    ):
+        filename = "str.jpg"
+    elif source == "pacopacomama" and re.fullmatch(r"[0-9]{6}_[0-9]{3}", number):
+        filename = "l_hd.jpg"
+    else:
+        return None
+    return f"{_SITE_BASES[source]}/moviepages/{number}/images/{filename}"
 
 
 def _rows_from_payload(payload: Any) -> tuple[list[dict[str, Any]], int | None]:
@@ -564,7 +692,8 @@ async def _fetch_actor_rows(
     return collected
 
 
-async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list[dict[str, Any]]:
+async def _fetch_tag_rows_legacy(runtime: RuntimeDep, source: str, tag_id: str) -> list[dict[str, Any]]:
+    """Retain the existing direct-WebSocket flow for PACOPACOMAMA."""
     ws_url = await _discover_websocket_url(runtime, source, tag_id)
     host = ws_url.split("/", 3)[2]
     proxy = runtime.web_client._proxy_for(host, source=source)
@@ -609,6 +738,124 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
         offset += len(rows)
         if (total is not None and offset >= total) or len(rows) < _STREAMING_PAGE_SIZE or offset > 200_000:
             break
+    return collected
+
+
+async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list[dict[str, Any]]:
+    if source not in {"10musume", "1pondo", "pacopacomama"}:
+        return await _fetch_tag_rows_legacy(runtime, source, tag_id)
+
+    ws_url = await _discover_websocket_url(runtime, source, tag_id)
+    parsed = urlparse(ws_url)
+    host = parsed.hostname or ""
+    if not host:
+        raise HTTPException(502, detail=f"{source} 动态 WebSocket 地址缺少主机名")
+    proxy = runtime.web_client._proxy_for(host, source=source)
+    session = runtime.web_client._session
+    page_size = _TAG_PAGE_SIZES[source]
+    request_id = 0
+    collected: list[dict[str, Any]] = []
+
+    await runtime.web_client.acquire("https://" + host)
+    try:
+        websocket = None
+        fingerprints = runtime.web_client._fingerprints
+        for attempt in range(1, _SOCKJS_MAX_CONNECT_ATTEMPTS + 1):
+            impersonate = fingerprints.select(host)
+            try:
+                websocket = await session.ws_connect(
+                    ws_url,
+                    proxies={"all": proxy} if proxy else None,
+                    impersonate=impersonate,
+                    timeout=30,
+                    headers={
+                        "Origin": _SITE_BASES[source],
+                        "Referer": _SITE_BASES[source] + "/",
+                    },
+                )
+                break
+            except Exception as exc:
+                rotated = fingerprints.rotate(host)
+                if rotated is None or attempt == _SOCKJS_MAX_CONNECT_ATTEMPTS:
+                    raise HTTPException(
+                        502,
+                        detail=(
+                            f"{source} TAG WebSocket 连接失败（host={host}，"
+                            f"尝试次数={attempt}，TLS 指纹={impersonate}）：{exc}"
+                        ),
+                    ) from exc
+
+        if websocket is None:
+            raise HTTPException(502, detail=f"{source} TAG WebSocket 连接失败：未能建立连接")
+
+        async with websocket as ws:
+
+            async def request_page(offset: int) -> dict[str, Any]:
+                nonlocal request_id
+                request_id += 1
+                current_id = request_id
+                request_data = {
+                    "AppID": 1,
+                    "MsgID": 101,
+                    "Data": {
+                        "ListType": "newest",
+                        "Offset": offset,
+                        "Limit": page_size,
+                        "UC": [int(tag_id)],
+                        "GetPPV": False,
+                    },
+                    "Cache": True,
+                    "CacheDuration": 60,
+                    "RequestID": current_id,
+                    "PageID": 1,
+                }
+                await ws.send_str(json.dumps(request_data, separators=(",", ":")))
+                async with asyncio.timeout(30):
+                    while True:
+                        raw = await ws.recv_str(timeout=30)
+                        for message in _decode_websocket_messages(raw):
+                            if message.get("RequestID") != current_id:
+                                continue
+                            if message.get("Reply") is False:
+                                raise HTTPException(502, detail=f"{source} TAG 查询被站点拒绝")
+                            return message
+
+            first = await request_page(0)
+            first_rows, total = _rows_from_payload(first.get("Data"))
+            if total is None:
+                raise HTTPException(502, detail=f"{source} TAG 响应缺少 TotalRows")
+            if total == 0:
+                if first_rows:
+                    raise HTTPException(502, detail=f"{source} TAG 总数为 0，但第一页包含作品")
+                return []
+            expected = min(page_size, total)
+            if len(first_rows) != expected:
+                raise HTTPException(
+                    502,
+                    detail=f"{source} TAG 第 1 页数量异常：预期 {expected} 条，实际 {len(first_rows)} 条",
+                )
+            collected.extend(first_rows)
+
+            for offset in range(page_size, total, page_size):
+                page_number = offset // page_size + 1
+                response = await request_page(offset)
+                rows, page_total = _rows_from_payload(response.get("Data"))
+                if page_total != total:
+                    raise HTTPException(502, detail=f"{source} TAG 第 {page_number} 页 TotalRows 不一致")
+                expected = min(page_size, total - offset)
+                if len(rows) != expected:
+                    raise HTTPException(
+                        502,
+                        detail=(f"{source} TAG 第 {page_number} 页数量异常：预期 {expected} 条，实际 {len(rows)} 条"),
+                    )
+                collected.extend(rows)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, detail=f"{source} TAG WebSocket 请求失败：{exc}") from exc
+
+    if len(collected) != total:
+        raise HTTPException(502, detail=f"{source} TAG 抓取数量不一致：预期 {total} 条，实际 {len(collected)} 条")
     return collected
 
 
@@ -690,16 +937,17 @@ async def _search_streaming_source(
     return _normalize_streaming_rows(source, rows)
 
 
-def _parse_caribbeancom_cards(html: str) -> list[dict[str, Any]]:
-    """Parse Caribbeancom entries only; discard cards from other channels."""
+def _parse_caribbeancom_cards(html: str, *, require_caribbean_channel: bool = True) -> list[dict[str, Any]]:
+    """Parse Caribbeancom entries, optionally requiring the channel marker used by actor search."""
     rows: dict[str, dict[str, Any]] = {}
     blocks = re.findall(
         r'<div\s+class=["\']entry["\'][^>]*>(.*?)(?:<!--\s*/\.entry\s*-->)', html, re.IGNORECASE | re.DOTALL
     )
     for block in blocks:
-        channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
-        if not channel or "is-carib" not in channel.group(1).split():
-            continue
+        if require_caribbean_channel:
+            channel = re.search(r'<div\b[^>]*class=["\']([^"\']*\btag-channel\b[^"\']*)["\']', block, re.IGNORECASE)
+            if not channel or "is-carib" not in channel.group(1).split():
+                continue
         match = re.search(r'href=["\']/moviepages/([0-9]{6}-[0-9]{3})/index\.html["\']', block, re.IGNORECASE)
         if not match:
             continue
@@ -731,6 +979,9 @@ def _caribbeancom_total_count(html: str) -> int | None:
     if not match:
         match = re.search(r"([\d,]+)\s*件.{0,80}?検索結果", text, re.DOTALL)
     if not match:
+        # Category pages use a heading such as "アナル (361件)" rather than "検索結果 361件".
+        match = re.search(r"[（(]\s*([\d,]+)\s*件\s*[）)]", text)
+    if not match:
         return None
     return int(match.group(1).replace(",", ""))
 
@@ -746,7 +997,9 @@ def _caribbeancom_entry_count(html: str) -> int:
     )
 
 
-async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> list[dict[str, Any]]:
+async def _fetch_caribbeancom_pages(
+    runtime: RuntimeDep, path_for_page: Any, *, require_caribbean_channel: bool = True
+) -> list[dict[str, Any]]:
     base = _SITE_BASES["caribbeancom"]
 
     async def fetch_page(page: int) -> tuple[str, list[dict[str, Any]], int]:
@@ -761,7 +1014,11 @@ async def _fetch_caribbeancom_pages(runtime: RuntimeDep, path_for_page: Any) -> 
         except Exception as exc:
             raise HTTPException(502, detail=f"Caribbeancom 列表请求失败：{exc}") from exc
         html = response.text
-        return html, _parse_caribbeancom_cards(html), _caribbeancom_entry_count(html)
+        return (
+            html,
+            _parse_caribbeancom_cards(html, require_caribbean_channel=require_caribbean_channel),
+            _caribbeancom_entry_count(html),
+        )
 
     first_html, first_rows, first_entry_count = await fetch_page(1)
     total = _caribbeancom_total_count(first_html)
@@ -836,7 +1093,11 @@ async def _search_caribbeancom_source(runtime: RuntimeDep, performer: str, tag: 
         )
     else:
         term = quote(tag.strip(), safe="")
-        rows = await _fetch_caribbeancom_pages(runtime, lambda page: f"/listpages/{term}{page}.htm")
+        rows = await _fetch_caribbeancom_pages(
+            runtime,
+            lambda page: f"/listpages/{term}{page}.htm",
+            require_caribbean_channel=False,
+        )
     return _normalize_caribbeancom_rows(rows)
 
 
@@ -900,7 +1161,7 @@ def _normalize_heyzo_movie(movie: dict[str, Any]) -> dict[str, Any] | None:
     raw_id = movie.get("movie_id")
     if raw_id is None or not str(raw_id).strip().isdecimal():
         return None
-    digits = str(int(str(raw_id).strip()))
+    digits = f"{int(str(raw_id).strip()):04d}"
     actors = movie.get("actors")
     performers = (
         list(
