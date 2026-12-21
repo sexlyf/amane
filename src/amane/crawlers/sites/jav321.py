@@ -7,7 +7,8 @@ from ...enums import SiteName
 from ...utils.runtime import minutes_to_runtime
 from ..base import Crawler, CrawlerProfile
 from ..models import FetchOptions, MediaMetadata, SearchQuery, film_actors
-from ..parsing import extract_all_texts, extract_long_text, extract_text, is_same_number
+from ...utils.text import normalize_long_text
+from ..parsing import extract_all_texts, extract_text, is_same_number
 
 
 class Jav321Crawler(Crawler):
@@ -51,8 +52,7 @@ class Jav321Crawler(Crawler):
         samples = [_clean_url(url) for url in extract_all_texts(html, '//a[starts-with(@href,"/snapshot/")]/img/@src')]
         # 没有快照区的条目退回面板图, 与本层补齐前的取值一致.
         cover = samples[0] if samples else panel_image
-        plot = extract_long_text(
-            html,
+        plot_selector = (
             '//div[contains(concat(" ", normalize-space(@class), " "), " col-md-7 ")'
             ' and contains(concat(" ", normalize-space(@class), " "), " col-md-offset-1 ")'
             ' and contains(concat(" ", normalize-space(@class), " "), " col-xs-12 ")]'
@@ -60,10 +60,11 @@ class Jav321Crawler(Crawler):
             '/div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " row ")'
             ' and .//div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]]'
-            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ") ]',
+            '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]'
         )
+        plot = _extract_plot(html, plot_selector)
 
-        return MediaMetadata(
+        return MediaMetadata(        return MediaMetadata(
             number=number,
             title=title,
             actors=film_actors(_field_links(html, "出演者")),
@@ -85,6 +86,17 @@ class Jav321Crawler(Crawler):
             return None
         match = re.search(r"(\d+)", text)
         return minutes_to_runtime(int(match.group(1))) if match else None
+
+
+def _extract_plot(html: Selector, selector: str) -> str | None:
+    """只提取目标简介节点，并在文本归一化前移除脚本/样式等非正文节点."""
+    nodes = html.xpath(selector)
+    if not nodes:
+        return None
+    node = nodes[0]
+    for unwanted in node.xpath(".//script | .//style | .//noscript"):
+        unwanted.drop_tree()
+    return normalize_long_text(node.get())
 
 
 def _clean_url(url: str) -> str:
