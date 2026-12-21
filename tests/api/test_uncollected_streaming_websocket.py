@@ -38,7 +38,10 @@ class _FakeWebSocket:
         offset = request["Data"]["Offset"]
         end = min(offset + self.page_size, self.total)
         rows = [
-            {"MovieID": f"123456_{i:02d}" if self.page_size == 25 else f"123456_{i:03d}"}
+            {
+                "MovieID": f"123456_{i:02d}" if self.page_size == 25 else f"123456_{i:03d}",
+                "SampleExcludeFlag": i == 0,
+            }
             for i in range(offset, end)
         ]
         self.pending = json.dumps(
@@ -84,10 +87,14 @@ class _FakeWebClient:
 @pytest.mark.asyncio(loop_scope="function")
 @pytest.mark.parametrize(
     ("source", "page_size", "total"),
-    [("10musume", 25, 51), ("1pondo", 24, 49)],
+    [("10musume", 25, 51), ("1pondo", 24, 49), ("pacopacomama", 24, 49)],
 )
 async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, page_size: int, total: int) -> None:
-    ws_host = "ws.10musume.com" if source == "10musume" else "ws.1pondo.tv"
+    ws_host = {
+        "10musume": "ws.10musume.com",
+        "1pondo": "ws.1pondo.tv",
+        "pacopacomama": "ws.pacopacomama.com",
+    }[source]
     check_url = "https://login.d2pass.com/mercury/check/test-uuid"
     dynamic_url = f"wss://{ws_host}/ws/test-uuid"
     messages = [
@@ -104,6 +111,7 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, pag
     rows = await _fetch_tag_rows(runtime, source, "57")
 
     assert len(rows) == total
+    assert rows[0]["SampleExcludeFlag"] is True
     assert len(web_client.posts) == 1
     assert web_client.posts == [check_url]
     assert len(session.urls) == 2
