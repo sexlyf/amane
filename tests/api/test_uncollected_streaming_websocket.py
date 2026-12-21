@@ -163,10 +163,7 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(
         "chrome123",
         "chrome124",
     ][:expected_attempts]
-    assert all(
-        kwargs["proxies"] == {"all": "http://proxy.test:7897"}
-        for kwargs in session.kwargs[:expected_attempts]
-    )
+    assert all(kwargs["proxies"] == {"all": "http://proxy.test:7897"} for kwargs in session.kwargs[:expected_attempts])
     assert session.kwargs[-1]["impersonate"] == ("chrome124" if fail_initial_attempts else "chrome123")
     assert session.kwargs[-1]["proxies"] == {"all": "http://proxy.test:7897"}
     requests = dynamic.sent
