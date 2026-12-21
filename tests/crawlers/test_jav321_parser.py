@@ -22,26 +22,36 @@ def test_field_text_and_links_stop_at_next_label() -> None:
 class _FakeClient:
     async def get_html(self, url: str) -> str:
         return """
-        <script>window.adScript = "must not become plot";</script>
-        <div class="panel panel-default">
-          <div class="panel-body">
-            <div class="row"><div class="col-md-12">Player JavaScript must not become plot</div></div>
-          </div>
-        </div>
-        <div class="panel panel-info">
-          <div class="panel-heading"><h3>Test title</h3></div>
-          <div class="panel-body">
-            <div><b>品番</b>: ABC-123</div>
-            <div class="row"></div>
-            <div class="row"></div>
-            <div class="row">
-              <div class="col-md-12"><p>First line<br>Second line</p><p>Second paragraph</p></div>
+        <script>var juicy_tags = ['a', 'img'];</script>
+        <div class="row">
+          <div class="col-md-7 col-md-offset-1 col-xs-12">
+            <div class="panel panel-info">
+              <div class="panel-heading"><h3>Test title</h3></div>
+              <div class="panel-body">
+                <div><b>品番</b>: ABC-123</div>
+                <div class="row"></div>
+                <div class="row"></div>
+                <div class="row">
+                  <div class="col-md-12">
+                    <p>First line<br>Second line</p>
+                    <p>Second paragraph</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <script async src="//adserver.juicyads.com/is/jads.js"></script>
+            <ins id="593904" data-width="728" data-height="102"></ins>
+            <script>(adsbyjuicy = window.adsbyjuicy || []).push({'adzone':593904});</script>
+            <div class="panel panel-info">
+              <div class="panel-body">
+                <div class="row">
+                  <div class="col-md-12">Player JavaScript must not become plot</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <script>window.afterAdScript = true;</script>
         """
-
 
 @pytest.mark.asyncio
 async def test_scrape_preserves_plot_line_breaks_and_paragraphs() -> None:
