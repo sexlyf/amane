@@ -22,13 +22,24 @@ def test_field_text_and_links_stop_at_next_label() -> None:
 class _FakeClient:
     async def get_html(self, url: str) -> str:
         return """
-        <div class="panel-heading"><h3>Test title</h3></div>
-        <div class="panel-body">
-          <div><b>品番</b>: ABC-123</div>
-          <div class="row">
-            <div class="col-md-12"><p>First line<br>Second line</p><p>Second paragraph</p></div>
+        <script>window.adScript = "must not become plot";</script>
+        <div class="panel panel-default">
+          <div class="panel-body">
+            <div class="row"><div class="col-md-12">Player JavaScript must not become plot</div></div>
           </div>
         </div>
+        <div class="panel panel-info">
+          <div class="panel-heading"><h3>Test title</h3></div>
+          <div class="panel-body">
+            <div><b>品番</b>: ABC-123</div>
+            <div class="row"></div>
+            <div class="row"></div>
+            <div class="row">
+              <div class="col-md-12"><p>First line<br>Second line</p><p>Second paragraph</p></div>
+            </div>
+          </div>
+        </div>
+        <script>window.afterAdScript = true;</script>
         """
 
 
