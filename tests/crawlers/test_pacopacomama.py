@@ -61,7 +61,7 @@ class _FakeClient:
             "SeriesEn": "Must not be used",
             "UCNAME": ["熟女/人妻", "美乳", "熟女/人妻"],
             "UCNAMEEn": ["Must not be used"],
-            "ThumbHigh": "https://www.pacopacomama.com/moviepages/110526_100/images/l_hd.jpg",
+            "ThumbHigh": "https://wrong.example/incorrect-poster.jpg",
             "SampleFiles": [{"URL": "https://example.com/sample.mp4"}],
         }
 
