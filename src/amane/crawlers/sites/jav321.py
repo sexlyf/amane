@@ -95,7 +95,10 @@ def _extract_plot(html: Selector, selector: str) -> str | None:
         return None
     node = nodes[0]
     for unwanted in node.xpath(".//script | .//style | .//noscript"):
-        unwanted.drop_tree()
+        element = unwanted.root
+        parent = element.getparent()
+        if parent is not None:
+            parent.remove(element)
     return normalize_long_text(node.get())
 
 
