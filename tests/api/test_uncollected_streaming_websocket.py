@@ -57,23 +57,52 @@ class _FakeWebSocket:
 
 
 class _FakeSession:
-    def __init__(self, initial: _FakeWebSocket, dynamic: _FakeWebSocket):
+    def __init__(
+        self,
+        initial: _FakeWebSocket,
+        dynamic: _FakeWebSocket,
+        *,
+        fail_initial_attempts: int = 0,
+    ):
         self.initial = initial
         self.dynamic = dynamic
+        self.fail_initial_attempts = fail_initial_attempts
         self.urls: list[str] = []
+        self.kwargs: list[dict[str, Any]] = []
 
-    async def ws_connect(self, url: str, **_kwargs):
+    async def ws_connect(self, url: str, **kwargs):
         self.urls.append(url)
+        self.kwargs.append(kwargs)
+        if "/msjs/" in url and self.fail_initial_attempts:
+            self.fail_initial_attempts -= 1
+            raise OSError("simulated TLS connection failure")
         return self.initial if "/msjs/" in url else self.dynamic
+
+
+class _FakeFingerprints:
+    def __init__(self):
+        self.current = "chrome123"
+        self.options = ["chrome123", "chrome124", "chrome131"]
+        self.rejected: set[str] = set()
+
+    def select(self, _host: str) -> str:
+        return self.current
+
+    def rotate(self, _host: str) -> str | None:
+        self.rejected.add(self.current)
+        self.current = next((item for item in self.options if item not in self.rejected), None)
+        return self.current
 
 
 class _FakeWebClient:
     def __init__(self, session: _FakeSession):
         self._session = session
+        self._fingerprints = _FakeFingerprints()
         self.posts: list[str] = []
 
     def _proxy_for(self, _host: str, *, source: str | None = None):
         del source
+        return "http://proxy.test:7897"
 
     async def acquire(self, _url: str) -> None:
         return None
@@ -86,10 +115,19 @@ class _FakeWebClient:
 
 @pytest.mark.asyncio(loop_scope="function")
 @pytest.mark.parametrize(
-    ("source", "page_size", "total"),
-    [("10musume", 25, 51), ("1pondo", 24, 49), ("pacopacomama", 24, 49)],
+    ("source", "page_size", "total", "fail_initial_attempts"),
+    [
+        ("10musume", 25, 51, 0),
+        ("1pondo", 24, 49, 0),
+        ("pacopacomama", 24, 49, 0),
+        ("10musume", 25, 51, 1),
+        ("1pondo", 24, 49, 1),
+        ("pacopacomama", 24, 49, 1),
+    ],
 )
-async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, page_size: int, total: int) -> None:
+async def test_tag_websocket_handshake_and_totalrows_pagination(
+    source: str, page_size: int, total: int, fail_initial_attempts: int
+) -> None:
     ws_host = {
         "10musume": "ws.10musume.com",
         "1pondo": "ws.1pondo.tv",
@@ -104,7 +142,7 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, pag
     ]
     initial = _FakeWebSocket(initial_frames=["o", "a" + json.dumps(messages)])
     dynamic = _FakeWebSocket(page_size=page_size, total=total)
-    session = _FakeSession(initial, dynamic)
+    session = _FakeSession(initial, dynamic, fail_initial_attempts=fail_initial_attempts)
     web_client = _FakeWebClient(session)
     runtime = cast(AppRuntime, SimpleNamespace(web_client=web_client))
 
@@ -114,9 +152,19 @@ async def test_tag_websocket_handshake_and_totalrows_pagination(source: str, pag
     assert rows[0]["SampleExcludeFlag"] is True
     assert len(web_client.posts) == 1
     assert web_client.posts == [check_url]
-    assert len(session.urls) == 2
-    assert "/msjs/" in session.urls[0]
-    assert session.urls[1] == dynamic_url
+    expected_attempts = fail_initial_attempts + 1
+    assert len(session.urls) == expected_attempts + 1
+    assert all("/msjs/" in url for url in session.urls[:expected_attempts])
+    assert len(set(session.urls[:expected_attempts])) == expected_attempts
+    assert session.urls[-1] == dynamic_url
+    assert [kwargs["impersonate"] for kwargs in session.kwargs[:expected_attempts]] == [
+        "chrome123",
+        "chrome124",
+    ][:expected_attempts]
+    assert all(
+        kwargs["proxies"] == {"all": "http://proxy.test:7897"}
+        for kwargs in session.kwargs[:expected_attempts]
+    )
     requests = dynamic.sent
     assert [item["Data"]["Offset"] for item in requests] == list(range(0, total, page_size))
     assert all(item["Data"]["Limit"] == page_size for item in requests)
