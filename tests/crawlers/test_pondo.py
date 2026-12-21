@@ -57,8 +57,9 @@ async def test_scrape_maps_public_metadata_only(tmp_path) -> None:
     result = await crawler._scrape("https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/110526_001.json")
     assert result is not None
     assert result.runtime == "01:01:12"
-    assert result.poster_urls == ["main.jpg"]
-    assert result.cover_urls == ["main.jpg"]
+    poster = "https://www.1pondo.tv/moviepages/110526_001/images/str.jpg"
+    assert result.poster_urls == [poster]
+    assert result.cover_urls == [poster]
     assert result.extrafanart == ["https://www.1pondo.tv/gallery/open.jpg"]
     assert result.trailer_urls == ["trailer.mp4"]
     assert result.tags == ["Tag A", "Tag B"]
