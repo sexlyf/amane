@@ -52,6 +52,9 @@ class Jav321Crawler(Crawler):
         samples = [_clean_url(url) for url in extract_all_texts(html, '//a[starts-with(@href,"/snapshot/")]/img/@src')]
         # 没有快照区的条目退回面板图, 与本层补齐前的取值一致.
         cover = samples[0] if samples else panel_image
+        # JAV321 将播放器和简介放在同一个 panel-body 的相邻 row:
+        # 播放器 row 内含 video_overlay_sample 广告层及 video.js 脚本,
+        # 真正简介是紧随播放器 row 的下一个 row, 不能取第一个 col-md-12.
         plot_selector = (
             '//div[contains(concat(" ", normalize-space(@class), " "), " col-md-7 ")'
             ' and contains(concat(" ", normalize-space(@class), " "), " col-md-offset-1 ")'
@@ -59,7 +62,8 @@ class Jav321Crawler(Crawler):
             '/div[contains(concat(" ", normalize-space(@class), " "), " panel-info ")]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " row ")'
-            ' and .//div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]]'
+            ' and .//video[@id="vjs_sample_player"]]'
+            '/following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " row ")][1]'
             '/div[contains(concat(" ", normalize-space(@class), " "), " col-md-12 ")]'
         )
         plot = _extract_plot(html, plot_selector)
