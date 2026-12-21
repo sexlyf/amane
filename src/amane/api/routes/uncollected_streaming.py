@@ -560,9 +560,10 @@ def _row_poster(row: dict[str, Any], source: str) -> str | None:
     if not isinstance(number, str):
         return None
     number = number.strip()
-    if source == "10musume" and re.fullmatch(r"[0-9]{6}_[0-9]{2}", number):
-        filename = "str.jpg"
-    elif source == "1pondo" and re.fullmatch(r"[0-9]{6}_[0-9]{3}", number):
+    if source in {"10musume", "1pondo"} and (
+        re.fullmatch(r"[0-9]{6}_[0-9]{2}", number) if source == "10musume"
+        else re.fullmatch(r"[0-9]{6}_[0-9]{3}", number)
+    ):
         filename = "str.jpg"
     elif source == "pacopacomama" and re.fullmatch(r"[0-9]{6}_[0-9]{3}", number):
         filename = "l_hd.jpg"
