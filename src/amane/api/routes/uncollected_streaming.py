@@ -367,7 +367,7 @@ async def _recv_tag_ws_message(ws: Any) -> dict[str, Any]:
             return messages[0]
 
 
-async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> Any:
+async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> tuple[Any, Any]:
     """Complete the site's SockJS bootstrap and return its dynamic business socket."""
     if source != "10musume":
         raise HTTPException(501, detail=f"{source} 尚未验证新的 TAG WebSocket 协议")
@@ -419,7 +419,7 @@ async def _open_tenmusume_tag_ws(runtime: RuntimeDep, source: str) -> Any:
             elif message.get("MsgID") == 266 and data.get("Con") == "WS":
                 connected = True
             if connected and challenge_completed:
-                return dynamic_context
+                return dynamic_context, dynamic_ws
         await dynamic_context.__aexit__(None, None, None)
         raise HTTPException(502, detail=f"{source} 动态 TAG WebSocket 未完成初始化")
     except HTTPException:
@@ -630,13 +630,12 @@ async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list
     if not tag_id.isdecimal():
         raise HTTPException(400, detail=f"{source} TAG ID 无效")
 
-    ws_context = await _open_tenmusume_tag_ws(runtime, source)
+    ws_context, ws = await _open_tenmusume_tag_ws(runtime, source)
     collected: list[dict[str, Any]] = []
     offset = 0
     page_id = 1
     request_id = 1
     try:
-        ws = await ws_context.__aenter__()
         while True:
             request_data = {
                 "AppID": 1,
