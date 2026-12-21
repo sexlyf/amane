@@ -314,7 +314,7 @@ _SITE_BASES = {
     "heyzo": "https://www.heyzo.com",
 }
 _STREAMING_PAGE_SIZE = 24
-_TAG_PAGE_SIZES = {"10musume": 25, "1pondo": 24}
+_TAG_PAGE_SIZES = {"10musume": 25, "1pondo": 24, "pacopacomama": 24}
 _CARIBBEANCOM_PAGE_SIZE = 30
 _WS_URL_CACHE: dict[str, str] = {}
 
@@ -418,7 +418,7 @@ async def _discover_sockjs_websocket_url(runtime: RuntimeDep, source: str) -> st
 
 
 async def _discover_websocket_url(runtime: RuntimeDep, source: str, tag_id: str) -> str:
-    if source in {"10musume", "1pondo"}:
+    if source in {"10musume", "1pondo", "pacopacomama"}:
         return await _discover_sockjs_websocket_url(runtime, source)
 
     cached = _WS_URL_CACHE.get(source)
@@ -715,7 +715,7 @@ async def _fetch_tag_rows_legacy(runtime: RuntimeDep, source: str, tag_id: str) 
 
 
 async def _fetch_tag_rows(runtime: RuntimeDep, source: str, tag_id: str) -> list[dict[str, Any]]:
-    if source not in {"10musume", "1pondo"}:
+    if source not in {"10musume", "1pondo", "pacopacomama"}:
         return await _fetch_tag_rows_legacy(runtime, source, tag_id)
 
     ws_url = await _discover_websocket_url(runtime, source, tag_id)
