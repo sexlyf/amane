@@ -111,6 +111,10 @@ def test_parse_litepan_duration_rejects_invalid_or_missing_values():
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=1:23:45") is None
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=01:60:45") is None
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=100:00:00") is None
+    assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=00:00:00") is None
+    assert parse_litepan_duration_seconds(
+        "https://nas.example/video#amane_duration=00:30:00&amane_duration=01:30:00"
+    ) is None
 
 
 def test_read_litepan_strm_duration(tmp_path: Path):
