@@ -553,6 +553,7 @@ async def test_western_duration_disambiguation_runs_after_studio_and_date_filter
         {"data": {"findScene": exact}},
         {"data": {"findScene": other_valid}},
         {"data": {"findScene": wrong_studio}},
+        {"data": {"findScene": wrong_date}},
     ]
     crawler = _crawler(web)
 
