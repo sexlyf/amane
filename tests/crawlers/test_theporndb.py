@@ -584,7 +584,7 @@ async def test_western_oshash_miss_falls_back_to_unique_duration():
 
     assert metadata is not None
     assert metadata.external_id == first["id"]
-    assert web.get_json.await_count == 4
+    assert web.get_json.await_count == 3
 
 
 @pytest.mark.asyncio
