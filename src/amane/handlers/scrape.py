@@ -302,16 +302,16 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             if is_strm:
                 file_duration_seconds = await read_litepan_strm_duration_seconds(Path(file.path))
             else:
+                disk = await existing_disk_path(Path(file.path))
+                if disk is not None:
+                    file_duration_seconds = await read_windows_media_duration_seconds(disk)
                 if (
-                    isinstance(file.duration, (int, float))
+                    file_duration_seconds is None
+                    and isinstance(file.duration, (int, float))
                     and not isinstance(file.duration, bool)
                     and file.duration > 0
                 ):
                     file_duration_seconds = float(file.duration)
-                else:
-                    disk = await existing_disk_path(Path(file.path))
-                    if disk is not None:
-                        file_duration_seconds = await read_windows_media_duration_seconds(disk)
 
         # 非 STRM 文件才计算并查询 OSHASH；STRM 不使用 OSHASH 参与身份判断.
         file_hash = None
