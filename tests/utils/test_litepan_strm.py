@@ -120,4 +120,3 @@ def test_read_litepan_strm_duration(tmp_path: Path):
     path = tmp_path / "sample.strm"
     path.write_text("https://nas.example/play#amane_duration=00:45:30\n", encoding="utf-8")
     assert read_litepan_strm_duration_seconds.sync(path) == 2730
-
