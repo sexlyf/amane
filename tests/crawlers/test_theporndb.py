@@ -516,6 +516,9 @@ def test_pick_unique_duration_scene_requires_one_match_within_inclusive_60_secon
     exact = {"id": "exact", "duration": 3660}
     outside = {"id": "outside", "duration": 3661}
     assert pick_unique_duration_scene([exact, outside], 3600) is exact
+    lower_boundary = {"id": "lower-boundary", "duration": 3540}
+    assert pick_unique_duration_scene([lower_boundary], 3600) is lower_boundary
+    assert pick_unique_duration_scene([{"id": "lower-outside", "duration": 3539}], 3600) is None
     assert pick_unique_duration_scene([outside], 3600) is None
     assert pick_unique_duration_scene([exact, {"id": "second", "duration": 3590}], 3600) is None
     assert pick_unique_duration_scene([exact], None) is None
