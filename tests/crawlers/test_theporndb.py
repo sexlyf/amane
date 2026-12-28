@@ -528,7 +528,7 @@ def test_pick_unique_duration_scene_requires_one_match_within_inclusive_10_secon
 @pytest.mark.asyncio
 async def test_western_duration_disambiguation_runs_after_studio_and_date_filter():
     """时长只在片商和日期严格筛选后的多候选中使用, 不能把错误片商拉进候选."""
-    exact = dict(_BLACKED, duration=3660)
+    exact = dict(_BLACKED, duration=3605)
     other_valid = dict(_BLACKED_SAME_DAY, duration=3900)
     wrong_studio = dict(_BLACKED_OTHER_STUDIO, duration=3600)
     wrong_studio["id"] = "wrong-studio"
@@ -569,7 +569,7 @@ async def test_western_duration_disambiguation_runs_after_studio_and_date_filter
 
 @pytest.mark.asyncio
 async def test_western_oshash_miss_falls_back_to_unique_duration():
-    first = dict(_BLACKED, duration=3660)
+    first = dict(_BLACKED, duration=3605)
     second = dict(_BLACKED_SAME_DAY, duration=3900)
     web = AsyncMock()
     web.get_json.side_effect = [
