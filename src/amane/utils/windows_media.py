@@ -9,7 +9,6 @@ from uuid import UUID
 
 from .threads import in_thread
 
-
 # PKEY_Media_Duration: System.Media.Duration, VT_UI8, units of 100 ns.
 _PKEY_MEDIA_DURATION_GUID = "{64440490-4C8B-11D1-8B70-080036B11A03}"
 _IID_PROPERTY_STORE = "{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}"
