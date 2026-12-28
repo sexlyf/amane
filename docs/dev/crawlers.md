@@ -59,6 +59,8 @@ CrawlerFactory (缓存实例)
 - 演员: 检索行或实体的名字 (含别名) 与查找名相等才算命中, 用 `normalize_name` / `fold_name` / `is_same_name`; 站内的注记括号, 拆名规则由各站自行剥离.
 - 确认不了的结果视为该来源无此番号 / 无此演员, 不允许回退首条. 站点特例见 [content-routes.md](content-routes.md).
 
+欧美日期番号的 ThePornDB 候选先按片商与发布日期完成严格筛选. 多候选时, 普通视频先按 OSHASH 唯一匹配, 未唯一命中后才使用可选时长; STRM 时长来自 LitePan URL Fragment, Windows 桌面端的本地视频时长可读取 Windows 媒体属性. 时长误差限于 60 秒且必须唯一命中; 时长缺失或匹配不唯一时不采用候选. 该规则仅属于网站候选消歧, 不参与本地身份关联.
+
 ## HTTP 层
 
 `WebClient` (`net/http.py`) 是唯一出站 HTTP 通道: 失败抛出 `RequestError` (`SourceError` 子类, `failure` 位于异常上), `ok_statuses` (如 RSS 304) 仍算成功. `HttpClient` (`crawlers/http.py`) 是其薄封装; 启用浏览器渲染的来源由 `for_source` 派生视图改用浏览器, 爬虫与插件均经由它.

@@ -27,9 +27,10 @@ from ..observability.models import SiteOutcomeKind
 from ..parsing import ContentType, FileInfo, parse_file_info
 from ..parsing.number_mapping import map_search_number
 from ..plugins.models import SourceDescriptor, SourceTrait
-from ..utils.litepan_strm import read_litepan_115_file_id
+from ..utils.litepan_strm import read_litepan_115_file_id, read_litepan_strm_duration_seconds
 from ..utils.oshash import compute_oshash
 from ..utils.threads import existing_disk_path
+from ..utils.windows_media import read_windows_media_duration_seconds
 from ._common import ensure_oshash, finalize_media_file
 from .models import ActorScrapePayload, CacheKind, OrganizePayload, ScrapePayload, ScrapeResult
 from .protocol import FollowupTask, TaskHandler, TaskResult
@@ -295,6 +296,23 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                 if file_115_metadata is not None and not payload.theporndb_uuid:
                     identity_metadata = identity_metadata or file_115_metadata
 
+        # 时长只作为 WESTERN 网站候选消歧的可选输入, 不参与本地身份匹配.
+        file_duration_seconds: float | None = None
+        if content_type == ContentType.WESTERN and file is not None:
+            if is_strm:
+                file_duration_seconds = await read_litepan_strm_duration_seconds(Path(file.path))
+            else:
+                if (
+                    isinstance(file.duration, (int, float))
+                    and not isinstance(file.duration, bool)
+                    and file.duration > 0
+                ):
+                    file_duration_seconds = float(file.duration)
+                else:
+                    disk = await existing_disk_path(Path(file.path))
+                    if disk is not None:
+                        file_duration_seconds = await read_windows_media_duration_seconds(disk)
+
         # 非 STRM 文件才计算并查询 OSHASH；STRM 不使用 OSHASH 参与身份判断.
         file_hash = None
         if file is not None:
@@ -421,6 +439,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
             file.path if file else None,
             file_hash,
             payload.content_type,
+            duration_seconds=file_duration_seconds,
             theporndb_uuid=theporndb_uuid,
             allow_number_variants=payload.allow_number_variants,
             original_number=match_number,

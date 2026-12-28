@@ -12,7 +12,12 @@ import pytest
 from amane.config import SiteConfig
 from amane.crawlers.http import HttpClient
 from amane.crawlers.models import SearchQuery
-from amane.crawlers.sites.theporndb import ThePornDBCrawler, pick_fingerprint_scene, pick_scene
+from amane.crawlers.sites.theporndb import (
+    ThePornDBCrawler,
+    pick_fingerprint_scene,
+    pick_scene,
+    pick_unique_duration_scene,
+)
 from amane.parsing import ContentType
 
 _TOKEN = "test-token"
@@ -505,3 +510,95 @@ async def test_fingerprint_miss_falls_back_to_search(fingerprint_payload: dict[s
     assert metadata is not None
     assert metadata.number == "0236"
     assert web.post_json.await_count == 2
+
+
+def test_pick_unique_duration_scene_requires_one_match_within_inclusive_60_seconds():
+    exact = {"id": "exact", "duration": 3660}
+    outside = {"id": "outside", "duration": 3661}
+    assert pick_unique_duration_scene([exact, outside], 3600) is exact
+    assert pick_unique_duration_scene([outside], 3600) is None
+    assert pick_unique_duration_scene([exact, {"id": "second", "duration": 3590}], 3600) is None
+    assert pick_unique_duration_scene([exact], None) is None
+
+
+@pytest.mark.asyncio
+async def test_western_duration_disambiguation_runs_after_studio_and_date_filter():
+    """时长只在片商和日期严格筛选后的多候选中使用, 不能把错误片商拉进候选."""
+    exact = dict(_BLACKED, duration=3660)
+    other_valid = dict(_BLACKED_SAME_DAY, duration=3900)
+    wrong_studio = dict(_BLACKED_OTHER_STUDIO, duration=3600)
+    wrong_studio["id"] = "wrong-studio"
+    exact["id"] = "exact-duration"
+    other_valid["id"] = "other-valid"
+
+    web = AsyncMock()
+    web.get_json.side_effect = [
+        {"data": [{"id": exact["id"]}, {"id": other_valid["id"]}, {"id": wrong_studio["id"]}]},
+        {"data": {"hashes": []}},
+    ]
+    web.post_json.side_effect = [
+        {"data": {"findScene": exact}},
+        {"data": {"findScene": other_valid}},
+        {"data": {"findScene": wrong_studio}},
+    ]
+    crawler = _crawler(web)
+
+    metadata = await crawler.fetch(
+        SearchQuery(number="Blacked.26.03.29", content_type=ContentType.WESTERN, duration_seconds=3600)
+    )
+
+    assert metadata is not None
+    assert metadata.external_id == "exact-duration"
+    assert web.post_json.await_count == 3
+    assert web.get_json.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_western_oshash_miss_falls_back_to_unique_duration():
+    first = dict(_BLACKED, duration=3660)
+    second = dict(_BLACKED_SAME_DAY, duration=3900)
+    web = AsyncMock()
+    web.get_json.side_effect = [
+        {"data": [{"id": first["id"]}, {"id": second["id"]}]},
+        {"data": {"hashes": [{"hash": "other-hash", "type": "OSHASH"}]}},
+        {"data": {"hashes": [{"hash": "another-hash", "type": "OSHASH"}]}},
+        {"data": {"hashes": []}},
+    ]
+    web.post_json.side_effect = [
+        {"data": {"findScene": first}},
+        {"data": {"findScene": second}},
+    ]
+    crawler = _crawler(web)
+
+    metadata = await crawler.fetch(
+        SearchQuery(
+            number="Blacked.26.03.29",
+            file_hash=_OSHASH,
+            content_type=ContentType.WESTERN,
+            duration_seconds=3600,
+        )
+    )
+
+    assert metadata is not None
+    assert metadata.external_id == first["id"]
+    assert web.get_json.await_count == 4
+
+
+@pytest.mark.asyncio
+async def test_western_duration_multiple_matches_are_rejected():
+    first = dict(_BLACKED, duration=3590)
+    second = dict(_BLACKED_SAME_DAY, duration=3610)
+    web = AsyncMock()
+    web.get_json.return_value = {"data": [{"id": first["id"]}, {"id": second["id"]}]}
+    web.post_json.side_effect = [
+        {"data": {"findScene": first}},
+        {"data": {"findScene": second}},
+    ]
+    crawler = _crawler(web)
+
+    metadata = await crawler.fetch(
+        SearchQuery(number="Blacked.26.03.29", content_type=ContentType.WESTERN, duration_seconds=3600)
+    )
+
+    assert metadata is None
+    assert web.get_json.await_count == 1
