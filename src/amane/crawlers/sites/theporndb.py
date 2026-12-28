@@ -481,7 +481,6 @@ def _scene_date(scene: dict[str, Any]) -> str:
     return date if isinstance(date, str) else ""
 
 
-
 def pick_unique_duration_scene(scenes: list[dict[str, Any]], duration_seconds: float | None) -> dict[str, Any] | None:
     """仅在已严格筛选的候选中按时长 ±60 秒匹配, 且必须唯一."""
     if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, (int, float)) or duration_seconds <= 0:
