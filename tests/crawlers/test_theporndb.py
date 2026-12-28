@@ -261,6 +261,7 @@ async def test_western_multiple_number_results_reject_no_studio_and_date_match()
     web.post_json.side_effect = [
         {"data": {"findScene": wrong_date}},
         {"data": {"findScene": wrong_studio}},
+        {"data": {"findScene": wrong_date}},
     ]
     crawler = _crawler(web)
 
@@ -531,12 +532,21 @@ async def test_western_duration_disambiguation_runs_after_studio_and_date_filter
     other_valid = dict(_BLACKED_SAME_DAY, duration=3900)
     wrong_studio = dict(_BLACKED_OTHER_STUDIO, duration=3600)
     wrong_studio["id"] = "wrong-studio"
+    wrong_date = dict(_BLACKED, date="2026-03-28", duration=3600)
+    wrong_date["id"] = "wrong-date"
     exact["id"] = "exact-duration"
     other_valid["id"] = "other-valid"
 
     web = AsyncMock()
     web.get_json.side_effect = [
-        {"data": [{"id": exact["id"]}, {"id": other_valid["id"]}, {"id": wrong_studio["id"]}]},
+        {
+            "data": [
+                {"id": exact["id"]},
+                {"id": other_valid["id"]},
+                {"id": wrong_studio["id"]},
+                {"id": wrong_date["id"]},
+            ]
+        },
         {"data": {"hashes": []}},
     ]
     web.post_json.side_effect = [
@@ -552,7 +562,7 @@ async def test_western_duration_disambiguation_runs_after_studio_and_date_filter
 
     assert metadata is not None
     assert metadata.external_id == "exact-duration"
-    assert web.post_json.await_count == 3
+    assert web.post_json.await_count == 4
     assert web.get_json.await_count == 2
 
 
