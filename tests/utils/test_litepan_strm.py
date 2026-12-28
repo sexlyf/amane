@@ -101,9 +101,7 @@ def test_non_strm_file_is_ignored(tmp_path: Path):
 
 
 def test_parse_litepan_duration_from_url_fragment():
-    assert parse_litepan_duration_seconds(
-        "https://nas.example/api/strm/play/1/MTIz#amane_duration=01:23:45"
-    ) == 5025
+    assert parse_litepan_duration_seconds("https://nas.example/api/strm/play/1/MTIz#amane_duration=01:23:45") == 5025
 
 
 def test_parse_litepan_duration_rejects_invalid_or_missing_values():
@@ -112,9 +110,10 @@ def test_parse_litepan_duration_rejects_invalid_or_missing_values():
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=01:60:45") is None
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=100:00:00") is None
     assert parse_litepan_duration_seconds("https://nas.example/video#amane_duration=00:00:00") is None
-    assert parse_litepan_duration_seconds(
-        "https://nas.example/video#amane_duration=00:30:00&amane_duration=01:30:00"
-    ) is None
+    assert (
+        parse_litepan_duration_seconds("https://nas.example/video#amane_duration=00:30:00&amane_duration=01:30:00")
+        is None
+    )
 
 
 def test_read_litepan_strm_duration(tmp_path: Path):

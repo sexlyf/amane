@@ -99,14 +99,14 @@ def read_windows_media_duration_seconds(path: Path) -> float | None:
             ole32.PropVariantClear(ctypes.byref(value))
             release(store)
             store = ctypes.c_void_p()
-    except (OSError, AttributeError, TypeError, ValueError):
+    except OSError, AttributeError, TypeError, ValueError:
         return None
     finally:
         if store.value:
             try:
                 vtable = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
                 win_function(ctypes.c_ulong, ctypes.c_void_p)(vtable[2])(store)
-            except (OSError, AttributeError, TypeError):
+            except OSError, AttributeError, TypeError:
                 pass
         if should_uninitialize:
             ole32.CoUninitialize()
