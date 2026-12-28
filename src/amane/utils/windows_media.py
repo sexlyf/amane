@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import ctypes
 import os
-import uuid
 from pathlib import Path
+import uuid
 
 from .threads import in_thread
 
