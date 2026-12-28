@@ -513,22 +513,22 @@ async def test_fingerprint_miss_falls_back_to_search(fingerprint_payload: dict[s
     assert web.post_json.await_count == 2
 
 
-def test_pick_unique_duration_scene_requires_one_match_within_inclusive_60_seconds():
-    exact = {"id": "exact", "duration": 3660}
-    outside = {"id": "outside", "duration": 3661}
+def test_pick_unique_duration_scene_requires_one_match_within_inclusive_10_seconds():
+    exact = {"id": "exact", "duration": 3610}
+    outside = {"id": "outside", "duration": 3611}
     assert pick_unique_duration_scene([exact, outside], 3600) is exact
-    lower_boundary = {"id": "lower-boundary", "duration": 3540}
+    lower_boundary = {"id": "lower-boundary", "duration": 3590}
     assert pick_unique_duration_scene([lower_boundary], 3600) is lower_boundary
-    assert pick_unique_duration_scene([{"id": "lower-outside", "duration": 3539}], 3600) is None
+    assert pick_unique_duration_scene([{"id": "lower-outside", "duration": 3589}], 3600) is None
     assert pick_unique_duration_scene([outside], 3600) is None
-    assert pick_unique_duration_scene([exact, {"id": "second", "duration": 3590}], 3600) is None
+    assert pick_unique_duration_scene([exact, {"id": "second", "duration": 3605}], 3600) is None
     assert pick_unique_duration_scene([exact], None) is None
 
 
 @pytest.mark.asyncio
 async def test_western_duration_disambiguation_runs_after_studio_and_date_filter():
     """时长只在片商和日期严格筛选后的多候选中使用, 不能把错误片商拉进候选."""
-    exact = dict(_BLACKED, duration=3660)
+    exact = dict(_BLACKED, duration=3605)
     other_valid = dict(_BLACKED_SAME_DAY, duration=3900)
     wrong_studio = dict(_BLACKED_OTHER_STUDIO, duration=3600)
     wrong_studio["id"] = "wrong-studio"
@@ -569,7 +569,7 @@ async def test_western_duration_disambiguation_runs_after_studio_and_date_filter
 
 @pytest.mark.asyncio
 async def test_western_oshash_miss_falls_back_to_unique_duration():
-    first = dict(_BLACKED, duration=3660)
+    first = dict(_BLACKED, duration=3605)
     second = dict(_BLACKED_SAME_DAY, duration=3900)
     web = AsyncMock()
     web.get_json.side_effect = [
