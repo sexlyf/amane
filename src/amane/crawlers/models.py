@@ -20,8 +20,6 @@ class SearchQuery:
     file_path: str | None = None
     file_hash: str | None = None
     content_type: ContentType | None = None
-    # 仅 WESTERN 网站多候选消歧使用; 秒数缺失时不影响正常刮削.
-    duration_seconds: float | None = None
     # WESTERN 手动指定或重新刮削时的 ThePornDB UUID.
     theporndb_uuid: str | None = None
     # 仅自动刮削允许来源按预定义规则尝试番号变体; 手动指定番号保持精确查询.
@@ -33,6 +31,8 @@ class SearchQuery:
     original_number: str | None = None
     # Hanime1 专用本地文件路径，仅用于提取标题搜索词，不影响其他来源.
     hanime1_file_path: str | None = None
+    # 仅 WESTERN 网站多候选消歧使用; 秒数缺失时不影响正常刮削.
+    duration_seconds: float | None = None
 
 
 @dataclass
