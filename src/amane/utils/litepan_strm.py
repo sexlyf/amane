@@ -6,7 +6,7 @@ import base64
 import binascii
 import re
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .threads import in_thread
 
@@ -89,5 +89,42 @@ def read_litepan_115_file_id(
         return None
     try:
         return parse_litepan_115_file_id(path.read_text(encoding="utf-8-sig"), path_template)
+    except OSError, UnicodeError:
+        return None
+
+
+def parse_litepan_duration_seconds(content: str) -> int | None:
+    """从 LitePan STRM URL Fragment 读取可选的 amane_duration=HH:MM:SS."""
+    for line in content.splitlines():
+        value = line.strip()
+        if not value:
+            continue
+        try:
+            fragment = urlsplit(value).fragment
+        except ValueError:
+            continue
+        values = parse_qs(fragment, keep_blank_values=True).get("amane_duration")
+        if values is None or len(values) != 1:
+            continue
+        match = re.fullmatch(r"(\d{2,}):([0-5]\d):([0-5]\d)", values[0])
+        if match is None:
+            continue
+        hours, minutes, seconds = (int(part) for part in match.groups())
+        if hours > 99:
+            continue
+        duration = hours * 3600 + minutes * 60 + seconds
+        if duration <= 0:
+            continue
+        return duration
+    return None
+
+
+@in_thread
+def read_litepan_strm_duration_seconds(path: Path) -> int | None:
+    """读取 STRM 中可选的 LitePan 时长; 不存在或格式错误时返回 None."""
+    if path.suffix.casefold() != ".strm":
+        return None
+    try:
+        return parse_litepan_duration_seconds(path.read_text(encoding="utf-8-sig"))
     except OSError, UnicodeError:
         return None

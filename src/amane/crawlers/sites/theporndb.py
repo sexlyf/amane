@@ -246,26 +246,45 @@ class ThePornDBCrawler(Crawler):
                 selected["_tpdb_oshashes"] = _extract_oshashes(details)
                 return selected
 
-            if len(scenes) > 1 and query.file_hash:
-                # 必须逐一读取每个精确候选的完整 REST 详情并检查其全部 OSHASH。
-                # 任一候选详情不可读取时无法证明匹配唯一，保守失败；即使已命中也继续遍历。
-                matched: list[tuple[dict[str, Any], list[str]]] = []
-                for candidate in scenes:
-                    scene_id = str(candidate.get("id") or "")
-                    if not scene_id:
-                        return None
-                    details = await self._scene_rest_details(scene_id, headers)
-                    if details is None:
-                        return None
-                    candidate = dict(candidate)
-                    candidate["_tpdb_rest_details"] = details
-                    hashes = _extract_oshashes(details)
-                    if query.file_hash.strip().casefold() in {value.casefold() for value in hashes}:
-                        matched.append((candidate, hashes))
-                if len(matched) == 1:
-                    selected, hashes = matched[0]
-                    selected["_tpdb_oshashes"] = hashes
-                    return selected
+            if len(scenes) > 1:
+                # 本地视频先按 OSHASH 消歧; 无法唯一确定时, 再用可选时长作为后备条件.
+                details_by_scene_id: dict[str, dict[str, Any] | None] = {}
+                if query.file_hash:
+                    matched: list[tuple[dict[str, Any], list[str]]] = []
+                    oshash_complete = True
+                    for candidate in scenes:
+                        scene_id = str(candidate.get("id") or "")
+                        if not scene_id:
+                            oshash_complete = False
+                            break
+                        details = await self._scene_rest_details(scene_id, headers)
+                        details_by_scene_id[scene_id] = details
+                        if details is None:
+                            oshash_complete = False
+                            break
+                        candidate = dict(candidate)
+                        candidate["_tpdb_rest_details"] = details
+                        hashes = _extract_oshashes(details)
+                        if query.file_hash.strip().casefold() in {value.casefold() for value in hashes}:
+                            matched.append((candidate, hashes))
+                    if oshash_complete and len(matched) == 1:
+                        selected, hashes = matched[0]
+                        selected["_tpdb_oshashes"] = hashes
+                        return selected
+
+                # 只对已经通过片商 + 日期等原有严格筛选的候选比较时长, 不扩展候选集.
+                if western is not None:
+                    duration_match = pick_unique_duration_scene(scenes, query.duration_seconds)
+                    if duration_match is not None:
+                        selected = dict(duration_match)
+                        scene_id = str(selected.get("id") or "")
+                        if scene_id in details_by_scene_id:
+                            details = details_by_scene_id[scene_id]
+                        else:
+                            details = await self._scene_rest_details(scene_id, headers) if scene_id else None
+                        selected["_tpdb_rest_details"] = details
+                        selected["_tpdb_oshashes"] = _extract_oshashes(details)
+                        return selected
             return None
 
         if query.file_hash:
@@ -460,6 +479,25 @@ def _scene_studio(scene: dict[str, Any]) -> str:
 def _scene_date(scene: dict[str, Any]) -> str:
     date = scene.get("date")
     return date if isinstance(date, str) else ""
+
+
+def pick_unique_duration_scene(scenes: list[dict[str, Any]], duration_seconds: float | None) -> dict[str, Any] | None:
+    """仅在已严格筛选的候选中按时长 ±60 秒匹配, 且必须唯一."""
+    if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, (int, float)) or duration_seconds <= 0:
+        return None
+
+    matches: list[dict[str, Any]] = []
+    for scene in scenes:
+        candidate_duration = scene.get("duration")
+        if (
+            isinstance(candidate_duration, bool)
+            or not isinstance(candidate_duration, (int, float))
+            or candidate_duration <= 0
+        ):
+            continue
+        if abs(float(candidate_duration) - float(duration_seconds)) <= 60:
+            matches.append(scene)
+    return matches[0] if len(matches) == 1 else None
 
 
 def _runtime_from_seconds(duration: object) -> str | None:

@@ -31,6 +31,8 @@ class SearchQuery:
     original_number: str | None = None
     # Hanime1 专用本地文件路径，仅用于提取标题搜索词，不影响其他来源.
     hanime1_file_path: str | None = None
+    # 仅 WESTERN 网站多候选消歧使用; 秒数缺失时不影响正常刮削.
+    duration_seconds: float | None = None
 
 
 @dataclass
