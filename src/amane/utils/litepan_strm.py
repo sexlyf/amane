@@ -104,7 +104,7 @@ def parse_litepan_duration_seconds(content: str) -> int | None:
         except ValueError:
             continue
         values = parse_qs(fragment, keep_blank_values=True).get("amane_duration")
-        if not values:
+        if len(values or []) != 1:
             continue
         match = re.fullmatch(r"(\d{2,}):([0-5]\d):([0-5]\d)", values[0])
         if match is None:
@@ -112,7 +112,10 @@ def parse_litepan_duration_seconds(content: str) -> int | None:
         hours, minutes, seconds = (int(part) for part in match.groups())
         if hours > 99:
             continue
-        return hours * 3600 + minutes * 60 + seconds
+        duration = hours * 3600 + minutes * 60 + seconds
+        if duration <= 0:
+            continue
+        return duration
     return None
 
 
