@@ -248,6 +248,7 @@ class ThePornDBCrawler(Crawler):
 
             if len(scenes) > 1:
                 # 本地视频先按 OSHASH 消歧; 无法唯一确定时, 再用可选时长作为后备条件.
+                details_by_scene_id: dict[str, dict[str, Any]] = {}
                 if query.file_hash:
                     matched: list[tuple[dict[str, Any], list[str]]] = []
                     oshash_complete = True
@@ -255,11 +256,12 @@ class ThePornDBCrawler(Crawler):
                         scene_id = str(candidate.get("id") or "")
                         if not scene_id:
                             oshash_complete = False
-                            continue
+                            break
                         details = await self._scene_rest_details(scene_id, headers)
                         if details is None:
                             oshash_complete = False
-                            continue
+                            break
+                        details_by_scene_id[scene_id] = details
                         candidate = dict(candidate)
                         candidate["_tpdb_rest_details"] = details
                         hashes = _extract_oshashes(details)
@@ -276,7 +278,9 @@ class ThePornDBCrawler(Crawler):
                     if duration_match is not None:
                         selected = dict(duration_match)
                         scene_id = str(selected.get("id") or "")
-                        details = await self._scene_rest_details(scene_id, headers) if scene_id else None
+                        details = details_by_scene_id.get(scene_id)
+                        if details is None and scene_id:
+                            details = await self._scene_rest_details(scene_id, headers)
                         selected["_tpdb_rest_details"] = details
                         selected["_tpdb_oshashes"] = _extract_oshashes(details)
                         return selected
