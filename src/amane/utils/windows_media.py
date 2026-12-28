@@ -5,7 +5,7 @@ from __future__ import annotations
 import ctypes
 import os
 from pathlib import Path
-import uuid
+from uuid import UUID
 
 from .threads import in_thread
 
@@ -26,7 +26,7 @@ class _GUID(ctypes.Structure):
 
     @classmethod
     def parse(cls, value: str) -> _GUID:
-        parsed = uuid.UUID(value.strip("{}"))
+        parsed = UUID(value.strip("{}"))
         return cls.from_buffer_copy(parsed.bytes_le)
 
 
