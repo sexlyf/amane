@@ -18,6 +18,7 @@ from ..enums import ActorGender, SiteName
 from ..net.errors import FailureReason, SourceError
 from ..observability import current, invoke_source
 from ..observability.models import SiteOutcomeKind
+from ..scrape_interval import ScrapeTaskContext, scrape_interval_pacer
 from .models import ActorScrapePayload, ActorScrapeResult, CacheKind
 from .protocol import TaskHandler, TaskResult
 
@@ -122,6 +123,7 @@ class ActorScrapeHandler(TaskHandler[ActorScrapePayload, ActorScrapeResult]):
         )
 
         results: dict[SiteName, ActorMetadata | None] = {}
+        pacing_context = ScrapeTaskContext()
         failed_sites: list[str] = []
         rec.update_summary(eligible_sites=list(sites), sites_queried=list(sites))
 
@@ -140,6 +142,7 @@ class ActorScrapeHandler(TaskHandler[ActorScrapePayload, ActorScrapeResult]):
                     crawlers.get(site),
                     names,
                     raw_cache,
+                    pacing_context=pacing_context,
                     provider_id=(
                         str((actor.provider_ids or {}).get("theporndb") or "")
                         if site is SiteName.THEPORNDB
@@ -227,10 +230,12 @@ async def _fetch_site(
     names: Sequence[str],
     raw_cache: Mapping[str, object],
     *,
+    pacing_context: ScrapeTaskContext | None = None,
     provider_id: str | None = None,
 ) -> tuple[ActorMetadata | None, bool]:
     """单站获取. 缓存命中与爬虫缺失都不发请求; 其余按查找名逐个尝试. 返回结果与是否命中缓存."""
     rec = current()
+    pacing_context = pacing_context or ScrapeTaskContext()
     # 手动指定 ThePornDB ID 时绕过旧站点快照, 确保使用当前 ID.
     cached = None if provider_id else _actor_from_raw(raw_cache.get(site))
     if site is SiteName.THEPORNDB and cached is not None:
@@ -253,6 +258,7 @@ async def _fetch_site(
                 rec.warning("actor crawler does not support provider ID lookup", site=site, provider_id=provider_id)
                 return None
             fetch_by_id = cast(Callable[[str], Awaitable[ActorMetadata | None]], fetch_by_id)
+            await scrape_interval_pacer.before_scrape("actor", pacing_context)
             meta = await fetch_by_id(provider_id)
             if meta is not None:
                 rec.info("actor site hit by provider id", site=site, provider_id=provider_id)
@@ -262,6 +268,7 @@ async def _fetch_site(
         lookup_names = names[:1] if getattr(crawler, "primary_name_only", False) else names
         for name in lookup_names:
             try:
+                await scrape_interval_pacer.before_scrape("actor", pacing_context)
                 meta = await crawler.fetch(name)
             except SourceError as exc:
                 if exc.reason not in _LOOKUP_MISS_REASONS:

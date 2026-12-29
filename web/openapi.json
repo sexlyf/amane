@@ -6280,6 +6280,66 @@
         }
       }
     },
+    "/api/tasks/scrape-interval": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Get Scrape Interval",
+        "operationId": "get_scrape_interval",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeIntervalResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Update Scrape Interval",
+        "operationId": "update_scrape_interval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScrapeIntervalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeIntervalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tasks/worker": {
       "get": {
         "tags": [
@@ -17214,6 +17274,56 @@
         },
         "type": "object",
         "title": "ScheduleUpdateRequest"
+      },
+      "ScrapeIntervalRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "every": {
+            "type": "integer",
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Every"
+          },
+          "pause_seconds": {
+            "type": "integer",
+            "maximum": 86400,
+            "minimum": 1,
+            "title": "Pause Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "every",
+          "pause_seconds"
+        ],
+        "title": "ScrapeIntervalRequest"
+      },
+      "ScrapeIntervalResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "every": {
+            "type": "integer",
+            "title": "Every"
+          },
+          "pause_seconds": {
+            "type": "integer",
+            "title": "Pause Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "every",
+          "pause_seconds"
+        ],
+        "title": "ScrapeIntervalResponse"
       },
       "ScrapeResult": {
         "properties": {

@@ -106,6 +106,9 @@ class RateLimiters:
             "127.0.0.1": _make_limiter(self._LOCALHOST_RATE),
             "localhost": _make_limiter(self._LOCALHOST_RATE),
         }
+        theporndb_limiter = _make_limiter(2.0)
+        self._limiters["theporndb.net"] = theporndb_limiter
+        self._limiters["api.theporndb.net"] = theporndb_limiter
 
     @classmethod
     def from_config(
@@ -146,6 +149,13 @@ class RateLimiters:
         for host, rate in network_rate_limits.items():
             instance._limiters[host] = _make_limiter(rate)
 
+        # ThePornDB REST and GraphQL endpoints share one strict limiter.
+        # Keep this after all config overrides so both hosts always consume
+        # the same 2 requests/second budget.
+        theporndb_limiter = _make_limiter(2.0)
+        instance._limiters["theporndb.net"] = theporndb_limiter
+        instance._limiters["api.theporndb.net"] = theporndb_limiter
+
         configured = len(instance._limiters) - len(cls._BUILTIN_HOSTS)
         if configured:
             logger.info("rate_limiters.created", configured_hosts=configured)
@@ -158,6 +168,11 @@ class RateLimiters:
         return self._limiters[host]
 
     def set_rate(self, host: str, rate: float) -> None:
+        if host in {"theporndb.net", "api.theporndb.net"}:
+            limiter = _make_limiter(2.0)
+            self._limiters["theporndb.net"] = limiter
+            self._limiters["api.theporndb.net"] = limiter
+            return
         self._limiters[host] = _make_limiter(rate)
 
 
@@ -405,7 +420,6 @@ class WebClient:
         """单次请求的尝试循环; 重定向策略由 ``request`` 决定."""
         host = httpx.URL(url).host
         headers = _with_same_origin_referer(host, headers, self._same_origin_referer_hosts)
-        await self._limiters.get(host).acquire()
 
         key = host or url
         total_attempts = 1 + self._max_retries
@@ -417,6 +431,9 @@ class WebClient:
         retries = 0
         rotations = 0
         while True:
+            # Every network attempt, including retries and fingerprint rotations,
+            # must acquire a fresh permit.
+            await self._limiters.get(host).acquire()
             sent += 1
             resp = None
             impersonate = self._fingerprints.select(key)
@@ -493,8 +510,7 @@ class WebClient:
                         rejected=impersonate,
                         impersonate=rotated,
                     )
-                    # 轮换重发是同一 host 的额外请求, 与首次请求一样先取限速许可: 严格平滑桶不允许突发.
-                    await self._limiters.get(host).acquire()
+                    # The next loop iteration acquires a fresh permit before sending.
                     await self._close(resp)
                     continue
 

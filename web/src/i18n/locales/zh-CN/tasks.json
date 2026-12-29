@@ -17,6 +17,15 @@
     "submit": "提交 {{count}} 个任务",
     "templateDescription": "用 Liquid 语法写番号; 支持循环与过滤器"
   },
+  "scrapeInterval": {
+    "toggle": "间歇刮削",
+    "title": "间歇刮削设置",
+    "description": "影片和演员共用这套设置，但分别计数、分别休息；缓存命中和本地操作不计数，正在执行的任务不会被中断；服务重启后恢复默认。",
+    "enabled": "启用间歇刮削",
+    "every": "每多少个实际网站刮削任务休息一次",
+    "pause": "休息时长",
+    "saved": "间歇刮削设置已应用"
+  },
   "childrenCount": "{{count}} 个子任务",
   "confirm": {
     "deleteTitle": "删除任务",

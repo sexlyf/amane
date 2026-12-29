@@ -4421,6 +4421,42 @@ export type ScheduleUpdateRequest = {
 };
 
 /**
+ * ScrapeIntervalRequest
+ */
+export type ScrapeIntervalRequest = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Every
+     */
+    every: number;
+    /**
+     * Pause Seconds
+     */
+    pause_seconds: number;
+};
+
+/**
+ * ScrapeIntervalResponse
+ */
+export type ScrapeIntervalResponse = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Every
+     */
+    every: number;
+    /**
+     * Pause Seconds
+     */
+    pause_seconds: number;
+};
+
+/**
  * ScrapeResult
  */
 export type ScrapeResult = {
@@ -9574,6 +9610,47 @@ export type GetTaskSchemaResponses = {
 };
 
 export type GetTaskSchemaResponse = GetTaskSchemaResponses[keyof GetTaskSchemaResponses];
+
+export type GetScrapeIntervalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/tasks/scrape-interval';
+};
+
+export type GetScrapeIntervalResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScrapeIntervalResponse;
+};
+
+export type GetScrapeIntervalResponse = GetScrapeIntervalResponses[keyof GetScrapeIntervalResponses];
+
+export type UpdateScrapeIntervalData = {
+    body: ScrapeIntervalRequest;
+    path?: never;
+    query?: never;
+    url: '/api/tasks/scrape-interval';
+};
+
+export type UpdateScrapeIntervalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateScrapeIntervalError = UpdateScrapeIntervalErrors[keyof UpdateScrapeIntervalErrors];
+
+export type UpdateScrapeIntervalResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScrapeIntervalResponse;
+};
+
+export type UpdateScrapeIntervalResponse = UpdateScrapeIntervalResponses[keyof UpdateScrapeIntervalResponses];
 
 export type GetTaskWorkerData = {
     body?: never;

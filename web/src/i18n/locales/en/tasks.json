@@ -25,6 +25,15 @@
     "submit_other": "Submit {{count}} tasks",
     "templateDescription": "Write numbers in Liquid syntax; loops and filters are supported"
   },
+  "scrapeInterval": {
+    "toggle": "Interval Scraping",
+    "title": "Interval Scraping",
+    "description": "Movies and actors share these settings but keep separate counters. Only real website fetches count; cache hits and local matches are skipped. Active tasks are never interrupted. Settings reset after a server restart.",
+    "enabled": "Enable interval scraping",
+    "every": "Every N actual website scrape tasks",
+    "pause": "Pause duration",
+    "saved": "Interval scraping settings applied"
+  },
   "childrenCount": "{{count}} subtasks",
   "childrenCount_one": "{{count}} subtask",
   "childrenCount_other": "{{count}} subtasks",

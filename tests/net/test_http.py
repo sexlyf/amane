@@ -64,6 +64,20 @@ class TestRateLimiters:
         assert rl.get("api.example.com").time_period == pytest.approx(1 / 20.0)
         assert rl.get("other.com").time_period == pytest.approx(1 / 5)
 
+    def test_theporndb_rest_and_graphql_share_two_per_second_limiter(self):
+        direct = RateLimiters()
+        assert direct.get("theporndb.net") is direct.get("api.theporndb.net")
+        assert direct.get("theporndb.net").time_period == pytest.approx(1 / 2.0)
+        direct.set_rate("api.theporndb.net", 20.0)
+        assert direct.get("theporndb.net") is direct.get("api.theporndb.net")
+        assert direct.get("api.theporndb.net").time_period == pytest.approx(1 / 2.0)
+
+        rl = RateLimiters.from_config({"theporndb.net": 10.0, "api.theporndb.net": 30.0}, {}, {}, default_rate=5)
+        graphql = rl.get("theporndb.net")
+        rest = rl.get("api.theporndb.net")
+        assert graphql is rest
+        assert graphql.time_period == pytest.approx(1 / 2.0)
+
 
 _JAVBUS = frozenset({"www.javbus.com"})
 
@@ -215,6 +229,28 @@ class TestRequestAttempts:
             await client.request("GET", "https://example.com/x", max_attempts=max_attempts)
 
         assert len(session.calls) == expected_calls
+
+    @pytest.mark.asyncio
+    async def test_each_retry_acquires_a_new_rate_limit_permit(self, monkeypatch: pytest.MonkeyPatch):
+        class CountingLimiter:
+            def __init__(self) -> None:
+                self.acquisitions = 0
+
+            async def acquire(self) -> None:
+                self.acquisitions += 1
+
+        client = WebClient(max_retries=2, limiters=RateLimiters(default_rate=100))
+        limiter = CountingLimiter()
+        client._limiters._limiters["example.com"] = limiter  # type: ignore[assignment]
+        session = _StubSession(_StubResponse(status=503))
+        monkeypatch.setattr(client, "_session", session)
+        monkeypatch.setattr(asyncio, "sleep", _no_sleep)
+
+        with pytest.raises(RequestError):
+            await client.request("GET", "https://example.com/x")
+
+        assert len(session.calls) == 3
+        assert limiter.acquisitions == 3
 
 
 async def _no_sleep(_seconds: float) -> None:

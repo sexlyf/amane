@@ -24,6 +24,7 @@ from ..db.facet_rules import ResolvedField, RuleEntry, RulesByKind, resolve_fiel
 from ..db.models import FacetKind
 from ..enums import ActorGender, Language, MetadataField, SiteName
 from ..observability import current, invoke_source
+from ..scrape_interval import ScrapeTaskContext, scrape_interval_pacer
 from ..utils.text import normalize_long_text
 from .models import AggregatedMetadata, AggregateResult, SourcedScore
 
@@ -199,6 +200,7 @@ async def execute_graph(
     """两段并发请求; 段间给声明来源注入已定值单源字段与第一段已抓到的图片地址, 全部结束后按字段链拼接多源字段."""
     snapshots = db_cache or {}
     state = ExecutionState(number=query.number)
+    pacing_context = ScrapeTaskContext()
     deferred = {str(site) for site in deferred_sites}
     field_total = len(SCALAR_FIELDS)
 
@@ -218,7 +220,7 @@ async def execute_graph(
     )
 
     queried_rules: set[tuple[FacetKind, str]] = set()
-    await _fetch_phase(state, first, query, crawlers, snapshots, None)
+    await _fetch_phase(state, first, query, crawlers, snapshots, None, pacing_context)
     rules = await _load_rules(load_rules, graph, state, queried_rules)
     _resolve_scalars(graph, state, rules)
     await _report_progress(on_progress, state, first, field_total)
@@ -228,7 +230,7 @@ async def execute_graph(
         partial = copy.deepcopy(state.result)
         # 段间图片地址只装配第一段节点: 第二段贡献尚未取得, 它在链上的位置也无从预知.
         _assemble_url_fields(graph, state.fetched, partial, cache_keys={node.cache_key for node in first})
-        await _fetch_phase(state, second, query, crawlers, snapshots, partial)
+        await _fetch_phase(state, second, query, crawlers, snapshots, partial, pacing_context)
         rules = await _load_rules(load_rules, graph, state, queried_rules, base=rules)
         _resolve_scalars(graph, state, rules)
         await _report_progress(on_progress, state, second, field_total)
@@ -245,10 +247,14 @@ async def _fetch_phase(
     crawlers: Mapping[str, CrawlerLike],
     snapshots: Mapping[SourceKey, dict],
     partial_result: AggregatedMetadata | None,
+    pacing_context: ScrapeTaskContext | None = None,
 ) -> None:
     if not nodes:
         return
-    results = await asyncio.gather(*(_fetch_one(node, query, crawlers, snapshots, partial_result) for node in nodes))
+    pacing_context = pacing_context or ScrapeTaskContext()
+    results = await asyncio.gather(
+        *(_fetch_one(node, query, crawlers, snapshots, partial_result, pacing_context) for node in nodes)
+    )
     for node, data in results:
         cache_key = node.cache_key
         state.fetched[cache_key] = data
@@ -664,7 +670,9 @@ async def _fetch_one(
     crawlers: Mapping[str, CrawlerLike],
     db_cache: Mapping[SourceKey, dict],
     partial_result: AggregatedMetadata | None,
+    pacing_context: ScrapeTaskContext | None = None,
 ) -> tuple[FetchNode, MediaMetadata | None]:
+    pacing_context = pacing_context or ScrapeTaskContext()
     site, lang = node.site, node.lang
     bind_contextvars(site=site, lang=lang, number=query.number)
 
@@ -693,6 +701,8 @@ async def _fetch_one(
     crawler = crawlers.get(site)
     if crawler is None:
         return node, None
+
+    await scrape_interval_pacer.before_scrape("movie", pacing_context)
 
     async def _fetch() -> MediaMetadata | None:
         return await crawler.fetch(q, options)

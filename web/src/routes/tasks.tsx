@@ -8,10 +8,13 @@ import {
   Drawer,
   Group,
   Menu,
+  Modal,
+  NumberInput,
   Paper,
   ScrollArea,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   Textarea,
   Title,
@@ -20,6 +23,7 @@ import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
   IconChevronUp,
+  IconClock,
   IconDots,
   IconFilter,
   IconListDetails,
@@ -45,6 +49,7 @@ import {
   resumeTaskWorkerMutation,
 } from "@/client/@tanstack/react-query.gen";
 import { batchSubmitTasks } from "@/client/sdk.gen";
+import { client } from "@/client/client.gen";
 import type { TaskBatchAction, TaskStatus, TaskType } from "@/client/types.gen";
 import { HintedActionIcon } from "@/components/common/hinted-action-icon";
 import { ListToolbar } from "@/components/common/list-toolbar";
@@ -262,6 +267,10 @@ function TasksPage() {
   const limit = useUIStore((s) => s.pageSizes.tasks);
 
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [intervalOpen, setIntervalOpen] = useState(false);
+  const [intervalEnabled, setIntervalEnabled] = useState(false);
+  const [intervalEvery, setIntervalEvery] = useState<number | string>(20);
+  const [intervalPauseSeconds, setIntervalPauseSeconds] = useState<number | string>(60);
   const statusKey = (search.status ?? []).join(",");
   const typeKey = (search.type ?? []).join(",");
   const listKey = `${search.page}:${statusKey}:${typeKey}`;
@@ -291,6 +300,39 @@ function TasksPage() {
 
   const { data: worker } = useQuery(getTaskWorkerOptions());
   const paused = worker?.paused === true;
+  const intervalQueryKey = ["task-scrape-interval"] as const;
+  const { data: intervalSettings } = useQuery({
+    queryKey: intervalQueryKey,
+    queryFn: async () => {
+      const response = await client.get({ url: "/api/tasks/scrape-interval", throwOnError: true });
+      return response.data as { enabled: boolean; every: number; pause_seconds: number };
+    },
+  });
+  const intervalMutation = useMutation({
+    mutationFn: async () => {
+      const response = await client.put({
+        url: "/api/tasks/scrape-interval",
+        headers: { "Content-Type": "application/json" },
+        body: {
+          enabled: intervalEnabled,
+          every: Math.max(1, Number(intervalEvery) || 1),
+          pause_seconds: Math.max(1, Number(intervalPauseSeconds) || 1),
+        },
+        throwOnError: true,
+      });
+      return response.data as { enabled: boolean; every: number; pause_seconds: number };
+    },
+    onSuccess: (settings) => {
+      queryClient.setQueryData(intervalQueryKey, settings);
+      setIntervalOpen(false);
+      notifications.show({ message: t("scrapeInterval.saved"), color: "blue" });
+    },
+    onError: (err) =>
+      notifications.show({
+        message: extractErrorMessage(err, t("common:toast.operationFailed")),
+        color: "red",
+      }),
+  });
 
   const invalidate = () => {
     invalidateTaskQueries(queryClient);
@@ -571,6 +613,23 @@ function TasksPage() {
     </Group>
   );
 
+  function openIntervalModal() {
+    if (!intervalSettings) return;
+    setIntervalEnabled(intervalSettings.enabled);
+    setIntervalEvery(intervalSettings.every);
+    setIntervalPauseSeconds(intervalSettings.pause_seconds);
+    setIntervalOpen(true);
+  }
+
+  function closeIntervalModal() {
+    if (intervalSettings) {
+      setIntervalEnabled(intervalSettings.enabled);
+      setIntervalEvery(intervalSettings.every);
+      setIntervalPauseSeconds(intervalSettings.pause_seconds);
+    }
+    setIntervalOpen(false);
+  }
+
   const renderBatchPanel = (framed: boolean) => (
     <BatchScrapePanel
       template={template}
@@ -640,6 +699,9 @@ function TasksPage() {
                 >
                   {t("batchScrape.toggle")}
                 </Menu.Item>
+                <Menu.Item leftSection={<IconClock size={14} />} onClick={openIntervalModal}>
+                  {t("scrapeInterval.toggle")}
+                </Menu.Item>
                 {hasBatchActions && <Menu.Divider />}
                 {cancelFilter != null && (
                   <Menu.Item
@@ -707,6 +769,14 @@ function TasksPage() {
                 onClick={() => (paused ? resumeMutation.mutate({}) : pauseMutation.mutate({}))}
               >
                 {paused ? t("worker.resume") : t("worker.pause")}
+              </Button>
+              <Button
+                size="sm"
+                variant={intervalSettings?.enabled ? "filled" : "light"}
+                leftSection={<IconClock size={14} />}
+                onClick={openIntervalModal}
+              >
+                {t("scrapeInterval.toggle")}
               </Button>
               <Button
                 size="sm"
@@ -848,6 +918,48 @@ function TasksPage() {
         </>
       ) : null}
 
+      <Modal
+        opened={intervalOpen}
+        onClose={closeIntervalModal}
+        title={t("scrapeInterval.title")}
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {t("scrapeInterval.description")}
+          </Text>
+          <Switch
+            checked={intervalEnabled}
+            onChange={(event) => setIntervalEnabled(event.currentTarget.checked)}
+            label={t("scrapeInterval.enabled")}
+          />
+          <NumberInput
+            label={t("scrapeInterval.every")}
+            min={1}
+            max={10000}
+            allowDecimal={false}
+            value={intervalEvery}
+            onChange={setIntervalEvery}
+          />
+          <NumberInput
+            label={t("scrapeInterval.pause")}
+            min={1}
+            max={86400}
+            allowDecimal={false}
+            suffix=" S"
+            value={intervalPauseSeconds}
+            onChange={setIntervalPauseSeconds}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={closeIntervalModal}>
+              {t("common:actions.cancel")}
+            </Button>
+            <Button loading={intervalMutation.isPending} onClick={() => intervalMutation.mutate()}>
+              {t("common:actions.save")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       <TaskSubmitModal opened={submitOpen} onClose={() => setSubmitOpen(false)} />
     </Stack>
   );
