@@ -699,10 +699,7 @@ function TasksPage() {
                 >
                   {t("batchScrape.toggle")}
                 </Menu.Item>
-                <Menu.Item
-                  leftSection={<IconClock size={14} />}
-                  onClick={openIntervalModal}
-                >
+                <Menu.Item leftSection={<IconClock size={14} />} onClick={openIntervalModal}>
                   {t("scrapeInterval.toggle")}
                 </Menu.Item>
                 {hasBatchActions && <Menu.Divider />}
@@ -928,7 +925,9 @@ function TasksPage() {
         centered
       >
         <Stack gap="md">
-          <Text size="sm" c="dimmed">{t("scrapeInterval.description")}</Text>
+          <Text size="sm" c="dimmed">
+            {t("scrapeInterval.description")}
+          </Text>
           <Switch
             checked={intervalEnabled}
             onChange={(event) => setIntervalEnabled(event.currentTarget.checked)}
