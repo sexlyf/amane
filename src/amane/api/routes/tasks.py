@@ -4,12 +4,13 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter
 
 from ...db import MediaFile, Repository
 from ...db.models import SortOrder, Task, TaskSortField, TaskStatus, TaskType
 from ...handlers import ActorScrapePayload, ScrapePayload
 from ...observability import TaskLogPage, build_record_zip, read_task_log
+from ...scrape_interval import ScrapeIntervalSettings, scrape_interval_pacer
 from ...utils.model import to_resp
 from ..deps import ConfigDep, RepoDep, RuntimeDep
 from ..models import (
@@ -187,6 +188,32 @@ async def submit_task(req: Annotated[TaskSubmission, Body(...)], repo: RepoDep) 
 @router.get("/schema")
 async def get_task_schema() -> dict:
     return TypeAdapter(TaskSubmission).json_schema()
+
+
+class ScrapeIntervalRequest(BaseModel):
+    enabled: bool
+    every: int = Field(ge=1, le=10000)
+    pause_seconds: int = Field(ge=1, le=86400)
+
+
+class ScrapeIntervalResponse(BaseModel):
+    enabled: bool
+    every: int
+    pause_seconds: int
+
+
+@router.get("/scrape-interval")
+async def get_scrape_interval() -> ScrapeIntervalResponse:
+    settings = scrape_interval_pacer.settings()
+    return ScrapeIntervalResponse(**settings.__dict__)
+
+
+@router.put("/scrape-interval")
+async def update_scrape_interval(req: ScrapeIntervalRequest) -> ScrapeIntervalResponse:
+    settings = scrape_interval_pacer.configure(
+        ScrapeIntervalSettings(enabled=req.enabled, every=req.every, pause_seconds=req.pause_seconds)
+    )
+    return ScrapeIntervalResponse(**settings.__dict__)
 
 
 @router.get("/worker")
