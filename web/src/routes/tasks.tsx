@@ -614,11 +614,10 @@ function TasksPage() {
   );
 
   function openIntervalModal() {
-    if (intervalSettings) {
-      setIntervalEnabled(intervalSettings.enabled);
-      setIntervalEvery(intervalSettings.every);
-      setIntervalPauseSeconds(intervalSettings.pause_seconds);
-    }
+    if (!intervalSettings) return;
+    setIntervalEnabled(intervalSettings.enabled);
+    setIntervalEvery(intervalSettings.every);
+    setIntervalPauseSeconds(intervalSettings.pause_seconds);
     setIntervalOpen(true);
   }
 
