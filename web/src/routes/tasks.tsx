@@ -304,19 +304,13 @@ function TasksPage() {
   const { data: intervalSettings } = useQuery({
     queryKey: intervalQueryKey,
     queryFn: async () => {
-      const { data } = await client.get({ url: "/api/tasks/scrape-interval", throwOnError: true });
-      return data as { enabled: boolean; every: number; pause_seconds: number };
+      const response = await client.get({ url: "/api/tasks/scrape-interval", throwOnError: true });
+      return response.data as { enabled: boolean; every: number; pause_seconds: number };
     },
   });
-  useEffect(() => {
-    if (!intervalSettings) return;
-    setIntervalEnabled(intervalSettings.enabled);
-    setIntervalEvery(intervalSettings.every);
-    setIntervalPauseSeconds(intervalSettings.pause_seconds);
-  }, [intervalSettings]);
   const intervalMutation = useMutation({
     mutationFn: async () => {
-      const { data } = await client.put({
+      const response = await client.put({
         url: "/api/tasks/scrape-interval",
         headers: { "Content-Type": "application/json" },
         body: {
@@ -326,7 +320,7 @@ function TasksPage() {
         },
         throwOnError: true,
       });
-      return data as { enabled: boolean; every: number; pause_seconds: number };
+      return response.data as { enabled: boolean; every: number; pause_seconds: number };
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(intervalQueryKey, settings);
@@ -619,6 +613,15 @@ function TasksPage() {
     </Group>
   );
 
+  function openIntervalModal() {
+    if (intervalSettings) {
+      setIntervalEnabled(intervalSettings.enabled);
+      setIntervalEvery(intervalSettings.every);
+      setIntervalPauseSeconds(intervalSettings.pause_seconds);
+    }
+    setIntervalOpen(true);
+  }
+
   function closeIntervalModal() {
     if (intervalSettings) {
       setIntervalEnabled(intervalSettings.enabled);
@@ -699,7 +702,7 @@ function TasksPage() {
                 </Menu.Item>
                 <Menu.Item
                   leftSection={<IconClock size={14} />}
-                  onClick={() => setIntervalOpen(true)}
+                  onClick={openIntervalModal}
                 >
                   {t("scrapeInterval.toggle")}
                 </Menu.Item>
@@ -775,7 +778,7 @@ function TasksPage() {
                 size="sm"
                 variant={intervalSettings?.enabled ? "filled" : "light"}
                 leftSection={<IconClock size={14} />}
-                onClick={() => setIntervalOpen(true)}
+                onClick={openIntervalModal}
               >
                 {t("scrapeInterval.toggle")}
               </Button>
