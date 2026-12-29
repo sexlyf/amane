@@ -72,9 +72,7 @@ class TestRateLimiters:
         assert direct.get("theporndb.net") is direct.get("api.theporndb.net")
         assert direct.get("api.theporndb.net").time_period == pytest.approx(1 / 2.0)
 
-        rl = RateLimiters.from_config(
-            {"theporndb.net": 10.0, "api.theporndb.net": 30.0}, {}, {}, default_rate=5
-        )
+        rl = RateLimiters.from_config({"theporndb.net": 10.0, "api.theporndb.net": 30.0}, {}, {}, default_rate=5)
         graphql = rl.get("theporndb.net")
         rest = rl.get("api.theporndb.net")
         assert graphql is rest
