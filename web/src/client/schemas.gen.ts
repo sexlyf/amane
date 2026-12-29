@@ -8363,6 +8363,58 @@ export const ScheduleUpdateRequestSchema = {
     title: 'ScheduleUpdateRequest'
 } as const;
 
+export const ScrapeIntervalRequestSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        every: {
+            type: 'integer',
+            maximum: 10000,
+            minimum: 1,
+            title: 'Every'
+        },
+        pause_seconds: {
+            type: 'integer',
+            maximum: 86400,
+            minimum: 1,
+            title: 'Pause Seconds'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled',
+        'every',
+        'pause_seconds'
+    ],
+    title: 'ScrapeIntervalRequest'
+} as const;
+
+export const ScrapeIntervalResponseSchema = {
+    properties: {
+        enabled: {
+            type: 'boolean',
+            title: 'Enabled'
+        },
+        every: {
+            type: 'integer',
+            title: 'Every'
+        },
+        pause_seconds: {
+            type: 'integer',
+            title: 'Pause Seconds'
+        }
+    },
+    type: 'object',
+    required: [
+        'enabled',
+        'every',
+        'pause_seconds'
+    ],
+    title: 'ScrapeIntervalResponse'
+} as const;
+
 export const ScrapeResultSchema = {
     properties: {
         type: {
